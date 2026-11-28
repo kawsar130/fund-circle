@@ -232,6 +232,7 @@ dependencies {
     testImplementation(libs.turbine)
     testImplementation(libs.google.truth)
     testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.navigation.testing)
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.roborazzi.junit.rule)
