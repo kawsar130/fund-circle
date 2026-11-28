@@ -41,6 +41,13 @@ val hasReleaseSigning: Boolean = releaseKeystoreFile.isFile &&
     releaseKeyAlias != null &&
     releaseKeyPassword != null
 
+// Firebase config: app/google-services.json is git-ignored. Developers copy their own file
+// from the Firebase console, CI copies the placeholder, and release.yml decodes a secret.
+val googleServicesFile: File = file("google-services.json")
+val placeholderFirebaseProjectId = "fund-circle-mock"
+val usesPlaceholderFirebaseConfig: Boolean = googleServicesFile.isFile &&
+    Regex(""""project_id"\s*:\s*"$placeholderFirebaseProjectId"""").containsMatchIn(googleServicesFile.readText())
+
 android {
     namespace = "com.fundcircle.app"
     compileSdk = 35
@@ -125,14 +132,34 @@ android {
 }
 
 // -----------------------------------------------------------------------------
-// Publishable-build guard: `bundleRelease` produces the AAB uploaded to Google
-// Play, so fail before any task runs if it would be debug-signed or would ship
-// an empty WEB_CLIENT_ID (Google Credential Manager sign-in would be broken).
-// Debug builds, unit tests and ci.yml's `assembleRelease` are unaffected.
+// Build guards, checked before any task runs:
+// 1. Any build that processes Firebase config needs app/google-services.json;
+//    fail with setup steps instead of the plugin's generic "file is missing".
+// 2. `bundleRelease` produces the AAB uploaded to Google Play, so refuse it if it
+//    would use the placeholder Firebase config, be debug-signed, or ship an empty
+//    WEB_CLIENT_ID (Google Credential Manager sign-in would be broken).
+// Debug builds, unit tests and ci.yml's `assembleRelease` are unaffected by (2).
 // -----------------------------------------------------------------------------
 gradle.taskGraph.whenReady {
+    val needsFirebaseConfig = allTasks.any { it.project == project && it.name.contains("GoogleServices") }
+    if (needsFirebaseConfig && !googleServicesFile.isFile) {
+        throw GradleException(
+            "app/google-services.json is missing (it is git-ignored, so each machine supplies its own).\n" +
+                " - To run against your Firebase project: Firebase console > Project settings > Your apps > " +
+                "com.fundcircle.app > download google-services.json into app/.\n" +
+                " - For a build that never talks to Firebase (CI, quick compile checks): " +
+                "cp app/google-services.placeholder.json app/google-services.json"
+        )
+    }
+
     if (allTasks.any { it.project == project && it.name == "bundleRelease" }) {
         val problems = buildList {
+            if (usesPlaceholderFirebaseConfig) {
+                add(
+                    "app/google-services.json is the placeholder ($placeholderFirebaseProjectId); the app would " +
+                        "not reach Firebase. Use the real config (release.yml decodes GOOGLE_SERVICES_JSON_BASE64)."
+                )
+            }
             if (webClientId.isBlank()) {
                 add("WEB_CLIENT_ID is empty (set the WEB_CLIENT_ID env var, -PWEB_CLIENT_ID, or local.properties).")
             }

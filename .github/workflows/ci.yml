@@ -99,6 +99,11 @@ jobs:
             echo "No gradlew found yet. Skipping Gradle tasks until Android project is scaffolded."
           fi
 
+      # app/google-services.json is git-ignored. CI builds never talk to Firebase,
+      # so the placeholder is enough to compile, test, lint and assemble.
+      - name: Use placeholder Firebase config
+        run: cp app/google-services.placeholder.json app/google-services.json
+
       - name: Run Unit Tests
         if: steps.check_wrapper.outputs.gradlew_exists == 'true'
         run: ./gradlew testDebugUnitTest --no-daemon

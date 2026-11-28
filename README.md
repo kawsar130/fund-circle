@@ -89,6 +89,17 @@ docs/design_preview/index.html (Figma Node 42:3)
 
 ---
 
+## 🔥 Local Setup: Firebase Config
+
+`app/google-services.json` is git-ignored, so every machine supplies its own:
+
+- **To run against your Firebase project:** in the Firebase console open *Project settings → Your apps → `com.fundcircle.app`*, download `google-services.json`, and save it as `app/google-services.json`.
+- **For a build that never talks to Firebase** (compile checks, unit tests, lint): `cp app/google-services.placeholder.json app/google-services.json`. CI does this. The app builds, but it points at the non-existent `fund-circle-mock` project, so it can't load any data.
+
+If the file is missing, Gradle stops with these two options. `bundleRelease` also refuses to build with the placeholder.
+
+---
+
 ## ⚡ Fast Quality Gates & Verification Commands
 
 ```bash
@@ -116,9 +127,10 @@ Pushing a `v*` tag runs [`.github/workflows/release.yml`](.github/workflows/rele
 | `KEY_ALIAS` | Upload key alias. |
 | `KEY_PASSWORD` | Upload key password. |
 | `WEB_CLIENT_ID` | OAuth web client ID for Google Credential Manager sign-in. |
+| `GOOGLE_SERVICES_JSON_BASE64` | Base64 of the real `google-services.json`; decoded to `app/google-services.json` (git-ignored). Create it with `base64 -i app/google-services.json`. |
 | `PLAY_CONSOLE_SERVICE_ACCOUNT_JSON` | *Optional.* Play Console service account JSON; without it the Play upload is skipped and the AAB is kept as a workflow artifact. |
 
-Gradle resolves each value from `-P<NAME>`, then the `<NAME>` environment variable, then `local.properties` (set `KEYSTORE_FILE` to use a keystore other than `app/release-keystore.jks`). Without signing values, release builds fall back to the debug key so `assembleRelease` still works in CI, but `bundleRelease` fails fast unless both release signing and `WEB_CLIENT_ID` are configured.
+Gradle resolves each value from `-P<NAME>`, then the `<NAME>` environment variable, then `local.properties` (set `KEYSTORE_FILE` to use a keystore other than `app/release-keystore.jks`). Without signing values, release builds fall back to the debug key so `assembleRelease` still works in CI, but `bundleRelease` fails fast unless release signing, `WEB_CLIENT_ID` and a real (non-placeholder) `google-services.json` are all configured.
 
 ---
 
