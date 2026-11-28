@@ -47,9 +47,10 @@ captures/
 .externalNativeBuild/
 .cxx/
 
-# Google Services / Firebase Credentials (local secrets)
-# Uncomment if using real production credentials in local build:
-# google-services.json
+# Google Services / Firebase config: each machine supplies its own real file.
+# CI copies app/google-services.placeholder.json into place; release.yml decodes
+# the GOOGLE_SERVICES_JSON_BASE64 secret. Never commit the real file.
+google-services.json
 
 # Python bytecode & cache
 __pycache__/
