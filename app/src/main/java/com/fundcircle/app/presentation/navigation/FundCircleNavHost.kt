@@ -59,7 +59,7 @@ fun FundCircleNavHost(
         composable<ScreenRoute.CircleHub> {
             CircleHubRoute(
                 onNavigateToDashboard = { fundId ->
-                    navController.navigate(ScreenRoute.Dashboard(fundId = fundId))
+                    CircleNavigation.openCircle(navController, fundId)
                 },
                 onNavigateToCreateCircle = {
                     navController.navigate(ScreenRoute.CreateCircle)
@@ -75,7 +75,7 @@ fun FundCircleNavHost(
         composable<ScreenRoute.CreateCircle> {
             CreateCircleRoute(
                 onNavigateToDashboard = { fundId ->
-                    navController.navigate(ScreenRoute.Dashboard(fundId = fundId)) {
+                    CircleNavigation.openCircle(navController, fundId) {
                         popUpTo(ScreenRoute.CircleHub) { inclusive = false }
                     }
                 },

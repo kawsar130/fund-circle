@@ -5,6 +5,7 @@ import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.compose.composable
 import androidx.navigation.createGraph
 import androidx.navigation.testing.TestNavHostController
+import androidx.navigation.toRoute
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
@@ -104,11 +105,73 @@ class CircleBackStackTest {
     fun switchFundCircle_fromTheHubPath_alsoLeavesASingleHub() {
         // Opened from the Hub (not a remembered launch): Welcome -> Hub -> Dashboard -> Settings.
         navController.navigate(ScreenRoute.CircleHub) { popUpTo(ScreenRoute.Welcome) { inclusive = true } }
-        navController.navigate(ScreenRoute.Dashboard(fundId))
+        CircleNavigation.openCircle(navController, fundId)
         CircleNavigation.openCircleTab(navController, fundId, CircleNavTab.SETTINGS)
 
         CircleNavigation.returnToHub(navController)
 
         assertThat(stack()).containsExactly(ScreenRoute.CircleHub::class)
+    }
+
+    // --- Tab memory must never cross circles ---------------------------------------------
+
+    private val otherFundId = "fund-2"
+
+    /** Visits every tab of [fundId], which leaves saved tab state behind for each of them. */
+    private fun visitEveryTab(fundId: String) {
+        CircleNavTab.entries.filter { it != CircleNavTab.HOME }.forEach { tab ->
+            CircleNavigation.openCircleTab(navController, fundId, tab)
+        }
+    }
+
+    private fun currentEntry() = checkNotNull(navController.currentBackStackEntry)
+
+    @Test
+    fun afterSwitchFundCircle_tabsOpenForTheNewCircle() {
+        CircleNavigation.openRememberedCircle(navController, fundId)
+        visitEveryTab(fundId)
+        CircleNavigation.returnToHub(navController)
+
+        CircleNavigation.openCircle(navController, otherFundId)
+
+        CircleNavigation.openCircleTab(navController, otherFundId, CircleNavTab.MEMBERS)
+        assertThat(currentEntry().toRoute<ScreenRoute.MembersRoster>().fundId).isEqualTo(otherFundId)
+        CircleNavigation.openCircleTab(navController, otherFundId, CircleNavTab.TRANSACTIONS)
+        assertThat(currentEntry().toRoute<ScreenRoute.TransactionsLedger>().fundId).isEqualTo(otherFundId)
+        CircleNavigation.openCircleTab(navController, otherFundId, CircleNavTab.REPORTS)
+        assertThat(currentEntry().toRoute<ScreenRoute.Reports>().fundId).isEqualTo(otherFundId)
+        CircleNavigation.openCircleTab(navController, otherFundId, CircleNavTab.SETTINGS)
+        assertThat(currentEntry().toRoute<ScreenRoute.Settings>().fundId).isEqualTo(otherFundId)
+        CircleNavigation.openCircleTab(navController, otherFundId, CircleNavTab.HOME)
+        assertThat(currentEntry().toRoute<ScreenRoute.Dashboard>().fundId).isEqualTo(otherFundId)
+        assertThat(stack()).containsExactly(ScreenRoute.CircleHub::class, ScreenRoute.Dashboard::class).inOrder()
+    }
+
+    @Test
+    fun afterBackToTheHub_tabsOpenForTheNewCircle() {
+        CircleNavigation.openRememberedCircle(navController, fundId)
+        visitEveryTab(fundId)
+        navController.popBackStack() // tab -> Dashboard
+        navController.popBackStack() // Dashboard -> Hub
+
+        CircleNavigation.openCircle(navController, otherFundId)
+
+        CircleNavigation.openCircleTab(navController, otherFundId, CircleNavTab.TRANSACTIONS)
+        assertThat(currentEntry().toRoute<ScreenRoute.TransactionsLedger>().fundId).isEqualTo(otherFundId)
+        CircleNavigation.openCircleTab(navController, otherFundId, CircleNavTab.MEMBERS)
+        assertThat(currentEntry().toRoute<ScreenRoute.MembersRoster>().fundId).isEqualTo(otherFundId)
+    }
+
+    @Test
+    fun withinOneCircle_aTabStillComesBackWithItsSavedState() {
+        CircleNavigation.openRememberedCircle(navController, fundId)
+        CircleNavigation.openCircleTab(navController, fundId, CircleNavTab.MEMBERS)
+        val membersEntryId = currentEntry().id
+
+        CircleNavigation.openCircleTab(navController, fundId, CircleNavTab.REPORTS)
+        CircleNavigation.openCircleTab(navController, fundId, CircleNavTab.MEMBERS)
+
+        // The same entry is restored, so its scroll position and filters come back with it.
+        assertThat(currentEntry().id).isEqualTo(membersEntryId)
     }
 }
