@@ -1,7 +1,7 @@
 # Fund Circle — Wireframes & UI Specification
 
 **Document version:** 1.2 (Complete 14-Screen Commercial Play Store UI Specification with Live Figma Integration)  
-**Platform:** Android 8.0+ (Min SDK 26, Target SDK 35, Compile SDK 35), Jetpack Compose, Material 3  
+**Platform:** Android 8.0+ (Min SDK 26, Target SDK 36, Compile SDK 36), Jetpack Compose, Material 3  
 **Design language:** Google Material 3 (Expressive & Financial Clarity)  
 **Status:** Approved Engineering & Design Blueprint  
 **Live Figma Assets:**

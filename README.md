@@ -77,7 +77,7 @@ docs/design_preview/index.html (Figma Node 42:3)
 
 ## 🛠️ Technology Stack & Platform Compatibility
 
-- **Target OS Range:** Android 8.0 (API 26) through Android 15 (API 35) — 95.5%+ global device reach.
+- **Target OS Range:** Android 8.0 (API 26) through Android 16 (API 36) — 95.5%+ global device reach.
 - **UI Framework:** Jetpack Compose (BOM 2024.10.01+), Material Design 3, Navigation Compose.
 - **Language & Runtime:** Kotlin 2.0.21+, Coroutines, StateFlow, JVM 17.
 - **Dependency Injection:** Dagger Hilt (`@HiltAndroidApp`, `@AndroidEntryPoint`, `@HiltViewModel`).

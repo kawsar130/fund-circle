@@ -50,12 +50,12 @@ val usesPlaceholderFirebaseConfig: Boolean = googleServicesFile.isFile &&
 
 android {
     namespace = "com.fundcircle.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.fundcircle.app"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
 
@@ -204,7 +204,7 @@ gradle.taskGraph.whenReady {
 }
 
 dependencies {
-    // Core AndroidX & Splash Screen API (API 26-35)
+    // Core AndroidX & Splash Screen API (API 26-36)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.lifecycle.runtime.ktx)

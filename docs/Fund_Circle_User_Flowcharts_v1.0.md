@@ -1,7 +1,7 @@
 # Fund Circle — User Flowcharts & Interaction Architecture
 
 **Document version:** 1.1 (Commercial Play Store UX Blueprint with Live FigJam Integration)  
-**Platform:** Android 8.0+ (Min SDK 26, Target SDK 35, Compile SDK 35), Jetpack Compose, Material 3  
+**Platform:** Android 8.0+ (Min SDK 26, Target SDK 36, Compile SDK 36), Jetpack Compose, Material 3  
 **Source documents (Archived):** PRD v3.0, FSD/SRS v2.1, User Stories & Use Cases v2.0 in `docs/archive/`  
 **Status:** Approved Engineering Blueprint  
 **Live FigJam & Figma Assets:**
