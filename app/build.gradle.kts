@@ -132,6 +132,31 @@ android {
 }
 
 // -----------------------------------------------------------------------------
+// Robolectric runtime: Gradle downloads the Android runtime jar as a normal dependency (cached
+// and retried like any other), and the tests run Robolectric offline against it. Left to itself,
+// Robolectric fetches the jar from Maven Central mid-test, outside Gradle's cache, which fails
+// on CI whenever that download does.
+// -----------------------------------------------------------------------------
+val robolectricRuntime: Configuration by configurations.creating {
+    isCanBeConsumed = false
+    isTransitive = false
+}
+
+val prepareRobolectricRuntime = tasks.register<Sync>("prepareRobolectricRuntime") {
+    from(robolectricRuntime)
+    into(layout.buildDirectory.dir("robolectric-runtime"))
+}
+
+tasks.withType<Test>().configureEach {
+    dependsOn(prepareRobolectricRuntime)
+    systemProperty("robolectric.offline", "true")
+    systemProperty(
+        "robolectric.dependency.dir",
+        layout.buildDirectory.dir("robolectric-runtime").get().asFile.absolutePath
+    )
+}
+
+// -----------------------------------------------------------------------------
 // Build guards, checked before any task runs:
 // 1. Any build that processes Firebase config needs app/google-services.json;
 //    fail with setup steps instead of the plugin's generic "file is missing".
@@ -232,6 +257,8 @@ dependencies {
     testImplementation(libs.turbine)
     testImplementation(libs.google.truth)
     testImplementation(libs.robolectric)
+    robolectricRuntime(libs.robolectric.android.all)
+    testImplementation(libs.androidx.navigation.testing)
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.roborazzi.junit.rule)
