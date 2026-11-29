@@ -1,7 +1,7 @@
 # 🤖 AGENTS.md — Instructions for AI Coding Agents
 
 > **Project:** Fund Circle — Enterprise Collective Capital & Pooled Fund Management for Android  
-> **Target Platform:** Android 8.0+ (Min SDK 26, Target SDK 35, Compile SDK 35), Jetpack Compose (BOM 2024.10.01+), Kotlin 2.0.21+, Material Design 3  
+> **Target Platform:** Android 8.0+ (Min SDK 26, Target SDK 36, Compile SDK 36), Jetpack Compose (BOM 2024.10.01+), Kotlin 2.0.21+, Material Design 3  
 > **Target Audience:** All AI coding assistants (Antigravity, Gemini Code Assist, Claude Code, Cursor, Copilot Workspace, OpenAI Codex) and human engineers.  
 > **Primary References:**
 > - System Architecture & Tech Stack: [`docs/Fund_Circle_System_Architecture_and_Tech_Stack_v1.0.md`](docs/Fund_Circle_System_Architecture_and_Tech_Stack_v1.0.md)

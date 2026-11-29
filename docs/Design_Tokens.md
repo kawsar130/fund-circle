@@ -71,7 +71,8 @@
   - **Small (`8dp`):** Status chips, text input fields.
   - **Medium (`16dp`):** Standard list cards, action dialogs.
   - **Large (`24dp`):** Bottom sheets, hero balance card.
-  - **Full (`100dp`):** Pill badges, member avatar circles.
+  - **Extra large (`28dp`):** Dialogs, date pickers, bottom sheet top corners (`Shapes.extraLarge`).
+  - **Full (pill):** Pill badges, member avatar circles (`DesignTokens.PillShape`, never `Shapes.extraLarge`).
 
 ---
 

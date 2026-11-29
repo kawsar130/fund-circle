@@ -1,7 +1,7 @@
 # Fund Circle — API Specification & Data Contracts Document (v1.0)
 **Document Version:** 1.0  
 **Status:** Approved Engineering Specification  
-**Target Platform:** Android 8.0+ (Min SDK 26, Target SDK 35, Compile SDK 35), Firebase Cloud BaaS, Kotlin 2.0.21+, Jetpack Compose  
+**Target Platform:** Android 8.0+ (Min SDK 26, Target SDK 36, Compile SDK 36), Firebase Cloud BaaS, Kotlin 2.0.21+, Jetpack Compose  
 **Authors:** Senior Principal Engineer & Android Architect  
 **Traceability Reference:**
 - Upstream Product Requirements (Archived): [Investment_Firm_App_PRD_v2.md](file:///Users/kawsar/Desktop/projects/personal/Android/fund-circle/docs/archive/Investment_Firm_App_PRD_v2.md) (v3.0)

@@ -1,7 +1,7 @@
 # Fund Circle — System Architecture & Tech Stack Document (v1.0)
 **Document Version:** 1.0  
 **Status:** Approved Engineering Blueprint  
-**Target Platform:** Android 8.0+ (Min SDK 26, Target SDK 35, Compile SDK 35), Jetpack Compose (BOM 2024.10.01+), Kotlin 2.0.21+, Material 3  
+**Target Platform:** Android 8.0+ (Min SDK 26, Target SDK 36, Compile SDK 36), Jetpack Compose (BOM 2024.10.01+), Kotlin 2.0.21+, Material 3  
 **Authors:** Senior Principal Engineer & Android Architect  
 **Traceability Reference:**
 - Upstream Product Requirements (Archived): [Investment_Firm_App_PRD_v2.md](file:///Users/kawsar/Desktop/projects/personal/Android/fund-circle/docs/archive/Investment_Firm_App_PRD_v2.md) (v3.0)
@@ -342,11 +342,11 @@ sealed interface ScreenRoute {
 
 ## 3. Production Tech Stack & Version Catalog (`gradle/libs.versions.toml`)
 
-The project uses the standard Gradle Version Catalog (`libs.versions.toml`) targeting Java 17/21, Android 15 (Compile SDK 35, Target SDK 35), Min SDK 26 (Android 8.0 Oreo — capturing 95.5%+ global device reach), Kotlin 2.0.21, and Compose BOM 2024.10.01:
+The project uses the standard Gradle Version Catalog (`libs.versions.toml`) targeting Java 17/21, Android 16 (Compile SDK 36, Target SDK 36), Min SDK 26 (Android 8.0 Oreo — capturing 95.5%+ global device reach), Kotlin 2.0.21, and Compose BOM 2024.10.01:
 
 ```toml
 [versions]
-agp = "8.7.2"
+agp = "8.9.3"
 kotlin = "2.0.21"
 ksp = "2.0.21-1.0.28"
 coreKtx = "1.15.0"
@@ -461,12 +461,12 @@ plugins {
 
 android {
     namespace = "com.fundcircle.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.fundcircle.app"
         minSdk = 26          // Android 8.0 Oreo (95.5%+ global device reach)
-        targetSdk = 35       // Android 15 (Google Play Store compliance)
+        targetSdk = 36       // Android 16 (Google Play Store compliance)
         versionCode = 1
         versionName = "1.0.0"
 
