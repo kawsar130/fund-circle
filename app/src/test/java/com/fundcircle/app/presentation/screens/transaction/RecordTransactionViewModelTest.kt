@@ -6,6 +6,8 @@ import app.cash.turbine.test
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.CircleMember
+import com.fundcircle.app.domain.model.Deposit
+import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.ExpenseCategory
 import com.fundcircle.app.domain.model.FundCircle
@@ -23,6 +25,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -129,41 +132,64 @@ class RecordTransactionViewModelTest {
     @Test
     fun updateAmount_restrictsToDigitsOnly_rejectingDecimalsAndSymbols() = runTest {
         viewModel.onAction(RecordTransactionUiAction.UpdateAmount("100.50"))
-        assertThat(viewModel.uiState.value.amountInput).isEqualTo("10050")
+        assertThat(viewModel.uiState.value.amountInput).isEqualTo("100")
 
         viewModel.onAction(RecordTransactionUiAction.UpdateAmount("abc75000xyz"))
         assertThat(viewModel.uiState.value.amountInput).isEqualTo("75000")
     }
 
     @Test
-    fun updateDate_whenFutureDate_setsDateError() = runTest {
-        val futureDate = System.currentTimeMillis() + 100_000L
-        viewModel.onAction(RecordTransactionUiAction.UpdateDate(futureDate))
+    fun updateDate_future_setsNoErrorUntilSave() = runTest {
+        advanceUntilIdle()
+        viewModel.onAction(RecordTransactionUiAction.UpdateAmount("500"))
+        viewModel.onAction(RecordTransactionUiAction.UpdateDate(System.currentTimeMillis() + 86_400_000L))
+        assertThat(viewModel.uiState.value.dateError).isNull()
 
+        viewModel.onAction(RecordTransactionUiAction.Submit)
         assertThat(viewModel.uiState.value.dateError)
-            .isEqualTo(UiText.StringResource(R.string.error_future_date))
+            .isEqualTo(UiText.StringResource(R.string.new_entry_error_future_date))
 
-        val pastDate = System.currentTimeMillis() - 100_000L
-        viewModel.onAction(RecordTransactionUiAction.UpdateDate(pastDate))
-
+        viewModel.onAction(RecordTransactionUiAction.UpdateDate(System.currentTimeMillis() - 100_000L))
         assertThat(viewModel.uiState.value.dateError).isNull()
     }
 
     @Test
-    fun submitDeposit_whenAmountEmptyOrZero_setsAmountError() = runTest {
+    fun selectMode_keepsAmountDateAndText_clearsErrors() = runTest {
+        advanceUntilIdle()
+        val yesterday = System.currentTimeMillis() - 86_400_000L
+        viewModel.onAction(RecordTransactionUiAction.SelectMode(RecordTransactionMode.EXPENSE))
+        viewModel.onAction(RecordTransactionUiAction.UpdateAmount("5000"))
+        viewModel.onAction(RecordTransactionUiAction.UpdateDate(yesterday))
+        viewModel.onAction(RecordTransactionUiAction.UpdateDescription("ab"))
+        viewModel.onAction(RecordTransactionUiAction.Submit)
+        assertThat(viewModel.uiState.value.descriptionError).isNotNull()
+
+        viewModel.onAction(RecordTransactionUiAction.SelectMode(RecordTransactionMode.DEPOSIT))
+        viewModel.onAction(RecordTransactionUiAction.SelectMode(RecordTransactionMode.EXPENSE))
+
+        val state = viewModel.uiState.value
+        assertThat(state.amountInput).isEqualTo("5000")
+        assertThat(state.dateEpochMs).isEqualTo(yesterday)
+        assertThat(state.description).isEqualTo("ab")
+        assertThat(listOf(state.amountError, state.dateError, state.descriptionError, state.memberError, state.generalError))
+            .containsExactly(null, null, null, null, null)
+    }
+
+    @Test
+    fun submit_emptyAmount_showsAmountError() = runTest {
         advanceUntilIdle()
 
         viewModel.onAction(RecordTransactionUiAction.UpdateAmount(""))
         viewModel.onAction(RecordTransactionUiAction.Submit)
 
         assertThat(viewModel.uiState.value.amountError)
-            .isEqualTo(UiText.StringResource(R.string.error_amount_required))
+            .isEqualTo(UiText.StringResource(R.string.new_entry_error_amount))
 
         viewModel.onAction(RecordTransactionUiAction.UpdateAmount("0"))
         viewModel.onAction(RecordTransactionUiAction.Submit)
 
         assertThat(viewModel.uiState.value.amountError)
-            .isEqualTo(UiText.StringResource(R.string.error_amount_required))
+            .isEqualTo(UiText.StringResource(R.string.new_entry_error_amount))
     }
 
     @Test
@@ -192,7 +218,7 @@ class RecordTransactionViewModelTest {
     }
 
     @Test
-    fun submitExpense_whenDescriptionTooShort_setsDescriptionError() = runTest {
+    fun submit_shortWhatFor_showsWhatForError() = runTest {
         advanceUntilIdle()
 
         viewModel.onAction(RecordTransactionUiAction.SelectMode(RecordTransactionMode.EXPENSE))
@@ -201,7 +227,7 @@ class RecordTransactionViewModelTest {
         viewModel.onAction(RecordTransactionUiAction.Submit)
 
         assertThat(viewModel.uiState.value.descriptionError)
-            .isEqualTo(UiText.StringResource(R.string.error_description_too_short))
+            .isEqualTo(UiText.StringResource(R.string.new_entry_error_what_for_short))
     }
 
     @Test
@@ -272,7 +298,7 @@ class RecordTransactionViewModelTest {
         advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.generalError)
-            .isEqualTo(UiText.StringResource(R.string.dashboard_locked_notice))
+            .isEqualTo(UiText.StringResource(R.string.home_locked))
     }
 
     @Test
@@ -341,7 +367,7 @@ class RecordTransactionViewModelTest {
     }
 
     @Test
-    fun submit_tappedTwiceBeforeTheFirstSaveFinishes_recordsOnlyOneDeposit() = runTest {
+    fun submit_twice_writesOnce() = runTest {
         advanceUntilIdle()
         coEvery { recordDepositUseCase(any(), any(), any()) } returns Result.success(WriteStatus.SYNCED)
 
@@ -367,5 +393,72 @@ class RecordTransactionViewModelTest {
         assertThat(viewModel.uiState.value.isSubmitting).isTrue()
         gate.complete(Result.success(WriteStatus.SYNCED))
         advanceUntilIdle()
+    }
+
+    @Test
+    fun deposit_isSavedWithPlainName() = runTest {
+        advanceUntilIdle()
+        val saved = slot<Deposit>()
+        coEvery { recordDepositUseCase(any(), capture(saved), any()) } returns Result.success(WriteStatus.SYNCED)
+
+        viewModel.onAction(RecordTransactionUiAction.UpdateAmount("500"))
+        viewModel.onAction(RecordTransactionUiAction.Submit)
+        advanceUntilIdle()
+
+        assertThat(saved.captured.memberName).isEqualTo("Rahim Uddin")
+    }
+
+    @Test
+    fun saved_deposit_saysDepositSaved() = runTest {
+        advanceUntilIdle()
+        coEvery { recordDepositUseCase(any(), any(), any()) } returns Result.success(WriteStatus.SYNCED)
+        viewModel.uiEffect.test {
+            viewModel.onAction(RecordTransactionUiAction.UpdateAmount("500"))
+            viewModel.onAction(RecordTransactionUiAction.Submit)
+            advanceUntilIdle()
+            assertThat(awaitItem()).isEqualTo(
+                RecordTransactionUiEffect.ShowSnackbar(UiText.StringResource(R.string.new_entry_saved_deposit))
+            )
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun saved_pending_saysWaitingToSync() = runTest {
+        advanceUntilIdle()
+        coEvery { recordDepositUseCase(any(), any(), any()) } returns Result.success(WriteStatus.PENDING_SYNC)
+        viewModel.uiEffect.test {
+            viewModel.onAction(RecordTransactionUiAction.UpdateAmount("500"))
+            viewModel.onAction(RecordTransactionUiAction.Submit)
+            advanceUntilIdle()
+            assertThat(awaitItem()).isEqualTo(
+                RecordTransactionUiEffect.ShowSnackbar(UiText.StringResource(R.string.new_entry_saved_pending))
+            )
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun failure_network_saysCouldNotSave() = runTest {
+        advanceUntilIdle()
+        coEvery { recordDepositUseCase(any(), any(), any()) } returns Result.failure(FundCircleError.Network.Timeout)
+
+        viewModel.onAction(RecordTransactionUiAction.UpdateAmount("500"))
+        viewModel.onAction(RecordTransactionUiAction.Submit)
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.generalError).isEqualTo(UiText.StringResource(R.string.new_entry_error_save))
+    }
+
+    @Test
+    fun failure_unknown_neverShowsRawMessage() = runTest {
+        advanceUntilIdle()
+        coEvery { recordDepositUseCase(any(), any(), any()) } returns Result.failure(RuntimeException("boom"))
+
+        viewModel.onAction(RecordTransactionUiAction.UpdateAmount("500"))
+        viewModel.onAction(RecordTransactionUiAction.Submit)
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.generalError).isEqualTo(UiText.StringResource(R.string.new_entry_error_save))
     }
 }

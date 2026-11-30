@@ -160,13 +160,6 @@
     <string name="modal_add_tx_select_stakeholder_placeholder">Choose member…</string>
 
     <!-- Transaction Validation Errors -->
-    <string name="error_amount_required">Amount must be a whole positive integer >= 1.</string>
-    <string name="error_future_date">Transaction date cannot be in the future.</string>
-    <string name="error_member_required">Please select a contributing stakeholder.</string>
-    <string name="error_description_too_short">Description must be at least 3 characters.</string>
-    <string name="error_description_too_long">Description cannot exceed 250 characters.</string>
-    <string name="modal_add_tx_success_deposit">Deposit recorded successfully.</string>
-    <string name="modal_add_tx_success_expense">Expense recorded successfully.</string>
     <string name="date_picker_ok">OK</string>
     <string name="date_picker_cancel">Cancel</string>
     <string name="char_counter_format">%1$d/%2$d</string>
@@ -383,7 +376,6 @@
 
 
     <!-- Offline writes and shared errors -->
-    <string name="tx_saved_pending_sync">Saved on this device. It will sync when you\'re back online.</string>
     <string name="error_circle_locked">This circle is locked. New transactions are paused.</string>
     <string name="error_network_retry">Couldn\'t reach the server. Check your connection and try again.</string>
     <string name="error_unexpected">Something went wrong. Please try again.</string>
@@ -465,4 +457,16 @@
     <string name="reverse_error_locked">This circle is locked, so entries cannot be reversed.</string>
     <string name="reverse_done">Entry reversed.</string>
     <string name="reverse_done_pending">Entry reversed. Waiting to sync.</string>
+    <!-- New entry (spec 6.7) -->
+    <string name="new_entry_error_amount">Enter an amount of 1 or more</string>
+    <string name="new_entry_error_future_date">Pick today or an earlier date</string>
+    <string name="new_entry_error_member">Choose who paid</string>
+    <string name="new_entry_error_what_for_short">Write at least 3 characters</string>
+    <string name="new_entry_error_what_for_long">Keep it under 250 characters</string>
+    <string name="new_entry_error_save">Could not save. Check your connection and try again.</string>
+    <string name="new_entry_saved_deposit">Deposit saved.</string>
+    <string name="new_entry_saved_expense">Expense saved.</string>
+    <string name="new_entry_saved_pending">Saved. Waiting to sync.</string>
+    <string name="new_entry_save_deposit">Save deposit</string>
+    <string name="new_entry_save_expense">Save expense</string>
 </resources>
