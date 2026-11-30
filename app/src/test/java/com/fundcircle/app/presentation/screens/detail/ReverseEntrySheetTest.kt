@@ -1,9 +1,10 @@
 package com.fundcircle.app.presentation.screens.detail
 
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -26,7 +27,7 @@ import org.robolectric.annotation.GraphicsMode
 class ReverseEntrySheetTest {
 
     @get:Rule
-    val rule = createComposeRule()
+    val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val confirmed = mutableListOf<String>()
     private var dismissed = 0
@@ -89,5 +90,31 @@ class ReverseEntrySheetTest {
         show()
         rule.onNodeWithText("Cancel").performClick()
         assertThat(dismissed).isEqualTo(1)
+    }
+
+    private fun showContent(isReversing: Boolean = false) {
+        rule.setContent {
+            FundCircleTheme(darkTheme = false) {
+                ReverseEntryContent(isReversing = isReversing, error = null, onConfirm = { confirmed += it }, onCancel = { dismissed++ })
+            }
+        }
+    }
+
+    @Test
+    fun back_closesTheSheet() {
+        showContent()
+        rule.activity.onBackPressedDispatcher.onBackPressed()
+        rule.waitForIdle()
+        assertThat(dismissed).isEqualTo(1)
+    }
+
+    @Test
+    fun back_whileReversing_doesNothing() {
+        // The sheet must not hide mid-reversal: a hidden sheet left composed blocks the screen.
+        showContent(isReversing = true)
+        rule.activity.onBackPressedDispatcher.onBackPressed()
+        rule.waitForIdle()
+        assertThat(dismissed).isEqualTo(0)
+        button().assertExists()
     }
 }

@@ -1,5 +1,6 @@
 package com.fundcircle.app.presentation.screens.detail
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,6 +11,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -54,76 +56,99 @@ fun ReverseEntrySheet(
     onDismiss: () -> Unit
 ) {
     val reversing by rememberUpdatedState(isReversing)
-    var reason by rememberSaveable { mutableStateOf("") }
-    val colors = MaterialTheme.colorScheme
-    val reasonName = stringResource(R.string.reverse_reason)
-    val errorText = error?.asString()
 
     ModalBottomSheet(
-        onDismissRequest = { if (!reversing) onDismiss() },
+        // Reached only after confirmValueChange allowed the sheet to hide.
+        onDismissRequest = onDismiss,
+        // While reversing, the sheet stays: a swipe or a tap outside does nothing.
         sheetState = rememberModalBottomSheetState(
             skipPartiallyExpanded = true,
             confirmValueChange = { it != SheetValue.Hidden || !reversing }
         ),
         shape = DesignTokens.SheetShape,
-        containerColor = colors.background
+        containerColor = MaterialTheme.colorScheme.background,
+        // The sheet's own Back hides it without asking confirmValueChange, which would leave a hidden
+        // sheet behind while reversing. The content's BackHandler decides instead.
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false)
     ) {
-        Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-            SheetBar(
-                leading = {
-                    TopBarTextAction(text = stringResource(R.string.reverse_cancel), onClick = onDismiss, enabled = !isReversing)
-                }
-            )
-            Text(
-                text = stringResource(R.string.reverse_title),
-                style = FundCircleType.screenTitle,
-                color = colors.onSurface,
-                modifier = Modifier.padding(horizontal = DesignTokens.ScreenEdge)
-            )
-            Text(
-                text = stringResource(R.string.reverse_body),
-                style = FundCircleType.rowDetail,
-                color = colors.onSurfaceVariant,
-                modifier = Modifier.padding(start = DesignTokens.ScreenEdge, end = DesignTokens.ScreenEdge, top = 8.dp, bottom = 20.dp)
-            )
-            Panel {
-                Box(Modifier.padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = 12.dp)) {
-                    if (reason.isEmpty()) {
-                        Text(stringResource(R.string.reverse_reason_placeholder), style = FundCircleType.fieldText, color = colors.outline)
-                    }
-                    BasicTextField(
-                        value = reason,
-                        onValueChange = { if (it.length <= MAX_REASON) reason = it },
-                        textStyle = FundCircleType.fieldText.copy(color = colors.onSurface),
-                        cursorBrush = SolidColor(colors.onSurface),
-                        minLines = 3,
-                        maxLines = 6,
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = DesignTokens.MinTouchTarget)
-                            .semantics {
-                                contentDescription = reasonName
-                                if (errorText != null) error(errorText)
-                            }
-                    )
-                }
+        ReverseEntryContent(
+            isReversing = isReversing,
+            error = error,
+            onConfirm = onConfirm,
+            onCancel = { if (!reversing) onDismiss() }
+        )
+    }
+}
+
+/** The sheet's content: Back and Cancel close it, unless the entry is being reversed. */
+@Composable
+internal fun ReverseEntryContent(
+    isReversing: Boolean,
+    error: UiText?,
+    onConfirm: (String) -> Unit,
+    onCancel: () -> Unit
+) {
+    var reason by rememberSaveable { mutableStateOf("") }
+    val colors = MaterialTheme.colorScheme
+    val reasonName = stringResource(R.string.reverse_reason)
+    val errorText = error?.asString()
+    BackHandler { if (!isReversing) onCancel() }
+
+    Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+        SheetBar(
+            leading = {
+                TopBarTextAction(text = stringResource(R.string.reverse_cancel), onClick = onCancel, enabled = !isReversing)
             }
-            if (errorText != null) {
-                Text(
-                    text = errorText,
-                    style = FundCircleType.rowDetail,
-                    color = colors.error,
-                    modifier = Modifier.padding(start = DesignTokens.PanelLabelStart, end = DesignTokens.ScreenEdge, top = 8.dp)
+        )
+        Text(
+            text = stringResource(R.string.reverse_title),
+            style = FundCircleType.screenTitle,
+            color = colors.onSurface,
+            modifier = Modifier.padding(horizontal = DesignTokens.ScreenEdge)
+        )
+        Text(
+            text = stringResource(R.string.reverse_body),
+            style = FundCircleType.rowDetail,
+            color = colors.onSurfaceVariant,
+            modifier = Modifier.padding(start = DesignTokens.ScreenEdge, end = DesignTokens.ScreenEdge, top = 8.dp, bottom = 20.dp)
+        )
+        Panel {
+            Box(Modifier.padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = 12.dp)) {
+                if (reason.isEmpty()) {
+                    Text(stringResource(R.string.reverse_reason_placeholder), style = FundCircleType.fieldText, color = colors.outline)
+                }
+                BasicTextField(
+                    value = reason,
+                    onValueChange = { if (it.length <= MAX_REASON) reason = it },
+                    textStyle = FundCircleType.fieldText.copy(color = colors.onSurface),
+                    cursorBrush = SolidColor(colors.onSurface),
+                    minLines = 3,
+                    maxLines = 6,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = DesignTokens.MinTouchTarget)
+                        .semantics {
+                            contentDescription = reasonName
+                            if (errorText != null) error(errorText)
+                        }
                 )
             }
-            PrimaryButton(
-                text = stringResource(R.string.reverse_entry),
-                onClick = { onConfirm(reason.trim()) },
-                enabled = reason.trim().length >= MIN_REASON && !isReversing,
-                tone = ButtonTone.Danger,
-                modifier = Modifier.padding(start = DesignTokens.ScreenEdge, end = DesignTokens.ScreenEdge, top = 24.dp)
+        }
+        if (errorText != null) {
+            Text(
+                text = errorText,
+                style = FundCircleType.rowDetail,
+                color = colors.error,
+                modifier = Modifier.padding(start = DesignTokens.PanelLabelStart, end = DesignTokens.ScreenEdge, top = 8.dp)
             )
         }
+        PrimaryButton(
+            text = stringResource(R.string.reverse_entry),
+            onClick = { onConfirm(reason.trim()) },
+            enabled = reason.trim().length >= MIN_REASON && !isReversing,
+            tone = ButtonTone.Danger,
+            modifier = Modifier.padding(start = DesignTokens.ScreenEdge, end = DesignTokens.ScreenEdge, top = 24.dp)
+        )
     }
 }

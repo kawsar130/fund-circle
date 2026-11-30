@@ -1,5 +1,6 @@
 package com.fundcircle.app.presentation.screens.ledger
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -46,6 +48,20 @@ import com.fundcircle.app.presentation.theme.FundCircleType
 import java.time.YearMonth
 import java.util.Locale
 
+internal object Export {
+    enum class HideRequest { BackToChoices, Close, Stay }
+
+    /**
+     * What Back, a tap outside or a swipe does: on the month page it goes back to the choices; on the
+     * choices it closes the sheet, unless the file is being made.
+     */
+    fun onHideRequest(state: ExportSheetState): HideRequest = when {
+        state.isPickingMonth -> HideRequest.BackToChoices
+        state.isExporting -> HideRequest.Stay
+        else -> HideRequest.Close
+    }
+}
+
 /**
  * The Export sheet (spec 6.4): what to export, a period for Monthly summary only, and "Export CSV",
  * which uses the on-device generator and the share sheet.
@@ -53,28 +69,56 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExportSheet(state: ExportSheetState, pickableMonths: List<YearMonth>, onAction: (LedgerUiAction) -> Unit) {
-    val exporting by rememberUpdatedState(state.isExporting)
+    val currentState by rememberUpdatedState(state)
+    val currentOnAction by rememberUpdatedState(onAction)
     ModalBottomSheet(
+        // Reached only after confirmValueChange allowed the sheet to hide.
         onDismissRequest = { onAction(LedgerUiAction.DismissExport) },
-        // While the file is being made the sheet stays: hiding it then would leave its window behind.
         sheetState = rememberModalBottomSheetState(
             skipPartiallyExpanded = true,
-            confirmValueChange = { it != SheetValue.Hidden || !exporting }
+            confirmValueChange = { target ->
+                if (target != SheetValue.Hidden) {
+                    true
+                } else {
+                    when (Export.onHideRequest(currentState)) {
+                        Export.HideRequest.BackToChoices -> { currentOnAction(LedgerUiAction.StopPickingMonth); false }
+                        Export.HideRequest.Close -> true
+                        // While the file is being made the sheet stays: hiding it then would leave its window behind.
+                        Export.HideRequest.Stay -> false
+                    }
+                }
+            }
         ),
         shape = DesignTokens.SheetShape,
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.colorScheme.background,
+        // The sheet's own Back hides it without asking confirmValueChange, which would leave a hidden
+        // sheet behind mid-export and close the month page outright. The content's BackHandler decides instead.
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false)
     ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 24.dp)
-        ) {
-            if (state.isPickingMonth) {
-                MonthPicker(state = state, months = pickableMonths, onAction = onAction)
-            } else {
-                ExportChoicesContent(state = state, pickableMonths = pickableMonths, onAction = onAction)
-            }
+        ExportSheetContent(state = state, pickableMonths = pickableMonths, onAction = onAction)
+    }
+}
+
+/** The sheet's content: the choices, or the month page. Back follows [Export.onHideRequest]. */
+@Composable
+internal fun ExportSheetContent(state: ExportSheetState, pickableMonths: List<YearMonth>, onAction: (LedgerUiAction) -> Unit) {
+    BackHandler {
+        when (Export.onHideRequest(state)) {
+            Export.HideRequest.BackToChoices -> onAction(LedgerUiAction.StopPickingMonth)
+            Export.HideRequest.Close -> onAction(LedgerUiAction.DismissExport)
+            Export.HideRequest.Stay -> Unit
+        }
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = 24.dp)
+    ) {
+        if (state.isPickingMonth) {
+            MonthPicker(state = state, months = pickableMonths, onAction = onAction)
+        } else {
+            ExportChoicesContent(state = state, pickableMonths = pickableMonths, onAction = onAction)
         }
     }
 }
