@@ -68,6 +68,11 @@ class TransactionItemMappingTest {
     }
 
     @Test
+    fun deposit_titleDropsMemberIdSuffix() {
+        assertThat(deposit.copy(memberName = "Nasrin Akter (FC-004)").toTransactionItem().title).isEqualTo("Nasrin Akter")
+    }
+
+    @Test
     fun blankNote_isNull() {
         assertThat(deposit.copy(note = " ").toTransactionItem().note).isNull()
     }

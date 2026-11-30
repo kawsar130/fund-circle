@@ -67,6 +67,13 @@ class EntryFactsTest {
     }
 
     @Test
+    fun facts_fromDropsMemberIdSuffix() {
+        val content = build(deposit.copy(memberName = "Nasrin Akter (FC-004)", memberEmail = "other@x.com"))
+        assertThat(content.facts.first().value).isEqualTo(UiText.DynamicString("Nasrin Akter"))
+        assertThat(content.summary).isEqualTo(UiText.StringResource(R.string.entry_summary_deposit, "Nasrin Akter"))
+    }
+
+    @Test
     fun deposit_withoutNote_hidesNote() {
         assertThat(build(deposit.copy(note = " ")).facts.map { it.label }).doesNotContain(R.string.entry_fact_note)
     }

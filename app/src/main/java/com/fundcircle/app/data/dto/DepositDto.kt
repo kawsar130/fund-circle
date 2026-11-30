@@ -1,5 +1,6 @@
 package com.fundcircle.app.data.dto
 
+import com.fundcircle.app.domain.model.MemberNames
 import com.fundcircle.app.domain.model.PaymentMethod
 import com.fundcircle.app.domain.model.TransactionItem
 import com.google.firebase.firestore.Exclude
@@ -45,7 +46,7 @@ data class DepositDto(
 fun DepositDto.toTransactionItem(): TransactionItem {
     val method = PaymentMethod.fromString(paymentMethod)
     val effectiveTimestamp = if (depositDate > 0L) depositDate else createdAt
-    val displayTitle = memberName.ifBlank { memberEmail }
+    val displayTitle = MemberNames.display(memberName).ifBlank { memberEmail }
 
     return TransactionItem(
         id = depositId,

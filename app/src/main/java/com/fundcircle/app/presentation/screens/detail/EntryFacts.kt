@@ -7,6 +7,7 @@ import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.Deposit
 import com.fundcircle.app.domain.model.Expense
+import com.fundcircle.app.domain.model.MemberNames
 import com.fundcircle.app.domain.model.VoidMetadata
 import com.fundcircle.app.presentation.common.MoneyDirection
 import com.fundcircle.app.presentation.common.MoneyText
@@ -43,7 +44,7 @@ object EntryFacts {
         zone: TimeZone,
         locale: Locale
     ): EntryFactsContent {
-        val from = deposit.memberName.ifBlank { deposit.memberEmail }
+        val from = MemberNames.display(deposit.memberName).ifBlank { deposit.memberEmail }
         val dates = Dates(now, zone, locale)
         return EntryFactsContent(
             amount = MoneyText.signed(deposit.amount, currency, MoneyDirection.In),
