@@ -1,8 +1,6 @@
 package com.fundcircle.app.presentation.screens.ledger
 
 import android.content.Intent
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.layout.imePadding
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -11,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -20,15 +17,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
@@ -36,29 +28,21 @@ import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -67,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fundcircle.app.R
 import com.fundcircle.app.presentation.common.asText
 import com.fundcircle.app.presentation.common.toEntryRowContent
+import com.fundcircle.app.presentation.components.SearchField
 import com.fundcircle.app.presentation.components.Chip
 import com.fundcircle.app.presentation.components.ChipRow
 import com.fundcircle.app.presentation.components.EmptyState
@@ -78,11 +63,8 @@ import com.fundcircle.app.presentation.components.RoundIconButton
 import com.fundcircle.app.presentation.components.ScreenTitle
 import com.fundcircle.app.presentation.components.StatusLine
 import com.fundcircle.app.presentation.components.TopBar
-import com.fundcircle.app.presentation.components.TopBarTextAction
 import com.fundcircle.app.presentation.screens.dashboard.HomeLayout
 import com.fundcircle.app.presentation.screens.transaction.RecordTransactionSheet
-import com.fundcircle.app.presentation.theme.DesignTokens
-import com.fundcircle.app.presentation.theme.FundCircleType
 import java.util.Locale
 
 @Composable
@@ -161,7 +143,11 @@ fun TransactionsLedgerScreen(
         // The top bar stays put; the list scrolls under it, never under the status bar.
         Column(Modifier.fillMaxSize()) {
             if (state.isSearchActive) {
-                SearchBar(query = state.searchQuery, onAction = onAction)
+                SearchField(
+                    query = state.searchQuery,
+                    onQueryChange = { onAction(LedgerUiAction.UpdateSearchQuery(it)) },
+                    onCancel = { onAction(LedgerUiAction.ToggleSearch) }
+                )
             } else {
                 TopBar(
                     modifier = Modifier.background(MaterialTheme.colorScheme.background),
@@ -335,57 +321,5 @@ private fun LazyListScope.monthItems(month: ActivityMonth, state: LedgerUiState,
             }
         }
         Spacer(Modifier.height(4.dp))
-    }
-}
-
-/** The top bar while searching: a field and "Cancel". */
-@Composable
-private fun SearchBar(query: String, onAction: (LedgerUiAction) -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val focusRequester = remember { FocusRequester() }
-    val keyboard = LocalSoftwareKeyboardController.current
-    val searchName = stringResource(R.string.activity_search_cd)
-    LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(colors.background)
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(start = DesignTokens.ScreenEdge, end = 8.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .height(DesignTokens.MinTouchTarget)
-                .clip(CircleShape)
-                .background(colors.surface)
-                .padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Icon(Icons.Outlined.Search, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                if (query.isEmpty()) {
-                    Text(stringResource(R.string.activity_search_placeholder), style = FundCircleType.fieldText, color = colors.outline)
-                }
-                BasicTextField(
-                    value = query,
-                    onValueChange = { onAction(LedgerUiAction.UpdateSearchQuery(it)) },
-                    singleLine = true,
-                    textStyle = FundCircleType.fieldText.copy(color = colors.onSurface),
-                    cursorBrush = SolidColor(colors.onSurface),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    // The list already filters as you type; the Search key only puts the keyboard away.
-                    keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(focusRequester)
-                        .semantics { contentDescription = searchName }
-                )
-            }
-        }
-        TopBarTextAction(text = stringResource(R.string.activity_search_cancel), onClick = { onAction(LedgerUiAction.ToggleSearch) })
     }
 }

@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -29,10 +28,9 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +47,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fundcircle.app.R
 import com.fundcircle.app.presentation.common.extractInitials
+import com.fundcircle.app.presentation.components.ConfirmDialog
 import com.fundcircle.app.presentation.components.Avatar
 import com.fundcircle.app.presentation.components.EmptyState
 import com.fundcircle.app.presentation.components.LinkRow
@@ -258,27 +257,13 @@ private fun CircleRow(circle: CircleListItem, showDivider: Boolean, onClick: () 
 
 @Composable
 private fun SignOutConfirmDialog(isSigningOut: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = { if (!isSigningOut) onDismiss() },
-        title = { Text(stringResource(R.string.hub_sign_out_dialog_title)) },
-        text = { Text(stringResource(R.string.hub_sign_out_dialog_body)) },
-        confirmButton = {
-            TextButton(
-                onClick = onConfirm,
-                enabled = !isSigningOut,
-                modifier = Modifier.defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
-            ) {
-                Text(stringResource(R.string.hub_sign_out), color = MaterialTheme.colorScheme.error)
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                enabled = !isSigningOut,
-                modifier = Modifier.defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
-            ) {
-                Text(stringResource(R.string.hub_sign_out_dialog_cancel), color = MaterialTheme.colorScheme.onSurface)
-            }
-        }
+    ConfirmDialog(
+        title = stringResource(R.string.hub_sign_out_dialog_title),
+        message = stringResource(R.string.hub_sign_out_dialog_body),
+        confirmText = stringResource(R.string.hub_sign_out),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+        isDanger = true,
+        isBusy = isSigningOut
     )
 }

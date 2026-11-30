@@ -23,7 +23,6 @@
     <string name="hub_error_loading">Failed to load circles. Please check your connection.</string>
     <string name="hub_sign_out_dialog_title">Sign out?</string>
     <string name="hub_sign_out_dialog_body">You will need to sign in with Google again to open your circles.</string>
-    <string name="hub_sign_out_dialog_cancel">Cancel</string>
     <string name="hub_account_cd">Account</string>
     <plurals name="hub_circle_members">
         <item quantity="one">%d member</item>
@@ -390,6 +389,7 @@
     <string name="error_unexpected">Something went wrong. Please try again.</string>
     <!-- Activity (spec 6.4) -->
     <string name="common_back">Back</string>
+    <string name="common_cancel">Cancel</string>
     <string name="activity_title">Activity</string>
     <string name="activity_search_cd">Search</string>
     <string name="activity_export_cd">Export</string>
