@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.DateUtils
 import com.fundcircle.app.core.common.UiText
-import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Deposit
 import com.fundcircle.app.domain.model.Expense
 import com.fundcircle.app.domain.model.FundCircleError
@@ -16,6 +15,7 @@ import com.fundcircle.app.domain.usecase.ObserveCircleMembersUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
 import com.fundcircle.app.domain.usecase.RecordDepositUseCase
 import com.fundcircle.app.domain.usecase.RecordExpenseUseCase
+import com.fundcircle.app.presentation.common.AmountInput
 import com.fundcircle.app.presentation.common.BaseViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -131,28 +131,17 @@ class RecordTransactionViewModel @Inject constructor(
                 }
             }
             is RecordTransactionUiAction.UpdateAmount -> {
-                // Invariant 1: Restrict to digits only, rejecting decimals and non-digits
-                val filteredDigits = action.amount.filter { it.isDigit() }
-                val cleanDigits = if (filteredDigits.length > 1 && filteredDigits.startsWith("0")) {
-                    filteredDigits.trimStart('0').ifEmpty { "0" }
-                } else {
-                    filteredDigits
-                }.take(15) // Max 15 digits per API Spec § 1.2
+                // Invariant 1: whole digits only, the same rule the amount field applies.
                 setState {
                     copy(
-                        amountInput = cleanDigits,
+                        amountInput = AmountInput.accept(amountInput, action.amount),
                         amountError = null
                     )
                 }
             }
             is RecordTransactionUiAction.UpdateDate -> {
-                val isFuture = DateUtils.isDateInFuture(action.epochMs)
-                setState {
-                    copy(
-                        dateEpochMs = action.epochMs,
-                        dateError = if (isFuture) UiText.StringResource(R.string.error_future_date) else null
-                    )
-                }
+                // A future date is caught on save (spec 6.7: no message before a save attempt).
+                setState { copy(dateEpochMs = action.epochMs, dateError = null) }
             }
             is RecordTransactionUiAction.SelectPaymentMethod -> {
                 setState { copy(paymentMethod = action.method) }
@@ -203,7 +192,7 @@ class RecordTransactionViewModel @Inject constructor(
 
         if (currentState.isCircleLocked) {
             setState {
-                copy(generalError = UiText.StringResource(R.string.dashboard_locked_notice))
+                copy(generalError = UiText.StringResource(R.string.home_locked))
             }
             return
         }
@@ -218,30 +207,30 @@ class RecordTransactionViewModel @Inject constructor(
 
         // Invariant 1: Whole-integer money >= 1
         if (parsedAmount == null || parsedAmount < 1L) {
-            amountErr = UiText.StringResource(R.string.error_amount_required)
+            amountErr = UiText.StringResource(R.string.new_entry_error_amount)
             hasError = true
         }
 
         // Validate Date <= Now
         if (DateUtils.isDateInFuture(currentState.dateEpochMs)) {
-            dateErr = UiText.StringResource(R.string.error_future_date)
+            dateErr = UiText.StringResource(R.string.new_entry_error_future_date)
             hasError = true
         }
 
         when (currentState.mode) {
             RecordTransactionMode.DEPOSIT -> {
                 if (currentState.selectedMember == null) {
-                    memberErr = UiText.StringResource(R.string.error_member_required)
+                    memberErr = UiText.StringResource(R.string.new_entry_error_member)
                     hasError = true
                 }
             }
             RecordTransactionMode.EXPENSE -> {
                 val trimmedDesc = currentState.description.trim()
                 if (trimmedDesc.length < 3) {
-                    descErr = UiText.StringResource(R.string.error_description_too_short)
+                    descErr = UiText.StringResource(R.string.new_entry_error_what_for_short)
                     hasError = true
                 } else if (trimmedDesc.length > 250) {
-                    descErr = UiText.StringResource(R.string.error_description_too_long)
+                    descErr = UiText.StringResource(R.string.new_entry_error_what_for_long)
                     hasError = true
                 }
             }
@@ -269,12 +258,8 @@ class RecordTransactionViewModel @Inject constructor(
             when (currentState.mode) {
                 RecordTransactionMode.DEPOSIT -> {
                     val member = checkNotNull(currentState.selectedMember)
-                    val rawName = member.name.ifBlank { member.email }
-                    val memberDisplayName = if (member.memberId.isNotBlank() && !rawName.contains("(")) {
-                        "$rawName (${member.memberId})"
-                    } else {
-                        rawName
-                    }
+                    // The plain name: the member number lives on the member, not in the name.
+                    val memberDisplayName = member.name.trim().ifBlank { member.email }
                     val deposit = Deposit(
                         id = UUID.randomUUID().toString(),
                         fundId = fundId,
@@ -290,7 +275,7 @@ class RecordTransactionViewModel @Inject constructor(
                     recordDepositUseCase(fundId, deposit).fold(
                         onSuccess = { status ->
                             setState { copy(isSubmitting = false) }
-                            sendEffect(RecordTransactionUiEffect.ShowSnackbar(savedMessage(status, R.string.modal_add_tx_success_deposit)))
+                            sendEffect(RecordTransactionUiEffect.ShowSnackbar(savedMessage(status, R.string.new_entry_saved_deposit)))
                             sendEffect(RecordTransactionUiEffect.TransactionSaved)
                         },
                         onFailure = { error ->
@@ -321,7 +306,7 @@ class RecordTransactionViewModel @Inject constructor(
                     recordExpenseUseCase(fundId, expense).fold(
                         onSuccess = { status ->
                             setState { copy(isSubmitting = false) }
-                            sendEffect(RecordTransactionUiEffect.ShowSnackbar(savedMessage(status, R.string.modal_add_tx_success_expense)))
+                            sendEffect(RecordTransactionUiEffect.ShowSnackbar(savedMessage(status, R.string.new_entry_saved_expense)))
                             sendEffect(RecordTransactionUiEffect.TransactionSaved)
                         },
                         onFailure = { error ->
@@ -340,21 +325,18 @@ class RecordTransactionViewModel @Inject constructor(
 
     private fun savedMessage(status: WriteStatus, syncedMessage: Int): UiText = when (status) {
         WriteStatus.SYNCED -> UiText.StringResource(syncedMessage)
-        WriteStatus.PENDING_SYNC -> UiText.StringResource(R.string.tx_saved_pending_sync)
+        WriteStatus.PENDING_SYNC -> UiText.StringResource(R.string.new_entry_saved_pending)
     }
 
     private fun mapErrorToUiText(error: Throwable): UiText = when (error) {
         is FundCircleError.Authorization -> UiText.StringResource(R.string.error_not_authorized)
-        is FundCircleError.Business.CircleLocked -> UiText.StringResource(R.string.error_circle_locked)
-        is FundCircleError.Unexpected -> UiText.StringResource(R.string.error_unexpected)
-        is FundCircleError.Validation.InvalidAmount -> UiText.StringResource(R.string.error_amount_required)
-        is FundCircleError.Validation.FutureDateNotAllowed -> UiText.StringResource(R.string.error_future_date)
-        is FundCircleError.Validation.DescriptionTooShort -> UiText.StringResource(R.string.error_description_too_short)
-        is FundCircleError.Validation.DescriptionTooLong -> UiText.StringResource(R.string.error_description_too_long)
-        is FundCircleError.Validation.MemberRequired -> UiText.StringResource(R.string.error_member_required)
-        is FundCircleError.Network -> UiText.StringResource(R.string.dashboard_error_loading)
-        else -> error.message?.takeIf { it.isNotBlank() }?.let { UiText.DynamicString(it) }
-            ?: UiText.StringResource(R.string.dashboard_error_loading)
+        is FundCircleError.Business.CircleLocked -> UiText.StringResource(R.string.home_locked)
+        is FundCircleError.Validation.InvalidAmount -> UiText.StringResource(R.string.new_entry_error_amount)
+        is FundCircleError.Validation.FutureDateNotAllowed -> UiText.StringResource(R.string.new_entry_error_future_date)
+        is FundCircleError.Validation.DescriptionTooShort -> UiText.StringResource(R.string.new_entry_error_what_for_short)
+        is FundCircleError.Validation.DescriptionTooLong -> UiText.StringResource(R.string.new_entry_error_what_for_long)
+        is FundCircleError.Validation.MemberRequired -> UiText.StringResource(R.string.new_entry_error_member)
+        else -> UiText.StringResource(R.string.new_entry_error_save)
     }
 
     companion object {

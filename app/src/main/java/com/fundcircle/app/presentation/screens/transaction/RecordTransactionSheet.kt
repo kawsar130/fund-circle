@@ -1,55 +1,23 @@
 package com.fundcircle.app.presentation.screens.transaction
 
-import com.fundcircle.app.presentation.common.asUiText
-import java.util.UUID
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -59,806 +27,411 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.DateUtils
+import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.CircleMember
-import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.ExpenseCategory
-import com.fundcircle.app.domain.model.MemberRole
-import com.fundcircle.app.domain.model.MemberStatus
+import com.fundcircle.app.domain.model.MemberNames
 import com.fundcircle.app.domain.model.PaymentMethod
-import com.fundcircle.app.presentation.components.SegmentedControl
-import com.fundcircle.app.presentation.components.SegmentedItem
+import com.fundcircle.app.presentation.common.RelativeDate
+import com.fundcircle.app.presentation.common.asUiText
+import com.fundcircle.app.presentation.components.AmountField
+import com.fundcircle.app.presentation.components.CheckRow
+import com.fundcircle.app.presentation.components.ChipRow
+import com.fundcircle.app.presentation.components.FieldInputRow
+import com.fundcircle.app.presentation.components.FieldRow
+import com.fundcircle.app.presentation.components.Panel
+import com.fundcircle.app.presentation.components.PrimaryButton
+import com.fundcircle.app.presentation.components.RoundIconButton
+import com.fundcircle.app.presentation.components.SheetBar
+import com.fundcircle.app.presentation.components.TopBarTextAction
 import com.fundcircle.app.presentation.theme.DesignTokens
-import com.fundcircle.app.presentation.theme.FundCircleTheme
-import com.fundcircle.app.presentation.theme.TABULAR_DIGITS
+import com.fundcircle.app.presentation.theme.FundCircleType
+import java.util.Locale
+import java.util.TimeZone
+import java.util.UUID
 
+/** The form, or one of the lists a form row opens. */
+internal enum class NewEntryPage { FORM, FROM, METHOD, CATEGORY }
+
+internal object NewEntry {
+    /** The sheet stays while an entry is being saved, so the save is never cut short or hidden. */
+    fun canDismiss(state: RecordTransactionUiState): Boolean = !state.isSubmitting
+
+    enum class HideRequest { BackToForm, Close, Stay }
+
+    /**
+     * What Back, a tap outside or a swipe does: on a picker page it goes back to the form; on the form
+     * it closes the sheet, unless an entry is being saved.
+     */
+    fun onHideRequest(page: NewEntryPage, canDismiss: Boolean): HideRequest = when {
+        page != NewEntryPage.FORM -> HideRequest.BackToForm
+        canDismiss -> HideRequest.Close
+        else -> HideRequest.Stay
+    }
+
+    fun memberName(member: CircleMember): String = MemberNames.display(member.name).ifBlank { member.email }
+}
+
+/**
+ * New entry (spec 6.7): the amount first, then the rows for money in or money out, and one save
+ * button. After a save the sheet closes and [onSaved] gets the message for the host's snackbar.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecordTransactionSheet(
     fundId: String,
     onDismiss: () -> Unit,
+    onSaved: (UiText) -> Unit,
     modifier: Modifier = Modifier,
     initialMode: RecordTransactionMode = RecordTransactionMode.DEPOSIT,
-    onTransactionSaved: () -> Unit = {},
-    onShowSnackbar: ((com.fundcircle.app.core.common.UiText) -> Unit)? = null,
     viewModel: RecordTransactionViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val context = LocalContext.current
+    val canDismiss by rememberUpdatedState(NewEntry.canDismiss(state))
+    var page by rememberSaveable { mutableStateOf(NewEntryPage.FORM) }
+    // The number keyboard comes up once, when the sheet opens; not again after each picker page.
+    var amountFocusedOnce by rememberSaveable { mutableStateOf(false) }
 
     // One key per opening of the sheet; rememberSaveable keeps it across rotation.
     val sheetSessionKey = rememberSaveable { UUID.randomUUID().toString() }
     LaunchedEffect(fundId, initialMode) {
         if (fundId.isNotBlank()) {
-            viewModel.onAction(
-                RecordTransactionUiAction.Initialize(
-                    fundId = fundId,
-                    initialMode = initialMode,
-                    sessionKey = sheetSessionKey
-                )
-            )
+            viewModel.onAction(RecordTransactionUiAction.Initialize(fundId, initialMode, sheetSessionKey))
         }
     }
-
     LaunchedEffect(viewModel.uiEffect) {
         viewModel.uiEffect.collect { effect ->
             when (effect) {
-                is RecordTransactionUiEffect.TransactionSaved -> {
-                    onTransactionSaved()
-                    onDismiss()
-                }
-                is RecordTransactionUiEffect.DismissSheet -> {
-                    onDismiss()
-                }
-                is RecordTransactionUiEffect.ShowSnackbar -> {
-                    if (onShowSnackbar != null) {
-                        onShowSnackbar.invoke(effect.message)
-                    } else {
-                        android.widget.Toast.makeText(
-                            context,
-                            effect.message.asString(context),
-                            android.widget.Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                }
+                is RecordTransactionUiEffect.ShowSnackbar -> onSaved(effect.message)
+                RecordTransactionUiEffect.TransactionSaved -> onDismiss()
+                RecordTransactionUiEffect.DismissSheet -> onDismiss()
             }
         }
     }
 
+    val currentPage by rememberUpdatedState(page)
     ModalBottomSheet(
+        // Reached only after confirmValueChange allowed the sheet to hide.
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
+        // The sheet's own Back handling hides it without asking confirmValueChange, which would leave a
+        // hidden sheet behind on a picker page or mid-save. The content's BackHandler decides instead.
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
+        sheetState = rememberModalBottomSheetState(
+            skipPartiallyExpanded = true,
+            confirmValueChange = { target ->
+                if (target != SheetValue.Hidden) {
+                    true
+                } else {
+                    when (NewEntry.onHideRequest(currentPage, canDismiss)) {
+                        NewEntry.HideRequest.BackToForm -> { page = NewEntryPage.FORM; false }
+                        NewEntry.HideRequest.Close -> true
+                        NewEntry.HideRequest.Stay -> false
+                    }
+                }
+            }
+        ),
+        shape = DesignTokens.SheetShape,
+        containerColor = MaterialTheme.colorScheme.background,
         modifier = modifier
     ) {
-        RecordTransactionContent(
+        NewEntryContent(
             state = state,
+            page = page,
+            onPage = { page = it },
             onAction = viewModel::onAction,
-            onClose = onDismiss
+            onCancel = { if (canDismiss) onDismiss() },
+            focusAmount = !amountFocusedOnce,
+            onAmountFocused = { amountFocusedOnce = true }
         )
+    }
+}
+
+@Composable
+internal fun NewEntryContent(
+    state: RecordTransactionUiState,
+    page: NewEntryPage,
+    onPage: (NewEntryPage) -> Unit,
+    onAction: (RecordTransactionUiAction) -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+    focusAmount: Boolean = false,
+    onAmountFocused: () -> Unit = {}
+) {
+    val focusManager = LocalFocusManager.current
+    val openPage: (NewEntryPage) -> Unit = {
+        focusManager.clearFocus()
+        onPage(it)
+    }
+    BackHandler {
+        when (NewEntry.onHideRequest(page, NewEntry.canDismiss(state))) {
+            NewEntry.HideRequest.BackToForm -> onPage(NewEntryPage.FORM)
+            NewEntry.HideRequest.Close -> onCancel()
+            NewEntry.HideRequest.Stay -> Unit
+        }
+    }
+
+    Column(
+        modifier
+            .fillMaxWidth()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = 24.dp)
+    ) {
+        when (page) {
+            NewEntryPage.FORM -> Form(state, onAction, openPage, onCancel, focusAmount, onAmountFocused)
+            NewEntryPage.FROM -> ChoicePage(
+                title = stringResource(R.string.entry_fact_from),
+                choices = state.members,
+                label = { NewEntry.memberName(it) },
+                // Two members can share a name; the email tells them apart.
+                detail = { it.email },
+                selected = state.selectedMember,
+                onChoose = { onAction(RecordTransactionUiAction.SelectMember(it)) },
+                onBack = { onPage(NewEntryPage.FORM) }
+            )
+            NewEntryPage.METHOD -> ChoicePage(
+                title = stringResource(R.string.entry_fact_method),
+                choices = PaymentMethod.entries,
+                label = { it.asUiText().asString() },
+                selected = state.paymentMethod,
+                onChoose = { onAction(RecordTransactionUiAction.SelectPaymentMethod(it)) },
+                onBack = { onPage(NewEntryPage.FORM) }
+            )
+            NewEntryPage.CATEGORY -> ChoicePage(
+                title = stringResource(R.string.entry_fact_category),
+                choices = ExpenseCategory.entries,
+                label = { it.asUiText().asString() },
+                selected = state.category,
+                onChoose = { onAction(RecordTransactionUiAction.SelectCategory(it)) },
+                onBack = { onPage(NewEntryPage.FORM) }
+            )
+        }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RecordTransactionContent(
+private fun Form(
     state: RecordTransactionUiState,
     onAction: (RecordTransactionUiAction) -> Unit,
-    onClose: () -> Unit,
-    modifier: Modifier = Modifier
+    openPage: (NewEntryPage) -> Unit,
+    onCancel: () -> Unit,
+    focusAmount: Boolean,
+    onAmountFocused: () -> Unit
 ) {
-    var showDatePicker by remember { mutableStateOf(false) }
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .imePadding()
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = DesignTokens.Spacing16)
-            .padding(bottom = DesignTokens.Spacing24)
-    ) {
-        // Modal Header
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val dynamicTitle = if (state.mode == RecordTransactionMode.DEPOSIT) {
-                stringResource(R.string.modal_add_tx_title_deposit)
-            } else {
-                stringResource(R.string.modal_add_tx_title_expense)
-            }
-            Text(
-                text = dynamicTitle,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f)
-            )
-
-            IconButton(
-                onClick = onClose,
-                modifier = Modifier.defaultMinSize(minWidth = DesignTokens.MinTouchTarget, minHeight = DesignTokens.MinTouchTarget)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = stringResource(R.string.modal_add_tx_close_cd)
-                )
-            }
+    var showDatePicker by rememberSaveable { mutableStateOf(false) }
+    val amountFocus = remember { FocusRequester() }
+    // The number keyboard comes up with the sheet: the amount is the first thing to enter.
+    LaunchedEffect(Unit) {
+        if (focusAmount) {
+            runCatching { amountFocus.requestFocus() }
+            onAmountFocused()
         }
+    }
 
-        Spacer(modifier = Modifier.height(DesignTokens.Spacing12))
+    SheetBar(
+        title = stringResource(R.string.new_entry_title),
+        leading = { TopBarTextAction(text = stringResource(R.string.common_cancel), onClick = onCancel, enabled = !state.isSubmitting) }
+    )
+    ChipRow(
+        options = listOf(stringResource(R.string.activity_chip_money_in), stringResource(R.string.activity_chip_money_out)),
+        selectedIndex = state.mode.ordinal,
+        onSelect = { index -> onAction(RecordTransactionUiAction.SelectMode(RecordTransactionMode.entries[index])) },
+        centered = true
+    )
+    AmountField(
+        contentDescription = stringResource(R.string.new_entry_amount_cd),
+        digits = state.amountInput,
+        onDigitsChange = { onAction(RecordTransactionUiAction.UpdateAmount(it)) },
+        currencySymbol = state.currency.symbol,
+        focusRequester = amountFocus,
+        modifier = Modifier.padding(top = 20.dp, bottom = 4.dp)
+    )
+    state.amountError?.let { ErrorLine(it, Modifier.padding(bottom = 8.dp), centered = true) }
 
-        // Mode Switcher (Containerized SegmentedControl)
-        SegmentedControl(
-            items = listOf(
-                SegmentedItem(title = stringResource(R.string.modal_add_tx_tab_deposit)),
-                SegmentedItem(
-                    title = stringResource(R.string.modal_add_tx_tab_expense),
-                    activeContentColor = MaterialTheme.colorScheme.error
-                )
-            ),
-            selectedIndex = state.mode.ordinal,
-            onItemSelected = { index ->
-                val mode = if (index == 0) RecordTransactionMode.DEPOSIT else RecordTransactionMode.EXPENSE
-                onAction(RecordTransactionUiAction.SelectMode(mode))
-            },
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(modifier = Modifier.height(DesignTokens.Spacing16))
-
-        // Circle Locked Banner (if circle is locked)
-        AnimatedVisibility(visible = state.isCircleLocked) {
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = DesignTokens.Spacing12)
-            ) {
-                Row(
-                    modifier = Modifier.padding(DesignTokens.Spacing12),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Lock,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.onErrorContainer
-                    )
-                    Spacer(modifier = Modifier.width(DesignTokens.Spacing8))
-                    Text(
-                        text = stringResource(R.string.dashboard_locked_notice),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onErrorContainer
-                    )
-                }
-            }
-        }
-
-        // Error Banner (if any)
-        AnimatedVisibility(visible = state.generalError != null) {
-            state.generalError?.let { err ->
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = DesignTokens.Spacing12)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(DesignTokens.Spacing12),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ErrorOutline,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(DesignTokens.Spacing8))
-                        Text(
-                            text = err.asString(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.weight(1f)
-                        )
-                        IconButton(
-                            onClick = { onAction(RecordTransactionUiAction.DismissError) },
-                            modifier = Modifier.size(DesignTokens.CompactTouchTarget)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
+    Panel(modifier = Modifier.padding(top = 16.dp)) {
+        val optional = stringResource(R.string.new_entry_optional)
+        val date = RelativeDate.format(state.dateEpochMs, System.currentTimeMillis(), TimeZone.getDefault(), Locale.getDefault()).asString()
         when (state.mode) {
             RecordTransactionMode.DEPOSIT -> {
-                DepositForm(
-                    state = state,
-                    onAction = onAction,
-                    onOpenDatePicker = { showDatePicker = true }
+                FieldRow(
+                    label = stringResource(R.string.entry_fact_from),
+                    value = state.selectedMember?.let(NewEntry::memberName),
+                    placeholder = stringResource(R.string.new_entry_choose),
+                    error = state.memberError?.asString(),
+                    onClick = { openPage(NewEntryPage.FROM) }
+                )
+                DateAndMethod(state, date, onDate = { showDatePicker = true }, openPage = openPage)
+                FieldInputRow(
+                    label = stringResource(R.string.entry_fact_note),
+                    value = state.note,
+                    onValueChange = { onAction(RecordTransactionUiAction.UpdateNote(it)) },
+                    placeholder = optional,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    showDivider = true
                 )
             }
             RecordTransactionMode.EXPENSE -> {
-                ExpenseForm(
-                    state = state,
-                    onAction = onAction,
-                    onOpenDatePicker = { showDatePicker = true }
+                FieldInputRow(
+                    label = stringResource(R.string.entry_fact_what_for),
+                    value = state.description,
+                    onValueChange = { onAction(RecordTransactionUiAction.UpdateDescription(it)) },
+                    error = state.descriptionError?.asString(),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                    singleLine = true
+                )
+                FieldRow(
+                    label = stringResource(R.string.entry_fact_category),
+                    value = state.category.asUiText().asString(),
+                    onClick = { openPage(NewEntryPage.CATEGORY) },
+                    showDivider = true
+                )
+                DateAndMethod(state, date, onDate = { showDatePicker = true }, openPage = openPage)
+                FieldInputRow(
+                    label = stringResource(R.string.entry_fact_paid_by),
+                    value = state.paidBy,
+                    onValueChange = { onAction(RecordTransactionUiAction.UpdatePaidBy(it)) },
+                    placeholder = optional,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+                    showDivider = true,
+                    singleLine = true
                 )
             }
         }
     }
+    state.generalError?.let {
+        ErrorLine(
+            it,
+            Modifier
+                .padding(start = DesignTokens.PanelLabelStart, end = DesignTokens.ScreenEdge, top = 16.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite }
+        )
+    }
+    PrimaryButton(
+        text = stringResource(state.saveLabel),
+        onClick = { onAction(RecordTransactionUiAction.Submit) },
+        enabled = !state.isSubmitting,
+        modifier = Modifier.padding(start = DesignTokens.ScreenEdge, end = DesignTokens.ScreenEdge, top = 24.dp)
+    )
 
-    // M3 DatePickerDialog
     if (showDatePicker) {
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = DateUtils.localEpochToDatePickerUtc(state.dateEpochMs),
-            selectableDates = object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long): Boolean {
-                    return DateUtils.isDatePickerDateSelectable(utcTimeMillis)
-                }
-            }
+        EntryDatePicker(
+            dateEpochMs = state.dateEpochMs,
+            onPicked = { onAction(RecordTransactionUiAction.UpdateDate(it)) },
+            onDismiss = { showDatePicker = false }
         )
+    }
+}
 
-        DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        datePickerState.selectedDateMillis?.let { pickedUtc ->
-                            val effectiveEpochMs = DateUtils.datePickerUtcToLocalEpoch(pickedUtc)
-                            onAction(RecordTransactionUiAction.UpdateDate(effectiveEpochMs))
-                        }
-                        showDatePicker = false
-                    },
-                    modifier = Modifier.defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
-                ) {
-                    Text(stringResource(R.string.date_picker_ok))
+/** Date and Method sit in the same place on both sides (spec 6.7). */
+@Composable
+private fun DateAndMethod(state: RecordTransactionUiState, date: String, onDate: () -> Unit, openPage: (NewEntryPage) -> Unit) {
+    FieldRow(
+        label = stringResource(R.string.entry_fact_date),
+        value = date,
+        error = state.dateError?.asString(),
+        onClick = onDate,
+        showDivider = true
+    )
+    FieldRow(
+        label = stringResource(R.string.entry_fact_method),
+        value = state.paymentMethod.asUiText().asString(),
+        onClick = { openPage(NewEntryPage.METHOD) },
+        showDivider = true
+    )
+}
+
+@Composable
+private fun ErrorLine(message: UiText, modifier: Modifier = Modifier, centered: Boolean = false) {
+    Text(
+        text = message.asString(),
+        style = FundCircleType.rowDetail,
+        color = MaterialTheme.colorScheme.error,
+        // The amount is centred, so its message is too.
+        textAlign = if (centered) TextAlign.Center else TextAlign.Start,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = DesignTokens.ScreenEdge)
+    )
+}
+
+/** A list of choices in place of the form, with a back arrow. Choosing one returns to the form. */
+@Composable
+private fun <T> ChoicePage(
+    title: String,
+    choices: List<T>,
+    label: @Composable (T) -> String,
+    selected: T?,
+    onChoose: (T) -> Unit,
+    onBack: () -> Unit,
+    detail: ((T) -> String?)? = null
+) {
+    SheetBar(
+        title = title,
+        leading = {
+            RoundIconButton(
+                icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                contentDescription = stringResource(R.string.common_back),
+                onClick = onBack
+            )
+        }
+    )
+    Panel {
+        choices.forEachIndexed { index, choice ->
+            CheckRow(
+                text = label(choice),
+                detail = detail?.invoke(choice),
+                selected = choice == selected,
+                showDivider = index > 0,
+                onClick = {
+                    onChoose(choice)
+                    onBack()
                 }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { showDatePicker = false },
-                    modifier = Modifier.defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
-                ) {
-                    Text(stringResource(R.string.date_picker_cancel))
-                }
-            }
-        ) {
-            DatePicker(state = datePickerState)
+            )
         }
     }
 }
 
+/** The platform date picker; days after today cannot be picked. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DepositForm(
-    state: RecordTransactionUiState,
-    onAction: (RecordTransactionUiAction) -> Unit,
-    onOpenDatePicker: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var memberDropdownExpanded by remember { mutableStateOf(false) }
-    var methodDropdownExpanded by remember { mutableStateOf(false) }
-
-    Column(modifier = modifier.fillMaxWidth()) {
-        // 1. Stakeholder Selector
-        ExposedDropdownMenuBox(
-            expanded = memberDropdownExpanded,
-            onExpandedChange = { memberDropdownExpanded = it },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            val selectedText = state.selectedMember?.let { "${it.name} (${it.memberId})" }
-                ?: stringResource(R.string.modal_add_tx_select_stakeholder_placeholder)
-
-            OutlinedTextField(
-                value = selectedText,
-                onValueChange = {},
-                readOnly = true,
-                label = { Text(stringResource(R.string.modal_add_tx_stakeholder_label)) },
-                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = memberDropdownExpanded) },
-                isError = state.memberError != null,
-                supportingText = state.memberError?.let { { Text(it.asString()) } },
-                modifier = Modifier
-                    .menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = true)
-                    .fillMaxWidth()
-            )
-
-            ExposedDropdownMenu(
-                expanded = memberDropdownExpanded,
-                onDismissRequest = { memberDropdownExpanded = false }
-            ) {
-                if (state.members.isEmpty()) {
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = stringResource(R.string.modal_add_tx_select_stakeholder_placeholder),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        },
-                        onClick = { memberDropdownExpanded = false },
-                        enabled = false,
-                        modifier = Modifier.defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
-                    )
-                } else {
-                    state.members.forEach { member ->
-                        DropdownMenuItem(
-                            text = {
-                                Column {
-                                    Text(
-                                        text = member.name,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                    Text(
-                                        text = "${member.memberId} • ${member.email}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            },
-                            onClick = {
-                                onAction(RecordTransactionUiAction.SelectMember(member))
-                                memberDropdownExpanded = false
-                            },
-                            modifier = Modifier.defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
-                        )
-                    }
-                }
-            }
+private fun EntryDatePicker(dateEpochMs: Long, onPicked: (Long) -> Unit, onDismiss: () -> Unit) {
+    val pickerState = rememberDatePickerState(
+        initialSelectedDateMillis = DateUtils.localEpochToDatePickerUtc(dateEpochMs),
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean = DateUtils.isDatePickerDateSelectable(utcTimeMillis)
         }
-
-        Spacer(modifier = Modifier.height(DesignTokens.Spacing12))
-
-        // 2. Deposit Amount (Whole-Integer Long >= 1)
-        OutlinedTextField(
-            value = state.amountInput,
-            onValueChange = { onAction(RecordTransactionUiAction.UpdateAmount(it)) },
-            label = {
-                Text(
-                    stringResource(
-                        R.string.modal_add_tx_deposit_amount_label,
-                        "${state.currency.symbol} ${state.currency.name}"
-                    )
-                )
-            },
-            prefix = {
-                Text(
-                    text = "${state.currency.symbol} ",
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            },
-            supportingText = {
-                val err = state.amountError
-                if (err != null) {
-                    Text(text = err.asString(), color = MaterialTheme.colorScheme.error)
-                } else {
-                    Text(text = stringResource(R.string.modal_add_tx_amount_helper))
-                }
-            },
-            isError = state.amountError != null,
-            textStyle = MaterialTheme.typography.titleLarge.copy(
-                fontFeatureSettings = "tnum"
-            ),
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Number,
-                imeAction = ImeAction.Next
-            ),
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(modifier = Modifier.height(DesignTokens.Spacing12))
-
-        // 3. Deposit Date (<= Today)
-        Box(modifier = Modifier.fillMaxWidth()) {
-            OutlinedTextField(
-                value = DateUtils.formatDisplayDate(state.dateEpochMs),
-                onValueChange = {},
-                readOnly = true,
-                label = { Text(stringResource(R.string.modal_add_tx_deposit_date_label)) },
-                trailingIcon = {
-                    IconButton(
-                        onClick = onOpenDatePicker,
-                        modifier = Modifier.size(DesignTokens.MinTouchTarget)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.CalendarToday,
-                            contentDescription = stringResource(R.string.modal_add_tx_select_date_cd)
-                        )
-                    }
-                },
-                supportingText = state.dateError?.let { { Text(it.asString(), color = MaterialTheme.colorScheme.error) } }
-                    ?: { Text(stringResource(R.string.modal_add_tx_date_helper)) },
-                isError = state.dateError != null,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .clickable(onClick = onOpenDatePicker)
-            )
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = {
+                pickerState.selectedDateMillis?.let { onPicked(DateUtils.datePickerUtcToLocalEpoch(it)) }
+                onDismiss()
+            }) { Text(stringResource(R.string.date_picker_ok)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
         }
-
-        Spacer(modifier = Modifier.height(DesignTokens.Spacing12))
-
-        // 4. Payment Method (Selectable Chips)
-        Text(
-            text = stringResource(R.string.modal_add_tx_payment_method_label),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(DesignTokens.Spacing6))
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing8),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            PaymentMethod.entries.forEach { method ->
-                val isSelected = state.paymentMethod == method
-                FilterChip(
-                    selected = isSelected,
-                    onClick = { onAction(RecordTransactionUiAction.SelectPaymentMethod(method)) },
-                    label = {
-                        Text(
-                            text = if (isSelected) "${method.asUiText().asString()} ✓" else method.asUiText().asString(),
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                        )
-                    },
-                    modifier = Modifier.defaultMinSize(minHeight = DesignTokens.MinTouchTarget),
-                    colors = FilterChipDefaults.filterChipColors()
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(DesignTokens.Spacing12))
-
-        // 5. Note (Optional)
-        OutlinedTextField(
-            value = state.note,
-            onValueChange = { onAction(RecordTransactionUiAction.UpdateNote(it)) },
-            label = { Text(stringResource(R.string.modal_add_tx_note_label)) },
-            placeholder = { Text(stringResource(R.string.modal_add_tx_note_placeholder)) },
-            supportingText = {
-                Text(stringResource(R.string.char_counter_format, state.note.length, 250))
-            },
-            maxLines = 3,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(modifier = Modifier.height(DesignTokens.Spacing16))
-
-        // 6. Action Button
-        Button(
-            onClick = { onAction(RecordTransactionUiAction.Submit) },
-            enabled = !state.isSubmitting && !state.isCircleLocked,
-            shape = DesignTokens.PillShape,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-        ) {
-            if (state.isSubmitting) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp),
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    strokeWidth = 2.dp
-                )
-                Spacer(modifier = Modifier.width(DesignTokens.Spacing8))
-                Text(text = stringResource(R.string.modal_add_tx_posting))
-            } else {
-                Text(
-                    text = stringResource(R.string.modal_add_tx_btn_post_deposit),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ExpenseForm(
-    state: RecordTransactionUiState,
-    onAction: (RecordTransactionUiAction) -> Unit,
-    onOpenDatePicker: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var categoryDropdownExpanded by remember { mutableStateOf(false) }
-
-    Column(modifier = modifier.fillMaxWidth()) {
-        // 1. Expense Date (<= Today)
-        Box(modifier = Modifier.fillMaxWidth()) {
-            OutlinedTextField(
-                value = DateUtils.formatDisplayDate(state.dateEpochMs),
-                onValueChange = {},
-                readOnly = true,
-                label = { Text(stringResource(R.string.modal_add_tx_expense_date_label)) },
-                trailingIcon = {
-                    IconButton(
-                        onClick = onOpenDatePicker,
-                        modifier = Modifier.size(DesignTokens.MinTouchTarget)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.CalendarToday,
-                            contentDescription = stringResource(R.string.modal_add_tx_select_date_cd)
-                        )
-                    }
-                },
-                supportingText = state.dateError?.let { { Text(it.asString(), color = MaterialTheme.colorScheme.error) } }
-                    ?: { Text(stringResource(R.string.modal_add_tx_date_helper)) },
-                isError = state.dateError != null,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .clickable(onClick = onOpenDatePicker)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(DesignTokens.Spacing12))
-
-        // 2. Expense Amount (Whole integer >= 1)
-        OutlinedTextField(
-            value = state.amountInput,
-            onValueChange = { onAction(RecordTransactionUiAction.UpdateAmount(it)) },
-            label = {
-                Text(
-                    stringResource(
-                        R.string.modal_add_tx_expense_amount_label,
-                        "${state.currency.symbol} ${state.currency.name}"
-                    )
-                )
-            },
-            prefix = {
-                Text(
-                    text = "${state.currency.symbol} ",
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.error
-                )
-            },
-            supportingText = {
-                val err = state.amountError
-                if (err != null) {
-                    Text(text = err.asString(), color = MaterialTheme.colorScheme.error)
-                } else {
-                    Text(text = stringResource(R.string.modal_add_tx_amount_helper))
-                }
-            },
-            isError = state.amountError != null,
-            textStyle = MaterialTheme.typography.titleLarge.copy(
-                fontFeatureSettings = "tnum"
-            ),
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Number,
-                imeAction = ImeAction.Next
-            ),
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(modifier = Modifier.height(DesignTokens.Spacing12))
-
-        // 3. Expense Category (8 Predefined Categories with Emojis)
-        ExposedDropdownMenuBox(
-            expanded = categoryDropdownExpanded,
-            onExpandedChange = { categoryDropdownExpanded = it },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            OutlinedTextField(
-                value = "${state.category.iconEmoji()} ${state.category.asUiText().asString()}",
-                onValueChange = {},
-                readOnly = true,
-                label = { Text(stringResource(R.string.modal_add_tx_category_label)) },
-                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = categoryDropdownExpanded) },
-                modifier = Modifier
-                    .menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = true)
-                    .fillMaxWidth()
-            )
-
-            ExposedDropdownMenu(
-                expanded = categoryDropdownExpanded,
-                onDismissRequest = { categoryDropdownExpanded = false }
-            ) {
-                ExpenseCategory.entries.forEach { category ->
-                    DropdownMenuItem(
-                        text = { Text("${category.iconEmoji()} ${category.asUiText().asString()}") },
-                        onClick = {
-                            onAction(RecordTransactionUiAction.SelectCategory(category))
-                            categoryDropdownExpanded = false
-                        },
-                        modifier = Modifier.defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(DesignTokens.Spacing12))
-
-        // 4. Description or Purpose (3..250 chars)
-        OutlinedTextField(
-            value = state.description,
-            onValueChange = { onAction(RecordTransactionUiAction.UpdateDescription(it)) },
-            label = { Text(stringResource(R.string.modal_add_tx_description_label)) },
-            placeholder = { Text(stringResource(R.string.modal_add_tx_description_placeholder)) },
-            supportingText = {
-                val err = state.descriptionError
-                if (err != null) {
-                    Text(text = err.asString(), color = MaterialTheme.colorScheme.error)
-                } else {
-                    Text(stringResource(R.string.char_counter_format, state.description.length, 250))
-                }
-            },
-            isError = state.descriptionError != null,
-            maxLines = 3,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(modifier = Modifier.height(DesignTokens.Spacing12))
-
-        // 5. Payment Method (Selectable Chips)
-        Text(
-            text = stringResource(R.string.modal_add_tx_payment_method_label),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(DesignTokens.Spacing6))
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing8),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            PaymentMethod.entries.forEach { method ->
-                val isSelected = state.paymentMethod == method
-                FilterChip(
-                    selected = isSelected,
-                    onClick = { onAction(RecordTransactionUiAction.SelectPaymentMethod(method)) },
-                    label = {
-                        Text(
-                            text = if (isSelected) "${method.asUiText().asString()} ✓" else method.asUiText().asString(),
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                        )
-                    },
-                    modifier = Modifier.defaultMinSize(minHeight = DesignTokens.MinTouchTarget),
-                    colors = FilterChipDefaults.filterChipColors()
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(DesignTokens.Spacing12))
-
-        // 6. Paid By / Vendor (Optional)
-        OutlinedTextField(
-            value = state.paidBy,
-            onValueChange = { onAction(RecordTransactionUiAction.UpdatePaidBy(it)) },
-            label = { Text(stringResource(R.string.modal_add_tx_paid_by_label)) },
-            placeholder = { Text(stringResource(R.string.modal_add_tx_paid_by_placeholder)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(modifier = Modifier.height(DesignTokens.Spacing16))
-
-        // 7. Action Button
-        Button(
-            onClick = { onAction(RecordTransactionUiAction.Submit) },
-            enabled = !state.isSubmitting && !state.isCircleLocked,
-            shape = DesignTokens.PillShape,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.error,
-                contentColor = MaterialTheme.colorScheme.onError
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-        ) {
-            if (state.isSubmitting) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp),
-                    color = MaterialTheme.colorScheme.onError,
-                    strokeWidth = 2.dp
-                )
-                Spacer(modifier = Modifier.width(DesignTokens.Spacing8))
-                Text(text = stringResource(R.string.modal_add_tx_posting))
-            } else {
-                Text(
-                    text = stringResource(R.string.modal_add_tx_btn_post_expense),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-    }
-}
-
-private fun ExpenseCategory.iconEmoji(): String = when (this) {
-    ExpenseCategory.OFFICE_AND_ADMINISTRATION -> "🏢"
-    ExpenseCategory.TRAVEL_AND_TRANSPORTATION -> "🚗"
-    ExpenseCategory.BANK_AND_TRANSACTION_CHARGES -> "🏦"
-    ExpenseCategory.LEGAL_AND_DOCUMENTATION -> "⚖️"
-    ExpenseCategory.MEETINGS_AND_EVENTS -> "👥"
-    ExpenseCategory.UTILITIES_AND_COMMUNICATION -> "⚡"
-    ExpenseCategory.RENT_AND_MAINTENANCE -> "🏠"
-    ExpenseCategory.OTHERS -> "⋯"
-}
-
-@Preview(name = "Add Transaction - Deposit Mode", showBackground = true)
-@Composable
-private fun RecordTransactionDepositPreview() {
-    FundCircleTheme {
-        Surface {
-            RecordTransactionContent(
-                state = RecordTransactionUiState(
-                    mode = RecordTransactionMode.DEPOSIT,
-                    amountInput = "50000",
-                    currency = Currency.BDT,
-                    members = listOf(
-                        CircleMember(
-                            userId = "user-1",
-                            memberId = "FC-001",
-                            email = "rahim@example.com",
-                            name = "Rahim Uddin",
-                            role = MemberRole.MEMBER,
-                            status = MemberStatus.ACTIVE,
-                            totalContributed = 200_000L,
-                            joinedAt = 0L,
-                            lastActiveAt = 0L
-                        )
-                    ),
-                    selectedMember = CircleMember(
-                        userId = "user-1",
-                        memberId = "FC-001",
-                        email = "rahim@example.com",
-                        name = "Rahim Uddin",
-                        role = MemberRole.MEMBER,
-                        status = MemberStatus.ACTIVE,
-                        totalContributed = 200_000L,
-                        joinedAt = 0L,
-                        lastActiveAt = 0L
-                    )
-                ),
-                onAction = {},
-                onClose = {}
-            )
-        }
+    ) {
+        DatePicker(state = pickerState)
     }
 }

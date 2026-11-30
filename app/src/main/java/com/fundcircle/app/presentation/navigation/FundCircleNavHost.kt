@@ -127,11 +127,6 @@ fun FundCircleNavHost(
                     navController.navigate(
                         ScreenRoute.MemberDetail(fundId = fundId, memberId = userId)
                     )
-                },
-                onNavigateToProfileEdit = {
-                    navController.navigate(
-                        ScreenRoute.ProfileEdit(fundId = roster.fundId)
-                    )
                 }
             )
         }

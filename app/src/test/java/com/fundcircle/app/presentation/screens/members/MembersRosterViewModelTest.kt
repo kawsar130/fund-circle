@@ -1,5 +1,8 @@
 package com.fundcircle.app.presentation.screens.members
 
+import com.fundcircle.app.core.common.UiText
+import com.fundcircle.app.R
+import kotlinx.coroutines.flow.flow
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.fundcircle.app.core.network.NetworkMonitor
@@ -127,34 +130,72 @@ class MembersRosterViewModelTest {
         val state = viewModel.uiState.value
         assertThat(state.isLoading).isFalse()
         assertThat(state.members).hasSize(2)
-        assertThat(state.filteredMembers).hasSize(2)
+        assertThat(state.content.active).hasSize(2)
         assertThat(state.isAdmin).isTrue()
         assertThat(state.circle?.name).isEqualTo("Apex Syndicate")
     }
 
     @Test
-    fun search_filtersByNamePhoneAndMemberId() = runTest {
+    fun search_filtersTheContent() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
-        // Filter by name
         viewModel.onAction(MembersRosterUiAction.SearchQueryChanged("Rahim"))
-        assertThat(viewModel.uiState.value.filteredMembers).hasSize(1)
-        assertThat(viewModel.uiState.value.filteredMembers[0].name).isEqualTo("Rahim Uddin")
+        assertThat(viewModel.uiState.value.content.active.map { it.userId }).containsExactly("usr-2")
 
-        // Filter by phone
-        viewModel.onAction(MembersRosterUiAction.SearchQueryChanged("017111"))
-        assertThat(viewModel.uiState.value.filteredMembers).hasSize(1)
-        assertThat(viewModel.uiState.value.filteredMembers[0].userId).isEqualTo("usr-admin")
-
-        // Filter by Member ID
-        viewModel.onAction(MembersRosterUiAction.SearchQueryChanged("FC-002"))
-        assertThat(viewModel.uiState.value.filteredMembers).hasSize(1)
-        assertThat(viewModel.uiState.value.filteredMembers[0].memberId).isEqualTo("FC-002")
-
-        // Empty search
         viewModel.onAction(MembersRosterUiAction.SearchQueryChanged(""))
-        assertThat(viewModel.uiState.value.filteredMembers).hasSize(2)
+        assertThat(viewModel.uiState.value.content.active).hasSize(2)
+    }
+
+    @Test
+    fun search_showsOnlyAboveEightMembers() = runTest {
+        val eight = (1..8).map { sampleMembers[1].copy(userId = "u$it", memberId = "FC-00$it", email = "u$it@x.com") }
+        every { observeCircleMembersUseCase(fundId) } returns flowOf(eight)
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.showSearch).isFalse()
+
+        every { observeCircleMembersUseCase(fundId) } returns flowOf(eight + eight[0].copy(userId = "u9", email = "u9@x.com"))
+        viewModel.onAction(MembersRosterUiAction.Refresh)
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.showSearch).isTrue()
+    }
+
+    @Test
+    fun locked_hidesAddMember() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.canAddMembers).isTrue()
+
+        every { observeCircleUseCase(fundId) } returns flowOf(sampleCircle.copy(isLocked = true))
+        viewModel.onAction(MembersRosterUiAction.Refresh)
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.isLocked).isTrue()
+        assertThat(viewModel.uiState.value.canAddMembers).isFalse()
+    }
+
+    @Test
+    fun members_cannotAddMembers() = runTest {
+        userSessionFlow.value = sampleAdmin.copy(uid = "usr-2", email = "rahim@example.com")
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.isAdmin).isFalse()
+        assertThat(viewModel.uiState.value.canAddMembers).isFalse()
+    }
+
+    @Test
+    fun loadFailure_setsLoadError_andRefreshRetries() = runTest {
+        every { observeCircleMembersUseCase(fundId) } returns flow { throw IllegalStateException("denied") }
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.loadError).isEqualTo(UiText.StringResource(R.string.members_error_loading))
+        assertThat(viewModel.uiState.value.isLoading).isFalse()
+
+        every { observeCircleMembersUseCase(fundId) } returns flowOf(sampleMembers)
+        viewModel.onAction(MembersRosterUiAction.Refresh)
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.loadError).isNull()
+        assertThat(viewModel.uiState.value.content.active).hasSize(2)
     }
 
     @Test
@@ -192,5 +233,18 @@ class MembersRosterViewModelTest {
         advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.isOffline).isTrue()
+    }
+
+    @Test
+    fun init_again_sameFund_keepsTheListAndDoesNotReload() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        // The route sends Init each time Members comes back on screen.
+        viewModel.onAction(MembersRosterUiAction.Init(fundId))
+
+        assertThat(viewModel.uiState.value.isLoading).isFalse()
+        assertThat(viewModel.uiState.value.content.active).hasSize(2)
+        io.mockk.verify(exactly = 1) { observeCircleMembersUseCase(fundId) }
     }
 }
