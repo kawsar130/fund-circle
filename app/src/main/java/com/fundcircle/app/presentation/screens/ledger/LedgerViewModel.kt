@@ -26,6 +26,7 @@ import com.fundcircle.app.presentation.common.BaseViewModel
 import com.fundcircle.app.presentation.navigation.ScreenRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -64,6 +65,8 @@ class LedgerViewModel @Inject constructor(
 
     private val zone: TimeZone get() = TimeZone.getDefault()
 
+    private var loadJobs: List<Job> = emptyList()
+
     init {
         setState { copy(now = clock.now()) }
         observeNetworkState()
@@ -101,6 +104,10 @@ class LedgerViewModel @Inject constructor(
             LedgerUiAction.StopPickingMonth -> updateExport { copy(isPickingMonth = false) }
             LedgerUiAction.Export -> export()
             LedgerUiAction.ReturnedToActivity -> setState { copy(now = clock.now()) }
+            LedgerUiAction.Retry -> {
+                setState { copy(loadError = null) }
+                observeActivity()
+            }
             LedgerUiAction.NavigateBack -> sendEffect(LedgerUiEffect.NavigateBack)
             LedgerUiAction.DismissError -> setState { copy(errorMessage = null) }
         }
@@ -120,7 +127,7 @@ class LedgerViewModel @Inject constructor(
             months = ActivityList.build(depositItems, expenseItems, kind, filters, searchQuery, zone),
             hasAnyEntries = depositItems.isNotEmpty() || expenseItems.isNotEmpty(),
             pickableMonths = ExportChoices.pickableMonths(earliest, now, zone),
-            isLoading = deposits == null || expenses == null
+            isLoading = loadError == null && (deposits == null || expenses == null)
         )
     }
 
@@ -136,7 +143,8 @@ class LedgerViewModel @Inject constructor(
             return
         }
 
-        viewModelScope.launch {
+        loadJobs.forEach { it.cancel() }
+        loadJobs = listOf(viewModelScope.launch {
             combine(observeCircleUseCase(fundId), authRepository.userSession) { circle, session -> circle to session }
                 .catch { error -> showLoadError(error) }
                 .collectLatest { (circle, session) ->
@@ -154,29 +162,26 @@ class LedgerViewModel @Inject constructor(
                         )
                     }
                 }
-        }
-        viewModelScope.launch {
+        }, viewModelScope.launch {
             observeDepositsUseCase(fundId)
                 .catch { error -> showLoadError(error) }
                 .collectLatest { list ->
                     deposits = list
                     updateList { this }
                 }
-        }
-        viewModelScope.launch {
+        }, viewModelScope.launch {
             observeExpensesUseCase(fundId)
                 .catch { error -> showLoadError(error) }
                 .collectLatest { list ->
                     expenses = list
                     updateList { this }
                 }
-        }
-        viewModelScope.launch {
+        }, viewModelScope.launch {
             // Members only feed "Totals by member" in the export; a failure here leaves the list alone.
             observeCircleMembersUseCase(fundId)
                 .catch { }
                 .collectLatest { list -> members = list }
-        }
+        })
     }
 
     private fun export() {
@@ -216,11 +221,12 @@ class LedgerViewModel @Inject constructor(
         val message = when (error) {
             is FundCircleError.Authorization -> UiText.StringResource(R.string.error_not_authorized)
             is FundCircleError.NotFound -> UiText.StringResource(R.string.circle_error_not_found)
-            is FundCircleError.Network -> UiText.StringResource(R.string.dashboard_error_loading)
+            is FundCircleError.Network -> UiText.StringResource(R.string.error_network_retry)
             else -> error.message?.takeIf { it.isNotBlank() }?.let { UiText.DynamicString(it) }
-                ?: UiText.StringResource(R.string.dashboard_error_loading)
+                ?: UiText.StringResource(R.string.activity_error_loading)
         }
-        setState { copy(isLoading = false, errorMessage = message) }
+        // With entries on screen the failure is a passing message; with none it replaces the list.
+        setState { copy(isLoading = false, loadError = message, errorMessage = if (hasAnyEntries) message else null) }
     }
 
     companion object {

@@ -58,6 +58,8 @@ data class LedgerUiState(
     /** The open Export sheet; null when it is closed. */
     val export: ExportSheetState? = null,
     val pickableMonths: List<YearMonth> = emptyList(),
+    /** Why the entries could not be loaded; shown in place of the list when there is nothing to show. */
+    val loadError: UiText? = null,
     val errorMessage: UiText? = null
 ) : UiState {
     val canAddEntries: Boolean get() = isAdmin && !isLocked
@@ -85,6 +87,8 @@ sealed interface LedgerUiAction : UiAction {
     data object Export : LedgerUiAction
     /** Activity came back to the foreground: "Today" may have changed. */
     data object ReturnedToActivity : LedgerUiAction
+    /** Load the entries again after a failure. */
+    data object Retry : LedgerUiAction
     data object NavigateBack : LedgerUiAction
     data object DismissError : LedgerUiAction
 }

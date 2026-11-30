@@ -405,6 +405,12 @@
     <string name="activity_no_results_title">No matching entries</string>
     <string name="activity_no_results_message">Try another search or clear the filters.</string>
     <string name="activity_clear_filters">Clear filters</string>
+    <string name="activity_error_title">Could not load activity</string>
+    <string name="activity_error_loading">Could not load the entries. Try again.</string>
+    <string name="activity_none_in_title">No money in yet</string>
+    <string name="activity_none_in_message">Deposits appear here once they are recorded.</string>
+    <string name="activity_none_out_title">No money out yet</string>
+    <string name="activity_none_out_message">Expenses appear here once they are recorded.</string>
     <string name="export_share_title">Share CSV</string>
     <!-- Activity: export sheet (spec 6.4) -->
     <string name="export_type_monthly_summary">Monthly summary</string>

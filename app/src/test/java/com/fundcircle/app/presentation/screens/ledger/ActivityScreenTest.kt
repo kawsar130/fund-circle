@@ -208,4 +208,27 @@ class ActivityScreenTest {
             rule.onAllNodesWithText(it, substring = true, ignoreCase = false).assertCountEquals(0)
         }
     }
+
+    @Test
+    fun loadError_showsTheError_notAnEmptyCircle() {
+        show(state(months = emptyList(), hasAnyEntries = false).copy(loadError = com.fundcircle.app.core.common.UiText.DynamicString("Could not reach the server")))
+        rule.onNodeWithText("Could not load activity").assertExists()
+        rule.onNodeWithText("Could not reach the server").assertExists()
+        rule.onAllNodesWithText("No entries yet").assertCountEquals(0)
+        rule.onNodeWithText("Try again").performClick()
+        assertThat(actions).contains(LedgerUiAction.Retry)
+    }
+
+    @Test
+    fun chipOnlyEmpty_saysNoMoneyIn_withoutClearFilters() {
+        show(state(months = emptyList(), hasAnyEntries = true).copy(kind = ActivityKind.MONEY_IN))
+        rule.onNodeWithText("No money in yet").assertExists()
+        rule.onAllNodesWithText("Clear filters").assertCountEquals(0)
+    }
+
+    @Test
+    fun chipOnlyEmpty_saysNoMoneyOut() {
+        show(state(months = emptyList(), hasAnyEntries = true).copy(kind = ActivityKind.MONEY_OUT))
+        rule.onNodeWithText("No money out yet").assertExists()
+    }
 }

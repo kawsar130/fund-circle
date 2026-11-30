@@ -388,4 +388,29 @@ class LedgerViewModelTest {
         vm.onAction(LedgerUiAction.ReturnedToActivity)
         assertThat(vm.uiState.value.now).isEqualTo(time)
     }
+
+    @Test
+    fun depositsFailure_staysOutOfLoading_afterAChipTap() = runTest {
+        every { observeDepositsUseCase(fundId) } returns kotlinx.coroutines.flow.flow { throw IllegalStateException("Could not reach the server") }
+        val vm = createViewModel()
+        advanceUntilIdle()
+        vm.onAction(LedgerUiAction.SelectKind(ActivityKind.MONEY_OUT))
+        advanceUntilIdle()
+
+        assertThat(vm.uiState.value.isLoading).isFalse()
+        assertThat(vm.uiState.value.loadError).isEqualTo(UiText.DynamicString("Could not reach the server"))
+    }
+
+    @Test
+    fun retry_loadsAgain_andClearsTheError() = runTest {
+        every { observeDepositsUseCase(fundId) } returns kotlinx.coroutines.flow.flow { throw IllegalStateException("offline") }
+        val vm = createViewModel()
+        advanceUntilIdle()
+        every { observeDepositsUseCase(fundId) } returns flowOf(listOf(deposit))
+        vm.onAction(LedgerUiAction.Retry)
+        advanceUntilIdle()
+
+        assertThat(vm.uiState.value.loadError).isNull()
+        assertThat(vm.ids()).containsExactly("e1", "d1").inOrder()
+    }
 }

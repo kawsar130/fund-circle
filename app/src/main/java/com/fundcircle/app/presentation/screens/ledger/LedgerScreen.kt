@@ -255,6 +255,15 @@ private fun LazyListScope.activityContent(state: LedgerUiState, onAction: (Ledge
     }
     when {
         state.isLoading -> Unit // Quiet: nothing until the entries arrive (spec 10).
+        state.loadError != null && !state.hasAnyEntries -> item(key = "error") {
+            EmptyState(
+                title = stringResource(R.string.activity_error_title),
+                message = state.loadError.asString(),
+                actionLabel = stringResource(R.string.home_retry),
+                onAction = { onAction(LedgerUiAction.Retry) },
+                modifier = Modifier.animateItem()
+            )
+        }
         !state.hasAnyEntries -> item(key = "empty") {
             EmptyState(
                 title = stringResource(R.string.home_empty_title),
@@ -267,6 +276,15 @@ private fun LazyListScope.activityContent(state: LedgerUiState, onAction: (Ledge
                 ),
                 actionLabel = if (state.canAddEntries) stringResource(R.string.home_empty_action) else null,
                 onAction = { onAction(LedgerUiAction.AddEntry) },
+                modifier = Modifier.animateItem()
+            )
+        }
+        state.months.isEmpty() && !state.isFiltering -> item(key = "none_of_kind") {
+            // Only a chip narrows the list: say what is missing; there is nothing to clear.
+            val moneyIn = state.kind == ActivityKind.MONEY_IN
+            EmptyState(
+                title = stringResource(if (moneyIn) R.string.activity_none_in_title else R.string.activity_none_out_title),
+                message = stringResource(if (moneyIn) R.string.activity_none_in_message else R.string.activity_none_out_message),
                 modifier = Modifier.animateItem()
             )
         }
