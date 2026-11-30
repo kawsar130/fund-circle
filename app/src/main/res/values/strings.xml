@@ -502,4 +502,9 @@
     <string name="error_circle_locked">This circle is locked. New transactions are paused.</string>
     <string name="error_network_retry">Couldn\'t reach the server. Check your connection and try again.</string>
     <string name="error_unexpected">Something went wrong. Please try again.</string>
+    <!-- Activity: export sheet (spec 6.4) -->
+    <string name="export_type_monthly_summary">Monthly summary</string>
+    <string name="export_type_member_totals">Totals by member</string>
+    <string name="export_type_deposits">Deposits</string>
+    <string name="export_type_expenses">Expenses</string>
 </resources>
