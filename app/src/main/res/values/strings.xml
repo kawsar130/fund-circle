@@ -191,22 +191,6 @@
     <string name="member_detail_error_loading">Failed to load member profile.</string>
 
     <!-- Screen 10: Add Stakeholder Modal Bottom Sheet -->
-    <string name="add_member_sheet_title">Add New Stakeholder</string>
-    <string name="add_member_sheet_close_cd">Close add member sheet</string>
-    <string name="add_member_sheet_id_preview_format">System will allocate Member ID: %1$s</string>
-    <string name="add_member_sheet_name_label">Full Name *</string>
-    <string name="add_member_sheet_name_placeholder">e.g. Tariqul Islam</string>
-    <string name="add_member_sheet_name_error">Full name must be between 2 and 100 characters.</string>
-    <string name="add_member_sheet_phone_label">Mobile Phone Number * (11 digits)</string>
-    <string name="add_member_sheet_phone_placeholder">e.g. 01712345678</string>
-    <string name="add_member_sheet_phone_error">Please enter a valid 11-digit mobile phone number.</string>
-    <string name="add_member_sheet_email_label">Stakeholder Gmail Address * (Used for Google Sign-In)</string>
-    <string name="add_member_sheet_email_placeholder">e.g. tariqul.invest@gmail.com</string>
-    <string name="add_member_sheet_email_error">Please enter a valid email address.</string>
-    <string name="add_member_sheet_error_duplicate_email">This email is already a stakeholder in this circle.</string>
-    <string name="add_member_sheet_explanation">An in-app invitation will be associated with this Google account.</string>
-    <string name="add_member_sheet_submitting">Adding member…</string>
-    <string name="add_member_sheet_success">Member %1$s added successfully as %2$s.</string>
 
     <!-- Screen 11: Edit My Profile / Self-Service KYC -->
     <string name="profile_edit_title">Edit My Profile</string>
@@ -316,9 +300,6 @@
 
 
     <!-- Phase 5 Visual Fidelity Strings -->
-    <string name="add_member_sheet_role_label">Assigned Circle Role</string>
-    <string name="add_member_sheet_role_desc">Stakeholders have full read transparency across all live ledgers, aggregate balances, and audit records. Only the Circle Creator is Admin.</string>
-    <string name="add_member_sheet_btn_send">Send Invitation</string>
 
     <string name="profile_edit_phone_label">Mobile Phone Number *</string>
     <string name="profile_edit_phone_placeholder">01712345678</string>
@@ -444,4 +425,17 @@
     <string name="members_search_cd">Search members</string>
     <string name="members_no_results_title">No matching members</string>
     <string name="members_no_results_message">Try another name, phone number or email.</string>
+    <!-- Add member (spec 6.10) -->
+    <string name="add_member_title">Add member</string>
+    <string name="add_member_name">Name</string>
+    <string name="add_member_gmail">Gmail address</string>
+    <string name="add_member_phone">Phone</string>
+    <string name="add_member_phone_placeholder">11 digits</string>
+    <string name="add_member_gmail_hint">They sign in with this Google account.</string>
+    <string name="add_member_button">Add member</string>
+    <string name="add_member_done">%1$s added.</string>
+    <string name="add_member_error_name">Enter a name of 2 to 100 characters</string>
+    <string name="add_member_error_email">Enter a Gmail address</string>
+    <string name="add_member_error_phone">Enter an 11-digit phone number</string>
+    <string name="add_member_error_duplicate">This Google account is already in the circle.</string>
 </resources>

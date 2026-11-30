@@ -58,7 +58,6 @@ import com.fundcircle.app.presentation.components.StatusLine
 import com.fundcircle.app.presentation.components.TopBar
 import com.fundcircle.app.presentation.components.topDivider
 import com.fundcircle.app.presentation.screens.dashboard.HomeLayout
-import com.fundcircle.app.presentation.screens.members.components.AddStakeholderSheet
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
 import kotlinx.coroutines.launch
@@ -98,13 +97,10 @@ fun MembersRosterRoute(
     }
 
     if (state.showAddMemberSheet) {
-        AddStakeholderSheet(
+        AddMemberSheet(
             fundId = state.fundId,
             onDismiss = { viewModel.onAction(MembersRosterUiAction.DismissAddMemberSheet) },
-            onMemberAdded = { name, memberId ->
-                scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.add_member_sheet_success, name, memberId)) }
-                viewModel.onAction(MembersRosterUiAction.DismissAddMemberSheet)
-            }
+            onAdded = { message -> scope.launch { snackbarHostState.showSnackbar(message.asString(context)) } }
         )
     }
 }
