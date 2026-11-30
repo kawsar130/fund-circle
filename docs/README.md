@@ -15,8 +15,8 @@ These four documents form the authoritative **Single Source of Truth (SSOT)** fo
 | :--- | :--- | :--- |
 | **[`Fund_Circle_API_Specification_v1.0.md`](Fund_Circle_API_Specification_v1.0.md)** | **Sole Data Contract SSOT** | Wire types, DTOs, Repository interfaces, UUID idempotency, Transaction Reversal Protocol, Firestore schemas, and Error Taxonomy. |
 | **[`Fund_Circle_System_Architecture_and_Tech_Stack_v1.0.md`](Fund_Circle_System_Architecture_and_Tech_Stack_v1.0.md)** | **Sole Infra & Security SSOT** | Clean Architecture boundaries, Firestore security rules, composite indexes, atomic aggregates (`FieldValue.increment`), Hilt DI, and CI/CD quality gates. |
-| **[`Fund_Circle_Wireframes_and_UI_Spec_v1.0.md`](Fund_Circle_Wireframes_and_UI_Spec_v1.0.md)** | **Sole UI Layout SSOT** | 14-screen inventory, Material 3 layout grids, spacing rules, component hierarchy, and empty/loading/error state UI contracts. |
-| **[`Design_Tokens.md`](Design_Tokens.md)** | **Sole Semantic Styling SSOT** | Lean token reference & Theme.kt contract: exact Material 3 light/dark hex colors, system bar protection, tabular typography (`tnum`), 8dp modular spacing, and 48dp touch targets. |
+| **[`superpowers/specs/2026-11-30-redesign-direction-c-design.md`](superpowers/specs/2026-11-30-redesign-direction-c-design.md)** | **Sole UI, Wording & Navigation SSOT** | Redesign direction C: every screen, the components, the wording rules and the navigation stack. |
+| **[`Design_Tokens.md`](Design_Tokens.md)** | **Sole Semantic Styling SSOT** | Colour roles for light and dark with their Material 3 mapping, the Anek Bangla type scale (`tnum`), spacing, shapes, components and code locations. |
 
 ---
 
@@ -33,9 +33,7 @@ Located in **[`features/`](features/)**:
 | File / Asset | Description |
 | :--- | :--- |
 | **[`Fund_Circle_User_Flowcharts_v1.0.md`](Fund_Circle_User_Flowcharts_v1.0.md)** | Visual Mermaid state machines mapping CUJ-01 through CUJ-08 (Smart Launch, Invitation Gate, Transaction Reversals, Circle Archival). |
-| **[`design_preview/index.html`](design_preview/index.html)** | Standalone interactive HTML/CSS responsive prototype demonstrating the 14 Android screens with live tab switching and theme toggling. |
-| **[`design_preview/gallery.html`](design_preview/gallery.html)** | High-resolution visual gallery showcasing all 14 Android screens with routes and invariant compliance. |
-| **[Figma Interactive Prototype](https://www.figma.com/design/44Gqq8dDY62FfKf28yxXuJ?node-id=42-3&autoplay-code-preview=42-3)** | Live cloud-hosted interactive prototype demonstrating all 14 screens + Design Tokens directly inside Figma. |
+| **[`design/mockups/direction-c.html`](design/mockups/direction-c.html)** | Static mockup of the approved look: Home, Activity and New entry in light mode. |
 | **[Master FigJam Board](https://www.figma.com/board/dxkTCpjsDBnEQp2zJRphAI)** | Interactive cloud user flow diagrams and architectural branching tree. |
 
 ---
@@ -68,8 +66,8 @@ Upstream discovery and extended design narratives are archived in **[`archive/`]
 | **Domain Models & Use Cases** | `Fund_Circle_API_Specification_v1.0.md` | `Fund_Circle_System_Architecture_and_Tech_Stack_v1.0.md` |
 | **Firestore Data Sources & Repositories** | `Fund_Circle_API_Specification_v1.0.md` | `Fund_Circle_System_Architecture_and_Tech_Stack_v1.0.md` |
 | **Firestore Security Rules & Indexes** | `Fund_Circle_System_Architecture_and_Tech_Stack_v1.0.md` | `Fund_Circle_API_Specification_v1.0.md` |
-| **Jetpack Compose UI Screens & ViewModels** | `Fund_Circle_Wireframes_and_UI_Spec_v1.0.md` | `Design_Tokens.md` |
-| **Theme Setup (`Color.kt`, `Type.kt`, etc.)** | `Design_Tokens.md` | `Fund_Circle_Wireframes_and_UI_Spec_v1.0.md` |
+| **Jetpack Compose UI Screens & ViewModels** | `superpowers/specs/2026-11-30-redesign-direction-c-design.md` | `Design_Tokens.md` |
+| **Theme Setup (`Color.kt`, `Type.kt`, etc.)** | `Design_Tokens.md` | `superpowers/specs/2026-11-30-redesign-direction-c-design.md` |
 | **Navigation Graph & Screen Routing** | `Fund_Circle_User_Flowcharts_v1.0.md` | `Fund_Circle_System_Architecture_and_Tech_Stack_v1.0.md` |
 | **Feature Slices (v1.1+)** | `AGENTS.md` | `features/feature_<name>.md` |
 | **Unit & Integration Test Cases** | `archive/Investment_Firm_App_User_Stories_Use_Cases_v1.md` | `Fund_Circle_API_Specification_v1.0.md` |

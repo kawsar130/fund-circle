@@ -1,5 +1,7 @@
 # Fund Circle — User Flowcharts & Interaction Architecture
 
+> **Navigation note (2026-11-30):** Screen-to-screen navigation is now defined in section 5 of the redesign spec ([superpowers/specs/2026-11-30-redesign-direction-c-design.md](superpowers/specs/2026-11-30-redesign-direction-c-design.md)). The data flows below remain valid.
+
 **Document version:** 1.1 (Commercial Play Store UX Blueprint with Live FigJam Integration)  
 **Platform:** Android 8.0+ (Min SDK 26, Target SDK 36, Compile SDK 36), Jetpack Compose, Material 3  
 **Source documents (Archived):** PRD v3.0, FSD/SRS v2.1, User Stories & Use Cases v2.0 in `docs/archive/`  
@@ -7,8 +9,8 @@
 **Live FigJam & Figma Assets:**
 - **Master Flowchart (FigJam):** [Fund Circle — Master User Flow Architecture](https://www.figma.com/board/dxkTCpjsDBnEQp2zJRphAI)
 - **Figma Interactive Prototype:** [Fund Circle — Mobile App (Android M3)](https://www.figma.com/design/44Gqq8dDY62FfKf28yxXuJ?node-id=42-3&autoplay-code-preview=42-3)
-- **Visual Screen Gallery (2x Retina):** [docs/design_preview/gallery.html](file:///Users/kawsar/Desktop/projects/personal/Android/fund-circle/docs/design_preview/gallery.html)
-- **Local Design Prototype:** [docs/design_preview/index.html](file:///Users/kawsar/Desktop/projects/personal/Android/fund-circle/docs/design_preview/index.html)  
+- **Visual Screen Gallery (2x Retina) (archived):** [archive/design_preview/gallery.html](archive/design_preview/gallery.html)
+- **Local Design Prototype (archived):** [archive/design_preview/index.html](archive/design_preview/index.html)  
 
 ---
 

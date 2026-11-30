@@ -8,14 +8,14 @@
 - Upstream Functional Spec (Archived): [Investment_Firm_App_FSD_SRS_v1.md](file:///Users/kawsar/Desktop/projects/personal/Android/fund-circle/docs/archive/Investment_Firm_App_FSD_SRS_v1.md) (v2.1)
 - Upstream User Stories (Archived): [Investment_Firm_App_User_Stories_Use_Cases_v1.md](file:///Users/kawsar/Desktop/projects/personal/Android/fund-circle/docs/archive/Investment_Firm_App_User_Stories_Use_Cases_v1.md) (v2.0)
 - User Flowcharts: [Fund_Circle_User_Flowcharts_v1.0.md](file:///Users/kawsar/Desktop/projects/personal/Android/fund-circle/docs/Fund_Circle_User_Flowcharts_v1.0.md) (v1.1)
-- Wireframes & UI Spec: [Fund_Circle_Wireframes_and_UI_Spec_v1.0.md](file:///Users/kawsar/Desktop/projects/personal/Android/fund-circle/docs/Fund_Circle_Wireframes_and_UI_Spec_v1.0.md) (v1.2)
+- Wireframes & UI Spec (archived): [archive/Fund_Circle_Wireframes_and_UI_Spec_v1.0.md](archive/Fund_Circle_Wireframes_and_UI_Spec_v1.0.md) (v1.2)
 - Design Tokens (Semantic Styling): [Design_Tokens.md](file:///Users/kawsar/Desktop/projects/personal/Android/fund-circle/docs/Design_Tokens.md)
 - Branding & Style Guide (Archived): [Fund_Circle_Branding_and_Style_Guide_v1.0.md](file:///Users/kawsar/Desktop/projects/personal/Android/fund-circle/docs/archive/Fund_Circle_Branding_and_Style_Guide_v1.0.md) (v1.2)
 - API Specification & Data Contracts: [Fund_Circle_API_Specification_v1.0.md](file:///Users/kawsar/Desktop/projects/personal/Android/fund-circle/docs/Fund_Circle_API_Specification_v1.0.md) (v1.0)
 - Figma Interactive Prototype: [Fund Circle — Mobile App (Android M3)](https://www.figma.com/design/44Gqq8dDY62FfKf28yxXuJ?node-id=42-3&autoplay-code-preview=42-3)
-- Visual Screen Gallery (2x Retina): [docs/design_preview/gallery.html](file:///Users/kawsar/Desktop/projects/personal/Android/fund-circle/docs/design_preview/gallery.html)
+- Visual Screen Gallery (2x Retina) (archived): [archive/design_preview/gallery.html](archive/design_preview/gallery.html)
 - Master Flowchart (FigJam): [Fund Circle — Master User Flow Architecture](https://www.figma.com/board/dxkTCpjsDBnEQp2zJRphAI)
-- Local Design Prototype: [docs/design_preview/index.html](file:///Users/kawsar/Desktop/projects/personal/Android/fund-circle/docs/design_preview/index.html)
+- Local Design Prototype (archived): [archive/design_preview/index.html](archive/design_preview/index.html)
 
 ---
 
@@ -1129,12 +1129,12 @@ With the completion of this document, the entire architectural and design specif
 2. **Upstream Functional Spec (Archived):** [Investment_Firm_App_FSD_SRS_v1.md](file:///Users/kawsar/Desktop/projects/personal/Android/fund-circle/docs/archive/Investment_Firm_App_FSD_SRS_v1.md)
 3. **Upstream User Stories (Archived):** [Investment_Firm_App_User_Stories_Use_Cases_v1.md](file:///Users/kawsar/Desktop/projects/personal/Android/fund-circle/docs/archive/Investment_Firm_App_User_Stories_Use_Cases_v1.md)
 4. **User Flowcharts & Interaction Architecture (v1.1):** [Fund_Circle_User_Flowcharts_v1.0.md](file:///Users/kawsar/Desktop/projects/personal/Android/fund-circle/docs/Fund_Circle_User_Flowcharts_v1.0.md)
-5. **Wireframes & Jetpack Compose UI Spec (v1.2):** [Fund_Circle_Wireframes_and_UI_Spec_v1.0.md](file:///Users/kawsar/Desktop/projects/personal/Android/fund-circle/docs/Fund_Circle_Wireframes_and_UI_Spec_v1.0.md)
+5. **Wireframes & Jetpack Compose UI Spec (v1.2) (archived):** [archive/Fund_Circle_Wireframes_and_UI_Spec_v1.0.md](archive/Fund_Circle_Wireframes_and_UI_Spec_v1.0.md)
 6. **Design Tokens (Semantic Styling):** [Design_Tokens.md](file:///Users/kawsar/Desktop/projects/personal/Android/fund-circle/docs/Design_Tokens.md)
    *(Extended Brand Guide archived in [archive/Fund_Circle_Branding_and_Style_Guide_v1.0.md](file:///Users/kawsar/Desktop/projects/personal/Android/fund-circle/docs/archive/Fund_Circle_Branding_and_Style_Guide_v1.0.md))*
 7. **System Architecture & Tech Stack (v1.0):** [Fund_Circle_System_Architecture_and_Tech_Stack_v1.0.md](file:///Users/kawsar/Desktop/projects/personal/Android/fund-circle/docs/Fund_Circle_System_Architecture_and_Tech_Stack_v1.0.md)
 8. **API Specification & Data Contracts (v1.0):** [Fund_Circle_API_Specification_v1.0.md](file:///Users/kawsar/Desktop/projects/personal/Android/fund-circle/docs/Fund_Circle_API_Specification_v1.0.md)
-9. **Interactive Design Prototype:** [docs/design_preview/index.html](file:///Users/kawsar/Desktop/projects/personal/Android/fund-circle/docs/design_preview/index.html)
+9. **Interactive Design Prototype (archived):** [archive/design_preview/index.html](archive/design_preview/index.html)
 10. **Figma Interactive Prototype:** [Fund Circle — Mobile App (Android M3)](https://www.figma.com/design/44Gqq8dDY62FfKf28yxXuJ?node-id=42-3&autoplay-code-preview=42-3)
 11. **Live FigJam Flowchart Board:** [Fund Circle — Master User Flow Architecture](https://www.figma.com/board/dxkTCpjsDBnEQp2zJRphAI)
 

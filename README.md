@@ -17,10 +17,9 @@
 
 | Asset | Link | Description |
 | :--- | :--- | :--- |
-| **Figma Interactive Prototype** | [Fund Circle — Mobile App (Android M3)](https://www.figma.com/design/44Gqq8dDY62FfKf28yxXuJ?node-id=42-3&autoplay-code-preview=42-3) | Live cloud-hosted interactive prototype demonstrating all 14 screens + Design Tokens directly inside Figma. |
-| **Visual Screen Gallery (2x Retina)** | [`docs/design_preview/gallery.html`](docs/design_preview/gallery.html) | High-resolution visual gallery showcasing all 14 Android screens with routes and invariant compliance. |
+| **Redesign spec** | [`docs/superpowers/specs/2026-11-30-redesign-direction-c-design.md`](docs/superpowers/specs/2026-11-30-redesign-direction-c-design.md) | The approved look, wording and navigation for every screen (direction C). |
+| **Visual reference** | [`docs/design/mockups/direction-c.html`](docs/design/mockups/direction-c.html) | Static mockup of Home, Activity and New entry in light mode. |
 | **Master FigJam Architecture** | [Fund Circle — Master User Flow Architecture](https://www.figma.com/board/dxkTCpjsDBnEQp2zJRphAI) | Full visual state machines mapping CUJ-01 through CUJ-08. |
-| **Local Design Prototype** | [`docs/design_preview/index.html`](docs/design_preview/index.html) | Standalone responsive HTML/CSS/JS prototype with instant theme toggling and screen switching. |
 
 ---
 
@@ -45,8 +44,8 @@ All development in this repository strictly adheres to the core architectural in
 | **[`AGENTS.md`](AGENTS.md)** | **Level 1 (Highest)** | The 7 Invariants, architectural guardrails, pre-flight checklist, and fast verification CLI commands. |
 | **[`docs/Fund_Circle_API_Specification_v1.0.md`](docs/Fund_Circle_API_Specification_v1.0.md)** | **Level 2 (Data & Contracts)** | Wire protocols, DTOs, Repository interfaces, UUID idempotency, and error taxonomy. |
 | **[`docs/Fund_Circle_System_Architecture_and_Tech_Stack_v1.0.md`](docs/Fund_Circle_System_Architecture_and_Tech_Stack_v1.0.md)** | **Level 3 (Infra & Security)** | Clean architecture layers, Firestore security rules, composite indexes, and Gradle catalogs. |
-| **[`docs/Fund_Circle_Wireframes_and_UI_Spec_v1.0.md`](docs/Fund_Circle_Wireframes_and_UI_Spec_v1.0.md)** | **Level 4 (UI Layouts)** | 14-screen inventory, Material 3 layout grids, empty/loading/error states, and interactive dialogs. |
-| **[`docs/Design_Tokens.md`](docs/Design_Tokens.md)** | **Level 5 (Styling Tokens)** | Material 3 tonal palettes, tabular typography scale (`tnum`), spacing rules, and elevation tokens. |
+| **[`docs/superpowers/specs/2026-11-30-redesign-direction-c-design.md`](docs/superpowers/specs/2026-11-30-redesign-direction-c-design.md)** | **Level 4 (UI, Wording & Navigation)** | Every screen, the components, the wording rules and how you move between screens. |
+| **[`docs/Design_Tokens.md`](docs/Design_Tokens.md)** | **Level 5 (Styling Tokens)** | Colour roles for light and dark, the Anek Bangla type scale (`tnum`), spacing, shapes and components. |
 | **[`docs/Fund_Circle_User_Flowcharts_v1.0.md`](docs/Fund_Circle_User_Flowcharts_v1.0.md)** | **Level 6 (Interaction Flows)** | Mermaid state machine diagrams mapping core user journeys (CUJ-01 to CUJ-08). |
 | **[`docs/playstore/`](docs/playstore/)** | **Policy & Compliance** | [Play Store Listing & 20-Tester Guide](docs/playstore/Play_Store_Listing_and_Policy_Guide.md) and [Production Privacy Policy](docs/playstore/Privacy_Policy.md). |
 | **[`docs/features/`](docs/features/)** | **Feature Extensions** | Standardized slice templates and isolation guide for v1.1+ feature extensions. |
@@ -56,7 +55,7 @@ All development in this repository strictly adheres to the core architectural in
 ## 📱 14-Screen Verified UI Inventory
 
 ```
-docs/design_preview/index.html (Figma Node 42:3)
+docs/design/mockups/direction-c.html
 ├── 01. Screen 01: Sign-In Screen (auth_welcome) — Google One-Tap Credential Manager
 ├── 02. Screen 02: Circle Hub (circle_hub) — Managed circles (1/5) & joined circles (1)
 ├── 03. Screen 03: Create Circle Wizard (circle_create) — Name, locked base currency (BDT/USD/EUR)
