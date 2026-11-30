@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -17,14 +16,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
 
+/** Test tag on a chip's visible pill. */
+internal const val CHIP_PILL_TEST_TAG = "chip_pill"
+
 /**
- * A pill chip. Selected chips are ink with panel-coloured text. The pill is 34dp tall; the touch
- * area is at least 40dp (Invariant 7).
+ * A pill chip. Selected chips are ink with panel-coloured text. The pill is at least 34dp tall; the
+ * touch area is at least 40dp (Invariant 7).
  */
 @Composable
 fun Chip(
@@ -42,7 +45,9 @@ fun Chip(
     ) {
         Box(
             modifier = Modifier
-                .height(DesignTokens.ChipHeight)
+                .testTag(CHIP_PILL_TEST_TAG)
+                // 34dp, but taller when the phone's text size needs it, so labels are never cut.
+                .defaultMinSize(minHeight = DesignTokens.ChipHeight)
                 .clip(CircleShape)
                 .background(if (selected) colors.onSurface else colors.surface)
                 .padding(horizontal = 15.dp),
