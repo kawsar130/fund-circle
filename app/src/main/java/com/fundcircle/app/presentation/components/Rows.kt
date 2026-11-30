@@ -1,0 +1,275 @@
+package com.fundcircle.app.presentation.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.fundcircle.app.R
+import com.fundcircle.app.presentation.common.MoneyDirection
+import com.fundcircle.app.presentation.theme.DesignTokens
+import com.fundcircle.app.presentation.theme.FundCircleTheme
+import com.fundcircle.app.presentation.theme.FundCircleType
+
+/** Test tag on the chevron that marks a row as opening something. */
+internal const val CHEVRON_TEST_TAG = "chevron"
+
+/** What sits at the start of an [EntryRow]: a person's initials, or an icon for an expense. */
+sealed interface RowLeading {
+    data class Person(val initials: String, val isSelf: Boolean = false) : RowLeading
+    data class Icon(val icon: ImageVector) : RowLeading
+}
+
+/** Hairline at the top of a row, starting at [inset] (where the row's text starts). */
+private fun Modifier.topDivider(show: Boolean, color: Color, inset: Dp): Modifier =
+    if (!show) this else drawBehind {
+        val y = 0.5.dp.toPx()
+        drawLine(color, Offset(inset.toPx(), y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
+    }
+
+private fun Modifier.rowClick(onClick: (() -> Unit)?): Modifier =
+    if (onClick == null) this else clickable(role = Role.Button, onClick = onClick)
+
+@Composable
+private fun Chevron() {
+    Icon(
+        imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.outline,
+        modifier = Modifier
+            .size(20.dp)
+            .testTag(CHEVRON_TEST_TAG)
+    )
+}
+
+/**
+ * One entry in a list: who or what, a detail line, and the signed amount. Money in is green,
+ * money out is ink; a reversed entry is struck through in Ink 2. The amount never shortens, the
+ * title does.
+ */
+@Composable
+fun EntryRow(
+    title: String,
+    detail: String,
+    amount: String,
+    direction: MoneyDirection,
+    leading: RowLeading,
+    modifier: Modifier = Modifier,
+    isReversed: Boolean = false,
+    isPendingSync: Boolean = false,
+    showDivider: Boolean = false,
+    onClick: (() -> Unit)? = null
+) {
+    val colors = MaterialTheme.colorScheme
+    val reversedLabel = stringResource(R.string.entry_reversed)
+    val detailText = if (isPendingSync) {
+        stringResource(R.string.entry_detail_with_status, detail, stringResource(R.string.entry_waiting_to_sync))
+    } else {
+        detail
+    }
+    val decoration = if (isReversed) TextDecoration.LineThrough else null
+    val amountColor = when {
+        isReversed -> colors.onSurfaceVariant
+        direction == MoneyDirection.In -> FundCircleTheme.colors.moneyIn
+        else -> colors.onSurface
+    }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
+            .topDivider(showDivider, colors.outlineVariant, DesignTokens.RowDividerInsetWithAvatar)
+            .rowClick(onClick)
+            .semantics(mergeDescendants = true) { if (isReversed) stateDescription = reversedLabel }
+            .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = DesignTokens.RowPaddingVertical),
+        horizontalArrangement = Arrangement.spacedBy(DesignTokens.RowGap),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        when (leading) {
+            is RowLeading.Person -> Avatar(initials = leading.initials, isSelf = leading.isSelf)
+            is RowLeading.Icon -> Box(
+                modifier = Modifier
+                    .size(DesignTokens.AvatarSize)
+                    .clip(CircleShape)
+                    .background(colors.background),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(leading.icon, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(15.dp))
+            }
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = FundCircleType.rowTitle.copy(textDecoration = decoration),
+                color = if (isReversed) colors.onSurfaceVariant else colors.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(text = detailText, style = FundCircleType.rowDetail, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Text(
+            text = amount,
+            style = FundCircleType.rowAmount.copy(textDecoration = decoration),
+            color = amountColor,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
+
+/** Text that opens something, with a chevron. A danger row (such as "Reverse entry") has none. */
+@Composable
+fun LinkRow(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    detail: String? = null,
+    isDanger: Boolean = false,
+    showDivider: Boolean = false
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
+            .topDivider(showDivider, colors.outlineVariant, DesignTokens.RowPaddingHorizontal)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = 13.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = text, style = FundCircleType.rowTitle, color = if (isDanger) colors.error else colors.onSurface)
+            if (detail != null) {
+                Text(text = detail, style = FundCircleType.rowDetail, color = colors.onSurfaceVariant)
+            }
+        }
+        if (!isDanger) Chevron()
+    }
+}
+
+/**
+ * A label with its value on the right. Rows that open a picker get a chevron. An [error] takes the
+ * value's place, in Danger.
+ */
+@Composable
+fun FieldRow(
+    label: String,
+    value: String?,
+    modifier: Modifier = Modifier,
+    placeholder: String? = null,
+    error: String? = null,
+    onClick: (() -> Unit)? = null,
+    showDivider: Boolean = false
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
+            .topDivider(showDivider, colors.outlineVariant, DesignTokens.RowPaddingHorizontal)
+            .rowClick(onClick)
+            .semantics(mergeDescendants = true) {}
+            .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = 13.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text = label, style = FundCircleType.fieldText, color = colors.onSurface)
+        val (shown, color) = when {
+            error != null -> error to colors.error
+            value != null -> value to colors.onSurfaceVariant
+            else -> placeholder to colors.outline
+        }
+        Text(
+            text = shown.orEmpty(),
+            style = FundCircleType.fieldText,
+            color = color,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f)
+        )
+        if (onClick != null) Chevron()
+    }
+}
+
+/** A label with a text input on the right, for notes, reasons and names. */
+@Composable
+fun FieldInputRow(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String? = null,
+    error: String? = null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    showDivider: Boolean = false
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
+            .topDivider(showDivider, colors.outlineVariant, DesignTokens.RowPaddingHorizontal)
+            .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = 13.dp)
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(text = label, style = FundCircleType.fieldText, color = colors.onSurface)
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                textStyle = FundCircleType.fieldText.copy(color = colors.onSurface, textAlign = TextAlign.End),
+                cursorBrush = SolidColor(colors.onSurface),
+                keyboardOptions = keyboardOptions,
+                modifier = Modifier.weight(1f),
+                decorationBox = { field ->
+                    Box(contentAlignment = Alignment.CenterEnd) {
+                        if (value.isEmpty() && placeholder != null) {
+                            Text(text = placeholder, style = FundCircleType.fieldText, color = colors.outline, textAlign = TextAlign.End)
+                        }
+                        field()
+                    }
+                }
+            )
+        }
+        if (error != null) {
+            Text(
+                text = error,
+                style = FundCircleType.rowDetail,
+                color = colors.error,
+                textAlign = TextAlign.End,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}

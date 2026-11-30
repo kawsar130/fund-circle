@@ -127,6 +127,10 @@
     <string name="ledger_filter_all_methods">All Methods</string>
     <string name="ledger_filter_all_categories">All Categories ▼</string>
     <string name="ledger_filter_all_dates">All Dates ▼</string>
+    <!-- Entry rows -->
+    <string name="entry_reversed">Reversed</string>
+    <string name="entry_waiting_to_sync">Waiting to sync</string>
+    <string name="entry_detail_with_status">%1$s, %2$s</string>
     <!-- Relative dates in lists -->
     <string name="date_today">Today</string>
     <string name="date_yesterday">Yesterday</string>
