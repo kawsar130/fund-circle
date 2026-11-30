@@ -1,6 +1,10 @@
 package com.fundcircle.app.presentation.screens.ledger
 
 import android.content.Intent
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.layout.imePadding
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -147,6 +151,8 @@ fun TransactionsLedgerScreen(
     modifier: Modifier = Modifier
 ) {
     val showsFloatingAddEntry = state.canAddEntries && state.hasAnyEntries
+    // Back while searching closes the search: one level up (spec 5).
+    BackHandler(enabled = state.isSearchActive) { onAction(LedgerUiAction.ToggleSearch) }
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -181,7 +187,8 @@ fun TransactionsLedgerScreen(
                 )
             }
             LazyColumn(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                // The keyboard never covers the last results while searching.
+                modifier = Modifier.weight(1f).fillMaxWidth().imePadding(),
                 contentPadding = PaddingValues(
                     bottom = HomeLayout.listBottomPadding(
                         navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
@@ -336,6 +343,7 @@ private fun LazyListScope.monthItems(month: ActivityMonth, state: LedgerUiState,
 private fun SearchBar(query: String, onAction: (LedgerUiAction) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val focusRequester = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
     val searchName = stringResource(R.string.activity_search_cd)
     LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
     Row(
@@ -369,6 +377,8 @@ private fun SearchBar(query: String, onAction: (LedgerUiAction) -> Unit) {
                     textStyle = FundCircleType.fieldText.copy(color = colors.onSurface),
                     cursorBrush = SolidColor(colors.onSurface),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    // The list already filters as you type; the Search key only puts the keyboard away.
+                    keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
                     modifier = Modifier
                         .fillMaxWidth()
                         .focusRequester(focusRequester)

@@ -175,9 +175,6 @@
     <!-- Screen 06: Transaction Details & Audit Card -->
     <string name="tx_detail_type_deposit">Capital Contribution</string>
     <string name="tx_detail_circle_locked_notice">This circle is locked. Transactions cannot be reversed.</string>
-    <string name="tx_detail_error_not_found">Transaction not found.</string>
-    <string name="tx_detail_error_loading">Failed to load transaction details.</string>
-    <string name="tx_detail_error_already_voided">This transaction has already been reversed.</string>
 
 
 
@@ -462,6 +459,10 @@
     <string name="reverse_reason">Reason</string>
     <string name="reverse_reason_placeholder">Reason, for example entered twice</string>
     <string name="reverse_reason_error">Write a reason of 5 to 250 characters.</string>
+    <string name="entry_error_not_found">This entry could not be found.</string>
+    <string name="entry_error_loading">Could not load this entry. Try again.</string>
+    <string name="reverse_error_already_reversed">This entry is already reversed.</string>
+    <string name="reverse_error_locked">This circle is locked, so entries cannot be reversed.</string>
     <string name="reverse_done">Entry reversed.</string>
     <string name="reverse_done_pending">Entry reversed. Waiting to sync.</string>
 </resources>

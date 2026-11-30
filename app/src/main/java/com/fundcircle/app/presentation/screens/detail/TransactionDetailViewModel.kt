@@ -158,7 +158,7 @@ class TransactionDetailViewModel @Inject constructor(
             setState {
                 copy(
                     isLoading = false,
-                    errorMessage = UiText.StringResource(R.string.tx_detail_error_not_found)
+                    errorMessage = UiText.StringResource(R.string.entry_error_not_found)
                 )
             }
             return
@@ -172,9 +172,9 @@ class TransactionDetailViewModel @Inject constructor(
                             copy(
                                 isLoading = false,
                                 errorMessage = when (error) {
-                                    is FundCircleError.NotFound -> UiText.StringResource(R.string.tx_detail_error_not_found)
+                                    is FundCircleError.NotFound -> UiText.StringResource(R.string.entry_error_not_found)
                                     is FundCircleError.Authorization -> UiText.StringResource(R.string.error_not_authorized)
-                                    else -> UiText.StringResource(R.string.tx_detail_error_loading)
+                                    else -> UiText.StringResource(R.string.entry_error_loading)
                                 }
                             )
                         }
@@ -184,7 +184,7 @@ class TransactionDetailViewModel @Inject constructor(
                             copy(
                                 isLoading = false,
                                 expense = expense,
-                                errorMessage = if (expense == null) UiText.StringResource(R.string.tx_detail_error_not_found) else null
+                                errorMessage = if (expense == null) UiText.StringResource(R.string.entry_error_not_found) else null
                             ).withFacts()
                         }
                     }
@@ -195,9 +195,9 @@ class TransactionDetailViewModel @Inject constructor(
                             copy(
                                 isLoading = false,
                                 errorMessage = when (error) {
-                                    is FundCircleError.NotFound -> UiText.StringResource(R.string.tx_detail_error_not_found)
+                                    is FundCircleError.NotFound -> UiText.StringResource(R.string.entry_error_not_found)
                                     is FundCircleError.Authorization -> UiText.StringResource(R.string.error_not_authorized)
-                                    else -> UiText.StringResource(R.string.tx_detail_error_loading)
+                                    else -> UiText.StringResource(R.string.entry_error_loading)
                                 }
                             )
                         }
@@ -207,7 +207,7 @@ class TransactionDetailViewModel @Inject constructor(
                             copy(
                                 isLoading = false,
                                 deposit = deposit,
-                                errorMessage = if (deposit == null) UiText.StringResource(R.string.tx_detail_error_not_found) else null
+                                errorMessage = if (deposit == null) UiText.StringResource(R.string.entry_error_not_found) else null
                             ).withFacts()
                         }
                     }
@@ -252,11 +252,11 @@ class TransactionDetailViewModel @Inject constructor(
                         is FundCircleError.Validation.VoidReasonRequired ->
                             UiText.StringResource(R.string.reverse_reason_error)
                         is FundCircleError.Conflict.TransactionAlreadyVoided ->
-                            UiText.StringResource(R.string.tx_detail_error_already_voided)
+                            UiText.StringResource(R.string.reverse_error_already_reversed)
                         is FundCircleError.Authorization ->
                             UiText.StringResource(R.string.error_not_authorized)
                         is FundCircleError.Business.CircleLocked ->
-                            UiText.StringResource(R.string.tx_detail_circle_locked_notice)
+                            UiText.StringResource(R.string.reverse_error_locked)
                         is FundCircleError.Network ->
                             UiText.StringResource(R.string.error_network_retry)
                         is FundCircleError.Unexpected ->
@@ -265,7 +265,7 @@ class TransactionDetailViewModel @Inject constructor(
                             if (!error.message.isNullOrBlank()) {
                                 UiText.DynamicString(error.message.orEmpty())
                             } else {
-                                UiText.StringResource(R.string.circle_error_generic)
+                                UiText.StringResource(R.string.error_unexpected)
                             }
                     }
                     // The sheet stays open with the reason kept; the message shows inside it.

@@ -366,7 +366,7 @@ class TransactionDetailViewModelTest {
         val state = viewModel.uiState.value
         assertThat(state.isReversing).isFalse()
         assertThat(state.showReverseSheet).isTrue()
-        assertThat(state.reverseError).isEqualTo(UiText.StringResource(R.string.tx_detail_error_already_voided))
+        assertThat(state.reverseError).isEqualTo(UiText.StringResource(R.string.reverse_error_already_reversed))
         assertThat(state.errorMessage).isNull()
     }
 
@@ -450,5 +450,39 @@ class TransactionDetailViewModelTest {
             viewModel.onAction(TransactionDetailUiAction.CopiedEntryId)
             assertThat(awaitItem()).isEqualTo(TransactionDetailUiEffect.ShowSnackbar(UiText.StringResource(R.string.entry_id_copied)))
         }
+    }
+
+    @Test
+    fun lockedCircleFailure_readsInTheNewWording() = runTest {
+        userSessionFlow.value = sampleAdminUser
+        every { observeDepositUseCase(fundId, depositId) } returns flowOf(sampleDeposit)
+        stubReversal("Entered twice", Result.failure(FundCircleError.Business.CircleLocked))
+        val viewModel = createViewModel(isExpense = false)
+        advanceUntilIdle()
+        viewModel.onAction(TransactionDetailUiAction.OpenReverseSheet)
+        viewModel.onAction(TransactionDetailUiAction.ConfirmReversal("Entered twice"))
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.reverseError).isEqualTo(UiText.StringResource(R.string.reverse_error_locked))
+    }
+
+    @Test
+    fun failureWithoutAMessage_fallsBackToSomethingWentWrong() = runTest {
+        userSessionFlow.value = sampleAdminUser
+        every { observeDepositUseCase(fundId, depositId) } returns flowOf(sampleDeposit)
+        stubReversal("Entered twice", Result.failure(IllegalStateException()))
+        val viewModel = createViewModel(isExpense = false)
+        advanceUntilIdle()
+        viewModel.onAction(TransactionDetailUiAction.OpenReverseSheet)
+        viewModel.onAction(TransactionDetailUiAction.ConfirmReversal("Entered twice"))
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.reverseError).isEqualTo(UiText.StringResource(R.string.error_unexpected))
+    }
+
+    @Test
+    fun missingEntry_readsInTheNewWording() = runTest {
+        every { observeDepositUseCase(fundId, depositId) } returns flowOf(null)
+        val viewModel = createViewModel(isExpense = false)
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.errorMessage).isEqualTo(UiText.StringResource(R.string.entry_error_not_found))
     }
 }
