@@ -8,10 +8,7 @@ import com.fundcircle.app.presentation.common.UiAction
 import com.fundcircle.app.presentation.common.UiEffect
 import com.fundcircle.app.presentation.common.UiState
 
-/**
- * MVI Contract for Screen 13: Settings & Circle Governance (CUJ-08).
- * Single Source of Truth for state, intents, and one-shot effects.
- */
+/** Circle settings (spec 6.12): you, the circle, and for the admin the role and the lock. */
 data class SettingsUiState(
     val isLoading: Boolean = true,
     val fundId: String = "",
@@ -22,31 +19,36 @@ data class SettingsUiState(
     val isCircleLocked: Boolean = false,
     val isOffline: Boolean = false,
     val activeMembers: List<CircleMember> = emptyList(),
+    val showAppearanceSheet: Boolean = false,
+    val showTransferSheet: Boolean = false,
+    val transferTo: CircleMember? = null,
     val showLeaveDialog: Boolean = false,
-    val showTransferAdminDialog: Boolean = false,
-    val selectedNewAdminUserId: String? = null,
     val showLockDialog: Boolean = false,
     val isActionInProgress: Boolean = false,
     val appearance: AppearanceMode = AppearanceMode.SYSTEM,
-    val errorMessage: UiText? = null
+    val loadError: UiText? = null
 ) : UiState
 
 sealed interface SettingsUiAction : UiAction {
-    data object ClickSwitchCircle : SettingsUiAction
+    data object NavigateBack : SettingsUiAction
+    data object Retry : SettingsUiAction
     data object ClickMyProfile : SettingsUiAction
+    data object OpenAppearanceSheet : SettingsUiAction
+    data object DismissAppearanceSheet : SettingsUiAction
     data class SetAppearance(val mode: AppearanceMode) : SettingsUiAction
-    data object OpenLeaveDialog : SettingsUiAction
-    data object ConfirmLeaveCircle : SettingsUiAction
-    data object OpenTransferAdminDialog : SettingsUiAction
-    data class SelectNewAdmin(val userId: String) : SettingsUiAction
+    data object OpenTransferSheet : SettingsUiAction
+    data class ChooseNewAdmin(val member: CircleMember) : SettingsUiAction
+    data object DismissTransfer : SettingsUiAction
     data object ConfirmTransferAdmin : SettingsUiAction
     data object OpenLockDialog : SettingsUiAction
     data object ConfirmToggleCircleLock : SettingsUiAction
+    data object OpenLeaveDialog : SettingsUiAction
+    data object ConfirmLeaveCircle : SettingsUiAction
     data object DismissDialogs : SettingsUiAction
-    data object DismissError : SettingsUiAction
 }
 
 sealed interface SettingsUiEffect : UiEffect {
+    data object NavigateBack : SettingsUiEffect
     data object NavigateToHub : SettingsUiEffect
     data class NavigateToProfile(val fundId: String) : SettingsUiEffect
     data class ShowSnackbar(val message: UiText) : SettingsUiEffect

@@ -124,52 +124,11 @@
 
 
     <!-- Screen 13: Settings & Circle Governance (CUJ-08) -->
-    <string name="settings_title">Circle Settings</string>
-    <string name="settings_switch_circle_card_category">WORKSPACE SWITCHER</string>
-    <string name="settings_switch_circle_title">Switch Fund Circle 🔄</string>
-    <string name="settings_switch_circle_subtitle">Return to Hub to manage other circles</string>
-    <string name="settings_base_currency_title">Base Currency</string>
-    <string name="settings_base_currency_subtitle">Locked permanently to circle</string>
-    <string name="settings_my_profile_title">My Member Profile (%1$s)</string>
-    <string name="settings_my_profile_subtitle">Update Phone, National ID (NID), and Nominee</string>
-    <string name="settings_leave_admin_disabled">Circle Admin cannot leave without transferring ownership first.</string>
-    <string name="settings_governance_title">Circle Governance (Admin Only)</string>
-    <string name="settings_governance_desc">Admin actions require zero active financial liability.</string>
-    <string name="settings_btn_leave_circle">Leave Circle</string>
-    <string name="settings_btn_archive_circle">Archive Circle</string>
-    <string name="settings_btn_transfer_leader">Transfer Leadership 🛡️</string>
-    <string name="settings_membership_title">Circle Membership</string>
-    <string name="settings_membership_subtitle">Voluntary exit retains historical records in the circle ledger.</string>
-    <string name="settings_appearance_title">Appearance</string>
     <string name="settings_appearance_system">System</string>
     <string name="settings_appearance_light">Light</string>
     <string name="settings_appearance_dark">Dark</string>
-    <string name="settings_offline_cache_title">100 MB Persistent Disk Cache</string>
-    <string name="settings_offline_cache_subtitle">100 MB persistent offline cache active</string>
 
     <!-- Settings Dialogs -->
-    <string name="settings_dialog_leave_title">Leave Fund Circle?</string>
-    <string name="settings_dialog_leave_body">You are stepping down from %1$s. Your historical transactions will remain permanently recorded in the ledger.</string>
-    <string name="settings_dialog_leave_confirm">Leave Circle</string>
-    <string name="settings_dialog_transfer_title">Transfer Admin Ownership</string>
-    <string name="settings_dialog_transfer_body">Select an active stakeholder to receive administrative control of %1$s.</string>
-    <string name="settings_dialog_transfer_no_members">No other active members available to transfer leadership to.</string>
-    <string name="settings_dialog_transfer_warning">Warning: You will step down to a Member role once leadership is transferred.</string>
-    <string name="settings_dialog_transfer_confirm">Transfer Admin</string>
-    <string name="settings_dialog_lock_title">Lock Fund Circle?</string>
-    <string name="settings_dialog_lock_body">Locking %1$s will freeze the ledger and prevent any new transactions from being recorded. Historical records remain permanently viewable.</string>
-    <string name="settings_dialog_lock_confirm">Lock Circle</string>
-    <string name="settings_dialog_unlock_title">Unlock Fund Circle?</string>
-    <string name="settings_dialog_unlock_body">Unlocking %1$s will allow members to record new deposits and expenses.</string>
-    <string name="settings_dialog_unlock_confirm">Unlock Circle</string>
-    <string name="settings_dialog_cancel">Cancel</string>
-    <string name="settings_success_admin_transferred">Admin ownership transferred successfully.</string>
-    <string name="settings_success_circle_locked">Fund circle locked successfully.</string>
-    <string name="settings_success_circle_unlocked">Fund circle unlocked successfully.</string>
-    <string name="settings_success_left_circle">You have left the fund circle.</string>
-    <string name="settings_error_transfer_failed">Failed to transfer admin ownership.</string>
-    <string name="settings_error_lock_failed">Failed to update circle lock status.</string>
-    <string name="settings_error_leave_failed">Failed to leave circle.</string>
 
 
     <!-- Atomic Badges & Micro-Components (Phase 1) -->
@@ -408,4 +367,32 @@
     <string name="relation_sibling">Sibling</string>
     <string name="relation_partner">Business partner</string>
     <string name="relation_other">Other</string>
+    <!-- Circle settings (spec 6.12) -->
+    <string name="settings_screen_title">Circle settings</string>
+    <string name="settings_my_details">My details</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_currency">Currency</string>
+    <string name="settings_transfer">Transfer admin role</string>
+    <string name="settings_lock">Lock circle</string>
+    <string name="settings_unlock">Unlock circle</string>
+    <string name="settings_leave">Leave circle</string>
+    <string name="settings_transfer_none">No one else can take over yet</string>
+    <string name="settings_leave_admin">Hand over the admin role before you leave.</string>
+    <string name="settings_left">You left the circle.</string>
+    <string name="settings_transferred">%1$s is now the admin.</string>
+    <string name="settings_locked">Circle locked.</string>
+    <string name="settings_unlocked">Circle unlocked.</string>
+    <string name="settings_error_leave">Could not leave the circle. Try again.</string>
+    <string name="settings_error_transfer">Could not hand over the admin role. Try again.</string>
+    <string name="settings_error_lock">Could not change the lock. Try again.</string>
+    <string name="settings_error_loading">Could not load the settings</string>
+    <string name="settings_confirm_transfer_title">Make %1$s the admin?</string>
+    <string name="settings_confirm_transfer_body">You will become a member. Only the admin can add entries and members.</string>
+    <string name="settings_confirm_transfer_button">Make admin</string>
+    <string name="settings_confirm_lock_title">Lock this circle?</string>
+    <string name="settings_confirm_lock_body">No one can add entries or members until it is unlocked.</string>
+    <string name="settings_confirm_unlock_title">Unlock this circle?</string>
+    <string name="settings_confirm_unlock_body">Entries and members can be added again.</string>
+    <string name="settings_confirm_leave_title">Leave this circle?</string>
+    <string name="settings_confirm_leave_body">You will no longer see it. Everything you paid in stays in the record.</string>
 </resources>

@@ -1,5 +1,7 @@
 package com.fundcircle.app.presentation.screens.settings
 
+import com.fundcircle.app.core.common.UiText
+import com.fundcircle.app.R
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.fundcircle.app.core.network.NetworkMonitor
@@ -170,16 +172,12 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `ClickSwitchCircle sends NavigateToHub effect`() = runTest {
+    fun back_sendsNavigateBack() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
-
         viewModel.uiEffect.test {
-            viewModel.onAction(SettingsUiAction.ClickSwitchCircle)
-            advanceUntilIdle()
-
-            val effect = awaitItem()
-            assertThat(effect).isEqualTo(SettingsUiEffect.NavigateToHub)
+            viewModel.onAction(SettingsUiAction.NavigateBack)
+            assertThat(awaitItem()).isEqualTo(SettingsUiEffect.NavigateBack)
         }
     }
 
@@ -198,22 +196,21 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `Admin attempting to leave circle is blocked with warning snackbar`() = runTest {
+    fun leave_asAdmin_explainsAndWritesNothing() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
         viewModel.uiEffect.test {
             viewModel.onAction(SettingsUiAction.OpenLeaveDialog)
             advanceUntilIdle()
-
-            val effect = awaitItem()
-            assertThat(effect).isInstanceOf(SettingsUiEffect.ShowSnackbar::class.java)
-            assertThat(viewModel.uiState.value.showLeaveDialog).isFalse()
+            assertThat(awaitItem()).isEqualTo(SettingsUiEffect.ShowSnackbar(UiText.StringResource(R.string.settings_leave_admin)))
         }
+        assertThat(viewModel.uiState.value.showLeaveDialog).isFalse()
+        coVerify(exactly = 0) { leaveCircleUseCase(any(), any(), any()) }
     }
 
     @Test
-    fun `Stakeholder leaving circle calls leaveCircleUseCase and navigates to hub on success`() = runTest {
+    fun leave_asMember_confirmThenGoesToYourCircles() = runTest {
         every { authRepository.userSession } returns flowOf(sampleMemberSession)
         coEvery { leaveCircleUseCase(testFundId, "user-member-2", sampleCircle) } returns Result.success(Unit)
 
@@ -226,13 +223,9 @@ class SettingsViewModelTest {
         viewModel.uiEffect.test {
             viewModel.onAction(SettingsUiAction.ConfirmLeaveCircle)
             advanceUntilIdle()
-
-            val snackbarEffect = awaitItem()
-            assertThat(snackbarEffect).isInstanceOf(SettingsUiEffect.ShowSnackbar::class.java)
-            val navEffect = awaitItem()
-            assertThat(navEffect).isEqualTo(SettingsUiEffect.NavigateToHub)
+            assertThat(awaitItem()).isEqualTo(SettingsUiEffect.ShowSnackbar(UiText.StringResource(R.string.settings_left)))
+            assertThat(awaitItem()).isEqualTo(SettingsUiEffect.NavigateToHub)
         }
-
         coVerify(exactly = 1) { leaveCircleUseCase(testFundId, "user-member-2", sampleCircle) }
     }
 
@@ -254,43 +247,118 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `Transfer Admin Ownership executes atomic transfer and notifies user`() = runTest {
-        coEvery {
-            transferAdminOwnershipUseCase(
-                testFundId,
-                "user-admin-1",
-                "user-member-2",
-                "member@example.com",
-                sampleCircle
-            )
-        } returns Result.success(Unit)
-
+    fun transferSheet_listsActiveMembersOtherThanYou() = runTest {
+        val left = regularMember.copy(userId = "user-left", email = "left@example.com", status = MemberStatus.LEFT)
+        every { observeCircleMembersUseCase(testFundId) } returns flowOf(listOf(adminMember, regularMember, left))
         val viewModel = createViewModel()
         advanceUntilIdle()
 
-        viewModel.onAction(SettingsUiAction.OpenTransferAdminDialog)
-        assertThat(viewModel.uiState.value.showTransferAdminDialog).isTrue()
-        assertThat(viewModel.uiState.value.selectedNewAdminUserId).isEqualTo("user-member-2")
+        viewModel.onAction(SettingsUiAction.OpenTransferSheet)
+        assertThat(viewModel.uiState.value.showTransferSheet).isTrue()
+        assertThat(viewModel.uiState.value.activeMembers).containsExactly(regularMember)
+    }
+
+    @Test
+    fun transfer_chooseThenConfirm_sendsThatMember() = runTest {
+        coEvery {
+            transferAdminOwnershipUseCase(testFundId, "user-admin-1", "user-member-2", "member@example.com", sampleCircle)
+        } returns Result.success(Unit)
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onAction(SettingsUiAction.OpenTransferSheet)
+        viewModel.onAction(SettingsUiAction.ChooseNewAdmin(regularMember))
+        assertThat(viewModel.uiState.value.showTransferSheet).isFalse()
+        assertThat(viewModel.uiState.value.transferTo).isEqualTo(regularMember)
+
+        viewModel.onAction(SettingsUiAction.ConfirmTransferAdmin)
+        advanceUntilIdle()
+        coVerify(exactly = 1) {
+            transferAdminOwnershipUseCase(testFundId, "user-admin-1", "user-member-2", "member@example.com", sampleCircle)
+        }
+    }
+
+    @Test
+    fun transfer_chooseThenSheetCloses_keepsTheChoiceForTheConfirmation() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.onAction(SettingsUiAction.OpenTransferSheet)
+        // The sheet reports the choice, then closes itself.
+        viewModel.onAction(SettingsUiAction.ChooseNewAdmin(regularMember))
+        viewModel.onAction(SettingsUiAction.DismissTransfer)
+
+        assertThat(viewModel.uiState.value.showTransferSheet).isFalse()
+        assertThat(viewModel.uiState.value.transferTo).isEqualTo(regularMember)
+    }
+
+    @Test
+    fun transfer_success_hidesAdminPanel() = runTest {
+        coEvery { transferAdminOwnershipUseCase(any(), any(), any(), any(), any()) } returns Result.success(Unit)
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.onAction(SettingsUiAction.ChooseNewAdmin(regularMember))
 
         viewModel.uiEffect.test {
             viewModel.onAction(SettingsUiAction.ConfirmTransferAdmin)
             advanceUntilIdle()
-
-            val effect = awaitItem()
-            assertThat(effect).isInstanceOf(SettingsUiEffect.ShowSnackbar::class.java)
-            assertThat(viewModel.uiState.value.showTransferAdminDialog).isFalse()
-            assertThat(viewModel.uiState.value.isAdmin).isFalse()
-        }
-
-        coVerify(exactly = 1) {
-            transferAdminOwnershipUseCase(
-                testFundId,
-                "user-admin-1",
-                "user-member-2",
-                "member@example.com",
-                sampleCircle
+            assertThat(awaitItem()).isEqualTo(
+                SettingsUiEffect.ShowSnackbar(UiText.StringResource(R.string.settings_transferred, "Tariqul Member"))
             )
         }
+        assertThat(viewModel.uiState.value.isAdmin).isFalse()
+        assertThat(viewModel.uiState.value.transferTo).isNull()
+    }
+
+    @Test
+    fun lock_confirmTwice_writesOnce() = runTest {
+        val gate = kotlinx.coroutines.CompletableDeferred<Result<Unit>>()
+        coEvery { fundRepository.toggleCircleLock(testFundId, true) } coAnswers { gate.await() }
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onAction(SettingsUiAction.OpenLockDialog)
+        viewModel.onAction(SettingsUiAction.ConfirmToggleCircleLock)
+        viewModel.onAction(SettingsUiAction.ConfirmToggleCircleLock)
+        gate.complete(Result.success(Unit))
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { fundRepository.toggleCircleLock(testFundId, true) }
+    }
+
+    @Test
+    fun failures_neverShowRawMessages() = runTest {
+        coEvery { fundRepository.toggleCircleLock(any(), any()) } returns Result.failure(RuntimeException("PERMISSION_DENIED"))
+        coEvery { transferAdminOwnershipUseCase(any(), any(), any(), any(), any()) } returns Result.failure(RuntimeException("x"))
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.uiEffect.test {
+            viewModel.onAction(SettingsUiAction.OpenLockDialog)
+            viewModel.onAction(SettingsUiAction.ConfirmToggleCircleLock)
+            advanceUntilIdle()
+            assertThat(awaitItem()).isEqualTo(SettingsUiEffect.ShowSnackbar(UiText.StringResource(R.string.settings_error_lock)))
+
+            viewModel.onAction(SettingsUiAction.ChooseNewAdmin(regularMember))
+            viewModel.onAction(SettingsUiAction.ConfirmTransferAdmin)
+            advanceUntilIdle()
+            assertThat(awaitItem()).isEqualTo(SettingsUiEffect.ShowSnackbar(UiText.StringResource(R.string.settings_error_transfer)))
+        }
+        assertThat(viewModel.uiState.value.showLockDialog).isFalse()
+        assertThat(viewModel.uiState.value.transferTo).isNull()
+    }
+
+    @Test
+    fun loadFailure_setsLoadError_andRetryReloads() = runTest {
+        every { observeCircleUseCase(testFundId) } returns kotlinx.coroutines.flow.flow { throw IllegalStateException("denied") }
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.loadError).isEqualTo(UiText.StringResource(R.string.settings_error_loading))
+
+        every { observeCircleUseCase(testFundId) } returns flowOf(sampleCircle)
+        viewModel.onAction(SettingsUiAction.Retry)
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.loadError).isNull()
+        assertThat(viewModel.uiState.value.circle).isEqualTo(sampleCircle)
     }
 
     @Test
@@ -307,8 +375,7 @@ class SettingsViewModelTest {
             viewModel.onAction(SettingsUiAction.ConfirmToggleCircleLock)
             advanceUntilIdle()
 
-            val effect = awaitItem()
-            assertThat(effect).isInstanceOf(SettingsUiEffect.ShowSnackbar::class.java)
+            assertThat(awaitItem()).isEqualTo(SettingsUiEffect.ShowSnackbar(UiText.StringResource(R.string.settings_locked)))
             assertThat(viewModel.uiState.value.isCircleLocked).isTrue()
             assertThat(viewModel.uiState.value.showLockDialog).isFalse()
         }
