@@ -209,4 +209,16 @@ class HeaderComponentsTest {
         show { HeroAmount(label = null, currencySymbol = "৳", amount = "2,000", direction = MoneyDirection.Out, isStruckThrough = true) }
         assertThat(amountNode("2,000").layout().layoutInput.style.textDecoration).isEqualTo(TextDecoration.LineThrough)
     }
+
+    @Test
+    fun avatar_initialsScaleWithSize() {
+        show {
+            androidx.compose.foundation.layout.Column {
+                Avatar(initials = "KA")
+                Avatar(initials = "NA", size = 64.dp)
+            }
+        }
+        assertThat(rule.onNodeWithText("KA").layout().layoutInput.style.fontSize).isEqualTo(11.sp)
+        assertThat(rule.onNodeWithText("NA").layout().layoutInput.style.fontSize).isEqualTo(22.sp)
+    }
 }

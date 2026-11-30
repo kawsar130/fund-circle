@@ -38,9 +38,12 @@ fun Avatar(
             .background(if (isSelf) colors.onSurface else FundCircleTheme.colors.avatar),
         contentAlignment = Alignment.Center
     ) {
+        // Initials keep their proportion to the circle: 11sp at 32dp, 22sp on Member's 64dp avatar.
+        val scale = size / DesignTokens.AvatarSize
+        val base = FundCircleType.avatarInitials
         Text(
             text = initials,
-            style = FundCircleType.avatarInitials,
+            style = base.copy(fontSize = base.fontSize * scale, lineHeight = base.lineHeight * scale),
             color = if (isSelf) colors.surface else colors.onSurface,
             maxLines = 1
         )

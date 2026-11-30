@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -214,7 +215,7 @@ private fun Form(
         focusRequester = amountFocus,
         modifier = Modifier.padding(top = 20.dp, bottom = 4.dp)
     )
-    state.amountError?.let { ErrorLine(it, Modifier.padding(bottom = 8.dp)) }
+    state.amountError?.let { ErrorLine(it, Modifier.padding(bottom = 8.dp), centered = true) }
 
     Panel(modifier = Modifier.padding(top = 16.dp)) {
         val optional = stringResource(R.string.new_entry_optional)
@@ -307,11 +308,13 @@ private fun DateAndMethod(state: RecordTransactionUiState, date: String, onDate:
 }
 
 @Composable
-private fun ErrorLine(message: UiText, modifier: Modifier = Modifier) {
+private fun ErrorLine(message: UiText, modifier: Modifier = Modifier, centered: Boolean = false) {
     Text(
         text = message.asString(),
         style = FundCircleType.rowDetail,
         color = MaterialTheme.colorScheme.error,
+        // The amount is centred, so its message is too.
+        textAlign = if (centered) TextAlign.Center else TextAlign.Start,
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = DesignTokens.ScreenEdge)
