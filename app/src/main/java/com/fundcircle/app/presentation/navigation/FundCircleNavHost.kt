@@ -15,7 +15,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import com.fundcircle.app.presentation.components.FundCircleNavigationBar
 import com.fundcircle.app.presentation.screens.auth.AuthScreen
 import com.fundcircle.app.presentation.screens.create.CreateCircleRoute
 import com.fundcircle.app.presentation.screens.dashboard.DashboardRoute
@@ -85,13 +84,12 @@ fun FundCircleNavHost(
             )
         }
 
-        composable<ScreenRoute.Dashboard> { backStackEntry ->
-            val dashboard = backStackEntry.toRoute<ScreenRoute.Dashboard>()
+        composable<ScreenRoute.Dashboard> {
             var recordingRequest by remember { mutableStateOf<Pair<String, RecordTransactionMode>?>(null) }
 
             DashboardRoute(
                 onNavigateToLedger = { fundId ->
-                    CircleNavigation.openCircleTab(navController, fundId, CircleNavTab.TRANSACTIONS)
+                    navController.navigate(ScreenRoute.TransactionsLedger(fundId = fundId))
                 },
                 onNavigateToTransactionDetail = { fundId, txId, isExpense ->
                     navController.navigate(
@@ -102,21 +100,13 @@ fun FundCircleNavHost(
                     recordingRequest = fundId to initialMode
                 },
                 onNavigateToSettings = { fundId ->
-                    CircleNavigation.openCircleTab(navController, fundId, CircleNavTab.SETTINGS)
+                    navController.navigate(ScreenRoute.Settings(fundId = fundId))
                 },
                 onNavigateToMembers = { fundId ->
-                    CircleNavigation.openCircleTab(navController, fundId, CircleNavTab.MEMBERS)
+                    navController.navigate(ScreenRoute.MembersRoster(fundId = fundId))
                 },
                 onNavigateToReports = { fundId ->
-                    CircleNavigation.openCircleTab(navController, fundId, CircleNavTab.REPORTS)
-                },
-                bottomBar = {
-                    FundCircleNavigationBar(
-                        selectedTab = CircleNavTab.HOME,
-                        onTabSelected = { tab ->
-                            CircleNavigation.openCircleTab(navController, dashboard.fundId, tab)
-                        }
-                    )
+                    navController.navigate(ScreenRoute.Reports(fundId = fundId))
                 }
             )
 
@@ -137,6 +127,9 @@ fun FundCircleNavHost(
                 onNavigateBack = {
                     navController.popBackStack()
                 },
+                onNavigateToReports = {
+                    navController.navigate(ScreenRoute.Reports(fundId = ledger.fundId))
+                },
                 onNavigateToTransactionDetail = { fundId, txId, isExpense ->
                     navController.navigate(
                         ScreenRoute.TransactionDetail(fundId = fundId, txId = txId, isExpense = isExpense)
@@ -144,14 +137,6 @@ fun FundCircleNavHost(
                 },
                 onOpenAddTransactionSheet = { _ ->
                     showRecordSheet = true
-                },
-                bottomBar = {
-                    FundCircleNavigationBar(
-                        selectedTab = CircleNavTab.TRANSACTIONS,
-                        onTabSelected = { tab ->
-                            CircleNavigation.openCircleTab(navController, ledger.fundId, tab)
-                        }
-                    )
                 }
             )
 
@@ -181,14 +166,6 @@ fun FundCircleNavHost(
                 },
                 onNavigateToProfile = { fundId ->
                     navController.navigate(ScreenRoute.ProfileEdit(fundId = fundId))
-                },
-                bottomBar = {
-                    FundCircleNavigationBar(
-                        selectedTab = CircleNavTab.SETTINGS,
-                        onTabSelected = { tab ->
-                            CircleNavigation.openCircleTab(navController, settings.fundId, tab)
-                        }
-                    )
                 }
             )
         }
@@ -197,15 +174,7 @@ fun FundCircleNavHost(
             val reports = backStackEntry.toRoute<ScreenRoute.Reports>()
             ReportsRoute(
                 fundId = reports.fundId,
-                onNavigateBack = { navController.popBackStack() },
-                bottomBar = {
-                    FundCircleNavigationBar(
-                        selectedTab = CircleNavTab.REPORTS,
-                        onTabSelected = { tab ->
-                            CircleNavigation.openCircleTab(navController, reports.fundId, tab)
-                        }
-                    )
-                }
+                onNavigateBack = { navController.popBackStack() }
             )
         }
 
@@ -224,14 +193,6 @@ fun FundCircleNavHost(
                 onNavigateToProfileEdit = {
                     navController.navigate(
                         ScreenRoute.ProfileEdit(fundId = roster.fundId)
-                    )
-                },
-                bottomBar = {
-                    FundCircleNavigationBar(
-                        selectedTab = CircleNavTab.MEMBERS,
-                        onTabSelected = { tab ->
-                            CircleNavigation.openCircleTab(navController, roster.fundId, tab)
-                        }
                     )
                 }
             )

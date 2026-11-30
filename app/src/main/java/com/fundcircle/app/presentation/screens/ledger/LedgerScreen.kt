@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material3.Card
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
@@ -114,6 +115,7 @@ fun TransactionsLedgerRoute(
     modifier: Modifier = Modifier,
     onNavigateBack: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
+    onNavigateToReports: () -> Unit = {},
     viewModel: LedgerViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -151,6 +153,7 @@ fun TransactionsLedgerRoute(
         onAction = viewModel::onAction,
         snackbarHostState = snackbarHostState,
         bottomBar = bottomBar,
+        onExport = onNavigateToReports,
         modifier = modifier
     )
 }
@@ -162,7 +165,8 @@ fun TransactionsLedgerScreen(
     onAction: (LedgerUiAction) -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
-    bottomBar: @Composable () -> Unit = {}
+    bottomBar: @Composable () -> Unit = {},
+    onExport: (() -> Unit)? = null
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
     var showDateRangePicker by rememberSaveable { mutableStateOf(false) }
@@ -182,6 +186,18 @@ fun TransactionsLedgerScreen(
                         )
                     },
                     actions = {
+                        // Temporary until PR 3 moves Export into Activity: the only way to Reports.
+                        if (onExport != null) {
+                            IconButton(
+                                onClick = onExport,
+                                modifier = Modifier.defaultMinSize(minWidth = DesignTokens.MinTouchTarget, minHeight = DesignTokens.MinTouchTarget)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.IosShare,
+                                    contentDescription = stringResource(R.string.ledger_export_cd)
+                                )
+                            }
+                        }
                         IconButton(
                             onClick = { onAction(LedgerUiAction.ToggleSearch) },
                             modifier = Modifier.defaultMinSize(minWidth = DesignTokens.MinTouchTarget, minHeight = DesignTokens.MinTouchTarget)
