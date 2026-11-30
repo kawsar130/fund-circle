@@ -37,7 +37,8 @@ fun PrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    tone: ButtonTone = ButtonTone.Ink
+    tone: ButtonTone = ButtonTone.Ink,
+    leading: (@Composable () -> Unit)? = null
 ) {
     val colors = MaterialTheme.colorScheme
     val container = if (tone == ButtonTone.Danger) colors.error else colors.onSurface
@@ -52,7 +53,15 @@ fun PrimaryButton(
             .padding(horizontal = 24.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(text = text, style = FundCircleType.button, color = content, textAlign = TextAlign.Center)
+        if (leading == null) {
+            Text(text = text, style = FundCircleType.button, color = content, textAlign = TextAlign.Center)
+        } else {
+            // A mark such as Google's sits before the words, 8dp apart, centred together.
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                leading()
+                Text(text = text, style = FundCircleType.button, color = content, textAlign = TextAlign.Center)
+            }
+        }
     }
 }
 
