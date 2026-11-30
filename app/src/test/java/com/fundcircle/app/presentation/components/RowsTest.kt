@@ -14,6 +14,9 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -178,5 +181,25 @@ class RowsTest {
         text("Required").assertExists()
         rule.onNode(hasSetTextAction()).performTextInput("Land survey")
         assertThat(typed).isEqualTo("Land survey")
+    }
+
+    @Test
+    fun fieldInputRow_tapOnLabel_focusesTheField() {
+        show { FieldInputRow(label = "What for", value = "", onValueChange = {}, placeholder = "Required") }
+        text("What for").performClick()
+        rule.onNode(hasSetTextAction()).assertIsFocused()
+    }
+
+    @Test
+    fun fieldInputRow_fieldIsNamedByItsLabel() {
+        show { FieldInputRow(label = "What for", value = "", onValueChange = {}) }
+        rule.onNode(hasSetTextAction() and hasContentDescription("What for")).assertExists()
+    }
+
+    @Test
+    fun fieldInputRow_error_isAnnouncedOnTheField() {
+        show { FieldInputRow(label = "Reason", value = "Dup", onValueChange = {}, error = "Write at least 5 characters") }
+        val field = rule.onNode(hasSetTextAction()).fetchSemanticsNode()
+        assertThat(field.config.getOrNull(SemanticsProperties.Error)).isEqualTo("Write at least 5 characters")
     }
 }

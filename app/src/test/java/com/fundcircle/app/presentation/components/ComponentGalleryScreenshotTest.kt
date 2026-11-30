@@ -93,7 +93,7 @@ class ComponentGalleryScreenshotTest {
             ChipRow(options = listOf("All", "Money in", "Money out"), selectedIndex = 0, onSelect = {})
 
             PanelLabel(text = "New entry")
-            AmountField(digits = "5000", onDigitsChange = {}, currencySymbol = "৳")
+            AmountField(contentDescription = "Amount", digits = "5000", onDigitsChange = {}, currencySymbol = "৳")
             Panel {
                 FieldRow(label = "From", value = "Nasrin Akter", onClick = {})
                 FieldRow(label = "Date", value = "Today", onClick = {}, showDivider = true)

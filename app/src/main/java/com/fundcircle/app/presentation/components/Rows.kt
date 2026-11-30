@@ -2,6 +2,7 @@ package com.fundcircle.app.presentation.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,10 +20,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -30,6 +34,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -236,11 +242,16 @@ fun FieldInputRow(
     showDivider: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
+    val focusRequester = remember { FocusRequester() }
     Column(
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
             .topDivider(showDivider, colors.outlineVariant, DesignTokens.RowPaddingHorizontal)
+            // The whole row is the touch target, not just the one-line field (Invariant 7).
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                focusRequester.requestFocus()
+            }
             .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = 13.dp)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -251,7 +262,13 @@ fun FieldInputRow(
                 textStyle = FundCircleType.fieldText.copy(color = colors.onSurface, textAlign = TextAlign.End),
                 cursorBrush = SolidColor(colors.onSurface),
                 keyboardOptions = keyboardOptions,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .focusRequester(focusRequester)
+                    .semantics {
+                        contentDescription = label
+                        if (error != null) error(error)
+                    },
                 decorationBox = { field ->
                     Box(contentAlignment = Alignment.CenterEnd) {
                         if (value.isEmpty() && placeholder != null) {

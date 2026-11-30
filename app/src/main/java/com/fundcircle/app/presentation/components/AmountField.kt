@@ -1,5 +1,7 @@
 package com.fundcircle.app.presentation.components
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -17,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -28,10 +32,11 @@ import com.fundcircle.app.presentation.theme.FundCircleType
 /**
  * The large amount on the New entry sheet. It holds whole-unit digits only: typed or pasted text
  * goes through [AmountInput.accept], and the number shows with thousands separators. It stays on
- * one line and shrinks to fit, never below 40sp.
+ * one line and shrinks to fit, never below 40sp. [contentDescription] names the field for TalkBack.
  */
 @Composable
 fun AmountField(
+    contentDescription: String,
     digits: String,
     onDigitsChange: (String) -> Unit,
     currencySymbol: String,
@@ -43,6 +48,10 @@ fun AmountField(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
+            // Tapping anywhere on the amount focuses it, even when it is empty.
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                focusRequester.requestFocus()
+            }
             .padding(horizontal = DesignTokens.ScreenEdge),
         contentAlignment = Alignment.Center
     ) {
@@ -71,6 +80,7 @@ fun AmountField(
                 modifier = Modifier
                     .width(IntrinsicSize.Min)
                     .focusRequester(focusRequester)
+                    .semantics { this.contentDescription = contentDescription }
             )
         }
     }

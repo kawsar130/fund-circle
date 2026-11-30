@@ -11,7 +11,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -72,7 +75,7 @@ class HeaderComponentsTest {
     @Test
     fun amountField_filtersInput() {
         var digits = "unset"
-        show { AmountField(digits = "", onDigitsChange = { digits = it }, currencySymbol = "৳") }
+        show { AmountField(contentDescription = "Amount", digits = "", onDigitsChange = { digits = it }, currencySymbol = "৳") }
 
         rule.onNode(hasSetTextAction()).performTextInput("৳5,000")
         assertThat(digits).isEqualTo("5000")
@@ -80,13 +83,13 @@ class HeaderComponentsTest {
 
     @Test
     fun amountField_showsGroupedDigits() {
-        show { AmountField(digits = "1250000", onDigitsChange = {}, currencySymbol = "৳") }
+        show { AmountField(contentDescription = "Amount", digits = "1250000", onDigitsChange = {}, currencySymbol = "৳") }
         rule.onNodeWithText("1,250,000", substring = true, useUnmergedTree = true).assertExists()
     }
 
     @Test
     fun amountField_isCentred() {
-        show { AmountField(digits = "5000", onDigitsChange = {}, currencySymbol = "৳", modifier = Modifier.testTag("amount")) }
+        show { AmountField(contentDescription = "Amount", digits = "5000", onDigitsChange = {}, currencySymbol = "৳", modifier = Modifier.testTag("amount")) }
 
         val box = rule.onNodeWithTag("amount").fetchSemanticsNode().boundsInRoot
         val symbol = rule.onNodeWithText("৳", substring = true, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
@@ -96,6 +99,19 @@ class HeaderComponentsTest {
         val digitsRight = field.left + fieldNode.layout().getLineRight(0)
         val groupCentre = (symbol.left + digitsRight) / 2
         assertThat(abs(groupCentre - box.center.x)).isAtMost(2 * rule.density.density)
+    }
+
+    @Test
+    fun amountField_tapOnSymbol_focusesTheField() {
+        show { AmountField(contentDescription = "Amount", digits = "", onDigitsChange = {}, currencySymbol = "৳") }
+        rule.onNodeWithText("৳", substring = true, useUnmergedTree = true).performClick()
+        rule.onNode(hasSetTextAction()).assertIsFocused()
+    }
+
+    @Test
+    fun amountField_isNamed() {
+        show { AmountField(contentDescription = "Amount", digits = "5000", onDigitsChange = {}, currencySymbol = "৳") }
+        rule.onNode(hasSetTextAction() and hasContentDescription("Amount")).assertExists()
     }
 
     @Test
