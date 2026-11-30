@@ -10,7 +10,33 @@ class AmountInputTest {
     fun sanitize_keepsDigitsOnly() {
         assertThat(AmountInput.sanitize("5,000")).isEqualTo("5000")
         assertThat(AmountInput.sanitize("৳5000")).isEqualTo("5000")
-        assertThat(AmountInput.sanitize("5 000.00")).isEqualTo("500000")
+    }
+
+    @Test
+    fun sanitize_dropsAPastedFractionInsteadOfMultiplyingIt() {
+        assertThat(AmountInput.sanitize("5,000.00")).isEqualTo("5000")
+        assertThat(AmountInput.sanitize("৳5000.5")).isEqualTo("5000")
+        assertThat(AmountInput.sanitize("5 000,50")).isEqualTo("5000")
+    }
+
+    @Test
+    fun sanitize_keepsThreeDigitGroupsAfterADotAsGrouping() {
+        assertThat(AmountInput.sanitize("€5.000")).isEqualTo("5000")
+        assertThat(AmountInput.sanitize("1.234.567")).isEqualTo("1234567")
+    }
+
+    @Test
+    fun accept_refusesAKeystrokeThatWouldPassTwelveDigits() {
+        val full = "999999999999"
+        assertThat(AmountInput.accept(previous = full, raw = "1999999999999")).isEqualTo(full)
+        assertThat(AmountInput.accept(previous = full, raw = "9999999999990")).isEqualTo(full)
+    }
+
+    @Test
+    fun accept_cleansOrdinaryInput() {
+        assertThat(AmountInput.accept(previous = "", raw = "৳5,000")).isEqualTo("5000")
+        assertThat(AmountInput.accept(previous = "500", raw = "5000")).isEqualTo("5000")
+        assertThat(AmountInput.accept(previous = "5000", raw = "500")).isEqualTo("500")
     }
 
     @Test

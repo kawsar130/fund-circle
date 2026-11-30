@@ -27,7 +27,7 @@ import com.fundcircle.app.presentation.theme.FundCircleType
 
 /**
  * The large amount on the New entry sheet. It holds whole-unit digits only: typed or pasted text
- * goes through [AmountInput.sanitize], and the number shows with thousands separators. It stays on
+ * goes through [AmountInput.accept], and the number shows with thousands separators. It stays on
  * one line and shrinks to fit, never below 40sp.
  */
 @Composable
@@ -61,7 +61,7 @@ fun AmountField(
             )
             BasicTextField(
                 value = digits,
-                onValueChange = { onDigitsChange(AmountInput.sanitize(it)) },
+                onValueChange = { onDigitsChange(AmountInput.accept(previous = digits, raw = it)) },
                 textStyle = style,
                 singleLine = true,
                 cursorBrush = SolidColor(colors.onSurface),
