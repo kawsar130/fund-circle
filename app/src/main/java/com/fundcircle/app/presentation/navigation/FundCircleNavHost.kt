@@ -26,7 +26,6 @@ import com.fundcircle.app.presentation.screens.members.detail.MemberDetailRoute
 import com.fundcircle.app.presentation.screens.profile.ProfileEditRoute
 import com.fundcircle.app.presentation.screens.reports.ReportsRoute
 import com.fundcircle.app.presentation.screens.settings.SettingsRoute
-import com.fundcircle.app.presentation.screens.transaction.RecordTransactionMode
 import com.fundcircle.app.presentation.screens.transaction.RecordTransactionSheet
 
 /**
@@ -85,38 +84,15 @@ fun FundCircleNavHost(
         }
 
         composable<ScreenRoute.Dashboard> {
-            var recordingRequest by remember { mutableStateOf<Pair<String, RecordTransactionMode>?>(null) }
-
             DashboardRoute(
-                onNavigateToLedger = { fundId ->
-                    navController.navigate(ScreenRoute.TransactionsLedger(fundId = fundId))
+                onNavigateToActivity = { fundId -> navController.navigate(ScreenRoute.TransactionsLedger(fundId = fundId)) },
+                onNavigateToEntry = { fundId, txId, isExpense ->
+                    navController.navigate(ScreenRoute.TransactionDetail(fundId = fundId, txId = txId, isExpense = isExpense))
                 },
-                onNavigateToTransactionDetail = { fundId, txId, isExpense ->
-                    navController.navigate(
-                        ScreenRoute.TransactionDetail(fundId = fundId, txId = txId, isExpense = isExpense)
-                    )
-                },
-                onNavigateToRecordTransaction = { fundId, initialMode ->
-                    recordingRequest = fundId to initialMode
-                },
-                onNavigateToSettings = { fundId ->
-                    navController.navigate(ScreenRoute.Settings(fundId = fundId))
-                },
-                onNavigateToMembers = { fundId ->
-                    navController.navigate(ScreenRoute.MembersRoster(fundId = fundId))
-                },
-                onNavigateToReports = { fundId ->
-                    navController.navigate(ScreenRoute.Reports(fundId = fundId))
-                }
+                onNavigateToMembers = { fundId -> navController.navigate(ScreenRoute.MembersRoster(fundId = fundId)) },
+                onNavigateToSettings = { fundId -> navController.navigate(ScreenRoute.Settings(fundId = fundId)) },
+                onNavigateBack = { navController.popBackStack() }
             )
-
-            recordingRequest?.let { (fundId, initialMode) ->
-                RecordTransactionSheet(
-                    fundId = fundId,
-                    initialMode = initialMode,
-                    onDismiss = { recordingRequest = null }
-                )
-            }
         }
 
         composable<ScreenRoute.TransactionsLedger> { backStackEntry ->

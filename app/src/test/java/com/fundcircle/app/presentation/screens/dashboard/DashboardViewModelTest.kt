@@ -2,20 +2,30 @@ package com.fundcircle.app.presentation.screens.dashboard
 
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
+import com.fundcircle.app.R
+import com.fundcircle.app.core.common.Clock
+import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.core.network.NetworkMonitor
+import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Currency
-import com.fundcircle.app.domain.model.ExpenseCategory
 import com.fundcircle.app.domain.model.FundCircle
+import com.fundcircle.app.domain.model.FundCircleError
+import com.fundcircle.app.domain.model.MemberRole
+import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.model.PaymentMethod
 import com.fundcircle.app.domain.model.TransactionItem
 import com.fundcircle.app.domain.model.UserSession
 import com.fundcircle.app.domain.repository.AuthRepository
+import com.fundcircle.app.domain.repository.LastVisitRepository
+import com.fundcircle.app.domain.usecase.ObserveCircleMembersUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
+import com.fundcircle.app.domain.usecase.ObserveEntriesChangedSinceUseCase
 import com.fundcircle.app.domain.usecase.ObserveRecentTransactionsUseCase
-import com.fundcircle.app.presentation.screens.transaction.RecordTransactionMode
 import com.google.common.truth.Truth.assertThat
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,86 +44,62 @@ class DashboardViewModelTest {
 
     private val observeCircleUseCase: ObserveCircleUseCase = mockk(relaxed = true)
     private val observeRecentTransactionsUseCase: ObserveRecentTransactionsUseCase = mockk(relaxed = true)
+    private val observeEntriesChangedSinceUseCase: ObserveEntriesChangedSinceUseCase = mockk(relaxed = true)
+    private val observeCircleMembersUseCase: ObserveCircleMembersUseCase = mockk(relaxed = true)
+    private val lastVisitRepository: LastVisitRepository = mockk(relaxed = true)
     private val networkMonitor: NetworkMonitor = mockk(relaxed = true)
     private val authRepository: AuthRepository = mockk(relaxed = true)
+    private val clock = Clock { NOW }
 
     private val testDispatcher = StandardTestDispatcher()
     private val testFundId = "fund-circle-101"
 
-    private val sampleAdminUser = UserSession(
-        uid = "usr_admin_1",
-        email = "admin@fundcircle.app",
-        displayName = "Admin User",
-        photoUrl = null,
-        idToken = "token-admin",
-        activeCircleId = testFundId
+    private val admin = UserSession(
+        uid = "usr_admin_1", email = "admin@fundcircle.app", displayName = "Admin User",
+        photoUrl = null, idToken = "token-admin", activeCircleId = testFundId
+    )
+    private val member = UserSession(
+        uid = "usr_member_2", email = "member@fundcircle.app", displayName = "Member",
+        photoUrl = null, idToken = "token-member", activeCircleId = testFundId
     )
 
-    private val sampleMemberUser = UserSession(
-        uid = "usr_member_2",
-        email = "member@fundcircle.app",
-        displayName = "Stakeholder Member",
-        photoUrl = null,
-        idToken = "token-member",
-        activeCircleId = testFundId
+    private val circle = FundCircle(
+        id = testFundId, name = "Uttara land fund", description = null, currency = Currency.BDT,
+        adminId = "usr_admin_1", adminEmail = "admin@fundcircle.app",
+        memberEmails = listOf("admin@fundcircle.app", "member@fundcircle.app"), memberCount = 2,
+        totalDeposits = 95_000L, totalExpenses = 8_500L, recordedBalance = 86_500L,
+        isLocked = false, createdAt = 1L
     )
 
-    private val sampleCircle = FundCircle(
-        id = testFundId,
-        name = "Green Valley Property Pool",
-        description = "Joint property acquisition",
-        currency = Currency.BDT,
-        adminId = "usr_admin_1",
-        adminEmail = "admin@fundcircle.app",
-        memberEmails = listOf("admin@fundcircle.app", "member@fundcircle.app"),
-        memberCount = 2,
-        totalDeposits = 1_600_000L,
-        totalExpenses = 150_000L,
-        recordedBalance = 1_450_000L,
-        isLocked = false,
-        createdAt = 1_700_000_000_000L
+    private fun entry(id: String, createdAt: Long) = TransactionItem(
+        id = id, fundId = testFundId, isExpense = false, title = "Nasrin Akter", amount = 5_000L,
+        timestamp = createdAt, paymentMethod = PaymentMethod.CASH, isVoid = false, createdAt = createdAt
     )
 
-    private val sampleTransactions = listOf(
-        TransactionItem(
-            id = "tx-1",
-            fundId = testFundId,
-            isExpense = false,
-            title = "Rahim Uddin",
-            amount = 100_000L,
-            timestamp = 1_700_000_100_000L,
-            paymentMethod = PaymentMethod.BANK_TRANSFER,
-            isVoid = false
-        ),
-        TransactionItem(
-            id = "tx-2",
-            fundId = testFundId,
-            isExpense = true,
-            title = "Office & Administration",
-            amount = 12_000L,
-            timestamp = 1_700_000_050_000L,
-            paymentMethod = PaymentMethod.CASH,
-            isVoid = true,
-            category = ExpenseCategory.OFFICE_AND_ADMINISTRATION
-        )
+    private fun circleMember(name: String, email: String, joinedAt: Long) = CircleMember(
+        userId = email, memberId = "FC", email = email, name = name, role = MemberRole.MEMBER,
+        status = MemberStatus.ACTIVE, totalContributed = 0L, joinedAt = joinedAt, lastActiveAt = 0L
     )
 
     private val isOnlineFlow = MutableStateFlow(true)
-    private val circleFlow = MutableStateFlow(sampleCircle)
-    private val transactionsFlow = MutableStateFlow<List<TransactionItem>>(emptyList())
-    private val userSessionFlow = MutableStateFlow<UserSession?>(null)
+    private val circleFlow = MutableStateFlow(circle)
+    private val recentFlow = MutableStateFlow(listOf(entry("old", 500L)))
+    private val changedFlow = MutableStateFlow(listOf(entry("fresh", 2_000L)))
+    private val membersFlow = MutableStateFlow(
+        listOf(circleMember("Admin User", "admin@fundcircle.app", 1L), circleMember("Nasrin Akter", "na@x.com", 2L))
+    )
+    private val sessionFlow = MutableStateFlow<UserSession?>(admin)
 
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         every { networkMonitor.isOnline } returns isOnlineFlow
-        every { authRepository.userSession } returns userSessionFlow
+        every { authRepository.userSession } returns sessionFlow
         every { observeCircleUseCase(testFundId) } returns circleFlow
-        every { observeRecentTransactionsUseCase(testFundId, 5) } returns transactionsFlow
-
-        circleFlow.value = sampleCircle
-        userSessionFlow.value = sampleAdminUser
-        transactionsFlow.value = sampleTransactions
+        every { observeRecentTransactionsUseCase(testFundId, 5) } returns recentFlow
+        every { observeEntriesChangedSinceUseCase(testFundId, any(), any()) } returns changedFlow
+        every { observeCircleMembersUseCase(testFundId) } returns membersFlow
+        every { lastVisitRepository.lastVisit(testFundId, any()) } returns LAST_VISIT
     }
 
     @After
@@ -121,271 +107,218 @@ class DashboardViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel(fundId: String = testFundId): DashboardViewModel {
-        val savedStateHandle = SavedStateHandle(mapOf(DashboardViewModel.KEY_FUND_ID to fundId))
-        return DashboardViewModel(
-            savedStateHandle = savedStateHandle,
-            observeCircleUseCase = observeCircleUseCase,
-            observeRecentTransactionsUseCase = observeRecentTransactionsUseCase,
-            networkMonitor = networkMonitor,
-            authRepository = authRepository
-        )
-    }
+    private fun createViewModel(fundId: String = testFundId) = DashboardViewModel(
+        savedStateHandle = SavedStateHandle(mapOf(DashboardViewModel.KEY_FUND_ID to fundId)),
+        observeCircleUseCase = observeCircleUseCase,
+        observeRecentTransactionsUseCase = observeRecentTransactionsUseCase,
+        observeEntriesChangedSinceUseCase = observeEntriesChangedSinceUseCase,
+        observeCircleMembersUseCase = observeCircleMembersUseCase,
+        lastVisitRepository = lastVisitRepository,
+        networkMonitor = networkMonitor,
+        authRepository = authRepository,
+        clock = clock
+    )
+
+    // --- Loading and roles ------------------------------------------------------------------
 
     @Test
-    fun initialState_loadsDataSuccessfullyAndCalculatesAdminCorrectly() = runTest {
+    fun loads_circleTotalsFromTheCircleDocument_andAdminRole() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
         assertThat(state.isLoading).isFalse()
-        assertThat(state.circle).isEqualTo(sampleCircle)
-        // Invariant 2: Aggregates read directly from parent circle
-        assertThat(state.circle?.recordedBalance).isEqualTo(1_450_000L)
-        assertThat(state.circle?.totalDeposits).isEqualTo(1_600_000L)
-        assertThat(state.circle?.totalExpenses).isEqualTo(150_000L)
-        assertThat(state.recentTransactions).hasSize(2)
-        // Admin user matches circle.adminId
+        assertThat(state.circle?.recordedBalance).isEqualTo(86_500L)
         assertThat(state.isAdmin).isTrue()
-        assertThat(state.isOffline).isFalse()
+        assertThat(state.selfEmail).isEqualTo("admin@fundcircle.app")
         assertThat(state.errorMessage).isNull()
     }
 
     @Test
-    fun stakeholderUser_identifiesAsNonAdmin() = runTest {
-        userSessionFlow.value = sampleMemberUser
+    fun member_isNotAdmin() = runTest {
+        sessionFlow.value = member
         val viewModel = createViewModel()
         advanceUntilIdle()
-
-        val state = viewModel.uiState.value
-        assertThat(state.isAdmin).isFalse()
+        assertThat(viewModel.uiState.value.isAdmin).isFalse()
     }
 
     @Test
-    fun adminUser_matchingAdminEmail_identifiesAsAdmin() = runTest {
-        val userWithDifferentUid = sampleAdminUser.copy(uid = "different_uid_999")
-        userSessionFlow.value = userWithDifferentUid
+    fun adminMatchedByEmail_afterOwnershipTransfer() = runTest {
+        sessionFlow.value = admin.copy(uid = "another_uid")
         val viewModel = createViewModel()
         advanceUntilIdle()
-
-        val state = viewModel.uiState.value
-        assertThat(state.isAdmin).isTrue()
+        assertThat(viewModel.uiState.value.isAdmin).isTrue()
     }
 
     @Test
-    fun networkOfflineTransition_updatesIsOfflineState() = runTest {
+    fun offlineTransition_updatesState() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
-
-        assertThat(viewModel.uiState.value.isOffline).isFalse()
-
         isOnlineFlow.value = false
         advanceUntilIdle()
-
         assertThat(viewModel.uiState.value.isOffline).isTrue()
-
-        isOnlineFlow.value = true
-        advanceUntilIdle()
-
-        assertThat(viewModel.uiState.value.isOffline).isFalse()
     }
 
+    // --- New since the last visit ------------------------------------------------------------
+
     @Test
-    fun emptyTransactions_setsEmptyListWithoutError() = runTest {
-        transactionsFlow.value = emptyList()
+    fun firstOpen_showsNothingNew() = runTest {
+        every { lastVisitRepository.lastVisit(testFundId, any()) } returns null
         val viewModel = createViewModel()
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
-        assertThat(state.recentTransactions).isEmpty()
-        assertThat(state.isLoading).isFalse()
-        assertThat(state.errorMessage).isNull()
+        assertThat(state.lastVisit).isNull()
+        assertThat(state.entries.sinceLastVisit).isEmpty()
+        assertThat(state.entries.earlier.map { it.id }).containsExactly("old")
+        verify(exactly = 0) { observeEntriesChangedSinceUseCase(any(), any(), any()) }
     }
 
     @Test
-    fun navigateToLedger_emitsNavigateToLedgerEffect() = runTest {
+    fun firstOpen_storesVisitOnLeave() = runTest {
+        every { lastVisitRepository.lastVisit(testFundId, any()) } returns null
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onAction(DashboardUiAction.LeftHome)
+        advanceUntilIdle()
+
+        verify(exactly = 1) { lastVisitRepository.markVisited(testFundId, "usr_admin_1", NOW) }
+    }
+
+    @Test
+    fun withLastVisit_marksChangedEntriesNew() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertThat(state.lastVisit).isEqualTo(LAST_VISIT)
+        assertThat(state.entries.sinceLastVisit.map { it.id }).containsExactly("fresh")
+        verify { observeEntriesChangedSinceUseCase(testFundId, LAST_VISIT, HomeEntriesBuilder.MAX_NEW + 1) }
+    }
+
+    @Test
+    fun returningToHome_keepsTheSameNewEntries() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onAction(DashboardUiAction.LeftHome)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertThat(state.lastVisit).isEqualTo(LAST_VISIT)
+        assertThat(state.entries.sinceLastVisit.map { it.id }).containsExactly("fresh")
+        verify(exactly = 1) { lastVisitRepository.lastVisit(testFundId, "usr_admin_1") }
+    }
+
+    @Test
+    fun membersLine_comesFromActiveMembers() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val line = viewModel.uiState.value.membersLine
+        assertThat(line?.count).isEqualTo(2)
+        assertThat(line?.initials).containsExactly("NA")
+    }
+
+    // --- Adding entries ---------------------------------------------------------------------
+
+    @Test
+    fun canAddEntries_onlyForAdminOfUnlockedCircle() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.canAddEntries).isTrue()
+
+        circleFlow.value = circle.copy(isLocked = true)
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.canAddEntries).isFalse()
+
+        circleFlow.value = circle
+        sessionFlow.value = member
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.canAddEntries).isFalse()
+    }
+
+    @Test
+    fun addEntry_emitsOpenAddEntry_onlyWhenAllowed() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
         viewModel.uiEffect.test {
-            viewModel.onAction(DashboardUiAction.NavigateToLedger)
-            val effect = awaitItem()
-            assertThat(effect).isEqualTo(DashboardUiEffect.NavigateToLedger(testFundId))
+            viewModel.onAction(DashboardUiAction.AddEntry)
+            assertThat(awaitItem()).isEqualTo(DashboardUiEffect.OpenAddEntry(testFundId))
+
+            circleFlow.value = circle.copy(isLocked = true)
+            advanceUntilIdle()
+            viewModel.onAction(DashboardUiAction.AddEntry)
+            advanceUntilIdle()
+            expectNoEvents()
         }
     }
 
+    // --- Navigation -------------------------------------------------------------------------
+
     @Test
-    fun navigateToTransactionDetail_emitsNavigateToDetailEffect() = runTest {
+    fun navigationActions_emitTheirEffects() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
         viewModel.uiEffect.test {
-            viewModel.onAction(DashboardUiAction.NavigateToTransactionDetail(txId = "tx-1", isExpense = false))
-            val effect = awaitItem()
-            assertThat(effect).isEqualTo(
-                DashboardUiEffect.NavigateToTransactionDetail(
-                    fundId = testFundId,
-                    txId = "tx-1",
-                    isExpense = false
-                )
-            )
+            viewModel.onAction(DashboardUiAction.OpenAllActivity)
+            assertThat(awaitItem()).isEqualTo(DashboardUiEffect.NavigateToActivity(testFundId))
+            viewModel.onAction(DashboardUiAction.OpenEntry(txId = "tx-1", isExpense = true))
+            assertThat(awaitItem()).isEqualTo(DashboardUiEffect.NavigateToEntry(testFundId, "tx-1", isExpense = true))
+            viewModel.onAction(DashboardUiAction.OpenMembers)
+            assertThat(awaitItem()).isEqualTo(DashboardUiEffect.NavigateToMembers(testFundId))
+            viewModel.onAction(DashboardUiAction.OpenSettings)
+            assertThat(awaitItem()).isEqualTo(DashboardUiEffect.NavigateToSettings(testFundId))
+            viewModel.onAction(DashboardUiAction.GoBack)
+            assertThat(awaitItem()).isEqualTo(DashboardUiEffect.NavigateBack)
         }
     }
 
-    @Test
-    fun navigateToRecordTransaction_emitsNavigateToRecordEffect() = runTest {
-        val viewModel = createViewModel()
-        advanceUntilIdle()
-
-        viewModel.uiEffect.test {
-            viewModel.onAction(DashboardUiAction.NavigateToRecordTransaction())
-            val effect = awaitItem()
-            assertThat(effect).isEqualTo(
-                DashboardUiEffect.NavigateToRecordTransaction(
-                    fundId = testFundId,
-                    initialMode = RecordTransactionMode.DEPOSIT
-                )
-            )
-        }
-    }
-
-    @Test
-    fun navigateToRecordTransactionExpense_emitsNavigateToRecordEffectWithExpenseMode() = runTest {
-        val viewModel = createViewModel()
-        advanceUntilIdle()
-
-        viewModel.uiEffect.test {
-            viewModel.onAction(DashboardUiAction.NavigateToRecordTransaction(RecordTransactionMode.EXPENSE))
-            val effect = awaitItem()
-            assertThat(effect).isEqualTo(
-                DashboardUiEffect.NavigateToRecordTransaction(
-                    fundId = testFundId,
-                    initialMode = RecordTransactionMode.EXPENSE
-                )
-            )
-        }
-    }
-
-    @Test
-    fun navigateToSettings_emitsNavigateToSettingsEffect() = runTest {
-        val viewModel = createViewModel()
-        advanceUntilIdle()
-
-        viewModel.uiEffect.test {
-            viewModel.onAction(DashboardUiAction.NavigateToSettings)
-            val effect = awaitItem()
-            assertThat(effect).isEqualTo(DashboardUiEffect.NavigateToSettings(testFundId))
-        }
-    }
-
-    @Test
-    fun navigateToMembers_emitsNavigateToMembersEffect() = runTest {
-        val viewModel = createViewModel()
-        advanceUntilIdle()
-
-        viewModel.uiEffect.test {
-            viewModel.onAction(DashboardUiAction.NavigateToMembers)
-            val effect = awaitItem()
-            assertThat(effect).isEqualTo(DashboardUiEffect.NavigateToMembers(testFundId))
-        }
-    }
-
-    @Test
-    fun navigateToReports_emitsNavigateToReportsEffect() = runTest {
-        val viewModel = createViewModel()
-        advanceUntilIdle()
-
-        viewModel.uiEffect.test {
-            viewModel.onAction(DashboardUiAction.NavigateToReports)
-            val effect = awaitItem()
-            assertThat(effect).isEqualTo(DashboardUiEffect.NavigateToReports(testFundId))
-        }
-    }
-
-    @Test
-    fun openNotifications_emitsShowSnackbarEffect() = runTest {
-        val viewModel = createViewModel()
-        advanceUntilIdle()
-
-        viewModel.uiEffect.test {
-            viewModel.onAction(DashboardUiAction.OpenNotifications)
-            val effect = awaitItem()
-            assertThat(effect).isEqualTo(
-                DashboardUiEffect.ShowSnackbar(
-                    com.fundcircle.app.core.common.UiText.StringResource(
-                        com.fundcircle.app.R.string.dashboard_notifications_empty
-                    )
-                )
-            )
-        }
-    }
+    // --- Errors and lifecycle ---------------------------------------------------------------
 
     @Test
     fun blankFundId_setsNotFoundError() = runTest {
         val viewModel = createViewModel(fundId = "")
         advanceUntilIdle()
-
-        val state = viewModel.uiState.value
-        assertThat(state.isLoading).isFalse()
-        assertThat(state.errorMessage).isNotNull()
+        assertThat(viewModel.uiState.value.isLoading).isFalse()
+        assertThat(viewModel.uiState.value.errorMessage).isEqualTo(UiText.StringResource(R.string.circle_error_not_found))
     }
 
     @Test
-    fun useCaseError_setsErrorMessageInState() = runTest {
-        every { observeCircleUseCase(testFundId) } returns flow { throw RuntimeException("Firestore stream failed") }
+    fun authorizationError_setsLocalizedMessage() = runTest {
+        every { observeCircleUseCase(testFundId) } returns flow { throw FundCircleError.Authorization.NotCircleMember }
         val viewModel = createViewModel()
         advanceUntilIdle()
-
-        val state = viewModel.uiState.value
-        assertThat(state.isLoading).isFalse()
-        assertThat(state.errorMessage).isNotNull()
+        assertThat(viewModel.uiState.value.errorMessage).isEqualTo(UiText.StringResource(R.string.error_not_authorized))
     }
 
     @Test
-    fun authorizationError_setsLocalizedNotAuthorizedMessage() = runTest {
-        every { observeCircleUseCase(testFundId) } returns flow {
-            throw com.fundcircle.app.domain.model.FundCircleError.Authorization.NotCircleMember
-        }
+    fun dismissError_thenRefresh_reloads() = runTest {
+        every { observeCircleUseCase(testFundId) } returns flow { throw RuntimeException("Stream failed") }
         val viewModel = createViewModel()
         advanceUntilIdle()
+        viewModel.onAction(DashboardUiAction.DismissError)
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.errorMessage).isNull()
 
-        val state = viewModel.uiState.value
-        assertThat(state.isLoading).isFalse()
-        assertThat(state.errorMessage).isEqualTo(com.fundcircle.app.core.common.UiText.StringResource(com.fundcircle.app.R.string.error_not_authorized))
+        every { observeCircleUseCase(testFundId) } returns circleFlow
+        viewModel.onAction(DashboardUiAction.Refresh)
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.circle).isEqualTo(circle)
     }
 
     @Test
     fun launch_persistsActiveCircleId() = runTest {
         createViewModel()
         advanceUntilIdle()
-
-        io.mockk.coVerify(exactly = 1) { authRepository.setActiveCircleId(testFundId) }
+        coVerify(exactly = 1) { authRepository.setActiveCircleId(testFundId) }
     }
 
-    @Test
-    fun dismissError_clearsErrorMessage() = runTest {
-        every { observeCircleUseCase(testFundId) } returns flow { throw RuntimeException("Stream failed") }
-        val viewModel = createViewModel()
-        advanceUntilIdle()
-
-        assertThat(viewModel.uiState.value.errorMessage).isNotNull()
-
-        viewModel.onAction(DashboardUiAction.DismissError)
-        advanceUntilIdle()
-
-        assertThat(viewModel.uiState.value.errorMessage).isNull()
-    }
-
-    @Test
-    fun refresh_reloadsDashboardData() = runTest {
-        val viewModel = createViewModel()
-        advanceUntilIdle()
-
-        viewModel.onAction(DashboardUiAction.Refresh)
-        advanceUntilIdle()
-
-        val state = viewModel.uiState.value
-        assertThat(state.isLoading).isFalse()
-        assertThat(state.circle).isEqualTo(sampleCircle)
+    private companion object {
+        const val LAST_VISIT = 1_000L
+        const val NOW = 9_000L
     }
 }
