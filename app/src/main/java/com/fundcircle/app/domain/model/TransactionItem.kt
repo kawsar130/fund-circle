@@ -26,5 +26,7 @@ data class TransactionItem(
     /** When the entry was saved (device time of the writer); 0 for entries saved before this was recorded. */
     val createdAt: Long = 0L,
     /** When the entry was reversed; null unless [isVoid]. */
-    val voidedAt: Long? = null
+    val voidedAt: Long? = null,
+    /** Deposits only: the note typed with the deposit; null when blank. */
+    val note: String? = null
 )

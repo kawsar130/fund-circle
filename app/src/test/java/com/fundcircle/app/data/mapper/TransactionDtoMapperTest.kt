@@ -449,4 +449,22 @@ class TransactionDtoMapperTest {
         assertThat(PrivacyMaskUtils.maskNid("1234567890")).isEqualTo("•••• •••• 7890")
         assertThat(PrivacyMaskUtils.maskNid("123")).isEqualTo("•••• •••• ••••")
     }
+
+    @Test
+    fun depositDto_toDomain_carriesCreatedAt() {
+        val deposit = DepositDto(
+            depositId = "dep-1", fundId = "fund-1", memberName = "Nasrin Akter", amount = 5_000L,
+            depositDate = 900L, paymentMethod = "Cash", createdAt = 1_000L
+        ).toDomain()
+        assertThat(deposit.createdAt).isEqualTo(1_000L)
+    }
+
+    @Test
+    fun expenseDto_toDomain_carriesCreatedAt() {
+        val expense = ExpenseDto(
+            expenseId = "exp-1", fundId = "fund-1", amount = 8_500L, expenseDate = 900L, category = "Others",
+            description = "Land survey fee", paymentMethod = "Cash", createdAt = 1_000L
+        ).toDomain()
+        assertThat(expense.createdAt).isEqualTo(1_000L)
+    }
 }

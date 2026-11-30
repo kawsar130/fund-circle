@@ -93,7 +93,8 @@ fun ExpenseDto.toDomain(): com.fundcircle.app.domain.model.Expense {
                 voidedBy = voidedBy.orEmpty()
             )
         } else null,
-        isPendingSync = isPendingSync
+        isPendingSync = isPendingSync,
+        createdAt = createdAt
     )
 }
 
