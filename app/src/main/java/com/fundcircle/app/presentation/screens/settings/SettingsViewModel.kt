@@ -43,7 +43,7 @@ class SettingsViewModel @Inject constructor(
         setState {
             copy(
                 fundId = this@SettingsViewModel.fundId,
-                darkThemeOverride = themePreferenceManager.darkThemeOverride.value
+                appearance = themePreferenceManager.appearance.value
             )
         }
         observeThemePreference()
@@ -61,8 +61,8 @@ class SettingsViewModel @Inject constructor(
 
     private fun observeThemePreference() {
         viewModelScope.launch {
-            themePreferenceManager.darkThemeOverride.collect { override ->
-                setState { copy(darkThemeOverride = override) }
+            themePreferenceManager.appearance.collect { mode ->
+                setState { copy(appearance = mode) }
             }
         }
     }
@@ -130,8 +130,8 @@ class SettingsViewModel @Inject constructor(
             is SettingsUiAction.ClickMyProfile -> {
                 sendEffect(SettingsUiEffect.NavigateToProfile(fundId))
             }
-            is SettingsUiAction.SetDarkTheme -> {
-                themePreferenceManager.setDarkTheme(action.isDark)
+            is SettingsUiAction.SetAppearance -> {
+                themePreferenceManager.setAppearance(action.mode)
             }
             is SettingsUiAction.OpenLeaveDialog -> {
                 if (uiState.value.isAdmin) {

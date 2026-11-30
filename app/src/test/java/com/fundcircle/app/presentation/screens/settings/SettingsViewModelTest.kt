@@ -3,6 +3,7 @@ package com.fundcircle.app.presentation.screens.settings
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.fundcircle.app.core.network.NetworkMonitor
+import com.fundcircle.app.core.theme.AppearanceMode
 import com.fundcircle.app.core.theme.ThemePreferenceManager
 import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Currency
@@ -47,7 +48,7 @@ class SettingsViewModelTest {
     private val themePreferenceManager: ThemePreferenceManager = mockk(relaxed = true)
     private val networkMonitor: NetworkMonitor = mockk(relaxed = true)
     private val isOnlineFlow = MutableStateFlow(true)
-    private val darkThemeOverrideFlow = MutableStateFlow<Boolean?>(null)
+    private val appearanceFlow = MutableStateFlow(AppearanceMode.SYSTEM)
 
     private val testDispatcher = StandardTestDispatcher()
     private val testFundId = "circle-123"
@@ -117,7 +118,7 @@ class SettingsViewModelTest {
         every { observeCircleUseCase(testFundId) } returns flowOf(sampleCircle)
         every { observeCircleMembersUseCase(testFundId) } returns flowOf(listOf(adminMember, regularMember))
         every { authRepository.userSession } returns flowOf(sampleAdminSession)
-        every { themePreferenceManager.darkThemeOverride } returns darkThemeOverrideFlow
+        every { themePreferenceManager.appearance } returns appearanceFlow
         every { networkMonitor.isOnline } returns isOnlineFlow
     }
 
@@ -316,25 +317,23 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `SetDarkTheme delegates to ThemePreferenceManager and updates uiState override`() = runTest {
-        every { themePreferenceManager.setDarkTheme(any()) } answers {
-            darkThemeOverrideFlow.value = firstArg()
-        }
+    fun `SetAppearance delegates to ThemePreferenceManager and state follows the saved mode`() = runTest {
+        every { themePreferenceManager.setAppearance(any()) } answers { appearanceFlow.value = firstArg() }
 
         val viewModel = createViewModel()
         advanceUntilIdle()
-        assertThat(viewModel.uiState.value.darkThemeOverride).isNull()
+        assertThat(viewModel.uiState.value.appearance).isEqualTo(AppearanceMode.SYSTEM)
 
-        viewModel.onAction(SettingsUiAction.SetDarkTheme(true))
+        viewModel.onAction(SettingsUiAction.SetAppearance(AppearanceMode.DARK))
         advanceUntilIdle()
-        assertThat(viewModel.uiState.value.darkThemeOverride).isTrue()
+        assertThat(viewModel.uiState.value.appearance).isEqualTo(AppearanceMode.DARK)
 
-        viewModel.onAction(SettingsUiAction.SetDarkTheme(false))
+        viewModel.onAction(SettingsUiAction.SetAppearance(AppearanceMode.LIGHT))
         advanceUntilIdle()
-        assertThat(viewModel.uiState.value.darkThemeOverride).isFalse()
+        assertThat(viewModel.uiState.value.appearance).isEqualTo(AppearanceMode.LIGHT)
 
-        verify(exactly = 1) { themePreferenceManager.setDarkTheme(true) }
-        verify(exactly = 1) { themePreferenceManager.setDarkTheme(false) }
+        verify(exactly = 1) { themePreferenceManager.setAppearance(AppearanceMode.DARK) }
+        verify(exactly = 1) { themePreferenceManager.setAppearance(AppearanceMode.LIGHT) }
     }
 
     @Test

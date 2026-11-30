@@ -1,5 +1,7 @@
 package com.fundcircle.app.presentation.screens.settings
 
+import com.fundcircle.app.core.theme.AppearanceMode
+import com.fundcircle.app.presentation.components.ChipRow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -49,7 +51,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -79,7 +80,6 @@ import com.fundcircle.app.presentation.components.CurrencyLockBadge
 import com.fundcircle.app.presentation.components.LiveBadge
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleTheme
-import com.fundcircle.app.presentation.theme.LocalFundCircleDarkTheme
 import com.fundcircle.app.presentation.theme.SectionHeaderStyle
 import java.util.Locale
 
@@ -332,32 +332,28 @@ fun SettingsScreen(
                         ),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                     ) {
-                        Row(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(DesignTokens.Spacing16),
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(vertical = DesignTokens.Spacing12)
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.settings_dark_theme_title),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = stringResource(R.string.settings_dark_theme_subtitle),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            val isDarkActive = state.darkThemeOverride ?: LocalFundCircleDarkTheme.current
-                            Switch(
-                                checked = isDarkActive,
-                                onCheckedChange = { enabled ->
-                                    onAction(SettingsUiAction.SetDarkTheme(enabled))
-                                }
+                            Text(
+                                text = stringResource(R.string.settings_appearance_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(horizontal = DesignTokens.Spacing16)
+                            )
+                            Spacer(modifier = Modifier.height(DesignTokens.Spacing8))
+                            val appearanceModes = AppearanceMode.entries
+                            ChipRow(
+                                options = listOf(
+                                    stringResource(R.string.settings_appearance_system),
+                                    stringResource(R.string.settings_appearance_light),
+                                    stringResource(R.string.settings_appearance_dark)
+                                ),
+                                selectedIndex = appearanceModes.indexOf(state.appearance),
+                                onSelect = { index -> onAction(SettingsUiAction.SetAppearance(appearanceModes[index])) }
                             )
                         }
                     }
