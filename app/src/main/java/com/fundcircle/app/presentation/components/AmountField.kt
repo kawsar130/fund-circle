@@ -1,9 +1,11 @@
 package com.fundcircle.app.presentation.components
 
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
@@ -65,7 +67,10 @@ fun AmountField(
                 cursorBrush = SolidColor(colors.onSurface),
                 visualTransformation = transformation,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                modifier = Modifier.focusRequester(focusRequester)
+                // Hug the digits so the symbol and number stay centred together.
+                modifier = Modifier
+                    .width(IntrinsicSize.Min)
+                    .focusRequester(focusRequester)
             )
         }
     }

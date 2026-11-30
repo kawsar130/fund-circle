@@ -85,6 +85,20 @@ class HeaderComponentsTest {
     }
 
     @Test
+    fun amountField_isCentred() {
+        show { AmountField(digits = "5000", onDigitsChange = {}, currencySymbol = "৳", modifier = Modifier.testTag("amount")) }
+
+        val box = rule.onNodeWithTag("amount").fetchSemanticsNode().boundsInRoot
+        val symbol = rule.onNodeWithText("৳", substring = true, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val fieldNode = rule.onNode(hasSetTextAction())
+        val field = fieldNode.fetchSemanticsNode().boundsInRoot
+        // Where the digits end, not where the field's box ends: the field must hug its text.
+        val digitsRight = field.left + fieldNode.layout().getLineRight(0)
+        val groupCentre = (symbol.left + digitsRight) / 2
+        assertThat(abs(groupCentre - box.center.x)).isAtMost(2 * rule.density.density)
+    }
+
+    @Test
     fun topBar_centresTitle_betweenSlots() {
         show {
             TopBar(

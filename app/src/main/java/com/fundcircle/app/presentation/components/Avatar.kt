@@ -2,9 +2,9 @@ package com.fundcircle.app.presentation.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -54,14 +54,14 @@ fun AvatarStack(
     modifier: Modifier = Modifier
 ) {
     val ring = MaterialTheme.colorScheme.background
-    Row(modifier = modifier) {
+    // Negative spacing (not offsets) so the stack's width is what it shows and it centres properly.
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(-DesignTokens.StackAvatarOverlap)) {
         initials.take(MAX_STACKED_AVATARS).forEachIndexed { index, each ->
             Avatar(
                 initials = each,
                 size = DesignTokens.StackAvatarSize,
                 modifier = Modifier
                     .zIndex(index.toFloat())
-                    .offset(x = -DesignTokens.StackAvatarOverlap * index)
                     .border(2.dp, ring, CircleShape)
             )
         }

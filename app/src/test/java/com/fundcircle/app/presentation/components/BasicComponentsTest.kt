@@ -11,6 +11,10 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -99,6 +103,13 @@ class BasicComponentsTest {
         listOf("AA", "BB", "CC", "DD").forEach { rule.onNodeWithText(it).assertExists() }
         rule.onAllNodesWithText("EE").assertCountEquals(0)
         rule.onAllNodesWithText("FF").assertCountEquals(0)
+    }
+
+    @Test
+    fun avatarStack_isAsWideAsItsOverlappingAvatars() {
+        show { AvatarStack(listOf("AA", "BB", "CC", "DD"), modifier = Modifier.testTag("stack")) }
+        // 30dp each, overlapping by 9dp: 30 + 3 * 21
+        rule.onNodeWithTag("stack").assertWidthIsEqualTo(93.dp)
     }
 
     @Test
