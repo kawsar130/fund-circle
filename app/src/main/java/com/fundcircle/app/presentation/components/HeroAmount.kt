@@ -107,7 +107,10 @@ fun HeroAmount(
                 color = colors.onSurface,
                 maxLines = 1,
                 softWrap = false,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                // Lay out across the full width: at exactly its measured width, the negative letter
+                // spacing made the line breaker wrap the amount on a real phone and hide digits.
+                modifier = Modifier.fillMaxWidth()
             )
         }
         if (summary != null) {
