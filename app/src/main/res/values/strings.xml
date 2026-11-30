@@ -64,17 +64,17 @@
 
     <!-- Payment Methods -->
     <string name="payment_method_cash">Cash</string>
-    <string name="payment_method_bank_transfer">Bank Transfer</string>
-    <string name="payment_method_mobile_banking">Mobile Banking</string>
+    <string name="payment_method_bank_transfer">Bank transfer</string>
+    <string name="payment_method_mobile_banking">Mobile banking</string>
 
     <!-- Expense Categories -->
-    <string name="expense_category_office_and_administration">Office &amp; Administration</string>
-    <string name="expense_category_travel_and_transportation">Travel &amp; Transportation</string>
-    <string name="expense_category_bank_and_transaction_charges">Bank &amp; Transaction Charges</string>
-    <string name="expense_category_legal_and_documentation">Legal &amp; Documentation</string>
-    <string name="expense_category_meetings_and_events">Meetings &amp; Events</string>
-    <string name="expense_category_utilities_and_communication">Utilities &amp; Communication</string>
-    <string name="expense_category_rent_and_maintenance">Rent &amp; Maintenance</string>
+    <string name="expense_category_office_and_administration">Office &amp; administration</string>
+    <string name="expense_category_travel_and_transportation">Travel &amp; transportation</string>
+    <string name="expense_category_bank_and_transaction_charges">Bank &amp; transaction charges</string>
+    <string name="expense_category_legal_and_documentation">Legal &amp; documentation</string>
+    <string name="expense_category_meetings_and_events">Meetings &amp; events</string>
+    <string name="expense_category_utilities_and_communication">Utilities &amp; communication</string>
+    <string name="expense_category_rent_and_maintenance">Rent &amp; maintenance</string>
     <string name="expense_category_others">Others</string>
 
     <!-- Circle Home Dashboard (Screen 04) -->
@@ -522,5 +522,22 @@
     <string name="export_type_member_totals">Totals by member</string>
     <string name="export_type_deposits">Deposits</string>
     <string name="export_type_expenses">Expenses</string>
+    <string name="export_title">Export</string>
+    <string name="export_what">What to export</string>
+    <string name="export_period">Period</string>
+    <string name="export_period_this_month">This month</string>
+    <string name="export_period_pick">Pick a month</string>
+    <string name="export_period_all_time">All time</string>
+    <string name="export_month">Month</string>
+    <string name="export_button">Export CSV</string>
+    <!-- Activity: filters sheet (spec 6.4) -->
+    <string name="filters_title">Filters</string>
+    <string name="filters_done">Done</string>
+    <string name="filters_date">Date</string>
+    <string name="filters_date_any">Any time</string>
+    <string name="filters_date_range">%1$s – %2$s</string>
+    <string name="filters_method">Method</string>
+    <string name="filters_category">Category</string>
+    <string name="filters_any">Any</string>
     <string name="export_error">Could not create the file. Try again.</string>
 </resources>

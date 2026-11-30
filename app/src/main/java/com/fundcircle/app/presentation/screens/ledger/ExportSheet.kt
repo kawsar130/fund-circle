@@ -1,8 +1,182 @@
 package com.fundcircle.app.presentation.screens.ledger
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import com.fundcircle.app.R
+import com.fundcircle.app.presentation.components.ChipRow
+import com.fundcircle.app.presentation.components.FieldRow
+import com.fundcircle.app.presentation.components.Panel
+import com.fundcircle.app.presentation.components.PanelLabel
+import com.fundcircle.app.presentation.components.PrimaryButton
+import com.fundcircle.app.presentation.components.RoundIconButton
+import com.fundcircle.app.presentation.components.SheetBar
+import com.fundcircle.app.presentation.theme.DesignTokens
+import com.fundcircle.app.presentation.theme.FundCircleType
 import java.time.YearMonth
+import java.util.Locale
 
-/** The Export sheet (spec 6.4). Built in the next task. */
+/**
+ * The Export sheet (spec 6.4): what to export, a period for Monthly summary only, and "Export CSV",
+ * which uses the on-device generator and the share sheet.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ExportSheet(state: ExportSheetState, pickableMonths: List<YearMonth>, onAction: (LedgerUiAction) -> Unit) = Unit
+fun ExportSheet(state: ExportSheetState, pickableMonths: List<YearMonth>, onAction: (LedgerUiAction) -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = { onAction(LedgerUiAction.DismissExport) },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = DesignTokens.SheetShape,
+        containerColor = MaterialTheme.colorScheme.background
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 24.dp)
+        ) {
+            if (state.isPickingMonth) {
+                MonthPicker(state = state, months = pickableMonths, onAction = onAction)
+            } else {
+                ExportChoicesContent(state = state, pickableMonths = pickableMonths, onAction = onAction)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExportChoicesContent(state: ExportSheetState, pickableMonths: List<YearMonth>, onAction: (LedgerUiAction) -> Unit) {
+    SheetBar(title = stringResource(R.string.export_title))
+    PanelLabel(text = stringResource(R.string.export_what))
+    Panel {
+        ExportChoices.types.forEachIndexed { index, type ->
+            CheckRow(
+                text = stringResource(ExportChoices.label(type)),
+                selected = state.type == type,
+                showDivider = index > 0,
+                onClick = { onAction(LedgerUiAction.SelectExportType(type)) }
+            )
+        }
+    }
+
+    if (state.showsPeriod) {
+        PanelLabel(text = stringResource(R.string.export_period), modifier = Modifier.padding(top = 12.dp))
+        val period = state.period
+        ChipRow(
+            options = listOf(
+                stringResource(R.string.export_period_this_month),
+                stringResource(R.string.export_period_pick),
+                stringResource(R.string.export_period_all_time)
+            ),
+            selectedIndex = when (period) {
+                ExportPeriod.ThisMonth -> 0
+                is ExportPeriod.PickedMonth -> 1
+                ExportPeriod.AllTime -> 2
+            },
+            onSelect = { index ->
+                val chosen = when (index) {
+                    0 -> ExportPeriod.ThisMonth
+                    1 -> (period as? ExportPeriod.PickedMonth) ?: ExportPeriod.PickedMonth(pickableMonths.firstOrNull() ?: YearMonth.now())
+                    else -> ExportPeriod.AllTime
+                }
+                if (chosen != period) onAction(LedgerUiAction.SelectExportPeriod(chosen))
+            }
+        )
+        if (period is ExportPeriod.PickedMonth) {
+            Panel(modifier = Modifier.padding(top = 12.dp)) {
+                FieldRow(
+                    label = stringResource(R.string.export_month),
+                    value = ExportChoices.monthLabel(period.month, Locale.getDefault()),
+                    onClick = { onAction(LedgerUiAction.StartPickingMonth) }
+                )
+            }
+        }
+    }
+
+    PrimaryButton(
+        text = stringResource(R.string.export_button),
+        onClick = { onAction(LedgerUiAction.Export) },
+        enabled = !state.isExporting,
+        modifier = Modifier.padding(start = DesignTokens.ScreenEdge, end = DesignTokens.ScreenEdge, top = 24.dp)
+    )
+}
+
+@Composable
+private fun MonthPicker(state: ExportSheetState, months: List<YearMonth>, onAction: (LedgerUiAction) -> Unit) {
+    SheetBar(
+        title = stringResource(R.string.export_period_pick),
+        leading = {
+            RoundIconButton(
+                icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                contentDescription = stringResource(R.string.common_back),
+                onClick = { onAction(LedgerUiAction.StopPickingMonth) }
+            )
+        }
+    )
+    val picked = (state.period as? ExportPeriod.PickedMonth)?.month
+    Panel {
+        months.forEachIndexed { index, month ->
+            CheckRow(
+                text = ExportChoices.monthLabel(month, Locale.getDefault()),
+                selected = month == picked,
+                showDivider = index > 0,
+                onClick = { onAction(LedgerUiAction.SelectExportPeriod(ExportPeriod.PickedMonth(month))) }
+            )
+        }
+    }
+}
+
+/** One choice of several: its name, and a check mark when chosen. */
+@Composable
+private fun CheckRow(text: String, selected: Boolean, showDivider: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column {
+        if (showDivider) {
+            Row(
+                Modifier
+                    .padding(start = DesignTokens.RowPaddingHorizontal)
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(colors.outlineVariant)
+            ) {}
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+                .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = DesignTokens.RowPaddingVertical),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(text, style = FundCircleType.rowTitle, color = colors.onSurface, modifier = Modifier.weight(1f))
+            if (selected) {
+                Icon(Icons.Outlined.Check, contentDescription = null, tint = colors.onSurface, modifier = Modifier.size(20.dp))
+            }
+        }
+    }
+}
