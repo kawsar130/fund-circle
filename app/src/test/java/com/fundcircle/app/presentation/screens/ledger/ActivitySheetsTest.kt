@@ -107,7 +107,7 @@ class ActivitySheetsTest {
         rule.onNodeWithText("Pick a month").performClick()
         assertThat(actions).containsExactly(
             LedgerUiAction.SelectExportPeriod(ExportPeriod.AllTime),
-            LedgerUiAction.SelectExportPeriod(ExportPeriod.PickedMonth(YearMonth.of(2026, 11)))
+            LedgerUiAction.SelectExportPeriod(ExportPeriod.PickedMonth(YearMonth.of(2026, 10)))
         ).inOrder()
     }
 
@@ -151,5 +151,18 @@ class ActivitySheetsTest {
         listOf("Financial Reports", "Live Preview", "Export Ledger", "Report Type").forEach {
             rule.onAllNodesWithText(it, substring = true).assertCountEquals(0)
         }
+    }
+
+    @Test
+    fun export_failure_showsInTheSheet() {
+        showExport(ExportSheetState(error = com.fundcircle.app.core.common.UiText.DynamicString("Could not create the file. Try again.")))
+        rule.onNodeWithText("Could not create the file. Try again.").performScrollTo().assertExists()
+    }
+
+    @Test
+    fun pickAMonth_defaultsToThePreviousMonth() {
+        showExport()
+        rule.onNodeWithText("Pick a month").performClick()
+        assertThat(actions).containsExactly(LedgerUiAction.SelectExportPeriod(ExportPeriod.PickedMonth(YearMonth.of(2026, 10))))
     }
 }

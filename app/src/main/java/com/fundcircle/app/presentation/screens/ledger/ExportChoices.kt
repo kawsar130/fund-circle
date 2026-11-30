@@ -2,6 +2,7 @@ package com.fundcircle.app.presentation.screens.ledger
 
 import androidx.annotation.StringRes
 import com.fundcircle.app.R
+import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.ReportPeriod
 import com.fundcircle.app.domain.model.ReportType
 import java.time.Instant
@@ -22,7 +23,9 @@ data class ExportSheetState(
     val type: ReportType = ReportType.MONTHLY_SUMMARY,
     val period: ExportPeriod = ExportPeriod.ThisMonth,
     val isPickingMonth: Boolean = false,
-    val isExporting: Boolean = false
+    val isExporting: Boolean = false,
+    /** Why the last export failed, shown inside the sheet. */
+    val error: UiText? = null
 ) {
     /** Only Monthly summary uses a period; the other reports export everything. */
     val showsPeriod: Boolean get() = type == ReportType.MONTHLY_SUMMARY

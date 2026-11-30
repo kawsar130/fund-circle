@@ -98,8 +98,8 @@ class LedgerViewModel @Inject constructor(
             LedgerUiAction.AddEntry -> if (uiState.value.canAddEntries) sendEffect(LedgerUiEffect.OpenAddEntry(fundId))
             LedgerUiAction.OpenExport -> setState { copy(export = ExportSheetState()) }
             LedgerUiAction.DismissExport -> setState { if (export?.isExporting == true) this else copy(export = null) }
-            is LedgerUiAction.SelectExportType -> updateExport { copy(type = action.type) }
-            is LedgerUiAction.SelectExportPeriod -> updateExport { copy(period = action.period, isPickingMonth = false) }
+            is LedgerUiAction.SelectExportType -> updateExport { copy(type = action.type, error = null) }
+            is LedgerUiAction.SelectExportPeriod -> updateExport { copy(period = action.period, isPickingMonth = false, error = null) }
             LedgerUiAction.StartPickingMonth -> updateExport { copy(isPickingMonth = true) }
             LedgerUiAction.StopPickingMonth -> updateExport { copy(isPickingMonth = false) }
             LedgerUiAction.Export -> export()
@@ -191,7 +191,7 @@ class LedgerViewModel @Inject constructor(
         val deposits = deposits.orEmpty()
         val expenses = expenses.orEmpty()
 
-        setState { copy(export = sheet.copy(isExporting = true)) }
+        setState { copy(export = sheet.copy(isExporting = true, error = null)) }
         viewModelScope.launch {
             try {
                 val monthlyReport = if (sheet.type == ReportType.MONTHLY_SUMMARY) {
@@ -207,12 +207,8 @@ class LedgerViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                setState {
-                    copy(
-                        export = export?.copy(isExporting = false),
-                        errorMessage = UiText.StringResource(R.string.export_error)
-                    )
-                }
+                // Shown inside the sheet: a snackbar would sit behind it.
+                setState { copy(export = export?.copy(isExporting = false, error = UiText.StringResource(R.string.export_error))) }
             }
         }
     }

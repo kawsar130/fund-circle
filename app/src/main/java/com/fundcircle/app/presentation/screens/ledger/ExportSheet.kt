@@ -19,13 +19,19 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.fundcircle.app.R
 import com.fundcircle.app.presentation.components.ChipRow
@@ -47,9 +53,14 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExportSheet(state: ExportSheetState, pickableMonths: List<YearMonth>, onAction: (LedgerUiAction) -> Unit) {
+    val exporting by rememberUpdatedState(state.isExporting)
     ModalBottomSheet(
         onDismissRequest = { onAction(LedgerUiAction.DismissExport) },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        // While the file is being made the sheet stays: hiding it then would leave its window behind.
+        sheetState = rememberModalBottomSheetState(
+            skipPartiallyExpanded = true,
+            confirmValueChange = { it != SheetValue.Hidden || !exporting }
+        ),
         shape = DesignTokens.SheetShape,
         containerColor = MaterialTheme.colorScheme.background
     ) {
@@ -100,7 +111,9 @@ private fun ExportChoicesContent(state: ExportSheetState, pickableMonths: List<Y
             onSelect = { index ->
                 val chosen = when (index) {
                     0 -> ExportPeriod.ThisMonth
-                    1 -> (period as? ExportPeriod.PickedMonth) ?: ExportPeriod.PickedMonth(pickableMonths.firstOrNull() ?: YearMonth.now())
+                    // Default to last month: picking this month would be the same as "This month".
+                    1 -> (period as? ExportPeriod.PickedMonth)
+                        ?: ExportPeriod.PickedMonth(pickableMonths.getOrNull(1) ?: pickableMonths.firstOrNull() ?: YearMonth.now())
                     else -> ExportPeriod.AllTime
                 }
                 if (chosen != period) onAction(LedgerUiAction.SelectExportPeriod(chosen))
@@ -117,6 +130,16 @@ private fun ExportChoicesContent(state: ExportSheetState, pickableMonths: List<Y
         }
     }
 
+    state.error?.let { error ->
+        Text(
+            text = error.asString(),
+            style = FundCircleType.rowDetail,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier
+                .padding(start = DesignTokens.PanelLabelStart, end = DesignTokens.ScreenEdge, top = 16.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite }
+        )
+    }
     PrimaryButton(
         text = stringResource(R.string.export_button),
         onClick = { onAction(LedgerUiAction.Export) },

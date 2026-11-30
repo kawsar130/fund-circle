@@ -357,8 +357,12 @@ class LedgerViewModelTest {
         vm.onAction(LedgerUiAction.Export)
         advanceUntilIdle()
 
-        assertThat(vm.uiState.value.export).isEqualTo(ExportSheetState(isExporting = false))
-        assertThat(vm.uiState.value.errorMessage).isEqualTo(UiText.StringResource(R.string.export_error))
+        assertThat(vm.uiState.value.export).isEqualTo(ExportSheetState(isExporting = false, error = UiText.StringResource(R.string.export_error)))
+        assertThat(vm.uiState.value.errorMessage).isNull()
+
+        // A new choice clears the message.
+        vm.onAction(LedgerUiAction.SelectExportType(ReportType.DEPOSIT_HISTORY))
+        assertThat(vm.uiState.value.export?.error).isNull()
     }
 
     @Test
