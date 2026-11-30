@@ -80,24 +80,11 @@
     <!-- Circle Home Dashboard (Screen 04) -->
     <string name="dashboard_locked_notice">This circle is locked. New transactions cannot be recorded.</string>
     <string name="dashboard_error_loading">Failed to load circle data. Please try again.</string>
-    <string name="dashboard_tx_card_cd">%1$s, %2$s %3$s</string>
-    <string name="dashboard_tx_card_reversed_cd">Reversed, %1$s, %2$s %3$s</string>
     <string name="dashboard_tx_subtitle">%1$s • %2$s</string>
     <string name="notification_channel_transactions_name">Circle Transactions</string>
     <string name="notification_channel_transactions_desc">Notifications for circle deposits, expenses, and transaction reversals.</string>
     <string name="error_not_authorized">You do not have permission to access this circle.</string>
 
-    <!-- Screen 05: Transactions Ledger -->
-    <string name="ledger_title">Transactions Ledger</string>
-    <string name="ledger_tab_deposits_title">Deposits</string>
-    <string name="ledger_tab_expenses_title">Expenses</string>
-    <string name="ledger_search_placeholder">Search transactions…</string>
-    <string name="ledger_export_cd">Export</string>
-    <string name="ledger_search_cd">Search transactions</string>
-    <string name="ledger_clear_search_cd">Clear search</string>
-    <string name="ledger_filter_all_methods">All Methods</string>
-    <string name="ledger_filter_all_categories">All Categories ▼</string>
-    <string name="ledger_filter_all_dates">All Dates ▼</string>
     <!-- Entry rows -->
     <string name="entry_reversed">Reversed</string>
     <string name="entry_waiting_to_sync">Waiting to sync</string>
@@ -140,24 +127,11 @@
     <!-- Relative dates in lists -->
     <string name="date_today">Today</string>
     <string name="date_yesterday">Yesterday</string>
-    <string name="ledger_filter_date_range">%1$s – %2$s</string>
     <string name="ledger_date_range_title">Filter by date</string>
     <string name="ledger_date_range_apply">Apply</string>
     <string name="ledger_date_range_clear">Clear</string>
-    <string name="tx_reversal_original_format">Original: %1$s %2$s • Reversal: %3$s %4$s</string>
     <string name="tx_reversal_reason_format">%1$s • Reason: %2$s</string>
-    <string name="tx_verified_format">%1$s • Verified</string>
-    <string name="tx_pending_sync_format">%1$s • Pending sync</string>
-    <string name="ledger_fab_record">Record</string>
-    <string name="ledger_fab_record_cd">Record transaction</string>
-    <string name="ledger_empty_deposits_title">No Deposits Found</string>
-    <string name="ledger_empty_deposits_subtitle">No deposits match the selected filter or search query.</string>
-    <string name="ledger_empty_expenses_title">No Expenses Found</string>
-    <string name="ledger_empty_expenses_subtitle">No expenses match the selected filter or search query.</string>
-    <string name="ledger_offline_warning">Viewing Offline Cache</string>
-    <string name="ledger_paid_by_with_date">Paid by: %1$s • %2$s</string>
     <string name="ledger_deposit_amount_format">+ %1$s %2$s</string>
-    <string name="ledger_expense_amount_format">- %1$s %2$s</string>
 
     <!-- Screen 07: Add Transaction Modal Sheet -->
     <string name="modal_add_tx_title_deposit">Record Deposit (+)</string>
@@ -199,66 +173,14 @@
     <string name="char_counter_format">%1$d/%2$d</string>
 
     <!-- Screen 06: Transaction Details & Audit Card -->
-    <string name="tx_detail_title">Transaction Details</string>
-    <string name="tx_detail_back_cd">Navigate back</string>
     <string name="tx_detail_type_deposit">Capital Contribution</string>
-    <string name="tx_detail_type_expense">Operational Expense</string>
-    <string name="tx_detail_status_completed">COMPLETED &amp; POSTED</string>
-    <string name="tx_detail_status_completed_cd">Status: Completed and posted</string>
-    <string name="tx_detail_status_pending_sync">PENDING SYNC ⏳</string>
-    <string name="tx_detail_status_pending_sync_cd">Status: Saved on this device, waiting to sync with the server</string>
-    <string name="tx_detail_specs_title">TRANSACTION SPECIFICATIONS</string>
-    <string name="tx_detail_id_label">Transaction ID</string>
-    <string name="tx_detail_contributor_label">Contributor</string>
-    <string name="tx_detail_contributor_email_label">Contributor Email</string>
-    <string name="tx_detail_category_label">Category</string>
-    <string name="tx_detail_description_label">Description</string>
-    <string name="tx_detail_paid_by_label">Paid By / Payee</string>
-    <string name="tx_detail_date_label">Transaction Date</string>
-    <string name="tx_detail_method_label">Payment Method</string>
-    <string name="tx_detail_note_label">Note</string>
-    <string name="tx_detail_recorded_by_label">Recorded By</string>
-    <string name="tx_detail_recorded_at_label">Recorded At</string>
-    <string name="tx_detail_btn_reverse">↩ Reverse Transaction (Admin Only)</string>
-    <string name="tx_detail_reverse_pending_sync">Reversal saved on this device. It will sync when you\'re back online.</string>
     <string name="tx_detail_circle_locked_notice">This circle is locked. Transactions cannot be reversed.</string>
-    <string name="tx_detail_reverse_success">Transaction reversed successfully.</string>
     <string name="tx_detail_error_not_found">Transaction not found.</string>
     <string name="tx_detail_error_loading">Failed to load transaction details.</string>
     <string name="tx_detail_error_already_voided">This transaction has already been reversed.</string>
-    <string name="tx_detail_offline_warning">Viewing Offline Cache</string>
-    <string name="tx_detail_copied_cd">Transaction ID copied to clipboard</string>
 
-    <!-- Transparency Audit Disclosure Card (Shield Icon) -->
-    <string name="tx_detail_audit_title">TRANSPARENCY AUDIT NOTE</string>
-    <string name="tx_detail_audit_icon_cd">Transparency audit shield</string>
-    <string name="tx_detail_audit_explanation">To protect financial trust, entries cannot be erased. If reversed, the original whole-integer amount is permanently preserved, while circle balances are atomically reversed with an audit note.</string>
-    <string name="tx_detail_audit_date_label">REVERSED ON</string>
-    <string name="tx_detail_audit_by_label">REVERSED BY</string>
-    <string name="tx_detail_audit_reason_label">REASON</string>
-    <string name="tx_detail_audit_impact_label">BALANCE IMPACT</string>
-    <string name="tx_detail_audit_impact_deposit_format">Atomically adjusted by -%1$s %2$s</string>
-    <string name="tx_detail_audit_impact_expense_format">Atomically adjusted by +%1$s %2$s</string>
 
-    <!-- Screen 14: Reverse Transaction Dialog -->
-    <string name="dialog_reverse_tx_title">Reverse this Transaction?</string>
-    <string name="dialog_reverse_tx_icon_cd">Reverse transaction</string>
-    <string name="dialog_reverse_tx_body">This will subtract the amount back from the pool balance. To protect trust among all circle members, financial records are immutable—this entry will permanently remain in the ledger marked as REVERSED.</string>
-    <string name="dialog_reverse_summary_header">%1$s • %2$s • %3$s</string>
-    <string name="dialog_reverse_amount_label">Original Amount:</string>
-    <string name="dialog_reverse_amount_format">%1$s %2$s</string>
-    <string name="dialog_reverse_recorded_info">Recorded: %1$s</string>
-    <string name="dialog_reverse_recorded_info_with_actor">Recorded: %1$s by %2$s</string>
-    <string name="dialog_reverse_reason_label">Reason for Reversal *</string>
-    <string name="dialog_reverse_reason_placeholder">e.g., Duplicate bank payment voucher entry.</string>
-    <string name="dialog_reverse_reason_helper">Must provide explanatory reason (5–250 characters).</string>
-    <string name="dialog_reverse_reason_error">Reason must be between 5 and 250 characters.</string>
-    <string name="dialog_reverse_btn_keep">Keep Entry</string>
-    <string name="dialog_reverse_btn_confirm">Confirm &amp; Reverse</string>
-    <string name="dialog_reverse_close_cd">Close reverse dialog</string>
-    <string name="dialog_reverse_reversing">Reversing transaction…</string>
 
-    <!-- Package C: Membership & Profiles -->
 
     <!-- Screen 08: Stakeholders Roster -->
     <string name="members_roster_title">Stakeholders Roster (%1$d)</string>
@@ -371,28 +293,6 @@
     <string name="profile_edit_error_loading">Failed to load profile KYC data.</string>
     <string name="profile_edit_error_general">Failed to save profile. Please check the fields and try again.</string>
 
-    <!-- Screen 12: Financial Reports Engine & Live Preview (CUJ-08) -->
-    <string name="reports_title">Financial Reports Engine</string>
-    <string name="reports_section_period">REPORTING PERIOD</string>
-    <string name="reports_period_month_year">Month &amp; Year</string>
-    <string name="reports_period_all_time">All Time</string>
-    <string name="reports_section_report_type">REPORT TYPE</string>
-    <string name="reports_type_monthly_summary">Monthly Financial Summary</string>
-    <string name="reports_type_member_statement">Member-wise Deposit Statement</string>
-    <string name="reports_type_deposit_history">Complete Deposit History</string>
-    <string name="reports_type_expense_history">Complete Expense History</string>
-    <string name="reports_preview_desc_monthly_summary">Monthly balance statement with opening, net change, and closing figures.</string>
-    <string name="reports_preview_desc_member_statement">Stakeholder roster breakdown with individual contribution totals and deposit counts.</string>
-    <string name="reports_preview_desc_deposit_history">Chronological deposit history with payment methods, status, and audit notes.</string>
-    <string name="reports_preview_desc_expense_history">Chronological expense history with categories, paid-by details, and audit notes.</string>
-    <string name="reports_preview_title">ON-SCREEN PREVIEW</string>
-    <string name="reports_preview_statement_period">Statement for: %1$s</string>
-    <string name="reports_preview_tx_count">Total Transactions: %1$d</string>
-    <string name="reports_btn_export_csv">Export Ledger (CSV)</string>
-    <string name="reports_exporting">Generating CSV…</string>
-    <string name="reports_share_chooser_title">Share Financial Report</string>
-    <string name="reports_error_export">Failed to generate report export.</string>
-    <string name="reports_empty_preview">No transactions recorded for the selected period.</string>
 
     <!-- Screen 13: Settings & Circle Governance (CUJ-08) -->
     <string name="settings_title">Circle Settings</string>
@@ -442,7 +342,6 @@
     <string name="settings_error_lock_failed">Failed to update circle lock status.</string>
     <string name="settings_error_leave_failed">Failed to leave circle.</string>
 
-    <!-- Dashboard Top Bar Reports -->
 
     <!-- Atomic Badges & Micro-Components (Phase 1) -->
     <string name="badge_role_admin">ADMIN 🛡️</string>
@@ -471,7 +370,6 @@
     <string name="badge_reversed_pill_cd">Transaction has been reversed and voided</string>
     <string name="badge_currency_locked_cd">Base currency %1$s is permanently locked</string>
 
-    <!-- Bottom Navigation Bar (Phase 2) -->
 
     <!-- Phase 5 Visual Fidelity Strings -->
     <string name="add_member_sheet_role_label">Assigned Circle Role</string>
@@ -488,15 +386,6 @@
     <string name="profile_edit_relation_other">Other</string>
 
 
-    <string name="reports_preview_opening">Opening Balance:</string>
-    <string name="reports_preview_deposits">Deposits:</string>
-    <string name="reports_preview_expenses">Expenses:</string>
-    <string name="reports_preview_deposits_for_month">Deposits (%1$s):</string>
-    <string name="reports_preview_expenses_for_month">Expenses (%1$s):</string>
-    <string name="reports_period_month_year_value">%1$s %2$d</string>
-    <string name="reports_preview_net">Net Surplus:</string>
-    <string name="reports_preview_net_deficit">Net Deficit:</string>
-    <string name="reports_preview_closing">Closing Balance:</string>
     <!-- Offline writes and shared errors -->
     <string name="tx_saved_pending_sync">Saved on this device. It will sync when you\'re back online.</string>
     <string name="error_circle_locked">This circle is locked. New transactions are paused.</string>

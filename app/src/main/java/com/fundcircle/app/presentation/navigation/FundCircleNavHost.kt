@@ -1,14 +1,6 @@
 package com.fundcircle.app.presentation.navigation
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -24,9 +16,7 @@ import com.fundcircle.app.presentation.screens.ledger.TransactionsLedgerRoute
 import com.fundcircle.app.presentation.screens.members.MembersRosterRoute
 import com.fundcircle.app.presentation.screens.members.detail.MemberDetailRoute
 import com.fundcircle.app.presentation.screens.profile.ProfileEditRoute
-import com.fundcircle.app.presentation.screens.reports.ReportsRoute
 import com.fundcircle.app.presentation.screens.settings.SettingsRoute
-import com.fundcircle.app.presentation.screens.transaction.RecordTransactionSheet
 
 /**
  * Type-safe navigation host for Fund Circle.
@@ -123,14 +113,6 @@ fun FundCircleNavHost(
                 onNavigateToProfile = { fundId ->
                     navController.navigate(ScreenRoute.ProfileEdit(fundId = fundId))
                 }
-            )
-        }
-
-        composable<ScreenRoute.Reports> { backStackEntry ->
-            val reports = backStackEntry.toRoute<ScreenRoute.Reports>()
-            ReportsRoute(
-                fundId = reports.fundId,
-                onNavigateBack = { navController.popBackStack() }
             )
         }
 
