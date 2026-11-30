@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -93,6 +94,8 @@ fun RecordTransactionSheet(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val canDismiss by rememberUpdatedState(NewEntry.canDismiss(state))
     var page by rememberSaveable { mutableStateOf(NewEntryPage.FORM) }
+    // The number keyboard comes up once, when the sheet opens; not again after each picker page.
+    var amountFocusedOnce by rememberSaveable { mutableStateOf(false) }
 
     // One key per opening of the sheet; rememberSaveable keeps it across rotation.
     val sheetSessionKey = rememberSaveable { UUID.randomUUID().toString() }
@@ -126,7 +129,9 @@ fun RecordTransactionSheet(
             page = page,
             onPage = { page = it },
             onAction = viewModel::onAction,
-            onCancel = { if (canDismiss) onDismiss() }
+            onCancel = { if (canDismiss) onDismiss() },
+            focusAmount = !amountFocusedOnce,
+            onAmountFocused = { amountFocusedOnce = true }
         )
     }
 }
@@ -138,7 +143,9 @@ internal fun NewEntryContent(
     onPage: (NewEntryPage) -> Unit,
     onAction: (RecordTransactionUiAction) -> Unit,
     onCancel: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    focusAmount: Boolean = false,
+    onAmountFocused: () -> Unit = {}
 ) {
     val focusManager = LocalFocusManager.current
     val openPage: (NewEntryPage) -> Unit = {
@@ -155,11 +162,13 @@ internal fun NewEntryContent(
             .padding(bottom = 24.dp)
     ) {
         when (page) {
-            NewEntryPage.FORM -> Form(state, onAction, openPage, onCancel)
+            NewEntryPage.FORM -> Form(state, onAction, openPage, onCancel, focusAmount, onAmountFocused)
             NewEntryPage.FROM -> ChoicePage(
                 title = stringResource(R.string.entry_fact_from),
                 choices = state.members,
                 label = { NewEntry.memberName(it) },
+                // Two members can share a name; the email tells them apart.
+                detail = { it.email },
                 selected = state.selectedMember,
                 onChoose = { onAction(RecordTransactionUiAction.SelectMember(it)) },
                 onBack = { onPage(NewEntryPage.FORM) }
@@ -190,12 +199,19 @@ private fun Form(
     state: RecordTransactionUiState,
     onAction: (RecordTransactionUiAction) -> Unit,
     openPage: (NewEntryPage) -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    focusAmount: Boolean,
+    onAmountFocused: () -> Unit
 ) {
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     val amountFocus = remember { FocusRequester() }
     // The number keyboard comes up with the sheet: the amount is the first thing to enter.
-    LaunchedEffect(Unit) { runCatching { amountFocus.requestFocus() } }
+    LaunchedEffect(Unit) {
+        if (focusAmount) {
+            runCatching { amountFocus.requestFocus() }
+            onAmountFocused()
+        }
+    }
 
     SheetBar(
         title = stringResource(R.string.new_entry_title),
@@ -245,7 +261,8 @@ private fun Form(
                     value = state.description,
                     onValueChange = { onAction(RecordTransactionUiAction.UpdateDescription(it)) },
                     error = state.descriptionError?.asString(),
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                    singleLine = true
                 )
                 FieldRow(
                     label = stringResource(R.string.entry_fact_category),
@@ -259,8 +276,9 @@ private fun Form(
                     value = state.paidBy,
                     onValueChange = { onAction(RecordTransactionUiAction.UpdatePaidBy(it)) },
                     placeholder = optional,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                    showDivider = true
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+                    showDivider = true,
+                    singleLine = true
                 )
             }
         }
@@ -329,7 +347,8 @@ private fun <T> ChoicePage(
     label: @Composable (T) -> String,
     selected: T?,
     onChoose: (T) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    detail: ((T) -> String?)? = null
 ) {
     SheetBar(
         title = title,
@@ -345,6 +364,7 @@ private fun <T> ChoicePage(
         choices.forEachIndexed { index, choice ->
             CheckRow(
                 text = label(choice),
+                detail = detail?.invoke(choice),
                 selected = choice == selected,
                 showDivider = index > 0,
                 onClick = {

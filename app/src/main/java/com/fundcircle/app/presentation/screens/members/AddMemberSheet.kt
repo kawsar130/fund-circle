@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -105,14 +106,16 @@ internal fun AddMemberContent(
                 value = state.name,
                 onValueChange = { onAction(AddMemberUiAction.NameChanged(it)) },
                 error = state.nameError?.asString(),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+                singleLine = true
             )
             FieldInputRow(
                 label = stringResource(R.string.add_member_gmail),
                 value = state.email,
                 onValueChange = { onAction(AddMemberUiAction.EmailChanged(it)) },
                 error = state.emailError?.asString(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                singleLine = true,
                 showDivider = true,
                 modifier = Modifier.onFocusChanged { gmailFocused = it.hasFocus }
             )
@@ -122,7 +125,8 @@ internal fun AddMemberContent(
                 onValueChange = { onAction(AddMemberUiAction.PhoneChanged(it)) },
                 placeholder = stringResource(R.string.add_member_phone_placeholder),
                 error = state.phoneError?.asString(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
+                singleLine = true,
                 showDivider = true
             )
         }

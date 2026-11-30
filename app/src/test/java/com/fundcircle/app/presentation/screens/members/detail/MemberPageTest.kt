@@ -151,4 +151,19 @@ class MemberPageTest {
         assertThat(page.deposits.single().row.amount).isEqualTo("+৳10,000")
         assertThat(build(deposits = emptyList()).deposits).isEmpty()
     }
+
+    @Test
+    fun details_blankNid_readsNotProvidedYet_evenWithAMask() {
+        val noId = kyc.copy(nidNumber = " ", maskedNid = "•••• •••• ••••")
+        assertThat(build(kyc = noId).details!!.single { it.label == R.string.member_fact_nid }.value).isNull()
+        assertThat(build(kyc = noId, revealed = true).details!!.single { it.label == R.string.member_fact_nid }.value).isNull()
+    }
+
+    @Test
+    fun subtitle_saysWhenNoLongerActive() {
+        assertThat(build(member = nasrin.copy(status = MemberStatus.INACTIVE)).subtitle)
+            .isEqualTo(UiText.StringResource(R.string.member_joined_deactivated, "21 Nov 2026"))
+        assertThat(build(member = nasrin.copy(status = MemberStatus.LEFT)).subtitle)
+            .isEqualTo(UiText.StringResource(R.string.member_joined_left, "21 Nov 2026"))
+    }
 }

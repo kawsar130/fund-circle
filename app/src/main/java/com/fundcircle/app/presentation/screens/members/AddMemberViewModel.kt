@@ -25,7 +25,10 @@ class AddMemberViewModel @Inject constructor(
 
     override fun onAction(action: AddMemberUiAction) {
         when (action) {
-            is AddMemberUiAction.Init -> if (action.fundId.isNotBlank()) setState { copy(fundId = action.fundId) }
+            // Each opening of the sheet starts empty; the view model outlives the sheet.
+            is AddMemberUiAction.Init -> if (action.fundId.isNotBlank() && !uiState.value.isSubmitting) {
+                setState { AddMemberUiState(fundId = action.fundId) }
+            }
             // Editing a row clears that row's message; no new message appears before Add member.
             is AddMemberUiAction.NameChanged -> setState { copy(name = action.name, nameError = null) }
             is AddMemberUiAction.PhoneChanged -> setState { copy(phone = action.phone.filter { it.isDigit() }.take(PHONE_DIGITS), phoneError = null) }
@@ -54,7 +57,7 @@ class AddMemberViewModel @Inject constructor(
         viewModelScope.launch {
             addMemberUseCase(fundId = current.fundId, name = name, phone = phone, email = email).fold(
                 onSuccess = {
-                    setState { copy(isSubmitting = false) }
+                    setState { AddMemberUiState(fundId = fundId) }
                     sendEffect(AddMemberUiEffect.MemberAdded(UiText.StringResource(R.string.add_member_done, name)))
                 },
                 onFailure = { error -> setState { failed(error) } }

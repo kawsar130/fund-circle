@@ -80,12 +80,19 @@ object MemberPage {
     private fun subtitle(member: CircleMember, isCircleAdmin: Boolean, zone: TimeZone, locale: Locale): UiText {
         if (member.status == MemberStatus.PENDING) return UiText.StringResource(R.string.members_invited)
         val joined = SimpleDateFormat("d MMM yyyy", locale).apply { timeZone = zone }.format(Date(member.joinedAt))
-        return UiText.StringResource(if (isCircleAdmin) R.string.member_joined_admin else R.string.member_joined, joined)
+        val line = when {
+            member.status == MemberStatus.INACTIVE -> R.string.member_joined_deactivated
+            member.status == MemberStatus.LEFT -> R.string.member_joined_left
+            isCircleAdmin -> R.string.member_joined_admin
+            else -> R.string.member_joined
+        }
+        return UiText.StringResource(line, joined)
     }
 
     private fun details(member: CircleMember, kyc: MemberKyc?, isNidRevealed: Boolean): List<MemberDetailFact> {
         fun text(value: String?): UiText? = value?.trim()?.takeIf { it.isNotEmpty() }?.let { UiText.DynamicString(it) }
-        val nid = if (isNidRevealed) kyc?.nidNumber else kyc?.maskedNid
+        // A mask over nothing would hide that no ID was given: with no number there is nothing to show.
+        val nid = kyc?.nidNumber?.takeIf { it.isNotBlank() }?.let { number -> if (isNidRevealed) number else kyc.maskedNid }
         return listOf(
             MemberDetailFact(R.string.member_fact_phone, text(member.phone)),
             MemberDetailFact(R.string.member_fact_nid, text(nid)),

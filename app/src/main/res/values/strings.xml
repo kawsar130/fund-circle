@@ -393,6 +393,8 @@
     <!-- Member (spec 6.9) -->
     <string name="member_joined">Joined %1$s</string>
     <string name="member_joined_admin">Joined %1$s, admin</string>
+    <string name="member_joined_deactivated">Joined %1$s, deactivated</string>
+    <string name="member_joined_left">Joined %1$s, left</string>
     <string name="member_paid_in">Paid in</string>
     <string name="member_deposits">Deposits</string>
     <string name="member_details">Details</string>

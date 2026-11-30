@@ -39,7 +39,11 @@ class MembersRosterViewModel @Inject constructor(
 
     override fun onAction(action: MembersRosterUiAction) {
         when (action) {
-            is MembersRosterUiAction.Init -> loadMembers(action.fundId)
+            // Init comes again each time Members returns to the screen; the live listener is
+            // already running, so reloading would only blank the list and lose the scroll place.
+            is MembersRosterUiAction.Init -> if (action.fundId != uiState.value.fundId || dataCollectionJob == null) {
+                loadMembers(action.fundId)
+            }
             is MembersRosterUiAction.SearchQueryChanged -> {
                 setState { copy(searchQuery = action.query).withContent() }
             }

@@ -1,5 +1,8 @@
 package com.fundcircle.app.presentation.screens.transaction
 
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -165,5 +168,39 @@ class NewEntrySheetTest {
         val error = rule.onNodeWithText(text(R.string.new_entry_error_save)).fetchSemanticsNode().boundsInRoot.top
         assertThat(error).isGreaterThan(topOf(text(R.string.entry_fact_note)))
         rule.onNodeWithText(text(R.string.new_entry_save_deposit)).assertIsEnabled()
+    }
+
+    @Test
+    fun returningFromAPage_doesNotRefocusTheAmount() {
+        var focusRequests = 0
+        rule.setContent {
+            var page by remember { mutableStateOf(NewEntryPage.FORM) }
+            var focusedOnce by remember { mutableStateOf(false) }
+            FundCircleTheme(darkTheme = false) {
+                NewEntryContent(
+                    state = depositState,
+                    page = page,
+                    onPage = { page = it },
+                    onAction = { actions += it },
+                    onCancel = {},
+                    focusAmount = !focusedOnce,
+                    onAmountFocused = { focusedOnce = true; focusRequests++ }
+                )
+            }
+        }
+        rule.onNodeWithText(text(R.string.entry_fact_method)).performClick()
+        rule.onNodeWithText(text(R.string.payment_method_cash)).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(text(R.string.new_entry_save_deposit)).assertExists()
+        assertThat(focusRequests).isEqualTo(1)
+    }
+
+    @Test
+    fun fromPage_showsEachMembersEmail_soSameNamesDiffer() {
+        val twin = nasrin.copy(userId = "3", email = "nasrin.dhaka@x.com")
+        show(depositState.copy(members = listOf(nasrin, twin)), startPage = NewEntryPage.FROM)
+        rule.onNodeWithText("1@x.com").assertExists()
+        rule.onNodeWithText("nasrin.dhaka@x.com").performClick()
+        assertThat(actions).contains(RecordTransactionUiAction.SelectMember(twin))
     }
 }

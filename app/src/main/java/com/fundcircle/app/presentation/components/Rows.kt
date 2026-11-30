@@ -243,7 +243,8 @@ fun FieldInputRow(
     placeholder: String? = null,
     error: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    showDivider: Boolean = false
+    showDivider: Boolean = false,
+    singleLine: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
     val focusRequester = remember { FocusRequester() }
@@ -266,6 +267,7 @@ fun FieldInputRow(
                 textStyle = FundCircleType.fieldText.copy(color = colors.onSurface, textAlign = TextAlign.End),
                 cursorBrush = SolidColor(colors.onSurface),
                 keyboardOptions = keyboardOptions,
+                singleLine = singleLine,
                 modifier = Modifier
                     .weight(1f)
                     .focusRequester(focusRequester)
@@ -295,14 +297,15 @@ fun FieldInputRow(
     }
 }
 
-/** One choice of several: its name, and a check mark when chosen. Read out as a radio button. */
+/** One choice of several: its name, an optional quiet detail, and a check mark when chosen. Read out as a radio button. */
 @Composable
 fun CheckRow(
     text: String,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    showDivider: Boolean = false
+    showDivider: Boolean = false,
+    detail: String? = null
 ) {
     val colors = MaterialTheme.colorScheme
     Column(modifier) {
@@ -324,7 +327,12 @@ fun CheckRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(text, style = FundCircleType.rowTitle, color = colors.onSurface, modifier = Modifier.weight(1f))
+            Column(Modifier.weight(1f)) {
+                Text(text, style = FundCircleType.rowTitle, color = colors.onSurface)
+                if (detail != null) {
+                    Text(detail, style = FundCircleType.rowDetail, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
             if (selected) {
                 Icon(Icons.Outlined.Check, contentDescription = null, tint = colors.onSurface, modifier = Modifier.size(20.dp))
             }

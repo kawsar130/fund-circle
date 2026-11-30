@@ -234,4 +234,17 @@ class MembersRosterViewModelTest {
 
         assertThat(viewModel.uiState.value.isOffline).isTrue()
     }
+
+    @Test
+    fun init_again_sameFund_keepsTheListAndDoesNotReload() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        // The route sends Init each time Members comes back on screen.
+        viewModel.onAction(MembersRosterUiAction.Init(fundId))
+
+        assertThat(viewModel.uiState.value.isLoading).isFalse()
+        assertThat(viewModel.uiState.value.content.active).hasSize(2)
+        io.mockk.verify(exactly = 1) { observeCircleMembersUseCase(fundId) }
+    }
 }

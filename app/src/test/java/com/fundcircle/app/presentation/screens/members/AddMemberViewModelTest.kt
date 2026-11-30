@@ -136,4 +136,29 @@ class AddMemberViewModelTest {
 
         assertThat(viewModel.uiState.value.generalError).isEqualTo(UiText.StringResource(R.string.new_entry_error_save))
     }
+
+    @Test
+    fun success_clearsTheForm_forTheNextMember() = runTest {
+        coEvery { addMemberUseCase(any(), any(), any(), any()) } returns Result.success(Unit)
+        val viewModel = createViewModel()
+        viewModel.fill()
+        viewModel.onAction(AddMemberUiAction.Submit)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertThat(listOf(state.name, state.email, state.phone)).containsExactly("", "", "")
+    }
+
+    @Test
+    fun opening_again_startsEmpty() = runTest {
+        val viewModel = createViewModel()
+        viewModel.fill(name = "A")
+        viewModel.onAction(AddMemberUiAction.Submit) // leaves row errors behind
+        viewModel.onAction(AddMemberUiAction.Init(fundId))
+
+        val state = viewModel.uiState.value
+        assertThat(state.name).isEmpty()
+        assertThat(listOf(state.nameError, state.emailError, state.phoneError, state.generalError))
+            .containsExactly(null, null, null, null)
+    }
 }

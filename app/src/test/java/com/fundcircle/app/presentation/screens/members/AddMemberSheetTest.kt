@@ -1,5 +1,7 @@
 package com.fundcircle.app.presentation.screens.members
 
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.assertIsFocused
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -84,5 +86,12 @@ class AddMemberSheetTest {
         show(AddMemberUiState(isSubmitting = true))
         button().assertIsNotEnabled()
         rule.onNodeWithText(text(R.string.common_cancel)).assertIsNotEnabled()
+    }
+
+    @Test
+    fun next_onName_movesToGmail() {
+        show()
+        rule.onNodeWithContentDescription(text(R.string.add_member_name)).performClick().performImeAction()
+        rule.onNodeWithContentDescription(text(R.string.add_member_gmail)).assertIsFocused()
     }
 }
