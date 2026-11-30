@@ -87,7 +87,6 @@ import com.fundcircle.app.presentation.components.RoleBadge
 import com.fundcircle.app.presentation.screens.detail.components.ReverseTransactionDialog
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleTheme
-import com.fundcircle.app.presentation.theme.LocalFundCircleDarkTheme
 import com.fundcircle.app.presentation.theme.SectionHeaderStyle
 import com.fundcircle.app.presentation.theme.TABULAR_DIGITS
 import com.fundcircle.app.presentation.theme.TabularNumLarge
@@ -311,11 +310,7 @@ fun TransactionDetailScreen(
                                 fontWeight = FontWeight.ExtraBold
                             ),
                             color = when {
-                                isVoid -> if (LocalFundCircleDarkTheme.current) {
-                                    DesignTokens.ReversedStrikethroughDark
-                                } else {
-                                    DesignTokens.ReversedStrikethroughLight
-                                }
+                                isVoid -> MaterialTheme.colorScheme.onSurfaceVariant
                                 uiState.isExpense -> MaterialTheme.colorScheme.error
                                 else -> MaterialTheme.colorScheme.primary
                             },

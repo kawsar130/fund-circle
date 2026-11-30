@@ -10,74 +10,113 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
+// Direction C: neutral ground and panels, ink for actions. Every Material role is mapped so screens
+// built on stock Material components stay readable (docs/Design_Tokens.md, "Material 3 mapping").
 val LightColorScheme = lightColorScheme(
-    primary = EmeraldPrimaryLight,
-    onPrimary = OnEmeraldPrimaryLight,
-    primaryContainer = EmeraldPrimaryContainerLight,
-    onPrimaryContainer = OnEmeraldPrimaryContainerLight,
-    secondary = SlateNavySecondaryLight,
-    onSecondary = OnSlateNavySecondaryLight,
-    secondaryContainer = SlateNavySecondaryContainerLight,
-    onSecondaryContainer = OnSlateNavySecondaryContainerLight,
-    tertiary = AmberTertiaryLight,
-    onTertiary = OnAmberTertiaryLight,
-    tertiaryContainer = AmberTertiaryContainerLight,
-    onTertiaryContainer = OnAmberTertiaryContainerLight,
-    error = ErrorLight,
-    onError = OnErrorLight,
-    errorContainer = ErrorContainerLight,
-    onErrorContainer = OnErrorContainerLight,
-    background = BackgroundLight,
-    onBackground = OnBackgroundLight,
-    surface = SurfaceLight,
-    onSurface = OnSurfaceLight,
-    surfaceVariant = SurfaceVariantLight,
-    onSurfaceVariant = OnSurfaceVariantLight,
-    surfaceContainerLowest = BackgroundLight,
-    surfaceContainerLow = SurfaceContainerLowLight,
-    surfaceContainer = SurfaceContainerLight,
-    surfaceContainerHigh = SurfaceContainerHighLight,
-    surfaceContainerHighest = SurfaceContainerHighestLight,
-    outline = OutlineLight,
-    outlineVariant = OutlineVariantLight
+    primary = InkLight,
+    onPrimary = PanelLight,
+    primaryContainer = GroundLight,
+    onPrimaryContainer = InkLight,
+    inversePrimary = PanelLight,
+    secondary = Ink2Light,
+    onSecondary = PanelLight,
+    secondaryContainer = GroundLight,
+    onSecondaryContainer = InkLight,
+    tertiary = Ink2Light,
+    onTertiary = PanelLight,
+    tertiaryContainer = GroundLight,
+    onTertiaryContainer = InkLight,
+    error = DangerLight,
+    onError = PanelLight,
+    errorContainer = GroundLight,
+    onErrorContainer = DangerLight,
+    background = GroundLight,
+    onBackground = InkLight,
+    surface = PanelLight,
+    onSurface = InkLight,
+    surfaceVariant = GroundLight,
+    onSurfaceVariant = Ink2Light,
+    surfaceTint = PanelLight,
+    inverseSurface = InkLight,
+    inverseOnSurface = PanelLight,
+    outline = Ink3Light,
+    outlineVariant = LineLight,
+    surfaceBright = PanelLight,
+    surfaceDim = GroundLight,
+    surfaceContainerLowest = PanelLight,
+    surfaceContainerLow = PanelLight,
+    surfaceContainer = PanelLight,
+    surfaceContainerHigh = PanelLight,
+    surfaceContainerHighest = PanelLight
 )
 
 val DarkColorScheme = darkColorScheme(
-    primary = EmeraldPrimaryDark,
-    onPrimary = OnEmeraldPrimaryDark,
-    primaryContainer = EmeraldPrimaryContainerDark,
-    onPrimaryContainer = OnEmeraldPrimaryContainerDark,
-    secondary = SlateNavySecondaryDark,
-    onSecondary = OnSlateNavySecondaryDark,
-    secondaryContainer = SlateNavySecondaryContainerDark,
-    onSecondaryContainer = OnSlateNavySecondaryContainerDark,
-    tertiary = AmberTertiaryDark,
-    onTertiary = OnAmberTertiaryDark,
-    tertiaryContainer = AmberTertiaryContainerDark,
-    onTertiaryContainer = OnAmberTertiaryContainerDark,
-    error = ErrorDark,
-    onError = OnErrorDark,
-    errorContainer = ErrorContainerDark,
-    onErrorContainer = OnErrorContainerDark,
-    background = BackgroundDark,
-    onBackground = OnBackgroundDark,
-    surface = SurfaceDark,
-    onSurface = OnSurfaceDark,
-    surfaceVariant = SurfaceVariantDark,
-    onSurfaceVariant = OnSurfaceVariantDark,
-    surfaceContainerLowest = BackgroundDark,
-    surfaceContainerLow = SlateNavyDarkContainerLow,
-    surfaceContainer = SlateNavyDarkContainer,
-    surfaceContainerHigh = SlateNavyDarkContainerHigh,
-    surfaceContainerHighest = SlateNavyDarkContainerHighest,
-    outline = OutlineDark,
-    outlineVariant = OutlineVariantDark
+    primary = InkDark,
+    onPrimary = PanelDark,
+    primaryContainer = GroundDark,
+    onPrimaryContainer = InkDark,
+    inversePrimary = PanelDark,
+    secondary = Ink2Dark,
+    onSecondary = PanelDark,
+    secondaryContainer = GroundDark,
+    onSecondaryContainer = InkDark,
+    tertiary = Ink2Dark,
+    onTertiary = PanelDark,
+    tertiaryContainer = GroundDark,
+    onTertiaryContainer = InkDark,
+    error = DangerDark,
+    onError = GroundDark,
+    errorContainer = GroundDark,
+    onErrorContainer = DangerDark,
+    background = GroundDark,
+    onBackground = InkDark,
+    surface = PanelDark,
+    onSurface = InkDark,
+    surfaceVariant = GroundDark,
+    onSurfaceVariant = Ink2Dark,
+    surfaceTint = PanelDark,
+    inverseSurface = InkDark,
+    inverseOnSurface = PanelDark,
+    outline = Ink3Dark,
+    outlineVariant = LineDark,
+    surfaceBright = PanelDark,
+    surfaceDim = GroundDark,
+    surfaceContainerLowest = PanelDark,
+    surfaceContainerLow = PanelDark,
+    surfaceContainer = PanelDark,
+    surfaceContainerHigh = PanelDark,
+    surfaceContainerHighest = PanelDark
 )
+
+/** Colours that are not Material roles. Read them through [FundCircleTheme.colors]. */
+@Immutable
+data class FundCircleColors(
+    /** Amounts coming in, and nothing else. */
+    val moneyIn: Color,
+    /** Fill behind other people's initials. */
+    val avatar: Color
+)
+
+val LightFundCircleColors = FundCircleColors(moneyIn = MoneyInLight, avatar = AvatarLight)
+val DarkFundCircleColors = FundCircleColors(moneyIn = MoneyInDark, avatar = AvatarDark)
+
+val LocalFundCircleColors = staticCompositionLocalOf { LightFundCircleColors }
+
+/** Theme values beyond [MaterialTheme], for the active light or dark mode. */
+object FundCircleTheme {
+    val colors: FundCircleColors
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalFundCircleColors.current
+}
 
 /** Exposes the active Fund Circle dark/light theme flag to screens that read resolved dark-mode styling. */
 val LocalFundCircleDarkTheme = staticCompositionLocalOf { false }
@@ -87,7 +126,7 @@ fun FundCircleTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    // Invariant 7: Dynamic wallpaper theming is strictly disabled to preserve semantic financial colors
+    // Invariant 7: dynamic wallpaper colour stays off so money-in green and danger red keep their meaning.
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
     val view = LocalView.current
 
@@ -105,7 +144,10 @@ fun FundCircleTheme(
         }
     }
 
-    CompositionLocalProvider(LocalFundCircleDarkTheme provides darkTheme) {
+    CompositionLocalProvider(
+        LocalFundCircleDarkTheme provides darkTheme,
+        LocalFundCircleColors provides if (darkTheme) DarkFundCircleColors else LightFundCircleColors
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography,
