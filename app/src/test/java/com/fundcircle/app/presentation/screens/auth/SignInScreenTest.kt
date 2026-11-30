@@ -1,0 +1,78 @@
+package com.fundcircle.app.presentation.screens.auth
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import com.fundcircle.app.R
+import com.fundcircle.app.core.common.UiText
+import com.fundcircle.app.presentation.theme.FundCircleTheme
+import com.google.common.truth.Truth.assertThat
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+class SignInScreenTest {
+
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private var taps = 0
+
+    private fun show(state: AuthUiState = AuthUiState()) {
+        rule.setContent { FundCircleTheme(darkTheme = false) { SignInContent(state = state, onSignIn = { taps++ }) } }
+    }
+
+    private fun text(id: Int) = rule.activity.getString(id)
+
+    /** Every piece of text on screen, in order. */
+    private fun allText(): List<String> {
+        val texts = mutableListOf<String>()
+        fun walk(node: androidx.compose.ui.semantics.SemanticsNode) {
+            node.config.getOrNull(SemanticsProperties.Text)?.forEach { texts += it.text }
+            node.children.forEach(::walk)
+        }
+        walk(rule.onRoot(useUnmergedTree = true).fetchSemanticsNode())
+        return texts
+    }
+
+    @Test
+    fun shows_appName_sentence_andGoogleButton_only() {
+        show()
+        assertThat(allText()).containsExactly(
+            text(R.string.app_name), text(R.string.sign_in_sentence), text(R.string.sign_in_google)
+        ).inOrder()
+    }
+
+    @Test
+    fun tap_sendsSignIn() {
+        show()
+        rule.onNodeWithText(text(R.string.sign_in_google)).performClick()
+        assertThat(taps).isEqualTo(1)
+    }
+
+    @Test
+    fun signingIn_disablesButton_andSaysSigningIn() {
+        show(AuthUiState(isLoading = true))
+        rule.onNodeWithText(text(R.string.auth_loading_signing_in)).assertIsNotEnabled()
+        rule.onNodeWithText(text(R.string.sign_in_google)).assertDoesNotExist()
+    }
+
+    @Test
+    fun error_showsUnderTheButton() {
+        show(AuthUiState(errorMessage = UiText.StringResource(R.string.auth_error_network)))
+        val button = rule.onNodeWithText(text(R.string.sign_in_google)).fetchSemanticsNode().boundsInRoot
+        val error = rule.onNodeWithText(text(R.string.auth_error_network)).fetchSemanticsNode().boundsInRoot
+        assertThat(error.top).isAtLeast(button.bottom)
+    }
+}
