@@ -221,6 +221,31 @@ class DashboardViewModelTest {
         assertThat(line?.initials).containsExactly("NA")
     }
 
+    @Test
+    fun returningToHome_refreshesTodaysDate() = runTest {
+        var time = NOW
+        val viewModel = DashboardViewModel(
+            savedStateHandle = SavedStateHandle(mapOf(DashboardViewModel.KEY_FUND_ID to testFundId)),
+            observeCircleUseCase = observeCircleUseCase,
+            observeRecentTransactionsUseCase = observeRecentTransactionsUseCase,
+            observeEntriesChangedSinceUseCase = observeEntriesChangedSinceUseCase,
+            observeCircleMembersUseCase = observeCircleMembersUseCase,
+            lastVisitRepository = lastVisitRepository,
+            networkMonitor = networkMonitor,
+            authRepository = authRepository,
+            clock = Clock { time }
+        )
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.now).isEqualTo(NOW)
+
+        time = NOW + 86_400_000L
+        viewModel.onAction(DashboardUiAction.ReturnedToHome)
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.now).isEqualTo(NOW + 86_400_000L)
+        assertThat(viewModel.uiState.value.lastVisit).isEqualTo(LAST_VISIT)
+    }
+
     // --- Adding entries ---------------------------------------------------------------------
 
     @Test

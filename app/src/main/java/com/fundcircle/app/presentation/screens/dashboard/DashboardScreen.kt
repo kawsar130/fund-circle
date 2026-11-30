@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,24 +25,22 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -72,9 +71,6 @@ import com.fundcircle.app.presentation.screens.transaction.RecordTransactionShee
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
 
-/** Room left under the list so the last row clears the floating "Add entry" button. */
-private val FloatingButtonClearance = 96.dp
-
 @Composable
 fun DashboardRoute(
     onNavigateToActivity: (String) -> Unit,
@@ -86,10 +82,9 @@ fun DashboardRoute(
     viewModel: DashboardViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
-    val context = LocalContext.current
     var addEntryFundId by rememberSaveable { mutableStateOf<String?>(null) }
 
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onAction(DashboardUiAction.ReturnedToHome) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onAction(DashboardUiAction.LeftHome) }
 
     LaunchedEffect(viewModel.uiEffect) {
@@ -101,20 +96,11 @@ fun DashboardRoute(
                 is DashboardUiEffect.NavigateToSettings -> onNavigateToSettings(effect.fundId)
                 is DashboardUiEffect.OpenAddEntry -> addEntryFundId = effect.fundId
                 DashboardUiEffect.NavigateBack -> onNavigateBack()
-                is DashboardUiEffect.ShowSnackbar -> snackbarHostState.showSnackbar(effect.message.asString(context))
             }
         }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
-        DashboardScreen(state = state, onAction = viewModel::onAction)
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .windowInsetsPadding(WindowInsets.navigationBars)
-        )
-    }
+    DashboardScreen(state = state, onAction = viewModel::onAction, modifier = modifier)
 
     addEntryFundId?.let { fundId ->
         RecordTransactionSheet(fundId = fundId, onDismiss = { addEntryFundId = null })
@@ -136,10 +122,16 @@ fun DashboardScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = if (state.showsFloatingAddEntry) FloatingButtonClearance else 24.dp)
+            contentPadding = PaddingValues(
+                bottom = HomeLayout.listBottomPadding(
+                    navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                    showsFloatingButton = state.showsFloatingAddEntry
+                )
+            )
         ) {
             item(key = "top_bar") {
                 TopBar(
+                    modifier = Modifier.animateItem(),
                     title = circle?.name,
                     navigation = {
                         RoundIconButton(
@@ -160,6 +152,7 @@ fun DashboardScreen(
             when {
                 state.errorMessage != null && circle == null -> item(key = "error") {
                     EmptyState(
+                        modifier = Modifier.animateItem(),
                         title = stringResource(R.string.home_error_title),
                         message = state.errorMessage.asString(),
                         actionLabel = stringResource(R.string.home_retry),
@@ -167,7 +160,7 @@ fun DashboardScreen(
                     )
                 }
                 circle == null -> item(key = "loading") {
-                    Box(Modifier.fillMaxWidth().padding(top = 96.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.animateItem().fillMaxWidth().padding(top = 96.dp), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -183,7 +176,7 @@ fun DashboardScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(bottom = 24.dp)
+                    .padding(bottom = HomeLayout.FloatingButtonGap)
             )
         }
     }
@@ -194,65 +187,97 @@ private fun LazyListScope.homeContent(state: DashboardUiState, circle: FundCircl
         HeroAmount(
             label = stringResource(R.string.home_balance),
             currencySymbol = circle.currency.symbol,
-            amount = AmountFormatter.format(circle.recordedBalance),
+            amount = AmountFormatter.format(kotlin.math.abs(circle.recordedBalance)),
+            isNegative = circle.recordedBalance < 0,
             summary = stringResource(
                 R.string.home_summary,
                 MoneyText.plain(circle.totalDeposits, circle.currency),
                 MoneyText.plain(circle.totalExpenses, circle.currency)
             ),
-            modifier = Modifier.padding(top = 18.dp)
+            modifier = Modifier.animateItem().padding(top = 18.dp)
         )
     }
     if (state.isOffline || circle.isLocked) {
-        item(key = "status") {
-            StatusLines(state = state, circle = circle)
+        item(key = "status") { StatusLines(state = state, circle = circle, modifier = Modifier.animateItem()) }
+    }
+    state.errorMessage?.let { message ->
+        item(key = "update_error") {
+            UpdateError(message = message.asString(), modifier = Modifier.animateItem()) { onAction(DashboardUiAction.Refresh) }
         }
     }
     state.membersLine?.let { line ->
-        item(key = "members") { MembersLineRow(line) { onAction(DashboardUiAction.OpenMembers) } }
+        item(key = "members") { MembersLineRow(line, Modifier.animateItem()) { onAction(DashboardUiAction.OpenMembers) } }
     }
 
     val entries = state.entries
+    // Exactly one link to Activity, at the end of the last panel.
+    val activityLink = if (entries.hasMoreSinceLastVisit) R.string.home_see_all_new else R.string.home_all_activity
     when {
         state.hasNoEntries -> item(key = "empty") {
             EmptyState(
                 title = stringResource(R.string.home_empty_title),
-                message = stringResource(if (state.isAdmin) R.string.home_empty_message_admin else R.string.home_empty_message_member),
+                message = stringResource(
+                    when {
+                        circle.isLocked -> R.string.home_empty_message_locked
+                        state.isAdmin -> R.string.home_empty_message_admin
+                        else -> R.string.home_empty_message_member
+                    }
+                ),
                 actionLabel = if (state.canAddEntries) stringResource(R.string.home_empty_action) else null,
-                onAction = { onAction(DashboardUiAction.AddEntry) }
+                onAction = { onAction(DashboardUiAction.AddEntry) },
+                modifier = Modifier.animateItem()
             )
         }
         entries.sinceLastVisit.isNotEmpty() && state.lastVisit != null -> {
-            item(key = "since_label") { PanelLabel(text = SinceLabel.format(state.lastVisit, state.now).asString()) }
+            item(key = "since_label") {
+                PanelLabel(text = SinceLabel.format(state.lastVisit, state.now).asString(), modifier = Modifier.animateItem())
+            }
             item(key = "since_panel") {
                 EntryPanel(
                     entries = entries.sinceLastVisit,
                     state = state,
                     onAction = onAction,
-                    footer = if (entries.hasMoreSinceLastVisit) R.string.home_see_all_new else null
+                    footer = if (entries.earlier.isEmpty()) activityLink else null,
+                    modifier = Modifier.animateItem()
                 )
             }
             if (entries.earlier.isNotEmpty()) {
-                item(key = "earlier_label") { PanelLabel(text = stringResource(R.string.home_earlier)) }
-            }
-            item(key = "earlier_panel") {
-                EntryPanel(entries = entries.earlier, state = state, onAction = onAction, footer = R.string.home_all_activity)
+                item(key = "earlier_label") { PanelLabel(text = stringResource(R.string.home_earlier), modifier = Modifier.animateItem()) }
+                item(key = "earlier_panel") {
+                    EntryPanel(entries = entries.earlier, state = state, onAction = onAction, footer = activityLink, modifier = Modifier.animateItem())
+                }
             }
         }
         else -> {
-            item(key = "recent_label") { PanelLabel(text = stringResource(R.string.home_recent)) }
+            item(key = "recent_label") { PanelLabel(text = stringResource(R.string.home_recent), modifier = Modifier.animateItem()) }
             item(key = "recent_panel") {
-                EntryPanel(entries = entries.earlier, state = state, onAction = onAction, footer = R.string.home_all_activity)
+                EntryPanel(entries = entries.earlier, state = state, onAction = onAction, footer = activityLink, modifier = Modifier.animateItem())
             }
+        }
+    }
+}
+
+/** A load or update failure while Home already shows data: say so, and offer to try again. */
+@Composable
+private fun UpdateError(message: String, modifier: Modifier = Modifier, onRetry: () -> Unit) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        StatusLine(icon = Icons.Outlined.ErrorOutline, text = message)
+        TextButton(onClick = onRetry, modifier = Modifier.defaultMinSize(minHeight = DesignTokens.MinTouchTarget)) {
+            Text(stringResource(R.string.home_retry), style = FundCircleType.label, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }
 
 /** The offline and locked lines under the balance. */
 @Composable
-private fun StatusLines(state: DashboardUiState, circle: FundCircle) {
+private fun StatusLines(state: DashboardUiState, circle: FundCircle, modifier: Modifier = Modifier) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(top = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -265,8 +290,8 @@ private fun StatusLines(state: DashboardUiState, circle: FundCircle) {
 
 /** Faces and "5 members", one tappable line that opens Members. */
 @Composable
-private fun MembersLineRow(line: MembersLineContent, onClick: () -> Unit) {
-    Box(modifier = Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.Center) {
+private fun MembersLineRow(line: MembersLineContent, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(modifier = modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.Center) {
         Row(
             modifier = Modifier
                 .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
@@ -297,10 +322,11 @@ private fun EntryPanel(
     entries: List<TransactionItem>,
     state: DashboardUiState,
     onAction: (DashboardUiAction) -> Unit,
-    footer: Int?
+    footer: Int?,
+    modifier: Modifier = Modifier
 ) {
     val circle = state.circle ?: return
-    Panel {
+    Panel(modifier = modifier) {
         entries.forEachIndexed { index, item ->
             val content = item.toEntryRowContent(circle.currency, state.selfEmail, state.now)
             EntryRow(

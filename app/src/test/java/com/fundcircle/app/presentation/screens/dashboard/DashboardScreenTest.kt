@@ -178,4 +178,42 @@ class DashboardScreenTest {
         rule.onAllNodesWithContentDescription("Notifications").assertCountEquals(0)
         rule.onAllNodes(hasContentDescription("Circle balance is live and synchronized")).assertCountEquals(0)
     }
+
+    @Test
+    fun negativeBalance_readsWithAMinusBeforeTheSymbol() {
+        show(state(circle = circle.copy(recordedBalance = -500L)))
+        rule.onNodeWithText("\u2212৳", substring = true).assertExists()
+        rule.onAllNodesWithText("৳-", substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun errorAfterLoad_staysVisible_andOffersTryAgain() {
+        show(state().copy(errorMessage = com.fundcircle.app.core.common.UiText.DynamicString("Could not reach the server")))
+        rule.onNodeWithText("86,500", substring = true).assertExists()
+        rule.onNodeWithText("Could not reach the server").assertExists()
+        rule.onNodeWithText("Try again").performClick()
+        assertThat(actions).contains(DashboardUiAction.Refresh)
+    }
+
+    @Test
+    fun lockedEmptyCircle_doesNotTellTheAdminToRecord() {
+        show(state(entries = HomeEntries(), isAdmin = true, circle = circle.copy(isLocked = true)))
+        rule.onAllNodesWithText("Record the first deposit or expense.").assertCountEquals(0)
+        rule.onNodeWithText("Nothing was recorded before the circle was locked.").assertExists()
+    }
+
+    @Test
+    fun allNewAndMoreHidden_showsOneLinkToActivity() {
+        show(state(entries = HomeEntries(sinceLastVisit = listOf(mine), hasMoreSinceLastVisit = true), lastVisit = thursday))
+        rule.onAllNodesWithText("See all in Activity").assertCountEquals(1)
+        rule.onAllNodesWithText("All activity").assertCountEquals(0)
+        rule.onAllNodesWithText("Earlier").assertCountEquals(0)
+    }
+
+    @Test
+    fun allNew_noneHidden_endsTheSincePanelWithAllActivity() {
+        show(state(entries = HomeEntries(sinceLastVisit = listOf(mine)), lastVisit = thursday))
+        rule.onAllNodesWithText("All activity").assertCountEquals(1)
+        rule.onAllNodesWithText("Earlier").assertCountEquals(0)
+    }
 }

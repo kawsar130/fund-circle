@@ -95,6 +95,12 @@ class HeaderComponentsTest {
     }
 
     @Test
+    fun heroAmount_negative_putsTheMinusBeforeTheSymbol() {
+        show { HeroAmount(label = "Balance", currencySymbol = "৳", amount = "500", isNegative = true) }
+        rule.onNodeWithText("\u2212৳", substring = true, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
     fun heroAmount_shortValue_usesFullSize() {
         show { HeroAmount(label = "Balance", currencySymbol = "৳", amount = "86,500", summary = "৳95,000 paid in, ৳8,500 spent") }
 

@@ -72,4 +72,18 @@ class HomeEntriesTest {
         val result = HomeEntriesBuilder.build(recent = emptyList(), changed = listOf(createdMid, reversedLate), lastVisit = lastVisit)
         assertThat(result.sinceLastVisit.map { it.id }).containsExactly("r", "c").inOrder()
     }
+
+    @Test
+    fun build_newRecentEntryOutsideTheCappedChangedList_isNotShownAsEarlier() {
+        // The repository returns at most MAX_NEW + 1 changes, ranked by change time. Eleven later
+        // reversals fill it; a deposit saved after the visit but changed earlier is left out of it.
+        val reversals = (1..11).map { entry("r$it", createdAt = 10L + it, voidedAt = 5_000L + it) }
+        val savedAfterVisit = entry("today", createdAt = 1_200L, timestamp = 9_999L)
+        val recent = listOf(savedAfterVisit, entry("old", 500L))
+
+        val result = HomeEntriesBuilder.build(recent = recent, changed = reversals, lastVisit = lastVisit)
+
+        assertThat(result.earlier.map { it.id }).containsExactly("old")
+        assertThat(result.hasMoreSinceLastVisit).isTrue()
+    }
 }

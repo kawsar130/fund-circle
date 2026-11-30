@@ -35,6 +35,8 @@ sealed interface DashboardUiAction : UiAction {
     data object Refresh : DashboardUiAction
     /** Home stopped being visible: store this visit. */
     data object LeftHome : DashboardUiAction
+    /** Home is visible again: refresh "today" for dates and the Since label. */
+    data object ReturnedToHome : DashboardUiAction
     data class OpenEntry(val txId: String, val isExpense: Boolean) : DashboardUiAction
     data object AddEntry : DashboardUiAction
     data object OpenAllActivity : DashboardUiAction
@@ -51,5 +53,4 @@ sealed interface DashboardUiEffect : UiEffect {
     data class NavigateToMembers(val fundId: String) : DashboardUiEffect
     data class NavigateToSettings(val fundId: String) : DashboardUiEffect
     data object NavigateBack : DashboardUiEffect
-    data class ShowSnackbar(val message: UiText) : DashboardUiEffect
 }

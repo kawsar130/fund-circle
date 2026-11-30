@@ -22,7 +22,8 @@ object HomeEntriesBuilder {
     fun build(recent: List<TransactionItem>, changed: List<TransactionItem>, lastVisit: Long?): HomeEntries {
         if (lastVisit == null) return HomeEntries(earlier = recent)
 
-        val new = changed
+        // Recent entries count too: the changed list is capped, so a new entry can be missing from it.
+        val new = (changed + recent)
             .filter { it.createdAt > lastVisit || (it.voidedAt ?: 0L) > lastVisit }
             .distinctBy { it.isExpense to it.id }
             .sortedWith(compareByDescending<TransactionItem> { maxOf(it.createdAt, it.voidedAt ?: 0L) }.thenByDescending { it.id })

@@ -160,6 +160,7 @@ class DashboardViewModel @Inject constructor(
             DashboardUiAction.OpenSettings -> sendEffect(DashboardUiEffect.NavigateToSettings(fundId))
             DashboardUiAction.GoBack -> sendEffect(DashboardUiEffect.NavigateBack)
             DashboardUiAction.DismissError -> setState { copy(errorMessage = null) }
+            DashboardUiAction.ReturnedToHome -> setState { copy(now = clock.now()) }
         }
     }
 

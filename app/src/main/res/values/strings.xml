@@ -129,6 +129,7 @@
     <string name="home_empty_title">No entries yet</string>
     <string name="home_empty_message_admin">Record the first deposit or expense.</string>
     <string name="home_empty_message_member">Entries appear here once the admin adds them.</string>
+    <string name="home_empty_message_locked">Nothing was recorded before the circle was locked.</string>
     <string name="home_empty_action">Add the first entry</string>
     <string name="home_error_title">Could not load this circle</string>
     <string name="home_retry">Try again</string>

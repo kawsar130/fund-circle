@@ -37,6 +37,9 @@ private val LastResortAmountSize = 16.sp
 
 private val ShrinkStep = 2.sp
 
+/** A real minus sign (U+2212). */
+private const val MINUS_SIGN = "\u2212"
+
 /** A hair space between the currency symbol and the number in the large amounts. */
 internal const val HAIR_SPACE = " "
 
@@ -74,6 +77,7 @@ internal fun rememberFittingFontSize(text: AnnotatedString, style: TextStyle, ma
 /**
  * The balance at the top of Home: a label, the amount in large bold numbers, and an optional
  * one-line summary. The amount always stays on one line and shrinks to fit, never below 40sp.
+ * [amount] is unsigned; [isNegative] adds the minus sign before the symbol.
  */
 @Composable
 fun HeroAmount(
@@ -81,7 +85,8 @@ fun HeroAmount(
     currencySymbol: String,
     amount: String,
     modifier: Modifier = Modifier,
-    summary: String? = null
+    summary: String? = null,
+    isNegative: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
     Column(
@@ -92,7 +97,9 @@ fun HeroAmount(
     ) {
         Text(text = label, style = FundCircleType.heroLabel, color = colors.onSurfaceVariant)
         BoxWithConstraints(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            val text = amountText(currencySymbol, amount, colors.onSurface)
+            // A negative balance reads "−৳500": the minus sign comes before the symbol.
+            val unsigned = amountText(currencySymbol, amount, colors.onSurface)
+            val text = if (isNegative) AnnotatedString(MINUS_SIGN) + unsigned else unsigned
             val size = rememberFittingFontSize(text, FundCircleType.balance, constraints.maxWidth)
             Text(
                 text = text,

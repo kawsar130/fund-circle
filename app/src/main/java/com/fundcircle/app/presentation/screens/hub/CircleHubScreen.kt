@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -111,10 +111,11 @@ fun CircleHubScreen(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(bottom = 32.dp)
+        contentPadding = PaddingValues(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 32.dp)
     ) {
         item(key = "top_bar") {
             TopBar(
+                modifier = Modifier.animateItem(),
                 title = stringResource(R.string.hub_title),
                 actions = {
                     state.accountEmail?.let { email ->
@@ -134,19 +135,20 @@ fun CircleHubScreen(
         }
         if (state.isOffline) {
             item(key = "offline") {
-                Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.animateItem().fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
                     StatusLine(icon = Icons.Outlined.CloudOff, text = stringResource(R.string.home_offline))
                 }
             }
         }
         when {
             state.isLoading -> item(key = "loading") {
-                Box(Modifier.fillMaxWidth().padding(top = 96.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.animateItem().fillMaxWidth().padding(top = 96.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             state.isEmpty -> item(key = "empty") {
                 EmptyState(
+                    modifier = Modifier.animateItem(),
                     title = stringResource(R.string.hub_empty_title),
                     message = stringResource(R.string.hub_empty_message),
                     actionLabel = stringResource(R.string.hub_new_circle),
@@ -155,8 +157,7 @@ fun CircleHubScreen(
             }
             else -> {
                 item(key = "list") {
-                    Spacer(Modifier.height(12.dp))
-                    Panel {
+                    Panel(modifier = Modifier.animateItem().padding(top = 12.dp)) {
                         state.circles.forEachIndexed { index, circle ->
                             CircleRow(circle, showDivider = index > 0) { onAction(CircleHubUiAction.CircleSelected(circle.id)) }
                         }
@@ -175,7 +176,7 @@ fun CircleHubScreen(
                             text = stringResource(R.string.hub_limit_line),
                             style = FundCircleType.rowDetail,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = DesignTokens.PanelLabelStart, vertical = 8.dp)
+                            modifier = Modifier.animateItem().padding(horizontal = DesignTokens.PanelLabelStart, vertical = 8.dp)
                         )
                     }
                 }
