@@ -121,33 +121,6 @@
     <!-- Screen 10: Add Stakeholder Modal Bottom Sheet -->
 
     <!-- Screen 11: Edit My Profile / Self-Service KYC -->
-    <string name="profile_edit_title">Edit My Profile</string>
-    <string name="profile_edit_back_cd">Navigate back</string>
-    <string name="profile_edit_save_btn">Save</string>
-    <string name="profile_edit_saving">Saving…</string>
-    <string name="profile_edit_circle_info_format">Circle: %1$s (%2$s)</string>
-    <string name="profile_edit_privacy_notice">Private identity and nominee fields are strictly isolated to this circle.</string>
-    <string name="profile_edit_section_personal">PERSONAL INFORMATION</string>
-    <string name="profile_edit_name_label">Full Name</string>
-    <string name="profile_edit_name_helper">Registered stakeholder name in this circle.</string>
-    <string name="profile_edit_nid_label">National Identity Number (NID) *</string>
-    <string name="profile_edit_nid_placeholder">10, 13, or 17 numeric digits</string>
-    <string name="profile_edit_nid_helper">Enter 10, 13, or 17 numeric digits.</string>
-    <string name="profile_edit_nid_error">NID must be 10, 13, or 17 numeric digits.</string>
-    <string name="profile_edit_masked_nid_label">Current Masked NID: %1$s</string>
-    <string name="profile_edit_section_nominee">BENEFICIARY / NOMINEE INFORMATION</string>
-    <string name="profile_edit_nominee_name_label">Nominee Full Name *</string>
-    <string name="profile_edit_nominee_name_placeholder">e.g. Nasrin Akter</string>
-    <string name="profile_edit_nominee_name_error">Nominee name must be between 3 and 100 characters.</string>
-    <string name="profile_edit_relation_label">Relationship *</string>
-    <string name="profile_edit_relation_placeholder">e.g. Spouse, Child, Parent, Sibling, Other</string>
-    <string name="profile_edit_relation_error">Nominee relationship is required.</string>
-    <string name="profile_edit_nominee_phone_label">Nominee Contact Phone *</string>
-    <string name="profile_edit_nominee_phone_placeholder">e.g. 01812345678</string>
-    <string name="profile_edit_nominee_phone_error">Please enter a valid 11-digit mobile phone number.</string>
-    <string name="profile_edit_save_success">Profile and KYC details saved successfully.</string>
-    <string name="profile_edit_error_loading">Failed to load profile KYC data.</string>
-    <string name="profile_edit_error_general">Failed to save profile. Please check the fields and try again.</string>
 
 
     <!-- Screen 13: Settings & Circle Governance (CUJ-08) -->
@@ -228,14 +201,6 @@
 
     <!-- Phase 5 Visual Fidelity Strings -->
 
-    <string name="profile_edit_phone_label">Mobile Phone Number *</string>
-    <string name="profile_edit_phone_placeholder">01712345678</string>
-    <string name="profile_edit_relation_spouse">Spouse</string>
-    <string name="profile_edit_relation_parent">Parent</string>
-    <string name="profile_edit_relation_sibling">Sibling</string>
-    <string name="profile_edit_relation_child">Child</string>
-    <string name="profile_edit_relation_partner">Business Partner</string>
-    <string name="profile_edit_relation_other">Other</string>
 
 
     <!-- Offline writes and shared errors -->
@@ -417,4 +382,30 @@
     <string name="currency_bdt">Taka (৳)</string>
     <string name="currency_usd">US dollar ($)</string>
     <string name="currency_eur">Euro (€)</string>
+    <!-- My details (spec 6.11) -->
+    <string name="my_details_title">My details</string>
+    <string name="my_details_about_you">About you</string>
+    <string name="my_details_nominee">Nominee</string>
+    <string name="my_details_name">Name</string>
+    <string name="my_details_phone">Phone</string>
+    <string name="my_details_nid">National ID</string>
+    <string name="my_details_relationship">Relationship</string>
+    <string name="my_details_privacy">Only you and the admin of this circle can see these details.</string>
+    <string name="my_details_save">Save</string>
+    <string name="my_details_saving">Saving…</string>
+    <string name="my_details_done">Done</string>
+    <string name="my_details_nid_placeholder">10, 13 or 17 digits</string>
+    <string name="my_details_saved">Details saved.</string>
+    <string name="my_details_error_nid">Enter 10, 13 or 17 digits</string>
+    <string name="my_details_error_nominee_name">Enter a name of 3 to 100 characters</string>
+    <string name="my_details_error_nominee_phone">Enter an 11-digit phone number</string>
+    <string name="my_details_error_relationship">Choose a relationship</string>
+    <string name="my_details_error_save">Could not save. Check your connection and try again.</string>
+    <string name="my_details_error_loading">Could not load your details</string>
+    <string name="relation_spouse">Spouse</string>
+    <string name="relation_child">Child</string>
+    <string name="relation_parent">Parent</string>
+    <string name="relation_sibling">Sibling</string>
+    <string name="relation_partner">Business partner</string>
+    <string name="relation_other">Other</string>
 </resources>
