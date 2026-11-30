@@ -5,8 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.core.network.NetworkMonitor
-import com.fundcircle.app.domain.model.CircleMember
-import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.repository.AuthRepository
 import com.fundcircle.app.domain.usecase.ObserveCircleMembersUseCase
@@ -43,16 +41,11 @@ class MembersRosterViewModel @Inject constructor(
         when (action) {
             is MembersRosterUiAction.Init -> loadMembers(action.fundId)
             is MembersRosterUiAction.SearchQueryChanged -> {
-                val filtered = filterMembers(uiState.value.members, action.query)
-                setState {
-                    copy(
-                        searchQuery = action.query,
-                        filteredMembers = filtered
-                    )
-                }
+                setState { copy(searchQuery = action.query).withContent() }
             }
             is MembersRosterUiAction.SetSearchActive -> {
-                setState { copy(isSearchActive = action.active) }
+                // Closing search clears it, so the whole list comes back.
+                setState { copy(isSearchActive = action.active, searchQuery = if (action.active) searchQuery else "").withContent() }
             }
             is MembersRosterUiAction.ClickMember -> {
                 sendEffect(
@@ -74,9 +67,6 @@ class MembersRosterViewModel @Inject constructor(
             is MembersRosterUiAction.DismissError -> {
                 setState { copy(errorMessage = null) }
             }
-            is MembersRosterUiAction.NavigateToProfileEdit -> {
-                sendEffect(MembersRosterUiEffect.NavigateToProfileEdit)
-            }
             is MembersRosterUiAction.NavigateBack -> {
                 sendEffect(MembersRosterUiEffect.NavigateBack)
             }
@@ -85,7 +75,7 @@ class MembersRosterViewModel @Inject constructor(
 
     private fun loadMembers(fundId: String) {
         if (fundId.isBlank()) return
-        setState { copy(fundId = fundId, isLoading = true, errorMessage = null) }
+        setState { copy(fundId = fundId, isLoading = true, loadError = null, errorMessage = null) }
         dataCollectionJob?.cancel()
 
         dataCollectionJob = viewModelScope.launch {
@@ -100,48 +90,39 @@ class MembersRosterViewModel @Inject constructor(
                         circle.adminEmail.equals(currentEmail, ignoreCase = true) ||
                         members.any { it.userId == currentUid && it.role == MemberRole.ADMIN }
 
-                // Totals come from each member document (Invariant 2), not from scanning deposits
-                val updatedMembers = members
-
-                val filtered = filterMembers(updatedMembers, uiState.value.searchQuery)
-
+                // Totals come from each member document (Invariant 2), not from scanning deposits.
                 setState {
                     copy(
                         isLoading = false,
                         circle = circle,
-                        members = updatedMembers,
-                        filteredMembers = filtered,
+                        members = members,
                         isAdmin = isAdmin,
-                        errorMessage = null
-                    )
+                        isLocked = circle.isLocked,
+                        selfUid = session?.uid,
+                        selfEmail = session?.email,
+                        loadError = null
+                    ).withContent()
                 }
             }.catch {
                 setState {
                     copy(
                         isLoading = false,
-                        errorMessage = UiText.StringResource(R.string.members_roster_error_loading)
+                        loadError = UiText.StringResource(R.string.members_error_loading)
                     )
                 }
             }.collect { }
         }
     }
 
+    private fun MembersRosterUiState.withContent(): MembersRosterUiState = copy(
+        content = MembersList.build(members, selfUid, selfEmail, circle?.adminId.orEmpty(), searchQuery)
+    )
+
     private fun observeNetwork() {
         viewModelScope.launch {
             networkMonitor.isOnline.collect { isOnline ->
                 setState { copy(isOffline = !isOnline) }
             }
-        }
-    }
-
-    private fun filterMembers(members: List<CircleMember>, query: String): List<CircleMember> {
-        val trimmed = query.trim()
-        if (trimmed.isEmpty()) return members
-        return members.filter { member ->
-            member.name.contains(trimmed, ignoreCase = true) ||
-                    member.phone.contains(trimmed, ignoreCase = true) ||
-                    member.email.contains(trimmed, ignoreCase = true) ||
-                    member.memberId.contains(trimmed, ignoreCase = true)
         }
     }
 

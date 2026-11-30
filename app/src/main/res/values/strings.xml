@@ -445,4 +445,13 @@
     <string name="new_entry_choose">Choose</string>
     <string name="new_entry_save_deposit">Save deposit</string>
     <string name="new_entry_save_expense">Save expense</string>
+    <!-- Members (spec 6.8) -->
+    <string name="members_error_loading">Could not load members</string>
+    <string name="members_paid_in">%1$s paid in, %2$s</string>
+    <plurals name="members_deposits">
+        <item quantity="one">%d deposit</item>
+        <item quantity="other">%d deposits</item>
+    </plurals>
+    <string name="members_no_deposits">No deposits yet</string>
+    <string name="members_invited">Invited</string>
 </resources>

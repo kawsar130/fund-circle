@@ -117,9 +117,6 @@ fun MembersRosterRoute(
                 is MembersRosterUiEffect.NavigateToMemberDetail -> {
                     onNavigateToMemberDetail(effect.fundId, effect.userId)
                 }
-                is MembersRosterUiEffect.NavigateToProfileEdit -> {
-                    onNavigateToProfileEdit()
-                }
                 is MembersRosterUiEffect.NavigateBack -> {
                     onNavigateBack()
                 }
@@ -209,7 +206,7 @@ fun MembersRosterScreen(
 
                     // Profile Edit Shortcut
                     IconButton(
-                        onClick = { onAction(MembersRosterUiAction.NavigateToProfileEdit) },
+                        onClick = {},
                         modifier = Modifier.size(DesignTokens.MinTouchTarget)
                     ) {
                         Icon(
@@ -377,7 +374,7 @@ fun MembersRosterScreen(
                                 .padding(horizontal = DesignTokens.Spacing16, vertical = DesignTokens.Spacing24)
                         )
                     }
-                } else if (state.filteredMembers.isEmpty()) {
+                } else if ((state.content.active + state.content.noLongerActive).isEmpty()) {
                     item(key = "empty_search") {
                         EmptyMembersCard(
                             isSearch = true,
@@ -388,7 +385,7 @@ fun MembersRosterScreen(
                     }
                 } else {
                     items(
-                        items = state.filteredMembers,
+                        items = (state.content.active + state.content.noLongerActive).mapNotNull { row -> state.members.firstOrNull { it.userId == row.userId } },
                         key = { it.userId }
                     ) { member ->
                         MemberCardItem(
@@ -588,113 +585,3 @@ fun EmptyMembersCard(
     }
 }
 
-@Preview(name = "Light Mode", showBackground = true)
-@Composable
-private fun MembersRosterPreviewLight() {
-    FundCircleTheme(darkTheme = false) {
-        MembersRosterScreen(
-            state = MembersRosterUiState(
-                isLoading = false,
-                isAdmin = true,
-                circle = FundCircle(
-                    id = "fund_1",
-                    name = "Apex Capital Syndicate",
-                    description = null,
-                    currency = Currency.BDT,
-                    adminId = "usr_1",
-                    adminEmail = "admin@example.com",
-                    memberEmails = listOf("admin@example.com"),
-                    memberCount = 4,
-                    totalDeposits = 600000L,
-                    totalExpenses = 50000L,
-                    recordedBalance = 550000L,
-                    isLocked = false,
-                    createdAt = System.currentTimeMillis()
-                ),
-                members = listOf(
-                    CircleMember(
-                        userId = "usr_1",
-                        memberId = "FC-001",
-                        email = "kawsar@example.com",
-                        name = "Kawsar Ahmed",
-                        phone = "01711111111",
-                        role = MemberRole.ADMIN,
-                        status = MemberStatus.ACTIVE,
-                        totalContributed = 300000L,
-                        depositCount = 3L,
-                        joinedAt = System.currentTimeMillis(),
-                        lastActiveAt = System.currentTimeMillis()
-                    ),
-                    CircleMember(
-                        userId = "usr_2",
-                        memberId = "FC-002",
-                        email = "rahim@example.com",
-                        name = "Rahim Uddin",
-                        phone = "01722222222",
-                        role = MemberRole.MEMBER,
-                        status = MemberStatus.ACTIVE,
-                        totalContributed = 250000L,
-                        depositCount = 2L,
-                        joinedAt = System.currentTimeMillis(),
-                        lastActiveAt = System.currentTimeMillis()
-                    ),
-                    CircleMember(
-                        userId = "usr_3",
-                        memberId = "FC-003",
-                        email = "tanvir@example.com",
-                        name = "Tanvir Ahmed",
-                        phone = "01733333333",
-                        role = MemberRole.MEMBER,
-                        status = MemberStatus.INACTIVE,
-                        totalContributed = 100000L,
-                        depositCount = 1L,
-                        joinedAt = System.currentTimeMillis(),
-                        lastActiveAt = System.currentTimeMillis()
-                    ),
-                    CircleMember(
-                        userId = "usr_4",
-                        memberId = "FC-004",
-                        email = "sajjad@example.com",
-                        name = "Sajjad Hossain",
-                        phone = "01744444444",
-                        role = MemberRole.MEMBER,
-                        status = MemberStatus.LEFT,
-                        totalContributed = 50000L,
-                        depositCount = 1L,
-                        joinedAt = System.currentTimeMillis(),
-                        lastActiveAt = System.currentTimeMillis()
-                    )
-                ),
-                filteredMembers = listOf(
-                    CircleMember(
-                        userId = "usr_1",
-                        memberId = "FC-001",
-                        email = "kawsar@example.com",
-                        name = "Kawsar Ahmed",
-                        phone = "01711111111",
-                        role = MemberRole.ADMIN,
-                        status = MemberStatus.ACTIVE,
-                        totalContributed = 300000L,
-                        depositCount = 3L,
-                        joinedAt = System.currentTimeMillis(),
-                        lastActiveAt = System.currentTimeMillis()
-                    ),
-                    CircleMember(
-                        userId = "usr_2",
-                        memberId = "FC-002",
-                        email = "rahim@example.com",
-                        name = "Rahim Uddin",
-                        phone = "01722222222",
-                        role = MemberRole.MEMBER,
-                        status = MemberStatus.ACTIVE,
-                        totalContributed = 250000L,
-                        depositCount = 2L,
-                        joinedAt = System.currentTimeMillis(),
-                        lastActiveAt = System.currentTimeMillis()
-                    )
-                )
-            ),
-            onAction = {}
-        )
-    }
-}
