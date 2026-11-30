@@ -45,6 +45,23 @@ class TransactionRepositoryImpl @Inject constructor(
             throw e.toDomainError()
         }.flowOn(ioDispatcher)
 
+    override fun observeEntriesChangedSince(fundId: String, since: Long, limit: Int): Flow<List<TransactionItem>> =
+        combine(
+            transactionRemoteDataSource.observeDepositsChangedSince(fundId, FIELD_CREATED_AT, since, limit),
+            transactionRemoteDataSource.observeDepositsChangedSince(fundId, FIELD_VOIDED_AT, since, limit),
+            transactionRemoteDataSource.observeExpensesChangedSince(fundId, FIELD_CREATED_AT, since, limit),
+            transactionRemoteDataSource.observeExpensesChangedSince(fundId, FIELD_VOIDED_AT, since, limit)
+        ) { depositsCreated, depositsVoided, expensesCreated, expensesVoided ->
+            val deposits = (depositsCreated + depositsVoided).mapNotNull { runCatching { it.toTransactionItem() }.getOrNull() }
+            val expenses = (expensesCreated + expensesVoided).mapNotNull { runCatching { it.toTransactionItem() }.getOrNull() }
+            (deposits + expenses)
+                .distinctBy { it.isExpense to it.id }
+                .sortedWith(compareByDescending<TransactionItem> { maxOf(it.createdAt, it.voidedAt ?: 0L) }.thenByDescending { it.id })
+                .take(limit)
+        }.catch { e ->
+            throw e.toDomainError()
+        }.flowOn(ioDispatcher)
+
     override fun observeDeposits(fundId: String): Flow<List<Deposit>> =
         transactionRemoteDataSource.observeDeposits(fundId)
             .map { dtos -> dtos.mapNotNull { runCatching { it.toDomain() }.getOrNull() } }
@@ -126,5 +143,10 @@ class TransactionRepositoryImpl @Inject constructor(
             else -> FundCircleError.Unexpected(code.name)
         }
         else -> this
+    }
+
+    private companion object {
+        const val FIELD_CREATED_AT = "createdAt"
+        const val FIELD_VOIDED_AT = "voidedAt"
     }
 }

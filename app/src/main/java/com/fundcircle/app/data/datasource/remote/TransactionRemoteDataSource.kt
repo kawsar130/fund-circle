@@ -12,6 +12,15 @@ import kotlinx.coroutines.flow.Flow
 interface TransactionRemoteDataSource {
     fun observeRecentDeposits(fundId: String, limit: Int = 5): Flow<List<DepositDto>>
     fun observeRecentExpenses(fundId: String, limit: Int = 5): Flow<List<ExpenseDto>>
+
+    /**
+     * Deposits whose [field] ("createdAt" or "voidedAt") is later than [since], newest first,
+     * at most [limit]. One field each, so Firestore's automatic single-field index serves it.
+     */
+    fun observeDepositsChangedSince(fundId: String, field: String, since: Long, limit: Int): Flow<List<DepositDto>>
+
+    /** The expense counterpart of [observeDepositsChangedSince]. */
+    fun observeExpensesChangedSince(fundId: String, field: String, since: Long, limit: Int): Flow<List<ExpenseDto>>
     fun observeDeposits(fundId: String): Flow<List<DepositDto>>
     fun observeExpenses(fundId: String): Flow<List<ExpenseDto>>
     fun observeDeposit(fundId: String, depositId: String): Flow<DepositDto?>
