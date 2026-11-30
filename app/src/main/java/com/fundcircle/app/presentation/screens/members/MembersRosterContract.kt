@@ -25,7 +25,6 @@ data class MembersRosterUiState(
     val isOffline: Boolean = false,
     val showAddMemberSheet: Boolean = false,
     val loadError: UiText? = null,
-    val errorMessage: UiText? = null
 ) : UiState {
     /** Search appears once the list is long enough to need it (spec 6.8). */
     val showSearch: Boolean get() = members.size > SEARCH_FROM
@@ -45,12 +44,10 @@ sealed interface MembersRosterUiAction : UiAction {
     data object OpenAddMemberSheet : MembersRosterUiAction
     data object DismissAddMemberSheet : MembersRosterUiAction
     data object Refresh : MembersRosterUiAction
-    data object DismissError : MembersRosterUiAction
     data object NavigateBack : MembersRosterUiAction
 }
 
 sealed interface MembersRosterUiEffect : UiEffect {
     data class NavigateToMemberDetail(val fundId: String, val userId: String) : MembersRosterUiEffect
     data object NavigateBack : MembersRosterUiEffect
-    data class ShowSnackbar(val message: UiText) : MembersRosterUiEffect
 }

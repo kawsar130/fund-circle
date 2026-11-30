@@ -81,7 +81,6 @@ fun MembersRosterRoute(
             when (effect) {
                 is MembersRosterUiEffect.NavigateToMemberDetail -> onNavigateToMemberDetail(effect.fundId, effect.userId)
                 MembersRosterUiEffect.NavigateBack -> onNavigateBack()
-                is MembersRosterUiEffect.ShowSnackbar -> snackbarHostState.showSnackbar(effect.message.asString(context))
             }
         }
     }

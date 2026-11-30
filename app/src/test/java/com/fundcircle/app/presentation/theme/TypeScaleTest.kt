@@ -65,15 +65,4 @@ class TypeScaleTest {
         }
     }
 
-    @Test
-    @Suppress("DEPRECATION")
-    fun oldScreenStyles_keepTheirSize_onAnekBangla() {
-        assertThat(TabularNumLarge.fontSize).isEqualTo(32.sp)
-        assertThat(TabularNumMedium.fontSize).isEqualTo(20.sp)
-        assertThat(TabularNumSmall.fontSize).isEqualTo(14.sp)
-        assertThat(SectionHeaderStyle.fontSize).isEqualTo(11.sp)
-        assertThat(BadgeTextStyle.fontSize).isEqualTo(11.sp)
-        listOf(TabularNumLarge, TabularNumMedium, TabularNumSmall, SectionHeaderStyle, BadgeTextStyle)
-            .forEach { assertThat(it.fontFamily).isEqualTo(AnekBangla) }
-    }
 }

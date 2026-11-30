@@ -6,8 +6,6 @@
     <string name="auth_error_session_expired">Your session ended. Sign in again.</string>
     <string name="auth_error_no_accounts">No Google account on this phone. Add one in the phone\'s settings and try again.</string>
     <string name="auth_loading_signing_in">Signing in…</string>
-    <string name="auth_logo_content_description">Fund Circle Logo</string>
-    <string name="brand_logo_monogram" translatable="false">FC</string>
     <string name="auth_google_icon_content_description">Google Logo</string>
 
     <!-- Circle Hub (Screen 02) -->
@@ -53,8 +51,8 @@
 
     <!-- Circle Home Dashboard (Screen 04) -->
     <string name="dashboard_error_loading">Failed to load circle data. Please try again.</string>
-    <string name="notification_channel_transactions_name">Circle Transactions</string>
-    <string name="notification_channel_transactions_desc">Notifications for circle deposits, expenses, and transaction reversals.</string>
+    <string name="notification_channel_transactions_name">Circle activity</string>
+    <string name="notification_channel_transactions_desc">Deposits, expenses and reversals in your circles.</string>
     <string name="error_not_authorized">You do not have permission to access this circle.</string>
 
     <!-- Entry rows -->
@@ -132,30 +130,8 @@
 
 
     <!-- Atomic Badges & Micro-Components (Phase 1) -->
-    <string name="badge_role_admin">ADMIN 🛡️</string>
-    <string name="badge_role_stakeholder">STAKEHOLDER 👤</string>
-    <string name="badge_status_live">LIVE 🟢</string>
-    <string name="badge_status_offline">OFFLINE ⚪</string>
-    <string name="badge_status_active">ACTIVE ✓</string>
-    <string name="badge_status_inactive">INACTIVE ⏱</string>
-    <string name="badge_status_locked">LOCKED 🔒</string>
-    <string name="badge_status_left">LEFT ✕</string>
-    <string name="badge_status_pending">PENDING ⏳</string>
-    <string name="badge_reversed_pill">REVERSED ↩</string>
-    <string name="badge_currency_locked">%1$s (%2$s) 🔒</string>
 
     <!-- Badge Accessibility Content Descriptions -->
-    <string name="badge_role_admin_cd">Circle role: Administrator</string>
-    <string name="badge_role_stakeholder_cd">Circle role: Stakeholder</string>
-    <string name="badge_status_live_cd">Circle balance is live and synchronized</string>
-    <string name="badge_status_offline_cd">Offline: showing the last synced balance. Changes sync when you reconnect.</string>
-    <string name="badge_status_active_cd">Status: Active</string>
-    <string name="badge_status_inactive_cd">Status: Inactive</string>
-    <string name="badge_status_locked_cd">Status: Locked</string>
-    <string name="badge_status_left_cd">Status: Left circle</string>
-    <string name="badge_status_pending_cd">Status: Pending</string>
-    <string name="badge_reversed_pill_cd">Transaction has been reversed and voided</string>
-    <string name="badge_currency_locked_cd">Base currency %1$s is permanently locked</string>
 
 
     <!-- Phase 5 Visual Fidelity Strings -->
