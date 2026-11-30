@@ -1,7 +1,7 @@
 # Fund Circle redesign: direction C
 
 **Date:** 2026-11-30
-**Status:** Draft, awaiting the owner's approval
+**Status:** Approved by the owner on 2026-11-30, with the defaults in section 11
 **Visual reference:** [`docs/design/mockups/direction-c.html`](../../design/mockups/direction-c.html) (open in a browser; Home, Activity and New entry in light mode)
 
 This document replaces the look, wording and navigation of the whole app. It does not change what the app stores or how money is calculated.
@@ -334,7 +334,7 @@ Existing ViewModels, use cases and repositories are reused. Change them only whe
 
 ## 11. Open questions for the owner
 
-Each has a default the builder should use until the owner says otherwise.
+The owner approved the default for each on 2026-11-30.
 
 1. **Digit grouping for taka.** Bangladesh groups as 2,50,000; the app shows 250,000. *Default: keep 250,000 for every currency.*
 2. **Dark mode.** Review it on the phone in slice 1, or see a mockup first? *Default: review on the phone.*
