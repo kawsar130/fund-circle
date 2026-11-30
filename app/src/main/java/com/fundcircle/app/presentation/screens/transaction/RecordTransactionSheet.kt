@@ -15,6 +15,7 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
@@ -74,6 +75,18 @@ internal object NewEntry {
     /** The sheet stays while an entry is being saved, so the save is never cut short or hidden. */
     fun canDismiss(state: RecordTransactionUiState): Boolean = !state.isSubmitting
 
+    enum class HideRequest { BackToForm, Close, Stay }
+
+    /**
+     * What Back, a tap outside or a swipe does: on a picker page it goes back to the form; on the form
+     * it closes the sheet, unless an entry is being saved.
+     */
+    fun onHideRequest(page: NewEntryPage, canDismiss: Boolean): HideRequest = when {
+        page != NewEntryPage.FORM -> HideRequest.BackToForm
+        canDismiss -> HideRequest.Close
+        else -> HideRequest.Stay
+    }
+
     fun memberName(member: CircleMember): String = MemberNames.display(member.name).ifBlank { member.email }
 }
 
@@ -114,11 +127,26 @@ fun RecordTransactionSheet(
         }
     }
 
+    val currentPage by rememberUpdatedState(page)
     ModalBottomSheet(
-        onDismissRequest = { if (canDismiss) onDismiss() },
+        // Reached only after confirmValueChange allowed the sheet to hide.
+        onDismissRequest = onDismiss,
+        // The sheet's own Back handling hides it without asking confirmValueChange, which would leave a
+        // hidden sheet behind on a picker page or mid-save. The content's BackHandler decides instead.
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
         sheetState = rememberModalBottomSheetState(
             skipPartiallyExpanded = true,
-            confirmValueChange = { it != SheetValue.Hidden || canDismiss }
+            confirmValueChange = { target ->
+                if (target != SheetValue.Hidden) {
+                    true
+                } else {
+                    when (NewEntry.onHideRequest(currentPage, canDismiss)) {
+                        NewEntry.HideRequest.BackToForm -> { page = NewEntryPage.FORM; false }
+                        NewEntry.HideRequest.Close -> true
+                        NewEntry.HideRequest.Stay -> false
+                    }
+                }
+            }
         ),
         shape = DesignTokens.SheetShape,
         containerColor = MaterialTheme.colorScheme.background,
@@ -152,7 +180,13 @@ internal fun NewEntryContent(
         focusManager.clearFocus()
         onPage(it)
     }
-    BackHandler(enabled = page != NewEntryPage.FORM) { onPage(NewEntryPage.FORM) }
+    BackHandler {
+        when (NewEntry.onHideRequest(page, NewEntry.canDismiss(state))) {
+            NewEntry.HideRequest.BackToForm -> onPage(NewEntryPage.FORM)
+            NewEntry.HideRequest.Close -> onCancel()
+            NewEntry.HideRequest.Stay -> Unit
+        }
+    }
 
     Column(
         modifier

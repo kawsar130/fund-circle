@@ -203,4 +203,30 @@ class NewEntrySheetTest {
         rule.onNodeWithText("nasrin.dhaka@x.com").performClick()
         assertThat(actions).contains(RecordTransactionUiAction.SelectMember(twin))
     }
+
+    @Test
+    fun hideRequest_onAPage_goesBackToTheForm_insteadOfClosing() {
+        // Back, a tap outside and a swipe all ask the sheet to hide; on a picker page that means "back to the form".
+        assertThat(NewEntry.onHideRequest(NewEntryPage.METHOD, canDismiss = true)).isEqualTo(NewEntry.HideRequest.BackToForm)
+        assertThat(NewEntry.onHideRequest(NewEntryPage.FROM, canDismiss = false)).isEqualTo(NewEntry.HideRequest.BackToForm)
+        assertThat(NewEntry.onHideRequest(NewEntryPage.FORM, canDismiss = true)).isEqualTo(NewEntry.HideRequest.Close)
+        assertThat(NewEntry.onHideRequest(NewEntryPage.FORM, canDismiss = false)).isEqualTo(NewEntry.HideRequest.Stay)
+    }
+
+    @Test
+    fun back_onTheForm_closesTheSheet() {
+        show(depositState)
+        rule.activity.onBackPressedDispatcher.onBackPressed()
+        rule.waitForIdle()
+        assertThat(cancels).isEqualTo(1)
+    }
+
+    @Test
+    fun back_whileSaving_doesNothing() {
+        show(depositState.copy(isSubmitting = true))
+        rule.activity.onBackPressedDispatcher.onBackPressed()
+        rule.waitForIdle()
+        assertThat(cancels).isEqualTo(0)
+        rule.onNodeWithText(text(R.string.new_entry_save_deposit)).assertExists()
+    }
 }

@@ -1,5 +1,6 @@
 package com.fundcircle.app.presentation.screens.members
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -10,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -75,7 +77,10 @@ fun AddMemberSheet(
             confirmValueChange = { it != SheetValue.Hidden || !adding }
         ),
         shape = DesignTokens.SheetShape,
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.colorScheme.background,
+        // The sheet's own Back hides it without asking confirmValueChange, which would leave a hidden
+        // sheet behind while a member is being added. The content's BackHandler decides instead.
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false)
     ) {
         AddMemberContent(state = state, onAction = viewModel::onAction, onCancel = { if (!adding) onDismiss() })
     }
@@ -89,6 +94,7 @@ internal fun AddMemberContent(
     modifier: Modifier = Modifier
 ) {
     var gmailFocused by remember { mutableStateOf(false) }
+    BackHandler { if (!state.isSubmitting) onCancel() }
     Column(
         modifier
             .fillMaxWidth()

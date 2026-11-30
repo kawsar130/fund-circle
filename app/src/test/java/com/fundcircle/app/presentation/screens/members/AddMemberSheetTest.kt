@@ -32,11 +32,12 @@ class AddMemberSheetTest {
     val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val actions = mutableListOf<AddMemberUiAction>()
+    private var cancels = 0
 
     private fun show(state: AddMemberUiState = AddMemberUiState(fundId = "f1")) {
         rule.setContent {
             FundCircleTheme(darkTheme = false) {
-                AddMemberContent(state = state, onAction = { actions += it }, onCancel = {})
+                AddMemberContent(state = state, onAction = { actions += it }, onCancel = { cancels++ })
             }
         }
     }
@@ -93,5 +94,21 @@ class AddMemberSheetTest {
         show()
         rule.onNodeWithContentDescription(text(R.string.add_member_name)).performClick().performImeAction()
         rule.onNodeWithContentDescription(text(R.string.add_member_gmail)).assertIsFocused()
+    }
+
+    @Test
+    fun back_closesTheSheet() {
+        show()
+        rule.activity.onBackPressedDispatcher.onBackPressed()
+        rule.waitForIdle()
+        assertThat(cancels).isEqualTo(1)
+    }
+
+    @Test
+    fun back_whileAdding_doesNothing() {
+        show(AddMemberUiState(isSubmitting = true))
+        rule.activity.onBackPressedDispatcher.onBackPressed()
+        rule.waitForIdle()
+        assertThat(cancels).isEqualTo(0)
     }
 }
