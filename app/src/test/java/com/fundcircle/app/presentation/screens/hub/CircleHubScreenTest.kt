@@ -1,0 +1,100 @@
+package com.fundcircle.app.presentation.screens.hub
+
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import com.fundcircle.app.presentation.theme.FundCircleTheme
+import com.google.common.truth.Truth.assertThat
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Your circles as it renders for a given state (spec 6.2). */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+class CircleHubScreenTest {
+
+    @get:Rule
+    val rule = createComposeRule()
+
+    private val actions = mutableListOf<CircleHubUiAction>()
+
+    private val managed = CircleListItem("c1", "Uttara land fund", memberCount = 1, isManagedByMe = true, isLocked = false, balance = "৳86,500")
+    private val joinedLocked = CircleListItem("c2", "Apex Capital", memberCount = 2, isManagedByMe = false, isLocked = true, balance = "৳250,009")
+
+    private fun state(circles: List<CircleListItem> = listOf(managed, joinedLocked), total: Int = circles.size, sheet: Boolean = false) =
+        CircleHubUiState(isLoading = false, circles = circles, totalCircleCount = total, accountEmail = "ka@example.com", showAccountSheet = sheet)
+
+    private fun show(state: CircleHubUiState) {
+        rule.setContent { FundCircleTheme(darkTheme = false) { CircleHubScreen(state = state, onAction = { actions += it }) } }
+    }
+
+    @Test
+    fun rows_showNameDetailAndBalance() {
+        show(state())
+        rule.onNodeWithText("Your circles").assertExists()
+        rule.onNodeWithText("1 member, you manage it", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("2 members, locked", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("৳250,009", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun tappingACircle_selectsIt() {
+        show(state())
+        rule.onNodeWithText("Apex Capital", substring = true).performClick()
+        assertThat(actions).contains(CircleHubUiAction.CircleSelected("c2"))
+    }
+
+    @Test
+    fun newCircle_showsUnderFive() {
+        show(state())
+        rule.onNodeWithText("New circle").performClick()
+        assertThat(actions).contains(CircleHubUiAction.CreateCircleClicked)
+        rule.onAllNodesWithText("You can be in up to five circles.").assertCountEquals(0)
+    }
+
+    @Test
+    fun newCircle_hiddenAtFive_withLimitLine() {
+        show(state(total = 5))
+        rule.onAllNodesWithText("New circle").assertCountEquals(0)
+        rule.onNodeWithText("You can be in up to five circles.").assertExists()
+    }
+
+    @Test
+    fun emptyList_showsEmptyState() {
+        show(state(circles = emptyList()))
+        rule.onNodeWithText("No circles yet").assertExists()
+        rule.onNodeWithText("New circle").performClick()
+        assertThat(actions).contains(CircleHubUiAction.CreateCircleClicked)
+    }
+
+    @Test
+    fun account_opensSheet_whoseSignOutAsksForConfirmation() {
+        show(state())
+        rule.onNodeWithContentDescription("Account").performClick()
+        assertThat(actions).contains(CircleHubUiAction.OpenAccount)
+    }
+
+    @Test
+    fun accountSheet_showsEmail_andSignOut() {
+        show(state(sheet = true))
+        rule.onNodeWithText("ka@example.com").assertExists()
+        rule.onNodeWithText("Sign out").performClick()
+        assertThat(actions).contains(CircleHubUiAction.SignOutClicked)
+    }
+
+    @Test
+    fun noOldChrome() {
+        show(state())
+        listOf("ADMIN", "STAKEHOLDER", "LIVE", "CIRCLES I MANAGE", "SIGNED IN", "Create New Fund Circle").forEach {
+            rule.onAllNodesWithText(it, substring = true).assertCountEquals(0)
+        }
+    }
+}

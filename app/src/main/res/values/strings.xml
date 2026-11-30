@@ -16,28 +16,25 @@
     <string name="auth_offline_cache_warning">Viewing Offline Cache</string>
 
     <!-- Circle Hub (Screen 02) -->
-    <string name="hub_title">My Fund Circles</string>
-    <string name="hub_signed_in_label">Signed In</string>
-    <string name="hub_section_managed">CIRCLES I MANAGE (%1$d/5)</string>
-    <string name="hub_section_joined">CIRCLES I JOINED (%1$d)</string>
-    <plurals name="hub_members_count">
-        <item quantity="one">%1$d Member</item>
-        <item quantity="other">%1$d Members</item>
-    </plurals>
-    <string name="hub_members_currency_line">%1$s • %2$s (%3$s)</string>
-    <string name="hub_balance_label">Balance</string>
-    <string name="hub_balance_format">%1$s %2$s</string>
-    <string name="hub_empty_title">No Fund Circles Yet</string>
-    <string name="hub_empty_subtitle">Create your first circle or wait for an invitation to join one.</string>
-    <string name="hub_btn_create_first">Create Fund Circle</string>
+    <string name="hub_title">Your circles</string>
+    <string name="hub_empty_title">No circles yet</string>
     <string name="hub_limit_reached_toast">You have reached the maximum limit of 5 circles.</string>
-    <string name="hub_circle_card_content_description">%1$s circle card, balance %2$s</string>
     <string name="hub_offline_warning">Viewing Offline Cache</string>
     <string name="hub_error_loading">Failed to load circles. Please check your connection.</string>
     <string name="hub_sign_out_dialog_title">Sign out?</string>
     <string name="hub_sign_out_dialog_body">You will need to sign in with Google again to open your circles.</string>
-    <string name="hub_sign_out_dialog_confirm">Sign Out</string>
     <string name="hub_sign_out_dialog_cancel">Cancel</string>
+    <string name="hub_account_cd">Account</string>
+    <plurals name="hub_circle_members">
+        <item quantity="one">%d member</item>
+        <item quantity="other">%d members</item>
+    </plurals>
+    <string name="hub_circle_managed">%1$s, you manage it</string>
+    <string name="hub_circle_locked">%1$s, locked</string>
+    <string name="hub_new_circle">New circle</string>
+    <string name="hub_limit_line">You can be in up to five circles.</string>
+    <string name="hub_empty_message">Create a circle, or ask a circle\'s admin to add you.</string>
+    <string name="hub_sign_out">Sign out</string>
     <string name="hub_sign_out_failed">Could not sign out. Please try again.</string>
 
     <!-- Create Circle (Screen 03) -->
@@ -419,7 +416,6 @@
     <string name="settings_appearance_dark">Dark</string>
     <string name="settings_offline_cache_title">100 MB Persistent Disk Cache</string>
     <string name="settings_offline_cache_subtitle">100 MB persistent offline cache active</string>
-    <string name="settings_sign_out_title">Sign Out of Google Account</string>
 
     <!-- Settings Dialogs -->
     <string name="settings_dialog_leave_title">Leave Fund Circle?</string>
@@ -500,8 +496,6 @@
     <string name="reports_preview_net">Net Surplus:</string>
     <string name="reports_preview_net_deficit">Net Deficit:</string>
     <string name="reports_preview_closing">Closing Balance:</string>
-
-    <string name="hub_create_circle_dashed_btn">+ Create New Fund Circle</string>
     <!-- Offline writes and shared errors -->
     <string name="tx_saved_pending_sync">Saved on this device. It will sync when you\'re back online.</string>
     <string name="error_circle_locked">This circle is locked. New transactions are paused.</string>
