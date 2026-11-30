@@ -21,6 +21,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -57,6 +59,7 @@ fun SettingsRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(viewModel.uiEffect) {
         viewModel.uiEffect.collect { effect ->
@@ -64,7 +67,8 @@ fun SettingsRoute(
                 SettingsUiEffect.NavigateBack -> onNavigateBack()
                 SettingsUiEffect.NavigateToHub -> onNavigateToHub()
                 is SettingsUiEffect.NavigateToProfile -> onNavigateToProfile(effect.fundId)
-                is SettingsUiEffect.ShowSnackbar -> snackbarHostState.showSnackbar(effect.message.asString(context))
+                // Never wait on a message here: navigation queued behind it would run late, after Back.
+                is SettingsUiEffect.ShowSnackbar -> scope.launch { snackbarHostState.showSnackbar(effect.message.asString(context)) }
             }
         }
     }

@@ -121,4 +121,13 @@ class MyDetailsScreenTest {
         rule.onNodeWithText(text(R.string.home_retry)).performClick()
         assertThat(actions).contains(ProfileEditUiAction.Retry)
     }
+
+    @Test
+    fun nominee_rowsInSpecOrder_nameRelationshipPhone() {
+        show()
+        val name = rule.onNodeWithText("Nasrin Akter").fetchSemanticsNode().boundsInRoot.top
+        val relation = rule.onNodeWithText(text(R.string.my_details_relationship)).fetchSemanticsNode().boundsInRoot.top
+        val phone = rule.onNodeWithText("01812345678").fetchSemanticsNode().boundsInRoot.top
+        assertThat(listOf(name, relation, phone)).isInOrder()
+    }
 }

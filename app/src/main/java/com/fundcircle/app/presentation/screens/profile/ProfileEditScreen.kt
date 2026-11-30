@@ -28,6 +28,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -68,6 +70,7 @@ fun ProfileEditRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(fundId) {
         if (fundId.isNotBlank() && fundId != state.fundId) viewModel.onAction(ProfileEditUiAction.Init(fundId))
@@ -76,7 +79,7 @@ fun ProfileEditRoute(
         viewModel.uiEffect.collect { effect ->
             when (effect) {
                 ProfileEditUiEffect.NavigateBack -> onNavigateBack()
-                is ProfileEditUiEffect.ShowSnackbar -> snackbarHostState.showSnackbar(effect.message.asString(context))
+                is ProfileEditUiEffect.ShowSnackbar -> scope.launch { snackbarHostState.showSnackbar(effect.message.asString(context)) }
             }
         }
     }
@@ -171,6 +174,14 @@ fun MyDetailsScreen(
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
                         singleLine = true
                     )
+                    FieldRow(
+                        label = stringResource(R.string.my_details_relationship),
+                        value = state.nomineeRelation.ifBlank { null },
+                        placeholder = notProvided,
+                        error = state.nomineeRelationError?.asString(),
+                        onClick = { onAction(ProfileEditUiAction.OpenRelationSheet) },
+                        showDivider = true
+                    )
                     FieldInputRow(
                         label = stringResource(R.string.my_details_phone),
                         value = state.nomineePhone,
@@ -179,14 +190,6 @@ fun MyDetailsScreen(
                         error = state.nomineePhoneError?.asString(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
                         singleLine = true,
-                        showDivider = true
-                    )
-                    FieldRow(
-                        label = stringResource(R.string.my_details_relationship),
-                        value = state.nomineeRelation.ifBlank { null },
-                        placeholder = notProvided,
-                        error = state.nomineeRelationError?.asString(),
-                        onClick = { onAction(ProfileEditUiAction.OpenRelationSheet) },
                         showDivider = true
                     )
                 }

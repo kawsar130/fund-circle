@@ -95,7 +95,11 @@ class ProfileEditViewModel @Inject constructor(
 
                 // Invited members' documents are not keyed by their Auth UID.
                 val memberDocId = member?.userId ?: currentUid
-                val kyc = getMemberKycUseCase(fundId, memberDocId).getOrNull()
+                // A missing document comes back empty; a failure is a real error, never "not provided".
+                val kyc = getMemberKycUseCase(fundId, memberDocId).getOrElse {
+                    setState { copy(isLoading = false, loadError = UiText.StringResource(R.string.my_details_error_loading)) }
+                    return@launch
+                }
                 val snapshot = DetailsSnapshot(
                     nid = kyc?.nidNumber.orEmpty().trim(),
                     nomineeName = kyc?.nomineeName.orEmpty().trim(),
@@ -159,7 +163,7 @@ class ProfileEditViewModel @Inject constructor(
             updateMemberKycUseCase(current.fundId, updated).fold(
                 onSuccess = {
                     setState { copy(isSaving = false, loaded = DetailsSnapshot(nid, nomineeName, nomineePhone, relation)) }
-                    sendEffect(ProfileEditUiEffect.ShowSnackbar(UiText.StringResource(R.string.my_details_saved)))
+                    // Back at once: the screen closes, so a message here would only delay it.
                     sendEffect(ProfileEditUiEffect.NavigateBack)
                 },
                 onFailure = { error -> setState { copy(isSaving = false, generalError = mapErrorToUiText(error)) } }

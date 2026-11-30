@@ -224,7 +224,7 @@
     <string name="new_entry_error_future_date">Pick today or an earlier date</string>
     <string name="new_entry_error_member">Choose who paid</string>
     <string name="new_entry_error_what_for_short">Write at least 3 characters</string>
-    <string name="new_entry_error_what_for_long">Keep it under 250 characters</string>
+    <string name="new_entry_error_what_for_long">Use 250 characters or fewer</string>
     <string name="new_entry_error_save">Could not save. Check your connection and try again.</string>
     <string name="new_entry_saved_deposit">Deposit saved.</string>
     <string name="new_entry_saved_expense">Expense saved.</string>
@@ -312,7 +312,7 @@
     <string name="new_circle_create">Create circle</string>
     <string name="new_circle_creating">Creating circle…</string>
     <string name="new_circle_error_name">Enter a name of 3 to 50 characters</string>
-    <string name="new_circle_error_description">Keep it under 250 characters</string>
+    <string name="new_circle_error_description">Use 250 characters or fewer</string>
     <string name="new_circle_error_create">Could not create the circle. Try again.</string>
     <string name="currency_bdt">Taka (৳)</string>
     <string name="currency_usd">US dollar ($)</string>
@@ -330,7 +330,6 @@
     <string name="my_details_saving">Saving…</string>
     <string name="my_details_done">Done</string>
     <string name="my_details_nid_placeholder">10, 13 or 17 digits</string>
-    <string name="my_details_saved">Details saved.</string>
     <string name="my_details_error_nid">Enter 10, 13 or 17 digits</string>
     <string name="my_details_error_nominee_name">Enter a name of 3 to 100 characters</string>
     <string name="my_details_error_nominee_phone">Enter an 11-digit phone number</string>
@@ -353,13 +352,12 @@
     <string name="settings_unlock">Unlock circle</string>
     <string name="settings_leave">Leave circle</string>
     <string name="settings_transfer_none">No one else can take over yet</string>
-    <string name="settings_leave_admin">Hand over the admin role before you leave.</string>
-    <string name="settings_left">You left the circle.</string>
+    <string name="settings_leave_admin">Transfer the admin role before you leave.</string>
     <string name="settings_transferred">%1$s is now the admin.</string>
     <string name="settings_locked">Circle locked.</string>
     <string name="settings_unlocked">Circle unlocked.</string>
     <string name="settings_error_leave">Could not leave the circle. Try again.</string>
-    <string name="settings_error_transfer">Could not hand over the admin role. Try again.</string>
+    <string name="settings_error_transfer">Could not transfer the admin role. Try again.</string>
     <string name="settings_error_lock">Could not change the lock. Try again.</string>
     <string name="settings_error_loading">Could not load the settings</string>
     <string name="settings_confirm_transfer_title">Make %1$s the admin?</string>
@@ -370,5 +368,5 @@
     <string name="settings_confirm_unlock_title">Unlock this circle?</string>
     <string name="settings_confirm_unlock_body">Entries and members can be added again.</string>
     <string name="settings_confirm_leave_title">Leave this circle?</string>
-    <string name="settings_confirm_leave_body">You will no longer see it. Everything you paid in stays in the record.</string>
+    <string name="settings_confirm_leave_body">You will no longer be a member. Everything you paid in stays in the record.</string>
 </resources>

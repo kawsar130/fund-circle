@@ -1,5 +1,6 @@
 package com.fundcircle.app.presentation.screens.profile
 
+import com.fundcircle.app.domain.model.FundCircleError
 import io.mockk.coVerify
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.R
@@ -247,8 +248,9 @@ class ProfileEditViewModelTest {
         viewModel.uiEffect.test {
             viewModel.onAction(ProfileEditUiAction.Save)
             advanceUntilIdle()
-            assertThat(awaitItem()).isEqualTo(ProfileEditUiEffect.ShowSnackbar(UiText.StringResource(R.string.my_details_saved)))
+            // Back at once: a message shown first held the screen, and Back then popped twice.
             assertThat(awaitItem()).isEqualTo(ProfileEditUiEffect.NavigateBack)
+            expectNoEvents()
         }
     }
 
@@ -295,5 +297,13 @@ class ProfileEditViewModelTest {
         advanceUntilIdle()
 
         assertThat(savedKyc.captured.userId).isEqualTo(memberDocId)
+    }
+
+    @Test
+    fun detailsLoadFailure_setsLoadError_notEmptyDetails() = runTest {
+        coEvery { getMemberKycUseCase(fundId, userId) } returns Result.failure(FundCircleError.Network.OfflineNoCache)
+        val viewModel = loaded()
+        assertThat(viewModel.uiState.value.loadError).isEqualTo(UiText.StringResource(R.string.my_details_error_loading))
+        assertThat(viewModel.uiState.value.loaded).isNull()
     }
 }

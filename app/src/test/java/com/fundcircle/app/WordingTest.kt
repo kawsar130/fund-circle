@@ -48,4 +48,11 @@ class WordingTest {
         val bad = failing { _, value -> Regex("""\b[A-Z]{4,}\b""").containsMatchIn(value.replace(placeholders, "")) }
         assertWithMessage("Strings written in capitals").that(bad).isEmpty()
     }
+
+    @Test
+    fun oneNameForTransferringTheAdminRole() {
+        // Spec 7: the same action keeps the same name. The row says "Transfer admin role".
+        val bad = failing { _, value -> Regex("""\bhand(ing)? (it )?over\b""", RegexOption.IGNORE_CASE).containsMatchIn(value) }
+        assertWithMessage("Strings naming the admin transfer differently").that(bad).isEmpty()
+    }
 }

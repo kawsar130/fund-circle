@@ -153,7 +153,7 @@ class SettingsViewModel @Inject constructor(
             val result = leaveCircleUseCase(fundId = fundId, userId = state.currentMember?.userId ?: state.currentUserId, circle = circle)
             setState { copy(isActionInProgress = false, showLeaveDialog = false) }
             if (result.isSuccess) {
-                sendEffect(SettingsUiEffect.ShowSnackbar(UiText.StringResource(R.string.settings_left)))
+                // Straight to Your circles; this screen and its messages go away with the circle.
                 sendEffect(SettingsUiEffect.NavigateToHub)
             } else {
                 sendEffect(SettingsUiEffect.ShowSnackbar(UiText.StringResource(R.string.settings_error_leave)))
