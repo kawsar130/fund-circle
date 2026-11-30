@@ -1,26 +1,39 @@
 package com.fundcircle.app.presentation.screens.ledger
 
+import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
-import com.fundcircle.app.core.common.DateUtils
+import com.fundcircle.app.R
+import com.fundcircle.app.core.common.Clock
+import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.core.network.NetworkMonitor
+import com.fundcircle.app.data.reports.ReportFileManager
+import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.Deposit
 import com.fundcircle.app.domain.model.Expense
 import com.fundcircle.app.domain.model.ExpenseCategory
 import com.fundcircle.app.domain.model.FundCircle
+import com.fundcircle.app.domain.model.MonthlyFinancialReport
 import com.fundcircle.app.domain.model.PaymentMethod
+import com.fundcircle.app.domain.model.ReportPeriod
+import com.fundcircle.app.domain.model.ReportType
 import com.fundcircle.app.domain.model.UserSession
 import com.fundcircle.app.domain.repository.AuthRepository
+import com.fundcircle.app.domain.usecase.GenerateMonthlyReportUseCase
+import com.fundcircle.app.domain.usecase.GenerateReportCsvUseCase
+import com.fundcircle.app.domain.usecase.ObserveCircleMembersUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
 import com.fundcircle.app.domain.usecase.ObserveDepositsUseCase
 import com.fundcircle.app.domain.usecase.ObserveExpensesUseCase
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -29,121 +42,69 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import java.io.File
+import java.time.YearMonth
+import java.util.Calendar
 
+/** Activity (spec 6.4): one merged list, chips, filters, search and the export sheet. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LedgerViewModelTest {
 
-    private val observeDepositsUseCase: ObserveDepositsUseCase = mockk(relaxed = true)
-    private val observeExpensesUseCase: ObserveExpensesUseCase = mockk(relaxed = true)
-    private val observeCircleUseCase: ObserveCircleUseCase = mockk(relaxed = true)
-    private val networkMonitor: NetworkMonitor = mockk(relaxed = true)
+    private val observeDepositsUseCase: ObserveDepositsUseCase = mockk()
+    private val observeExpensesUseCase: ObserveExpensesUseCase = mockk()
+    private val observeCircleUseCase: ObserveCircleUseCase = mockk()
+    private val observeCircleMembersUseCase: ObserveCircleMembersUseCase = mockk()
+    private val generateMonthlyReportUseCase: GenerateMonthlyReportUseCase = mockk()
+    private val generateReportCsvUseCase: GenerateReportCsvUseCase = mockk()
+    private val reportFileManager: ReportFileManager = mockk()
+    private val networkMonitor: NetworkMonitor = mockk()
     private val authRepository: AuthRepository = mockk(relaxed = true)
 
     private val testDispatcher = StandardTestDispatcher()
-    private val testFundId = "fund-101"
+    private val fundId = "fund-1"
 
-    private val sampleAdminUser = UserSession(
-        uid = "admin-1",
-        email = "admin@fundcircle.app",
-        displayName = "Admin",
-        photoUrl = null,
-        idToken = "token",
-        activeCircleId = testFundId
+    private fun at(month: Int, day: Int): Long =
+        Calendar.getInstance().apply { clear(); set(2026, month - 1, day, 12, 0) }.timeInMillis
+
+    private val now = at(11, 30)
+    private val clock = Clock { now }
+
+    private val admin = UserSession(uid = "admin-1", email = "admin@x.com", displayName = "Admin", photoUrl = null, idToken = "t", activeCircleId = fundId)
+    private val member = admin.copy(uid = "member-1", email = "na@x.com")
+
+    private val circle = FundCircle(
+        id = fundId, name = "Uttara land fund", description = null, currency = Currency.BDT,
+        adminId = "admin-1", adminEmail = "admin@x.com", memberEmails = emptyList(), memberCount = 2,
+        totalDeposits = 15_000L, totalExpenses = 8_500L, recordedBalance = 6_500L, isLocked = false, createdAt = 1L
     )
 
-    private val sampleCircle = FundCircle(
-        id = testFundId,
-        name = "Test Syndicate",
-        description = null,
-        currency = Currency.BDT,
-        adminId = "admin-1",
-        adminEmail = "admin@fundcircle.app",
-        memberEmails = listOf("admin@fundcircle.app"),
-        memberCount = 1,
-        totalDeposits = 100_000L,
-        totalExpenses = 20_000L,
-        recordedBalance = 80_000L,
-        isLocked = false,
-        createdAt = 1_000L
+    private val deposit = Deposit(
+        id = "d1", fundId = fundId, memberId = "m1", memberEmail = "na@x.com", memberName = "Nasrin Akter",
+        amount = 10_000L, depositDate = at(11, 24), paymentMethod = PaymentMethod.CASH, note = null
     )
-
-    private val deposit1 = Deposit(
-        id = "dep-1",
-        fundId = testFundId,
-        memberId = "mem-1",
-        memberEmail = "alice@example.com",
-        memberName = "Alice Wonderland",
-        amount = 100_000L,
-        depositDate = 2_000L,
-        paymentMethod = PaymentMethod.BANK_TRANSFER,
-        note = "Monthly tranche 1"
+    private val olderDeposit = deposit.copy(id = "d2", amount = 5_000L, depositDate = at(9, 14))
+    private val expense = Expense(
+        id = "e1", fundId = fundId, amount = 8_500L, expenseDate = at(11, 28), category = ExpenseCategory.OTHERS,
+        description = "Land survey fee", paymentMethod = PaymentMethod.CASH, paidBy = "Rahim",
+        createdBy = "admin-1", creatorEmail = "admin@x.com"
     )
+    private val members = listOf(mockk<CircleMember>(relaxed = true))
+    private val report = mockk<MonthlyFinancialReport>(relaxed = true)
 
-    private val deposit2 = Deposit(
-        id = "dep-2",
-        fundId = testFundId,
-        memberId = "mem-2",
-        memberEmail = "bob@example.com",
-        memberName = "Bob Builder",
-        amount = 50_000L,
-        depositDate = 1_000L,
-        paymentMethod = PaymentMethod.CASH,
-        note = null
-    )
-
-    private val expense1 = Expense(
-        id = "exp-1",
-        fundId = testFundId,
-        amount = 20_000L,
-        expenseDate = 2_000L,
-        category = ExpenseCategory.OFFICE_AND_ADMINISTRATION,
-        description = "Office desks",
-        paymentMethod = PaymentMethod.CASH,
-        paidBy = "Apex Furniture",
-        createdBy = "admin-1",
-        creatorEmail = "admin@fundcircle.app"
-    )
-
-    private val expense2 = Expense(
-        id = "exp-2",
-        fundId = testFundId,
-        amount = 10_000L,
-        expenseDate = 1_000L,
-        category = ExpenseCategory.TRAVEL_AND_TRANSPORTATION,
-        description = "Flight tickets",
-        paymentMethod = PaymentMethod.MOBILE_BANKING,
-        paidBy = "Biman",
-        createdBy = "admin-1",
-        creatorEmail = "admin@fundcircle.app"
-    )
-
-    private val depositsFlow = MutableStateFlow(listOf(deposit1, deposit2))
-    private val expensesFlow = MutableStateFlow(listOf(expense1, expense2))
-    private val circleFlow = MutableStateFlow(sampleCircle)
-    private val isOnlineFlow = MutableStateFlow(true)
-    private val userSessionFlow = MutableStateFlow<UserSession?>(sampleAdminUser)
-
-    private lateinit var viewModel: LedgerViewModel
+    private val circleFlow = MutableStateFlow(circle)
+    private val session = MutableStateFlow<UserSession?>(admin)
 
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-
-        every { observeDepositsUseCase(testFundId) } returns depositsFlow
-        every { observeExpensesUseCase(testFundId) } returns expensesFlow
-        every { observeCircleUseCase(testFundId) } returns circleFlow
-        every { networkMonitor.isOnline } returns isOnlineFlow
-        every { authRepository.userSession } returns userSessionFlow
-
-        val savedStateHandle = SavedStateHandle(mapOf(LedgerViewModel.KEY_FUND_ID to testFundId))
-        viewModel = LedgerViewModel(
-            savedStateHandle = savedStateHandle,
-            observeDepositsUseCase = observeDepositsUseCase,
-            observeExpensesUseCase = observeExpensesUseCase,
-            observeCircleUseCase = observeCircleUseCase,
-            networkMonitor = networkMonitor,
-            authRepository = authRepository
-        )
+        every { observeCircleUseCase(fundId) } returns circleFlow
+        every { observeDepositsUseCase(fundId) } returns flowOf(listOf(deposit, olderDeposit))
+        every { observeExpensesUseCase(fundId) } returns flowOf(listOf(expense))
+        every { observeCircleMembersUseCase(fundId) } returns flowOf(members)
+        every { networkMonitor.isOnline } returns flowOf(true)
+        every { authRepository.userSession } returns session
+        every { generateMonthlyReportUseCase(any(), any(), any(), any()) } returns report
+        every { generateReportCsvUseCase(any(), any(), any(), any(), any(), any()) } returns "csv"
     }
 
     @After
@@ -151,229 +112,280 @@ class LedgerViewModelTest {
         Dispatchers.resetMain()
     }
 
-    @Test
-    fun initialState_loadsDepositsAndExpensesAndSetsAdmin() = runTest {
-        advanceUntilIdle()
-
-        val state = viewModel.uiState.value
-        assertThat(state.isLoading).isFalse()
-        assertThat(state.isAdmin).isTrue()
-        assertThat(state.currency).isEqualTo(Currency.BDT)
-        assertThat(state.deposits).containsExactly(deposit1, deposit2)
-        assertThat(state.expenses).containsExactly(expense1, expense2)
-        assertThat(state.selectedTab).isEqualTo(LedgerTab.DEPOSITS)
-    }
-
-    @Test
-    fun selectTab_updatesSelectedTab() = runTest {
-        advanceUntilIdle()
-
-        viewModel.onAction(LedgerUiAction.SelectTab(LedgerTab.EXPENSES))
-        advanceUntilIdle()
-
-        assertThat(viewModel.uiState.value.selectedTab).isEqualTo(LedgerTab.EXPENSES)
-    }
-
-    @Test
-    fun updateSearchQuery_filtersDepositsByMemberNameOrNote() = runTest {
-        advanceUntilIdle()
-
-        // Filter by name
-        viewModel.onAction(LedgerUiAction.UpdateSearchQuery("Alice"))
-        advanceUntilIdle()
-
-        assertThat(viewModel.uiState.value.deposits).containsExactly(deposit1)
-
-        // Filter by note
-        viewModel.onAction(LedgerUiAction.UpdateSearchQuery("tranche"))
-        advanceUntilIdle()
-
-        assertThat(viewModel.uiState.value.deposits).containsExactly(deposit1)
-
-        // Reset query
-        viewModel.onAction(LedgerUiAction.UpdateSearchQuery(""))
-        advanceUntilIdle()
-
-        assertThat(viewModel.uiState.value.deposits).containsExactly(deposit1, deposit2)
-    }
-
-    @Test
-    fun updateSearchQuery_filtersExpensesByDescriptionOrPaidByOrCategory() = runTest {
-        advanceUntilIdle()
-
-        // Filter by description
-        viewModel.onAction(LedgerUiAction.UpdateSearchQuery("flight"))
-        advanceUntilIdle()
-
-        assertThat(viewModel.uiState.value.expenses).containsExactly(expense2)
-
-        // Filter by category name
-        viewModel.onAction(LedgerUiAction.UpdateSearchQuery("Office & Administration"))
-        advanceUntilIdle()
-
-        assertThat(viewModel.uiState.value.expenses).containsExactly(expense1)
-    }
-
-    @Test
-    fun filterByPaymentMethod_filtersBothDepositsAndExpenses() = runTest {
-        advanceUntilIdle()
-
-        viewModel.onAction(LedgerUiAction.FilterByPaymentMethod(PaymentMethod.BANK_TRANSFER))
-        advanceUntilIdle()
-
-        assertThat(viewModel.uiState.value.deposits).containsExactly(deposit1)
-        assertThat(viewModel.uiState.value.expenses).isEmpty()
-
-        viewModel.onAction(LedgerUiAction.FilterByPaymentMethod(PaymentMethod.CASH))
-        advanceUntilIdle()
-
-        assertThat(viewModel.uiState.value.deposits).containsExactly(deposit2)
-        assertThat(viewModel.uiState.value.expenses).containsExactly(expense1)
-    }
-
-    @Test
-    fun filterByCategory_filtersExpensesOnly() = runTest {
-        advanceUntilIdle()
-
-        viewModel.onAction(LedgerUiAction.FilterByCategory(ExpenseCategory.TRAVEL_AND_TRANSPORTATION))
-        advanceUntilIdle()
-
-        assertThat(viewModel.uiState.value.expenses).containsExactly(expense2)
-        assertThat(viewModel.uiState.value.deposits).containsExactly(deposit1, deposit2)
-
-        viewModel.onAction(LedgerUiAction.FilterByCategory(null))
-        advanceUntilIdle()
-
-        assertThat(viewModel.uiState.value.expenses).containsExactly(expense1, expense2)
-    }
-
-    /** Noon on the given day in the device time zone, as a recorded transaction timestamp. */
-    private fun localNoon(year: Int, month: Int, day: Int): Long =
-        java.util.Calendar.getInstance().apply {
-            clear()
-            set(year, month, day, 12, 0, 0)
-        }.timeInMillis
-
-    private fun pickerRange(from: Long, to: Long) = LedgerDateRange(
-        startUtcDay = DateUtils.localEpochToDatePickerUtc(from),
-        endUtcDay = DateUtils.localEpochToDatePickerUtc(to)
+    private fun createViewModel() = LedgerViewModel(
+        savedStateHandle = SavedStateHandle(mapOf(LedgerViewModel.KEY_FUND_ID to fundId)),
+        observeDepositsUseCase = observeDepositsUseCase,
+        observeExpensesUseCase = observeExpensesUseCase,
+        observeCircleUseCase = observeCircleUseCase,
+        observeCircleMembersUseCase = observeCircleMembersUseCase,
+        generateMonthlyReportUseCase = generateMonthlyReportUseCase,
+        generateReportCsvUseCase = generateReportCsvUseCase,
+        reportFileManager = reportFileManager,
+        networkMonitor = networkMonitor,
+        authRepository = authRepository,
+        clock = clock
     )
 
+    private fun LedgerViewModel.ids() = uiState.value.months.flatMap { m -> m.entries.map { it.id } }
+
     @Test
-    fun filterByDateRange_keepsOnlyTransactionsOnThePickedDays() = runTest {
-        val nov3 = localNoon(2026, java.util.Calendar.NOVEMBER, 3)
-        val nov10 = localNoon(2026, java.util.Calendar.NOVEMBER, 10)
-        val nov20 = localNoon(2026, java.util.Calendar.NOVEMBER, 20)
-        depositsFlow.value = listOf(
-            deposit1.copy(id = "early", depositDate = nov3),
-            deposit1.copy(id = "inside", depositDate = nov10),
-            deposit2.copy(id = "late", depositDate = nov20)
-        )
-        expensesFlow.value = listOf(
-            expense1.copy(id = "exp-inside", expenseDate = nov10),
-            expense2.copy(id = "exp-late", expenseDate = nov20)
-        )
+    fun loads_mergedMonths_andCurrencyFromTheCircle() = runTest {
+        val vm = createViewModel()
         advanceUntilIdle()
 
-        val range = pickerRange(localNoon(2026, java.util.Calendar.NOVEMBER, 5), localNoon(2026, java.util.Calendar.NOVEMBER, 15))
-        viewModel.onAction(LedgerUiAction.FilterByDateRange(range))
-        advanceUntilIdle()
-
-        val state = viewModel.uiState.value
-        assertThat(state.filterDateRange).isEqualTo(range)
-        assertThat(state.deposits.map { it.id }).containsExactly("inside")
-        assertThat(state.expenses.map { it.id }).containsExactly("exp-inside")
+        val state = vm.uiState.value
+        assertThat(state.isLoading).isFalse()
+        assertThat(state.currency).isEqualTo(Currency.BDT)
+        assertThat(state.now).isEqualTo(now)
+        assertThat(state.selfEmail).isEqualTo("admin@x.com")
+        assertThat(state.months.map { it.month }).containsExactly(11, 9).inOrder()
+        assertThat(vm.ids()).containsExactly("e1", "d1", "d2").inOrder()
+        assertThat(state.months.first().moneyIn).isEqualTo(10_000L)
+        assertThat(state.months.first().moneyOut).isEqualTo(8_500L)
+        assertThat(state.pickableMonths).containsExactly(YearMonth.of(2026, 11), YearMonth.of(2026, 10), YearMonth.of(2026, 9)).inOrder()
     }
 
     @Test
-    fun filterByDateRange_combinesWithThePaymentMethodFilter() = runTest {
-        val nov10 = localNoon(2026, java.util.Calendar.NOVEMBER, 10)
-        depositsFlow.value = listOf(
-            deposit1.copy(id = "bank", depositDate = nov10),
-            deposit2.copy(id = "cash", depositDate = nov10)
-        )
+    fun selectMoneyIn_showsDepositsOnly() = runTest {
+        val vm = createViewModel()
         advanceUntilIdle()
-
-        viewModel.onAction(LedgerUiAction.FilterByDateRange(pickerRange(nov10, nov10)))
-        viewModel.onAction(LedgerUiAction.FilterByPaymentMethod(PaymentMethod.CASH))
+        vm.onAction(LedgerUiAction.SelectKind(ActivityKind.MONEY_IN))
         advanceUntilIdle()
-
-        assertThat(viewModel.uiState.value.deposits.map { it.id }).containsExactly("cash")
+        assertThat(vm.ids()).containsExactly("d1", "d2").inOrder()
     }
 
     @Test
-    fun filterByDateRange_null_showsAllDatesAgain() = runTest {
-        val nov10 = localNoon(2026, java.util.Calendar.NOVEMBER, 10)
-        depositsFlow.value = listOf(
-            deposit1.copy(id = "a", depositDate = nov10),
-            deposit2.copy(id = "b", depositDate = localNoon(2026, java.util.Calendar.NOVEMBER, 20))
-        )
+    fun filterByCategory_switchesToMoneyOut() = runTest {
+        val vm = createViewModel()
         advanceUntilIdle()
-        viewModel.onAction(LedgerUiAction.FilterByDateRange(pickerRange(nov10, nov10)))
+        vm.onAction(LedgerUiAction.FilterByCategory(ExpenseCategory.OTHERS))
         advanceUntilIdle()
-        assertThat(viewModel.uiState.value.deposits).hasSize(1)
-
-        viewModel.onAction(LedgerUiAction.FilterByDateRange(null))
-        advanceUntilIdle()
-
-        assertThat(viewModel.uiState.value.filterDateRange).isNull()
-        assertThat(viewModel.uiState.value.deposits.map { it.id }).containsExactly("b", "a").inOrder()
+        assertThat(vm.uiState.value.kind).isEqualTo(ActivityKind.MONEY_OUT)
+        assertThat(vm.ids()).containsExactly("e1")
     }
 
     @Test
-    fun clickTransaction_emitsNavigateToDetailEffect() = runTest {
-        viewModel.uiEffect.test {
-            viewModel.onAction(LedgerUiAction.ClickTransaction(txId = "dep-1", isExpense = false))
-            val effect = awaitItem()
-            assertThat(effect).isEqualTo(
-                LedgerUiEffect.NavigateToDetail(
-                    fundId = testFundId,
-                    txId = "dep-1",
-                    isExpense = false
-                )
-            )
+    fun selectAll_clearsCategory() = runTest {
+        val vm = createViewModel()
+        advanceUntilIdle()
+        vm.onAction(LedgerUiAction.FilterByCategory(ExpenseCategory.OTHERS))
+        vm.onAction(LedgerUiAction.SelectKind(ActivityKind.ALL))
+        advanceUntilIdle()
+        assertThat(vm.uiState.value.filters.category).isNull()
+        assertThat(vm.ids()).hasSize(3)
+    }
+
+    @Test
+    fun selectMoneyIn_clearsCategory() = runTest {
+        val vm = createViewModel()
+        advanceUntilIdle()
+        vm.onAction(LedgerUiAction.FilterByCategory(ExpenseCategory.OTHERS))
+        vm.onAction(LedgerUiAction.SelectKind(ActivityKind.MONEY_IN))
+        advanceUntilIdle()
+        assertThat(vm.uiState.value.filters.category).isNull()
+        assertThat(vm.ids()).containsExactly("d1", "d2").inOrder()
+    }
+
+    @Test
+    fun selectMoneyOut_keepsCategory() = runTest {
+        val vm = createViewModel()
+        advanceUntilIdle()
+        vm.onAction(LedgerUiAction.FilterByCategory(ExpenseCategory.OTHERS))
+        vm.onAction(LedgerUiAction.SelectKind(ActivityKind.MONEY_OUT))
+        advanceUntilIdle()
+        assertThat(vm.uiState.value.filters.category).isEqualTo(ExpenseCategory.OTHERS)
+    }
+
+    @Test
+    fun clearingCategory_keepsMoneyOut() = runTest {
+        val vm = createViewModel()
+        advanceUntilIdle()
+        vm.onAction(LedgerUiAction.FilterByCategory(ExpenseCategory.OTHERS))
+        vm.onAction(LedgerUiAction.FilterByCategory(null))
+        advanceUntilIdle()
+        assertThat(vm.uiState.value.kind).isEqualTo(ActivityKind.MONEY_OUT)
+        assertThat(vm.uiState.value.filters.isAnyOn).isFalse()
+    }
+
+    @Test
+    fun clearFilters_clearsFiltersAndSearch() = runTest {
+        val vm = createViewModel()
+        advanceUntilIdle()
+        vm.onAction(LedgerUiAction.FilterByPaymentMethod(PaymentMethod.BANK_TRANSFER))
+        vm.onAction(LedgerUiAction.ToggleSearch)
+        vm.onAction(LedgerUiAction.UpdateSearchQuery("zzz"))
+        advanceUntilIdle()
+        assertThat(vm.uiState.value.months).isEmpty()
+        assertThat(vm.uiState.value.isFiltering).isTrue()
+
+        vm.onAction(LedgerUiAction.ClearFilters)
+        advanceUntilIdle()
+        assertThat(vm.uiState.value.filters.isAnyOn).isFalse()
+        assertThat(vm.uiState.value.searchQuery).isEmpty()
+        assertThat(vm.ids()).hasSize(3)
+    }
+
+    @Test
+    fun closingSearch_clearsTheQuery() = runTest {
+        val vm = createViewModel()
+        advanceUntilIdle()
+        vm.onAction(LedgerUiAction.ToggleSearch)
+        vm.onAction(LedgerUiAction.UpdateSearchQuery("rahim"))
+        advanceUntilIdle()
+        assertThat(vm.ids()).containsExactly("e1")
+
+        vm.onAction(LedgerUiAction.ToggleSearch)
+        advanceUntilIdle()
+        assertThat(vm.uiState.value.isSearchActive).isFalse()
+        assertThat(vm.uiState.value.searchQuery).isEmpty()
+        assertThat(vm.ids()).hasSize(3)
+    }
+
+    @Test
+    fun hasAnyEntries_ignoresFiltersAndSearch() = runTest {
+        val vm = createViewModel()
+        advanceUntilIdle()
+        vm.onAction(LedgerUiAction.UpdateSearchQuery("nothing matches this"))
+        advanceUntilIdle()
+        assertThat(vm.uiState.value.months).isEmpty()
+        assertThat(vm.uiState.value.hasAnyEntries).isTrue()
+    }
+
+    @Test
+    fun emptyCircle_hasNoEntries() = runTest {
+        every { observeDepositsUseCase(fundId) } returns flowOf(emptyList())
+        every { observeExpensesUseCase(fundId) } returns flowOf(emptyList())
+        val vm = createViewModel()
+        advanceUntilIdle()
+        assertThat(vm.uiState.value.hasAnyEntries).isFalse()
+        assertThat(vm.uiState.value.isLoading).isFalse()
+    }
+
+    @Test
+    fun addEntry_onlyForAdminOfUnlockedCircle() = runTest {
+        val vm = createViewModel()
+        advanceUntilIdle()
+        vm.uiEffect.test {
+            vm.onAction(LedgerUiAction.AddEntry)
+            advanceUntilIdle()
+            assertThat(awaitItem()).isEqualTo(LedgerUiEffect.OpenAddEntry(fundId))
+
+            circleFlow.value = circle.copy(isLocked = true)
+            advanceUntilIdle()
+            vm.onAction(LedgerUiAction.AddEntry)
+            advanceUntilIdle()
+            expectNoEvents()
+
+            circleFlow.value = circle
+            session.value = member
+            advanceUntilIdle()
+            assertThat(vm.uiState.value.isAdmin).isFalse()
+            vm.onAction(LedgerUiAction.AddEntry)
+            advanceUntilIdle()
+            expectNoEvents()
         }
     }
 
     @Test
-    fun clickAddTransaction_emitsOpenAddTransactionSheetEffect() = runTest {
-        viewModel.uiEffect.test {
-            viewModel.onAction(LedgerUiAction.ClickAddTransaction)
-            val effect = awaitItem()
-            assertThat(effect).isEqualTo(
-                LedgerUiEffect.OpenAddTransactionSheet(fundId = testFundId)
-            )
+    fun openEntry_navigates() = runTest {
+        val vm = createViewModel()
+        advanceUntilIdle()
+        vm.uiEffect.test {
+            vm.onAction(LedgerUiAction.OpenEntry("d1", isExpense = false))
+            advanceUntilIdle()
+            assertThat(awaitItem()).isEqualTo(LedgerUiEffect.NavigateToEntry(fundId, "d1", false))
         }
     }
 
+    private fun stubFile(): Uri {
+        val file = mockk<File> { every { name } returns "report.csv" }
+        val uri = mockk<Uri>()
+        every { reportFileManager.saveCsvToCache(any(), any(), any()) } returns file
+        every { reportFileManager.getShareUri(file) } returns uri
+        return uri
+    }
+
     @Test
-    fun navigateBack_emitsNavigateBackEffect() = runTest {
-        viewModel.uiEffect.test {
-            viewModel.onAction(LedgerUiAction.NavigateBack)
-            val effect = awaitItem()
-            assertThat(effect).isEqualTo(LedgerUiEffect.NavigateBack)
+    fun export_monthlySummary_usesThePickedPeriod() = runTest {
+        stubFile()
+        val vm = createViewModel()
+        advanceUntilIdle()
+        vm.onAction(LedgerUiAction.OpenExport)
+        vm.onAction(LedgerUiAction.SelectExportPeriod(ExportPeriod.PickedMonth(YearMonth.of(2026, 3))))
+        vm.onAction(LedgerUiAction.Export)
+        advanceUntilIdle()
+
+        verify { generateMonthlyReportUseCase(circle, listOf(deposit, olderDeposit), listOf(expense), ReportPeriod.MonthYear(3, 2026)) }
+        verify { generateReportCsvUseCase(ReportType.MONTHLY_SUMMARY, circle, report, members, listOf(deposit, olderDeposit), listOf(expense)) }
+    }
+
+    @Test
+    fun export_deposits_skipsTheMonthlyReport() = runTest {
+        stubFile()
+        val vm = createViewModel()
+        advanceUntilIdle()
+        vm.onAction(LedgerUiAction.OpenExport)
+        vm.onAction(LedgerUiAction.SelectExportType(ReportType.DEPOSIT_HISTORY))
+        vm.onAction(LedgerUiAction.Export)
+        advanceUntilIdle()
+
+        verify(exactly = 0) { generateMonthlyReportUseCase(any(), any(), any(), any()) }
+        verify { generateReportCsvUseCase(ReportType.DEPOSIT_HISTORY, circle, null, members, listOf(deposit, olderDeposit), listOf(expense)) }
+    }
+
+    @Test
+    fun export_success_closesTheSheet_andShares() = runTest {
+        val uri = stubFile()
+        val vm = createViewModel()
+        advanceUntilIdle()
+        vm.onAction(LedgerUiAction.OpenExport)
+        assertThat(vm.uiState.value.export).isEqualTo(ExportSheetState())
+        vm.uiEffect.test {
+            vm.onAction(LedgerUiAction.Export)
+            advanceUntilIdle()
+            assertThat(awaitItem()).isEqualTo(LedgerUiEffect.ShareCsv(uri, "report.csv"))
         }
+        assertThat(vm.uiState.value.export).isNull()
     }
 
     @Test
-    fun networkOffline_updatesIsOfflineState() = runTest {
+    fun export_failure_keepsTheSheet_andShowsTheError() = runTest {
+        every { reportFileManager.saveCsvToCache(any(), any(), any()) } throws java.io.IOException("disk full")
+        val vm = createViewModel()
         advanceUntilIdle()
-        assertThat(viewModel.uiState.value.isOffline).isFalse()
-
-        isOnlineFlow.value = false
+        vm.onAction(LedgerUiAction.OpenExport)
+        vm.onAction(LedgerUiAction.Export)
         advanceUntilIdle()
 
-        assertThat(viewModel.uiState.value.isOffline).isTrue()
+        assertThat(vm.uiState.value.export).isEqualTo(ExportSheetState(isExporting = false))
+        assertThat(vm.uiState.value.errorMessage).isEqualTo(UiText.StringResource(R.string.export_error))
     }
 
     @Test
-    fun circleLocked_updatesIsLockedState() = runTest {
+    fun pickedMonth_endsPicking() = runTest {
+        val vm = createViewModel()
         advanceUntilIdle()
-        assertThat(viewModel.uiState.value.isLocked).isFalse()
+        vm.onAction(LedgerUiAction.OpenExport)
+        vm.onAction(LedgerUiAction.SelectExportPeriod(ExportPeriod.PickedMonth(YearMonth.of(2026, 11))))
+        vm.onAction(LedgerUiAction.StartPickingMonth)
+        assertThat(vm.uiState.value.export?.isPickingMonth).isTrue()
+        vm.onAction(LedgerUiAction.SelectExportPeriod(ExportPeriod.PickedMonth(YearMonth.of(2026, 10))))
+        assertThat(vm.uiState.value.export).isEqualTo(ExportSheetState(period = ExportPeriod.PickedMonth(YearMonth.of(2026, 10))))
+        vm.onAction(LedgerUiAction.DismissExport)
+        assertThat(vm.uiState.value.export).isNull()
+    }
 
-        circleFlow.value = sampleCircle.copy(isLocked = true)
+    @Test
+    fun returnedToActivity_refreshesToday() = runTest {
+        var time = now
+        val vm = LedgerViewModel(
+            SavedStateHandle(mapOf(LedgerViewModel.KEY_FUND_ID to fundId)), observeDepositsUseCase, observeExpensesUseCase,
+            observeCircleUseCase, observeCircleMembersUseCase, generateMonthlyReportUseCase, generateReportCsvUseCase,
+            reportFileManager, networkMonitor, authRepository, Clock { time }
+        )
         advanceUntilIdle()
-
-        assertThat(viewModel.uiState.value.isLocked).isTrue()
+        time = now + 86_400_000L
+        vm.onAction(LedgerUiAction.ReturnedToActivity)
+        assertThat(vm.uiState.value.now).isEqualTo(time)
     }
 }

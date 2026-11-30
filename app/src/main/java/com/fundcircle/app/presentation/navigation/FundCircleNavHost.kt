@@ -95,33 +95,13 @@ fun FundCircleNavHost(
             )
         }
 
-        composable<ScreenRoute.TransactionsLedger> { backStackEntry ->
-            val ledger = backStackEntry.toRoute<ScreenRoute.TransactionsLedger>()
-            var showRecordSheet by remember { mutableStateOf(false) }
-
+        composable<ScreenRoute.TransactionsLedger> {
             TransactionsLedgerRoute(
-                onNavigateBack = {
-                    navController.popBackStack()
-                },
-                onNavigateToReports = {
-                    navController.navigate(ScreenRoute.Reports(fundId = ledger.fundId))
-                },
-                onNavigateToTransactionDetail = { fundId, txId, isExpense ->
-                    navController.navigate(
-                        ScreenRoute.TransactionDetail(fundId = fundId, txId = txId, isExpense = isExpense)
-                    )
-                },
-                onOpenAddTransactionSheet = { _ ->
-                    showRecordSheet = true
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToEntry = { fundId, txId, isExpense ->
+                    navController.navigate(ScreenRoute.TransactionDetail(fundId = fundId, txId = txId, isExpense = isExpense))
                 }
             )
-
-            if (showRecordSheet) {
-                RecordTransactionSheet(
-                    fundId = ledger.fundId,
-                    onDismiss = { showRecordSheet = false }
-                )
-            }
         }
 
         composable<ScreenRoute.TransactionDetail> {

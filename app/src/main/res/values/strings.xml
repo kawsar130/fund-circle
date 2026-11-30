@@ -507,4 +507,5 @@
     <string name="export_type_member_totals">Totals by member</string>
     <string name="export_type_deposits">Deposits</string>
     <string name="export_type_expenses">Expenses</string>
+    <string name="export_error">Could not create the file. Try again.</string>
 </resources>
