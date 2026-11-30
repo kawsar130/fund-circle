@@ -77,7 +77,6 @@
     <string name="expense_category_others">Others</string>
 
     <!-- Circle Home Dashboard (Screen 04) -->
-    <string name="dashboard_locked_notice">This circle is locked. New transactions cannot be recorded.</string>
     <string name="dashboard_error_loading">Failed to load circle data. Please try again.</string>
     <string name="dashboard_tx_subtitle">%1$s • %2$s</string>
     <string name="notification_channel_transactions_name">Circle Transactions</string>
@@ -133,36 +132,10 @@
     <string name="ledger_deposit_amount_format">+ %1$s %2$s</string>
 
     <!-- Screen 07: Add Transaction Modal Sheet -->
-    <string name="modal_add_tx_title_deposit">Record Deposit (+)</string>
-    <string name="modal_add_tx_title_expense">Record Expense (-)</string>
-    <string name="modal_add_tx_close_cd">Close modal</string>
-    <string name="modal_add_tx_tab_deposit">Deposit (+)</string>
-    <string name="modal_add_tx_tab_expense">Expense (-)</string>
-    <string name="modal_add_tx_stakeholder_label">Select Contributing Stakeholder *</string>
-    <string name="modal_add_tx_deposit_amount_label">Deposit Amount (%1$s) *</string>
-    <string name="modal_add_tx_expense_amount_label">Expense Amount (%1$s) *</string>
-    <string name="modal_add_tx_amount_helper">Whole integer >= 1</string>
-    <string name="modal_add_tx_deposit_date_label">Deposit Date *</string>
-    <string name="modal_add_tx_expense_date_label">Expense Date *</string>
-    <string name="modal_add_tx_date_helper">Date must be today or earlier</string>
-    <string name="modal_add_tx_payment_method_label">Payment Method *</string>
-    <string name="modal_add_tx_note_label">Note (Optional)</string>
-    <string name="modal_add_tx_note_placeholder">e.g., Monthly contribution tranche 2</string>
-    <string name="modal_add_tx_category_label">Expense Category *</string>
-    <string name="modal_add_tx_description_label">Description or Purpose *</string>
-    <string name="modal_add_tx_description_placeholder">e.g., Office supplies and report printing papers</string>
-    <string name="modal_add_tx_paid_by_label">Paid By / Vendor (Optional)</string>
-    <string name="modal_add_tx_paid_by_placeholder">e.g., Apex Properties Ltd.</string>
-    <string name="modal_add_tx_btn_post_deposit">Save &amp; Post Deposit</string>
-    <string name="modal_add_tx_btn_post_expense">Record Group Expense</string>
-    <string name="modal_add_tx_posting">Posting to Firm Ledger…</string>
-    <string name="modal_add_tx_select_date_cd">Select transaction date</string>
-    <string name="modal_add_tx_select_stakeholder_placeholder">Choose member…</string>
 
     <!-- Transaction Validation Errors -->
     <string name="date_picker_ok">OK</string>
     <string name="date_picker_cancel">Cancel</string>
-    <string name="char_counter_format">%1$d/%2$d</string>
 
     <!-- Screen 06: Transaction Details & Audit Card -->
     <string name="tx_detail_type_deposit">Capital Contribution</string>
@@ -376,7 +349,6 @@
 
 
     <!-- Offline writes and shared errors -->
-    <string name="error_circle_locked">This circle is locked. New transactions are paused.</string>
     <string name="error_network_retry">Couldn\'t reach the server. Check your connection and try again.</string>
     <string name="error_unexpected">Something went wrong. Please try again.</string>
     <!-- Activity (spec 6.4) -->
@@ -467,6 +439,10 @@
     <string name="new_entry_saved_deposit">Deposit saved.</string>
     <string name="new_entry_saved_expense">Expense saved.</string>
     <string name="new_entry_saved_pending">Saved. Waiting to sync.</string>
+    <string name="new_entry_title">New entry</string>
+    <string name="new_entry_amount_cd">Amount</string>
+    <string name="new_entry_optional">Optional</string>
+    <string name="new_entry_choose">Choose</string>
     <string name="new_entry_save_deposit">Save deposit</string>
     <string name="new_entry_save_expense">Save expense</string>
 </resources>

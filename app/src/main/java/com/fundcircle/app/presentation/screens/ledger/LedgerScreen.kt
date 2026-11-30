@@ -31,6 +31,8 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
@@ -76,6 +78,7 @@ fun TransactionsLedgerRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var addEntryFundId by rememberSaveable { mutableStateOf<String?>(null) }
     val shareTitle = stringResource(R.string.export_share_title)
@@ -121,7 +124,11 @@ fun TransactionsLedgerRoute(
     }
 
     addEntryFundId?.let { fundId ->
-        RecordTransactionSheet(fundId = fundId, onDismiss = { addEntryFundId = null })
+        RecordTransactionSheet(
+            fundId = fundId,
+            onDismiss = { addEntryFundId = null },
+            onSaved = { message -> scope.launch { snackbarHostState.showSnackbar(message.asString(context)) } }
+        )
     }
 }
 
