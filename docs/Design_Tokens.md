@@ -1,82 +1,124 @@
-# 🎨 Fund Circle — Design Tokens Quick Reference
+# Fund Circle — Design Tokens
 
-> **Purpose:** Lean, high-density design token reference for Jetpack Compose UI implementation. Use this file instead of loading the full 1,300-line branding guide into agent context.
-
----
-
-## 1. Material 3 Semantic Color Palette
-
-| Token Name | Light Theme Hex | Dark Theme Hex | Semantic Usage |
-| :--- | :--- | :--- | :--- |
-| `primary` | `#006D4D` | `#00DF9A` | Brand Emerald, positive balance hero, primary buttons, active indicator |
-| `onPrimary` | `#FFFFFF` | `#003825` | Text/icon on primary color |
-| `primaryContainer` | `#82F8C5` | `#005238` | Tonal deposit cards, search highlight, deposit badges |
-| `onPrimaryContainer` | `#002114` | `#82F8C5` | Text on primary container |
-| `secondary` | `#1B365D` | `#8EAFCE` | Slate Navy, Admin badge, secondary chips, filter toggles |
-| `onSecondary` | `#FFFFFF` | `#001944` | Text/icon on secondary color |
-| `secondaryContainer` | `#D9E2FF` | `#1A3358` | Admin card containers, secondary surface blocks |
-| `onSecondaryContainer`| `#001944` | `#D9E2FF` | Text on secondary container |
-| `tertiary` | `#7D5700` | `#FABC3C` | Amber Gold, pending invitation alert, currency symbol, reversal notice |
-| `onTertiary` | `#FFFFFF` | `#422C00` | Text/icon on tertiary color |
-| `tertiaryContainer` | `#FFDE9C` | `#5C3F00` | Pending invite card background, warning banner fill |
-| `onTertiaryContainer`| `#261900` | `#FFDE9C` | Text on tertiary container |
-| `error` | `#BA1A1A` | `#FFB4AB` | Negative balance, expense amounts, destructive buttons |
-| `onError` | `#FFFFFF` | `#690005` | Text/icon on error color |
-| `errorContainer` | `#FFDAD6` | `#93000A` | Expense badges, reverse dialog confirmation container |
-| `onErrorContainer` | `#410002` | `#FFDAD6` | Text on error container |
-| `background` | `#FCFDF7` | `#111412` | Root window background |
-| `onBackground` | `#191C1A` | `#E2E3DE` | Default high-contrast body text |
-| `surface` | `#FCFDF7` | `#111412` | Top app bars, bottom navigation bar |
-| `onSurface` | `#191C1A` | `#E2E3DE` | Text on surface |
-| `surfaceVariant` | `#DDE5DE` | `#404944` | Card borders, text field fills, dividers |
-| `onSurfaceVariant` | `#404944` | `#BFC9C2` | Subtitles, helper text, muted labels |
-| `outline` | `#707973` | `#8A938C` | Outlined text field borders, card borders |
-| `outlineVariant` | `#BFC9C2` | `#404944` | Subtle separators, disabled outlines |
-
-### Dedicated Financial Semantic Colors
-- **Deposit Credit:** Light `#006D4D` / Dark `#00DF9A`
-- **Expense Debit:** Light `#BA1A1A` / Dark `#FFB4AB`
-- **Reversed Strikethrough:** Light `#707973` / Dark `#8A938C` (with Amber `#7D5700` [REVERSED ↩] badge)
-
-> [!NOTE]
-> **Dynamic Color Policy:** Dynamic wallpaper-based theming (`dynamicColor`) is **strictly disabled** (`dynamicColor = false`). In financial applications, color encodes semantic meaning (Emerald `#006D4D` for positive balance/deposits, Error `#BA1A1A` for expenses). Allowing wallpaper palettes would distort financial status, and attempting dynamic colors on Android < 12 (API 26–30) causes runtime crashes.
+> The visual system for redesign direction C. Source of truth for values: section 4 of the [redesign spec](superpowers/specs/2026-11-30-redesign-direction-c-design.md). Visual reference: [`design/mockups/direction-c.html`](design/mockups/direction-c.html). Load this file, not the spec, for theme and component work.
 
 ---
 
-## 2. Typography Scale (Inter / Roboto)
+## 1. Colour
 
-> [!IMPORTANT]
-> All financial figures and currency amounts **MUST** enforce **Tabular Digits** (`FontFeatureSettings = "tnum"`) to eliminate layout jitter during updates.
+| Role | Light | Dark | Used for |
+|---|---|---|---|
+| Ground | `#F0F0F2` | `#0E0F11` | The page behind everything |
+| Panel | `#FFFFFF` | `#1B1D20` | Rounded panels, sheets, round icon buttons, chips |
+| Ink | `#111315` | `#F2F3F5` | Main text, numbers, primary buttons, the selected chip, your own avatar |
+| Ink 2 | `#63676D` | `#A3A7AE` | Secondary text, labels, icons on rows |
+| Ink 3 | `#A9ACB1` | `#666A71` | Placeholders, chevrons, the ৳ sign in the entry field |
+| Line | `#EAEAED` | `#2B2E32` | Hairlines between rows |
+| Avatar | `#D9DADF` | `#34373C` | Other people's avatars |
+| Money in | `#0A7A4E` | `#3FCF8E` | Amounts coming in, and nothing else |
+| Danger | `#B3261E` | `#FF6B60` | Destructive actions and error text only |
 
-| Style Name | Size | Line Height | Weight | Font Feature | Semantic Usage |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `HeadlineLarge` | 32sp | 40sp | Bold (700) | `"tnum"` | Hero Recorded Balance |
-| `HeadlineMedium` | 28sp | 36sp | SemiBold (600) | `"tnum"` | Summary card balance totals |
-| `TitleLarge` | 22sp | 28sp | SemiBold (600) | — | Screen top bar headers |
-| `TitleMedium` | 16sp | 24sp | Medium (500) | — | Card headings, member names |
-| `BodyLarge` | 16sp | 24sp | Regular (400) | — | Text inputs, descriptions |
-| `BodyMedium` | 14sp | 20sp | Regular (400) | — | List subtitles, timestamps |
-| `LabelLarge` | 14sp | 20sp | SemiBold (600) | `"tnum"` | Button labels, ledger amounts |
-| `LabelSmall` | 11sp | 16sp | Medium (500) | — | Status chips, Member IDs |
+Rules:
+- **Actions are ink, not a colour.** Primary buttons are ink with panel-coloured text (black on light, near-white on dark).
+- **Green means money in.** It is never used for buttons, links, selection or status.
+- **Money out is ink** with a minus sign. It is not red.
+- **Reversed entries** are struck through in Ink 2.
+- Ink 2 passes 4.5:1 on the ground colour at 14sp.
+- Dynamic (wallpaper) colour stays off.
+
+### Material 3 mapping
+
+Every Material role is set so screens built on Material components stay readable.
+
+| Material role | Value |
+|---|---|
+| `primary` / `onPrimary` | Ink / Panel |
+| `primaryContainer`, `secondaryContainer`, `tertiaryContainer` | Ground |
+| `onPrimaryContainer`, `onSecondaryContainer`, `onTertiaryContainer` | Ink |
+| `secondary`, `tertiary` / their `on` colours | Ink 2 / Panel |
+| `error` / `onError` | Danger / Panel (light), Ground (dark) |
+| `errorContainer` / `onErrorContainer` | Ground / Danger |
+| `background` / `onBackground` | Ground / Ink |
+| `surface`, `surfaceBright`, every `surfaceContainer*` | Panel |
+| `surfaceDim`, `surfaceVariant` | Ground |
+| `onSurface` / `onSurfaceVariant` | Ink / Ink 2 |
+| `outline` / `outlineVariant` | Ink 3 / Line |
+| `inverseSurface` / `inverseOnSurface` / `inversePrimary` | Ink / Panel / Panel |
+
+Money in and Avatar are not Material roles. Read them from `FundCircleTheme.colors.moneyIn` and `FundCircleTheme.colors.avatar`.
 
 ---
 
-## 3. Spacing, Shapes & Touch Targets
+## 2. Type
 
-- **Baseline Grid:** `8dp` modular increments (`4dp`, `8dp`, `12dp`, `16dp`, `24dp`, `32dp`).
-- **Screen Margins:** Horizontal `16dp`, top/bottom content padding `16dp`.
-- **Card Spacing:** Vertical `12dp` between items in `LazyColumn`.
-- **Touch Target Floor:** Minimum **`48dp × 48dp`** for all buttons and interactive elements (`40dp` absolute minimum for compact filter chips).
-- **Corner Radii:**
-  - **Small (`8dp`):** Status chips, text input fields.
-  - **Medium (`16dp`):** Standard list cards, action dialogs.
-  - **Large (`24dp`):** Bottom sheets, hero balance card.
-  - **Extra large (`28dp`):** Dialogs, date pickers, bottom sheet top corners (`Shapes.extraLarge`).
-  - **Full (pill):** Pill badges, member avatar circles (`DesignTokens.PillShape`, never `Shapes.extraLarge`).
+One typeface: **Anek Bangla** (variable, width and weight axes, SIL Open Font Licence), bundled in `res/font`. It draws English, Bangla and the ৳ sign in one design. All numbers use tabular figures.
+
+| Style | `FundCircleType` | Size | Line height | Weight | Width | Notes |
+|---|---|---|---|---|---|---|
+| Balance | `balance` | 68sp | 74sp | 600 | 86% | Letter spacing −0.02em. The ৳ sign is weight 400, Ink. |
+| Entry amount | `entryAmount` | 62sp | 66sp | 600 | 86% | The ৳ sign is weight 400, Ink 3. |
+| Screen title | `screenTitle` | 32sp | 38sp | 600 | 90% | Used on pushed screens such as Activity |
+| Bar title | `barTitle` | 16sp | 22sp | 600 | 100% | Centred in the top bar |
+| Row title, field text | `rowTitle, fieldText` | 17sp | 22sp | 500 (fields 400) | 100% |  |
+| Row amount | `rowAmount` | 17sp | 22sp | 500 | 100% |  |
+| Row detail | `rowDetail` | 14sp | 19sp | 400 | 100% | Ink 2 |
+| Panel label, chip | `label` | 14sp | 19sp | 500 | 100% | Ink 2 (selected chip: Panel on Ink) |
+| Hero label and summary | `heroLabel` | 15sp | 20sp | 400 | 100% | Ink 2 |
+| Button | `button` | 16sp | 20sp | 600 | 100% |  |
+| Avatar initials | `avatarInitials` | 11sp | 14sp | 600 | 100% |  |
+
+- Sentence case everywhere. No all-caps labels.
+- The balance and the entry amount must stay on one line. For long amounts they shrink, down to 40sp. How to implement the shrink is the builder's call.
+- Sizes are in sp so the phone's font-size setting is respected.
+
+The typeface is bundled as `res/font/anek_bangla_variable.ttf` (licence: [`licenses/AnekBangla-OFL.txt`](licenses/AnekBangla-OFL.txt)). `Fonts.kt` defines three families over it: `AnekBangla` (width 100), `AnekBanglaNarrow` (width 86) and `AnekBanglaTitle` (width 90).
 
 ---
 
-## 4. Predefined Expense Categories (Strictly 8)
+## 3. Shape and spacing
+
+- **Panel:** 18dp corners, 12dp from the screen edges, no border, no shadow.
+- **Rows inside a panel:** 14dp side padding, 10dp top and bottom, 12dp between avatar and text. A 1dp Line hairline separates rows, starting where the text starts (58dp from the panel edge when there is an avatar, 14dp when there is not).
+- **Panel label:** sits on the ground above its panel, 28dp from the screen edge, 16dp above and 6dp below.
+- **Avatar:** 32dp circle. Home's member stack uses 30dp circles overlapping by 9dp, with a 2dp ring in the ground colour.
+- **Round icon button:** 40dp panel-coloured circle with a 20dp icon; touch target 48dp.
+- **Chip:** pill, 34dp tall, 15dp side padding; touch target at least 40dp tall.
+- **Primary button:** pill, 52dp tall. Full width inside sheets (12dp side margins). The floating "Add entry" button is centred, 24dp above the system gesture area, with one soft shadow.
+- **Sheets:** 28dp top corners. **Dialogs:** 28dp corners (`Shapes.extraLarge`, already set).
+- Free text outside panels (hero, screen title) is 20dp from the screen edges.
+- Touch targets follow Invariant 7: at least 40dp, 48dp for primary actions.
+
+`DesignTokens` constants: `ScreenEdge` 20dp, `PanelInset` 12dp, `PanelShape` 18dp, `PanelLabelStart` 28dp, `RowPaddingHorizontal` 14dp, `RowPaddingVertical` 10dp, `RowGap` 12dp, `RowDividerInsetWithAvatar` 58dp, `AvatarSize` 32dp, `StackAvatarSize` 30dp, `StackAvatarOverlap` 9dp, `RoundIconButtonSize` 40dp, `ChipHeight` 34dp, `PrimaryButtonHeight` 52dp, `SheetShape` 28dp top corners, `MinTouchTarget` 48dp, `CompactTouchTarget` 40dp.
+
+---
+
+## 4. Components
+
+All live in `presentation/components/`.
+
+| Component | File | What it is |
+|---|---|---|
+| `TopBar`, `TopBarTextAction`, `ScreenTitle` | `TopBar.kt` | Three slots: left (round back button or a text action), centred title, right (up to two round icon buttons); the large screen title |
+| `HeroAmount` | `HeroAmount.kt` | Label, the large amount, a one-line summary; centred; shrinks to fit, never below 40sp |
+| `Panel`, `PanelLabel` | `Panel.kt` | The rounded container and the label above it |
+| `EntryRow`, `LinkRow`, `FieldRow`, `FieldInputRow` | `Rows.kt` | Entry with avatar or icon, title, detail and amount (reversed and waiting-to-sync states); text with a chevron; label and value; label and text input |
+| `Avatar`, `AvatarStack` | `Avatar.kt` | Initials in a circle; your own avatar is Ink |
+| `Chip`, `ChipRow` | `Chips.kt` | Single-choice pill chips |
+| `PrimaryButton`, `FloatingPrimaryButton`, `ButtonTone` | `Buttons.kt` | The ink (or danger) pill, fixed or floating |
+| `RoundIconButton` | `Buttons.kt` | The panel-coloured circle |
+| `AmountField` | `AmountField.kt` | The large amount entry with caret |
+| `StatusLine` | `StatusLine.kt` | One quiet line for offline and locked states |
+| `EmptyState` | `EmptyState.kt` | A title, one sentence, and at most one action |
+
+---
+
+## 5. Motion
+
+Keep Invariant 7's rules (`Modifier.animateItem()` on list items, the standard expand and collapse transitions). Add nothing decorative: no number count-ups, no entrance animations. Sheets and screen transitions use the platform defaults.
+
+---
+
+## 6. Predefined Expense Categories (Strictly 8)
 
 1. `Office & Administration`
 2. `Travel & Transportation`
@@ -89,51 +131,11 @@
 
 ---
 
-## 5. Production Theme & System Bar Protection (`Theme.kt`)
+## 7. Code locations
 
-Guarantees full status and navigation bar icon legibility across light/dark themes on Android 8.0 to Android 15:
-
-```kotlin
-package com.fundcircle.app.presentation.theme
-
-import android.app.Activity
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowCompat
-
-@Composable
-fun FundCircleTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit
-) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
-    val view = LocalView.current
-
-    if (!view.isInEditMode) {
-        SideEffect {
-            val window = (view.context as? Activity)?.window ?: return@SideEffect
-            val insetsController = WindowCompat.getInsetsController(window, view)
-
-            // Dark icons for light theme (!darkTheme), light icons for dark theme
-            insetsController.isAppearanceLightStatusBars = !darkTheme
-            insetsController.isAppearanceLightNavigationBars = !darkTheme
-
-            // Disable translucent navigation bar scrim on Android 10+ (API 29+)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                window.isNavigationBarContrastEnforced = false
-            }
-        }
-    }
-
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        shapes = Shapes,
-        content = content
-    )
-}
-```
+- `presentation/theme/Color.kt`: the colour values per mode.
+- `presentation/theme/Theme.kt`: `FundCircleTheme`, the Material colour schemes and `FundCircleTheme.colors`.
+- `presentation/theme/Type.kt`: `FundCircleType` and the Material `Typography`.
+- `presentation/theme/Fonts.kt`: the three Anek Bangla families.
+- `presentation/theme/DesignTokens.kt`: spacing, sizes and shapes.
+- `presentation/components/`: the shared components above.

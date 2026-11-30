@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fund Circle, direction C</title>
+<!-- Visual reference for docs/superpowers/specs/2026-11-30-redesign-direction-c-design.md.
+     A static mockup, not app code. Open it in a browser. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wdth,wght@75..125,100..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #FFFFFF;
+    --ink: #15181B;
+    --ink-2: #686D73;
+    --ink-3: #A7ABAF;
+    --line: #E8E8E5;
+    --fill: #F3F3F0;
+    --accent: #0B6E4F;
+    --desk: #E9E9E5;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--desk);
+    color: var(--ink);
+    font-family: "Anek Bangla", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.35;
+    padding: 40px 16px 64px;
+  }
+  .page { max-width: 1240px; margin: 0 auto; }
+  .intro { max-width: 60ch; margin-bottom: 36px; }
+  .intro h1 { font-size: 30px; font-weight: 600; font-stretch: 92%; letter-spacing: -0.01em; }
+  .intro p { margin-top: 8px; font-size: 17px; color: var(--ink-2); }
+
+  .phones { display: flex; flex-wrap: wrap; gap: 36px 32px; align-items: flex-start; }
+  figure { width: 372px; max-width: 100%; }
+  figcaption { margin-top: 14px; font-size: 15px; color: var(--ink-2); }
+  figcaption strong { display: block; color: var(--ink); font-weight: 600; font-size: 16px; }
+
+  /* ---------- phone ---------- */
+  .phone {
+    position: relative;
+    height: 806px;
+    background: var(--paper);
+    border: 9px solid #101214;
+    border-radius: 46px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .sbar {
+    height: 40px; flex: none;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 26px 0; font-size: 14px; font-weight: 600;
+  }
+  .sbar .sys { display: flex; gap: 6px; align-items: center; }
+  .sbar .sys i { display: block; background: var(--ink); }
+  .sbar .sig { width: 15px; height: 10px; clip-path: polygon(0 100%, 100% 0, 100% 100%); }
+  .sbar .bat { width: 22px; height: 11px; border-radius: 3px; }
+  .handle { height: 22px; flex: none; display: flex; align-items: center; justify-content: center; }
+  .handle::after { content: ""; width: 108px; height: 4px; border-radius: 2px; background: var(--ink); opacity: .85; }
+  .body { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+
+  /* ---------- shared pieces ---------- */
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 20px 0; height: 52px; flex: none; }
+  .circle-name { font-size: 17px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .circle-name svg { width: 12px; height: 12px; stroke: var(--ink-2); }
+  .me { width: 34px; height: 34px; border-radius: 50%; background: var(--fill); display: grid; place-items: center; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .iconbtn { width: 34px; height: 34px; display: grid; place-items: center; }
+  .iconbtn svg { width: 22px; height: 22px; stroke: var(--ink); fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+  .group-label { padding: 22px 20px 6px; font-size: 14px; font-weight: 600; color: var(--ink-2); display: flex; justify-content: space-between; }
+  .group-label span + span { font-weight: 400; }
+
+  .row { position: relative; display: flex; align-items: baseline; gap: 12px; padding: 11px 20px 11px 20px; }
+  .row + .row::before { content: ""; position: absolute; left: 20px; right: 0; top: 0; height: 1px; background: var(--line); }
+  .row .what { flex: 1; min-width: 0; }
+  .row .title { font-size: 17px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .meta { font-size: 14px; color: var(--ink-2); margin-top: 1px; }
+  .row .amt { font-size: 17px; font-weight: 500; white-space: nowrap; }
+  .row.mine .title { font-weight: 700; }
+  .row.new::after { content: ""; position: absolute; left: 7px; top: 20px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  .row.reversed .title, .row.reversed .amt { color: var(--ink-3); text-decoration: line-through; text-decoration-thickness: 1px; }
+  .more { padding: 14px 20px; font-size: 16px; font-weight: 500; color: var(--accent); }
+
+  .tabs { flex: none; display: flex; border-top: 1px solid var(--line); padding: 8px 12px 2px; }
+  .tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; font-weight: 500; color: var(--ink-3); }
+  .tab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .tab.on { color: var(--ink); font-weight: 600; }
+
+  .seg { display: flex; background: var(--fill); border-radius: 10px; padding: 3px; margin: 0 20px; }
+  .seg div { flex: 1; text-align: center; font-size: 15px; font-weight: 500; padding: 7px 0; border-radius: 8px; color: var(--ink-2); }
+  .seg .on { background: var(--paper); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(21,24,27,.14); }
+
+  /* ---------- home ---------- */
+  .balance { padding: 26px 20px 4px; }
+  .balance .label { font-size: 15px; color: var(--ink-2); }
+  .balance .num { font-size: 64px; line-height: 1.05; font-weight: 600; font-stretch: 86%; letter-spacing: -0.02em; margin-top: 2px; }
+  .balance .num .taka { font-weight: 400; margin-right: 6px; }
+  .balance .sub { font-size: 15px; color: var(--ink-2); margin-top: 6px; }
+  .spacer { flex: 1; }
+
+  /* ---------- activity ---------- */
+  .screen-title { padding: 6px 20px 14px; font-size: 32px; font-weight: 600; font-stretch: 90%; letter-spacing: -0.01em; }
+  .add { position: absolute; right: 20px; bottom: 96px; width: 58px; height: 58px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; box-shadow: 0 6px 16px rgba(11,110,79,.28); }
+  .add svg { width: 26px; height: 26px; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; fill: none; }
+
+  /* ---------- record ---------- */
+  .dim { background: #8E9092; }
+  .dim .sbar { color: #fff; }
+  .dim .sbar .sys i { background: #fff; }
+  .sheet { flex: 1; background: var(--paper); border-radius: 28px 28px 0 0; display: flex; flex-direction: column; margin-top: 12px; }
+  .sheet-bar { position: relative; display: flex; align-items: center; justify-content: center; height: 56px; flex: none; font-size: 17px; font-weight: 600; }
+  .sheet-bar .cancel { position: absolute; left: 20px; font-weight: 400; color: var(--ink-2); }
+  .entry { text-align: center; padding: 26px 20px 20px; }
+  .entry .num { font-size: 60px; line-height: 1; font-weight: 600; font-stretch: 86%; letter-spacing: -0.02em; display: inline-flex; align-items: center; }
+  .entry .num .taka { font-weight: 400; color: var(--ink-3); margin-right: 6px; }
+  .entry .caret { width: 2px; height: 50px; background: var(--accent); margin-left: 3px; border-radius: 1px; }
+  .field { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; font-size: 17px; }
+  .field::before { content: ""; position: absolute; left: 20px; right: 0; top: 0; height: 1px; background: var(--line); }
+  .field .v { color: var(--ink-2); display: flex; align-items: center; gap: 8px; }
+  .field .v svg { width: 9px; height: 14px; stroke: var(--ink-3); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .field .ph { color: var(--ink-3); }
+  .save { margin: 14px 20px 12px; height: 52px; border-radius: 14px; background: var(--accent); color: #fff; font-size: 17px; font-weight: 600; display: grid; place-items: center; flex: none; }
+  .keys { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px 8px 4px; background: var(--fill); }
+  .keys div { height: 44px; border-radius: 8px; background: var(--paper); display: grid; place-items: center; font-size: 22px; font-weight: 500; }
+  .keys .blank { background: transparent; }
+  .sheet .handle { background: var(--fill); }
+
+  /* ---------- notes ---------- */
+  .notes { margin-top: 44px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px 32px; max-width: 1180px; }
+  .notes h2 { font-size: 16px; font-weight: 600; }
+  .notes p { font-size: 15px; color: var(--ink-2); margin-top: 4px; max-width: 42ch; }
+
+  /* ================= page chrome for the comparison ================= */
+  .dir { margin-bottom: 72px; }
+  .dir-title { font-size: 24px; font-weight: 600; }
+  .dir-sub { font-size: 16px; color: var(--ink-2); max-width: 72ch; margin: 4px 0 24px; }
+
+  /* ================= direction B ================= */
+  .dir-b {
+    --paper: #FFFFFF;
+    --ground: #F0F0F2;
+    --ink: #111315;
+    --ink-2: #63676D;
+    --ink-3: #A9ACB1;
+    --line: #EAEAED;
+    --in: #0A7A4E;
+    font-family: "Hind Siliguri", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .dir-b .phone { background: var(--ground); }
+  .dir-b svg { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
+  .dir-b .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 52px; padding: 8px 14px 0; flex: none; }
+  .dir-b .bar .t { font-size: 16px; font-weight: 600; }
+  .dir-b .bar .right { justify-self: end; display: flex; gap: 8px; }
+  .dir-b .bar .txt { font-size: 16px; color: var(--ink-2); padding-left: 6px; }
+  .dir-b .ib { width: 36px; height: 36px; border-radius: 50%; background: var(--paper); display: grid; place-items: center; }
+  .dir-b .ib svg { width: 18px; height: 18px; stroke: var(--ink); stroke-width: 2; }
+
+  .dir-b .hero { text-align: center; padding: 22px 20px 4px; }
+  .dir-b .hero .label { font-size: 15px; color: var(--ink-2); }
+  .dir-b .hero .num { font-size: 70px; font-weight: 300; line-height: 1.12; letter-spacing: -0.025em; }
+  .dir-b .hero .num .taka { color: var(--ink-3); margin-right: 4px; }
+  .dir-b .hero .sub { font-size: 15px; color: var(--ink-2); }
+
+  .dir-b .people { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 16px 0 4px; font-size: 15px; font-weight: 500; }
+  .dir-b .people > svg { width: 8px; height: 13px; stroke: var(--ink-3); stroke-width: 2; }
+  .dir-b .stack { display: flex; }
+  .dir-b .av { width: 30px; height: 30px; border-radius: 50%; background: #D9DADF; color: var(--ink); display: grid; place-items: center; font-size: 11px; font-weight: 600; border: 2px solid var(--ground); flex: none; }
+  .dir-b .stack .av + .av { margin-left: -9px; }
+
+  .dir-b .panel-label { padding: 16px 28px 6px; font-size: 14px; font-weight: 500; color: var(--ink-2); display: flex; justify-content: space-between; }
+  .dir-b .panel { background: var(--paper); border-radius: 18px; margin: 0 12px; overflow: hidden; flex: none; }
+  .dir-b .r { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+  .dir-b .r + .r::before { content: ""; position: absolute; left: 58px; right: 0; top: 0; height: 1px; background: var(--line); }
+  .dir-b .r .av { width: 32px; height: 32px; border: 0; background: var(--ground); }
+  .dir-b .r .av.me { background: var(--ink); color: #fff; }
+  .dir-b .r .av svg { width: 15px; height: 15px; stroke: var(--ink-2); stroke-width: 2; }
+  .dir-b .r .what { flex: 1; min-width: 0; }
+  .dir-b .r .title { font-size: 16px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dir-b .r .meta { font-size: 13px; color: var(--ink-2); }
+  .dir-b .r .amt { font-size: 16px; font-weight: 500; white-space: nowrap; }
+  .dir-b .r .amt.in { color: var(--in); }
+  .dir-b .r.reversed .title, .dir-b .r.reversed .amt { color: var(--ink-3); text-decoration: line-through; text-decoration-thickness: 1px; }
+  .dir-b .r.link { justify-content: space-between; font-size: 16px; font-weight: 500; padding: 13px 14px; }
+  .dir-b .r.link::before { left: 14px; }
+  .dir-b .r.link svg { width: 8px; height: 13px; stroke: var(--ink-3); stroke-width: 2; }
+
+  .dir-b .big-title { padding: 6px 20px 10px; font-size: 30px; font-weight: 600; letter-spacing: -0.01em; }
+  .dir-b .chips { display: flex; gap: 8px; padding: 0 12px 2px; }
+  .dir-b .chips.center { justify-content: center; padding-top: 6px; }
+  .dir-b .chip { padding: 7px 15px; border-radius: 99px; background: var(--paper); font-size: 14px; font-weight: 500; color: var(--ink-2); }
+  .dir-b .chip.on { background: var(--ink); color: #fff; }
+
+  .dir-b .pill { position: absolute; left: 50%; transform: translateX(-50%); bottom: 44px; height: 52px; padding: 0 26px 0 20px; border-radius: 26px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; white-space: nowrap; box-shadow: 0 8px 20px rgba(17,19,21,.22); }
+  .dir-b .pill svg { width: 18px; height: 18px; stroke: #fff; stroke-width: 2.4; }
+
+  .dir-b .entry { padding: 22px 20px 20px; }
+  .dir-b .entry .num { font-size: 66px; font-weight: 300; font-stretch: 100%; letter-spacing: -0.025em; }
+  .dir-b .entry .caret { background: var(--ink); height: 54px; }
+  .dir-b .f { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 13px 14px; font-size: 16px; }
+  .dir-b .f + .f::before { content: ""; position: absolute; left: 14px; right: 0; top: 0; height: 1px; background: var(--line); }
+  .dir-b .f .v { color: var(--ink-2); display: flex; align-items: center; gap: 8px; }
+  .dir-b .f .v svg { width: 8px; height: 13px; stroke: var(--ink-3); stroke-width: 2; }
+  .dir-b .f .ph { color: var(--ink-3); }
+  .dir-b .savebtn { margin: 14px 12px 10px; height: 52px; border-radius: 26px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 600; display: grid; place-items: center; flex: none; }
+  .dir-b .keys { background: transparent; padding: 6px 12px 4px; }
+  .dir-b .keys div { background: var(--paper); border-radius: 12px; font-weight: 400; }
+  .dir-b .keys .blank { background: transparent; }
+
+  .differ { max-width: 920px; }
+  .differ h2 { font-size: 20px; font-weight: 600; margin-bottom: 12px; }
+  .differ table { width: 100%; border-collapse: collapse; font-size: 15px; background: #fff; border-radius: 14px; overflow: hidden; }
+  .differ th, .differ td { text-align: left; padding: 11px 16px; vertical-align: top; }
+  .differ th { font-weight: 600; background: #F6F6F4; }
+  .differ tr + tr td { border-top: 1px solid var(--line); }
+  .differ td:first-child { font-weight: 600; white-space: nowrap; }
+  .differ td { color: var(--ink-2); }
+  .differ td:first-child { color: var(--ink); }
+
+  /* ================= direction C: B's layout, A's numbers ================= */
+  .dir-c { font-family: "Anek Bangla", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .dir-c .hero .num { font-size: 68px; font-weight: 600; font-stretch: 86%; letter-spacing: -0.02em; line-height: 1.08; margin-top: 2px; }
+  .dir-c .hero .num .taka { font-weight: 400; color: var(--ink); margin-right: 6px; }
+  .dir-c .hero .sub { margin-top: 4px; }
+  .dir-c .entry .num { font-size: 62px; font-weight: 600; font-stretch: 86%; letter-spacing: -0.02em; }
+  .dir-c .entry .num .taka { font-weight: 400; }
+  .dir-c .entry .caret { height: 50px; }
+  .dir-c .r .title { font-size: 17px; }
+  .dir-c .r .meta { font-size: 14px; }
+  .dir-c .r .amt { font-size: 17px; }
+  .dir-c .f, .dir-c .r.link { font-size: 17px; }
+  .dir-c .big-title { font-size: 32px; font-stretch: 90%; }
+  .dir-c .keys div { font-weight: 500; }
+  .also { font-size: 20px; font-weight: 600; margin: 8px 0 28px; padding-top: 28px; border-top: 1px solid #D5D5D0; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="intro">
+    <h1>Fund Circle, direction C</h1>
+    <p>The approved look: soft panels, bold numbers. Three reference screens in light mode.</p>
+  </header>
+  <section class="dir dir-b dir-c">
+<div class="phones">
+
+    <!-- ================= B HOME ================= -->
+    <figure>
+      <div class="phone">
+        <div class="sbar"><span>9:41</span><span class="sys"><i class="sig"></i><i class="bat"></i></span></div>
+        <div class="body">
+          <div class="bar">
+            <div class="ib"><svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></div>
+            <div class="t">Uttara land fund</div>
+            <div class="right"><div class="ib"><svg viewBox="0 0 24 24" style="stroke-width:3.2"><path d="M6 12h.01M12 12h.01M18 12h.01"/></svg></div></div>
+          </div>
+
+          <div class="hero">
+            <div class="label">Balance</div>
+            <div class="num"><span class="taka">৳</span>86,500</div>
+            <div class="sub">৳95,000 paid in, ৳8,500 spent</div>
+          </div>
+
+          <div class="people">
+            <div class="stack"><div class="av">NA</div><div class="av">RU</div><div class="av">TH</div><div class="av">FI</div></div>
+            5 members
+            <svg viewBox="0 0 9 14"><path d="m1.5 1.5 5.5 5.5-5.5 5.5"/></svg>
+          </div>
+
+          <div class="panel-label"><span>Since Thursday</span></div>
+          <div class="panel">
+            <div class="r">
+              <div class="av me">KA</div>
+              <div class="what"><div class="title">You</div><div class="meta">Today, cash</div></div>
+              <div class="amt in">+৳5,000</div>
+            </div>
+            <div class="r">
+              <div class="av"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></div>
+              <div class="what"><div class="title">Land survey fee</div><div class="meta">Yesterday, paid by Rahim</div></div>
+              <div class="amt">−৳8,500</div>
+            </div>
+          </div>
+
+          <div class="panel-label"><span>Earlier</span></div>
+          <div class="panel">
+            <div class="r">
+              <div class="av">NA</div>
+              <div class="what"><div class="title">Nasrin Akter</div><div class="meta">24 Nov, bank transfer</div></div>
+              <div class="amt in">+৳10,000</div>
+            </div>
+            <div class="r reversed">
+              <div class="av"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></div>
+              <div class="what"><div class="title">Registration fee</div><div class="meta">Reversed, entered twice</div></div>
+              <div class="amt">−৳2,000</div>
+            </div>
+            <div class="r link">All activity <svg viewBox="0 0 9 14"><path d="m1.5 1.5 5.5 5.5-5.5 5.5"/></svg></div>
+          </div>
+          <div class="spacer"></div>
+        </div>
+        <div class="handle"></div>
+      </div>
+      <figcaption><strong>Home, as a member sees it</strong>The balance sits alone in the middle, now in bold numbers. Members appear as faces. What is new since your last visit gets its own panel.</figcaption>
+    </figure>
+
+    <!-- ================= B ACTIVITY ================= -->
+    <figure>
+      <div class="phone">
+        <div class="sbar"><span>9:41</span><span class="sys"><i class="sig"></i><i class="bat"></i></span></div>
+        <div class="body">
+          <div class="bar">
+            <div class="ib"><svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></div>
+            <div class="t"></div>
+            <div class="right">
+              <div class="ib"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg></div>
+              <div class="ib"><svg viewBox="0 0 24 24"><path d="M12 15V4.5M8 8l4-3.8L16 8M5 13.5V18a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 18v-4.5"/></svg></div>
+            </div>
+          </div>
+          <div class="big-title">Activity</div>
+          <div class="chips"><div class="chip on">All</div><div class="chip">Money in</div><div class="chip">Money out</div></div>
+
+          <div class="panel-label"><span>November 2026</span><span>+৳30,000 −৳8,500</span></div>
+          <div class="panel">
+            <div class="r">
+              <div class="av me">KA</div>
+              <div class="what"><div class="title">You</div><div class="meta">29 Nov, cash</div></div>
+              <div class="amt in">+৳5,000</div>
+            </div>
+            <div class="r">
+              <div class="av"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></div>
+              <div class="what"><div class="title">Land survey fee</div><div class="meta">28 Nov, paid by Rahim</div></div>
+              <div class="amt">−৳8,500</div>
+            </div>
+            <div class="r">
+              <div class="av">NA</div>
+              <div class="what"><div class="title">Nasrin Akter</div><div class="meta">24 Nov, bank transfer</div></div>
+              <div class="amt in">+৳10,000</div>
+            </div>
+            <div class="r reversed">
+              <div class="av"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></div>
+              <div class="what"><div class="title">Registration fee</div><div class="meta">Reversed, entered twice</div></div>
+              <div class="amt">−৳2,000</div>
+            </div>
+            <div class="r">
+              <div class="av">TH</div>
+              <div class="what"><div class="title">Tanvir Hasan</div><div class="meta">21 Nov, mobile banking</div></div>
+              <div class="amt in">+৳5,000</div>
+            </div>
+            <div class="r">
+              <div class="av">FI</div>
+              <div class="what"><div class="title">Farhana Islam</div><div class="meta">20 Nov, cash</div></div>
+              <div class="amt in">+৳10,000</div>
+            </div>
+          </div>
+          <div class="spacer"></div>
+        </div>
+        <div class="pill"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add entry</div>
+        <div class="handle"></div>
+      </div>
+      <figcaption><strong>Activity, as the admin sees it</strong>You reach it from Home and go back with the arrow. Money in is green, money out is black. Only the admin gets the black Add entry button.</figcaption>
+    </figure>
+
+    <!-- ================= B RECORD ================= -->
+    <figure>
+      <div class="phone">
+        <div class="sbar"><span>9:41</span><span class="sys"><i class="sig"></i><i class="bat"></i></span></div>
+        <div class="body">
+          <div class="bar">
+            <div class="txt">Cancel</div>
+            <div class="t">New entry</div>
+            <div></div>
+          </div>
+          <div class="chips center"><div class="chip on">Money in</div><div class="chip">Money out</div></div>
+
+          <div class="entry">
+            <div class="num"><span class="taka">৳</span>5,000<span class="caret"></span></div>
+          </div>
+
+          <div class="panel">
+            <div class="f"><span>From</span><span class="v">Nasrin Akter <svg viewBox="0 0 9 14"><path d="m1.5 1.5 5.5 5.5-5.5 5.5"/></svg></span></div>
+            <div class="f"><span>Date</span><span class="v">Today <svg viewBox="0 0 9 14"><path d="m1.5 1.5 5.5 5.5-5.5 5.5"/></svg></span></div>
+            <div class="f"><span>Method</span><span class="v">Cash <svg viewBox="0 0 9 14"><path d="m1.5 1.5 5.5 5.5-5.5 5.5"/></svg></span></div>
+            <div class="f"><span>Note</span><span class="v ph">Optional</span></div>
+          </div>
+
+          <div class="savebtn">Save deposit</div>
+          <div class="spacer"></div>
+          <div class="keys">
+            <div>1</div><div>2</div><div>3</div>
+            <div>4</div><div>5</div><div>6</div>
+            <div>7</div><div>8</div><div>9</div>
+            <div class="blank"></div><div>0</div><div class="blank">⌫</div>
+          </div>
+        </div>
+        <div class="handle"></div>
+      </div>
+      <figcaption><strong>Adding an entry</strong>The amount is bold and comes first. Four short rows sit in one rounded panel, above a black save button.</figcaption>
+    </figure>
+
+  </div>
+
+  
+  
+  </section>
+</div>
+</body>
+</html>

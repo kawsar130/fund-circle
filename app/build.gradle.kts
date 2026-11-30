@@ -9,6 +9,7 @@ plugins {
     alias(libs.plugins.hilt)
     alias(libs.plugins.google.services)
     alias(libs.plugins.crashlytics)
+    alias(libs.plugins.roborazzi)
 }
 
 // -----------------------------------------------------------------------------
@@ -119,6 +120,8 @@ android {
     testOptions {
         unitTests {
             isReturnDefaultValues = true
+            // Compose UI tests and screenshots run on Robolectric and need the merged resources.
+            isIncludeAndroidResources = true
         }
     }
 
@@ -262,6 +265,9 @@ dependencies {
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.roborazzi.junit.rule)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     // UI Instrumentation Testing
     androidTestImplementation(platform(libs.androidx.compose.bom))

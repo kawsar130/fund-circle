@@ -1,5 +1,6 @@
 package com.fundcircle.app.presentation.screens.settings
 
+import com.fundcircle.app.core.theme.AppearanceMode
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.FundCircle
@@ -26,14 +27,14 @@ data class SettingsUiState(
     val selectedNewAdminUserId: String? = null,
     val showLockDialog: Boolean = false,
     val isActionInProgress: Boolean = false,
-    val darkThemeOverride: Boolean? = null,
+    val appearance: AppearanceMode = AppearanceMode.SYSTEM,
     val errorMessage: UiText? = null
 ) : UiState
 
 sealed interface SettingsUiAction : UiAction {
     data object ClickSwitchCircle : SettingsUiAction
     data object ClickMyProfile : SettingsUiAction
-    data class SetDarkTheme(val isDark: Boolean) : SettingsUiAction
+    data class SetAppearance(val mode: AppearanceMode) : SettingsUiAction
     data object OpenLeaveDialog : SettingsUiAction
     data object ConfirmLeaveCircle : SettingsUiAction
     data object OpenTransferAdminDialog : SettingsUiAction

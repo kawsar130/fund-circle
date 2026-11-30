@@ -9,30 +9,34 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Persists user-selected theme override (Light / Dark) independently from encrypted auth state.
- * A `null` override means the app follows the OS system theme.
+ * Persists the chosen [AppearanceMode] independently from encrypted auth state.
+ *
+ * Storage keeps the key the earlier light/dark switch used, so existing choices survive: no saved
+ * value means [AppearanceMode.SYSTEM], `true` means DARK and `false` means LIGHT.
  */
 @Singleton
 class ThemePreferenceManager @Inject constructor(
     @AppPreferences private val prefs: SharedPreferences
 ) {
-    private val _darkThemeOverride = MutableStateFlow(readPreference())
-    val darkThemeOverride: StateFlow<Boolean?> = _darkThemeOverride.asStateFlow()
+    private val _appearance = MutableStateFlow(readPreference())
+    val appearance: StateFlow<AppearanceMode> = _appearance.asStateFlow()
 
-    /**
-     * Persists an explicit dark or light mode override and notifies collectors immediately.
-     */
-    fun setDarkTheme(isDark: Boolean) {
-        prefs.edit().putBoolean(KEY_DARK_THEME_OVERRIDE, isDark).apply()
-        _darkThemeOverride.value = isDark
+    /** Saves [mode] and notifies collectors at once. SYSTEM clears the saved choice. */
+    fun setAppearance(mode: AppearanceMode) {
+        prefs.edit().apply {
+            when (mode) {
+                AppearanceMode.SYSTEM -> remove(KEY_DARK_THEME_OVERRIDE)
+                AppearanceMode.LIGHT -> putBoolean(KEY_DARK_THEME_OVERRIDE, false)
+                AppearanceMode.DARK -> putBoolean(KEY_DARK_THEME_OVERRIDE, true)
+            }
+        }.apply()
+        _appearance.value = mode
     }
 
-    private fun readPreference(): Boolean? {
-        return if (prefs.contains(KEY_DARK_THEME_OVERRIDE)) {
-            prefs.getBoolean(KEY_DARK_THEME_OVERRIDE, false)
-        } else {
-            null
-        }
+    private fun readPreference(): AppearanceMode = when {
+        !prefs.contains(KEY_DARK_THEME_OVERRIDE) -> AppearanceMode.SYSTEM
+        prefs.getBoolean(KEY_DARK_THEME_OVERRIDE, false) -> AppearanceMode.DARK
+        else -> AppearanceMode.LIGHT
     }
 
     companion object {

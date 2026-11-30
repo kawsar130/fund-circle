@@ -72,26 +72,55 @@ class ThemePreferenceManagerTest {
     }
 
     @Test
-    fun `initial override is null when no preference was persisted`() {
-        val manager = ThemePreferenceManager(createFakePrefs())
-        assertThat(manager.darkThemeOverride.value).isNull()
+    fun `appearance is SYSTEM when nothing was saved`() {
+        assertThat(ThemePreferenceManager(createFakePrefs()).appearance.value).isEqualTo(AppearanceMode.SYSTEM)
     }
 
     @Test
-    fun `setDarkTheme persists boolean and emits across new instances`() {
+    fun `setAppearance persists LIGHT and DARK across instances`() {
         val prefs = createFakePrefs()
-        val manager1 = ThemePreferenceManager(prefs)
 
-        manager1.setDarkTheme(true)
-        assertThat(manager1.darkThemeOverride.value).isTrue()
+        ThemePreferenceManager(prefs).setAppearance(AppearanceMode.DARK)
+        assertThat(ThemePreferenceManager(prefs).appearance.value).isEqualTo(AppearanceMode.DARK)
 
-        val reloadedManager = ThemePreferenceManager(prefs)
-        assertThat(reloadedManager.darkThemeOverride.value).isTrue()
+        ThemePreferenceManager(prefs).setAppearance(AppearanceMode.LIGHT)
+        assertThat(ThemePreferenceManager(prefs).appearance.value).isEqualTo(AppearanceMode.LIGHT)
+    }
 
-        reloadedManager.setDarkTheme(false)
-        assertThat(reloadedManager.darkThemeOverride.value).isFalse()
+    @Test
+    fun `setAppearance emits the new mode at once`() {
+        val manager = ThemePreferenceManager(createFakePrefs())
+        manager.setAppearance(AppearanceMode.DARK)
+        assertThat(manager.appearance.value).isEqualTo(AppearanceMode.DARK)
+    }
 
-        val reloadedLightManager = ThemePreferenceManager(prefs)
-        assertThat(reloadedLightManager.darkThemeOverride.value).isFalse()
+    @Test
+    fun `setAppearance SYSTEM removes the saved choice`() {
+        val prefs = createFakePrefs()
+        val manager = ThemePreferenceManager(prefs)
+
+        manager.setAppearance(AppearanceMode.DARK)
+        manager.setAppearance(AppearanceMode.SYSTEM)
+
+        assertThat(prefs.contains(ThemePreferenceManager.KEY_DARK_THEME_OVERRIDE)).isFalse()
+        assertThat(manager.appearance.value).isEqualTo(AppearanceMode.SYSTEM)
+        assertThat(ThemePreferenceManager(prefs).appearance.value).isEqualTo(AppearanceMode.SYSTEM)
+    }
+
+    @Test
+    fun `a choice saved by the old switch is read back`() {
+        val dark = createFakePrefs(mapOf(ThemePreferenceManager.KEY_DARK_THEME_OVERRIDE to true))
+        val light = createFakePrefs(mapOf(ThemePreferenceManager.KEY_DARK_THEME_OVERRIDE to false))
+
+        assertThat(ThemePreferenceManager(dark).appearance.value).isEqualTo(AppearanceMode.DARK)
+        assertThat(ThemePreferenceManager(light).appearance.value).isEqualTo(AppearanceMode.LIGHT)
+    }
+
+    @Test
+    fun `isDark resolves each mode`() {
+        assertThat(AppearanceMode.SYSTEM.isDark(systemIsDark = true)).isTrue()
+        assertThat(AppearanceMode.SYSTEM.isDark(systemIsDark = false)).isFalse()
+        assertThat(AppearanceMode.LIGHT.isDark(systemIsDark = true)).isFalse()
+        assertThat(AppearanceMode.DARK.isDark(systemIsDark = false)).isTrue()
     }
 }

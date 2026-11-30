@@ -48,6 +48,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.SelectableChipColors
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -351,7 +352,7 @@ fun TransactionsLedgerScreen(
                             onClick = { onAction(LedgerUiAction.FilterByPaymentMethod(null)) },
                             label = { Text(stringResource(R.string.ledger_filter_all_methods)) },
                             modifier = Modifier.defaultMinSize(minHeight = DesignTokens.MinTouchTarget),
-                            colors = FilterChipDefaults.filterChipColors()
+                            colors = ledgerFilterChipColors()
                         )
                         PaymentMethod.entries.forEach { method ->
                             FilterChip(
@@ -359,7 +360,7 @@ fun TransactionsLedgerScreen(
                                 onClick = { onAction(LedgerUiAction.FilterByPaymentMethod(method)) },
                                 label = { Text(method.asUiText().asString()) },
                                 modifier = Modifier.defaultMinSize(minHeight = DesignTokens.MinTouchTarget),
-                                colors = FilterChipDefaults.filterChipColors()
+                                colors = ledgerFilterChipColors()
                             )
                         }
                     } else {
@@ -373,7 +374,7 @@ fun TransactionsLedgerScreen(
                             onClick = { onAction(LedgerUiAction.FilterByCategory(null)) },
                             label = { Text(stringResource(R.string.ledger_filter_all_categories)) },
                             modifier = Modifier.defaultMinSize(minHeight = DesignTokens.MinTouchTarget),
-                            colors = FilterChipDefaults.filterChipColors()
+                            colors = ledgerFilterChipColors()
                         )
                         ExpenseCategory.entries.forEach { category ->
                             FilterChip(
@@ -381,7 +382,7 @@ fun TransactionsLedgerScreen(
                                 onClick = { onAction(LedgerUiAction.FilterByCategory(category)) },
                                 label = { Text(category.asUiText().asString()) },
                                 modifier = Modifier.defaultMinSize(minHeight = DesignTokens.MinTouchTarget),
-                                colors = FilterChipDefaults.filterChipColors()
+                                colors = ledgerFilterChipColors()
                             )
                         }
                         FilterChip(
@@ -389,7 +390,7 @@ fun TransactionsLedgerScreen(
                             onClick = { onAction(LedgerUiAction.FilterByPaymentMethod(null)) },
                             label = { Text(stringResource(R.string.ledger_filter_all_methods)) },
                             modifier = Modifier.defaultMinSize(minHeight = DesignTokens.MinTouchTarget),
-                            colors = FilterChipDefaults.filterChipColors()
+                            colors = ledgerFilterChipColors()
                         )
                         PaymentMethod.entries.forEach { method ->
                             FilterChip(
@@ -397,7 +398,7 @@ fun TransactionsLedgerScreen(
                                 onClick = { onAction(LedgerUiAction.FilterByPaymentMethod(method)) },
                                 label = { Text(method.asUiText().asString()) },
                                 modifier = Modifier.defaultMinSize(minHeight = DesignTokens.MinTouchTarget),
-                                colors = FilterChipDefaults.filterChipColors()
+                                colors = ledgerFilterChipColors()
                             )
                         }
                     }
@@ -490,6 +491,18 @@ fun TransactionsLedgerScreen(
 }
 
 /**
+ * Filter chip colours for this screen until PR 3 rebuilds it. Stock chips fill a selected chip
+ * with secondaryContainer, which is now the ground colour, so selection would be invisible.
+ */
+@Composable
+internal fun ledgerFilterChipColors(): SelectableChipColors = FilterChipDefaults.filterChipColors(
+    selectedContainerColor = MaterialTheme.colorScheme.onSurface,
+    selectedLabelColor = MaterialTheme.colorScheme.surface,
+    selectedLeadingIconColor = MaterialTheme.colorScheme.surface,
+    selectedTrailingIconColor = MaterialTheme.colorScheme.surface
+)
+
+/**
  * Shows "All Dates" with no filter, a single day ("20 Nov 2026") when one day is picked,
  * or the picked range ("3 Nov 2026 – 20 Nov 2026").
  */
@@ -514,7 +527,7 @@ private fun DateRangeFilterChip(
         onClick = onClick,
         label = { Text(label) },
         modifier = Modifier.defaultMinSize(minHeight = DesignTokens.MinTouchTarget),
-        colors = FilterChipDefaults.filterChipColors()
+        colors = ledgerFilterChipColors()
     )
 }
 

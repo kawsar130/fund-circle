@@ -1,0 +1,165 @@
+package com.fundcircle.app.presentation.components
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.IosShare
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.fundcircle.app.presentation.theme.FundCircleTheme
+import com.google.common.truth.Truth.assertThat
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import kotlin.math.abs
+
+/** Native graphics so text is measured with the real typeface; a phone-sized screen. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+class HeaderComponentsTest {
+
+    @get:Rule
+    val rule = createComposeRule()
+
+    private fun show(content: @Composable () -> Unit) {
+        rule.setContent { FundCircleTheme(darkTheme = false) { Box(Modifier.width(360.dp)) { content() } } }
+    }
+
+    private fun SemanticsNodeInteraction.layout(): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(results)
+        return results.single()
+    }
+
+    private fun amountNode(digits: String) = rule.onNodeWithText(digits, substring = true, useUnmergedTree = true)
+
+    @Test
+    fun heroAmount_longValue_staysOnOneLine() {
+        show { HeroAmount(label = "Balance", currencySymbol = "৳", amount = "999,999,999,999") }
+
+        val layout = amountNode("999,999,999,999").layout()
+        assertThat(layout.lineCount).isEqualTo(1)
+        assertThat(layout.layoutInput.style.fontSize.value).isAtLeast(40f)
+        assertThat(layout.layoutInput.style.fontSize.value).isLessThan(68f)
+        assertThat(layout.size.width.toFloat()).isAtLeast(layout.multiParagraph.maxIntrinsicWidth - 1f)
+    }
+
+    /** Android 8 to 13 scale text linearly; Robolectric runs Android 14, which scales large text less. */
+    private class LinearDensity(override val density: Float, override val fontScale: Float) : Density {
+        override fun TextUnit.toDp(): Dp = Dp(value * fontScale)
+        override fun Dp.toSp(): TextUnit = (value / fontScale).sp
+    }
+
+    @Test
+    fun heroAmount_atFontScale2_stillShowsEveryDigit() {
+        rule.setContent {
+            FundCircleTheme(darkTheme = false) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides LinearDensity(density.density, fontScale = 2f)) {
+                    // A 320dp phone, the narrowest Android 8 devices, with the largest text.
+                    Box(Modifier.width(320.dp)) {
+                        HeroAmount(label = "Balance", currencySymbol = "৳", amount = "999,999,999,999")
+                    }
+                }
+            }
+        }
+        // Showing the whole balance matters more than the 40sp floor: a cut-off balance misstates money.
+        val layout = amountNode("999,999,999,999").layout()
+        assertThat(layout.lineCount).isEqualTo(1)
+        assertThat(layout.size.width.toFloat()).isAtLeast(layout.multiParagraph.maxIntrinsicWidth - 1f)
+    }
+
+    @Test
+    fun heroAmount_shortValue_usesFullSize() {
+        show { HeroAmount(label = "Balance", currencySymbol = "৳", amount = "86,500", summary = "৳95,000 paid in, ৳8,500 spent") }
+
+        assertThat(amountNode("86,500").layout().layoutInput.style.fontSize).isEqualTo(68.sp)
+        rule.onNodeWithText("৳95,000 paid in, ৳8,500 spent").assertExists()
+    }
+
+    @Test
+    fun amountField_filtersInput() {
+        var digits = "unset"
+        show { AmountField(contentDescription = "Amount", digits = "", onDigitsChange = { digits = it }, currencySymbol = "৳") }
+
+        rule.onNode(hasSetTextAction()).performTextInput("৳5,000")
+        assertThat(digits).isEqualTo("5000")
+    }
+
+    @Test
+    fun amountField_showsGroupedDigits() {
+        show { AmountField(contentDescription = "Amount", digits = "1250000", onDigitsChange = {}, currencySymbol = "৳") }
+        rule.onNodeWithText("1,250,000", substring = true, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun amountField_isCentred() {
+        show { AmountField(contentDescription = "Amount", digits = "5000", onDigitsChange = {}, currencySymbol = "৳", modifier = Modifier.testTag("amount")) }
+
+        val box = rule.onNodeWithTag("amount").fetchSemanticsNode().boundsInRoot
+        val symbol = rule.onNodeWithText("৳", substring = true, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val fieldNode = rule.onNode(hasSetTextAction())
+        val field = fieldNode.fetchSemanticsNode().boundsInRoot
+        // Where the digits end, not where the field's box ends: the field must hug its text.
+        val digitsRight = field.left + fieldNode.layout().getLineRight(0)
+        val groupCentre = (symbol.left + digitsRight) / 2
+        assertThat(abs(groupCentre - box.center.x)).isAtMost(2 * rule.density.density)
+    }
+
+    @Test
+    fun amountField_tapOnSymbol_focusesTheField() {
+        show { AmountField(contentDescription = "Amount", digits = "", onDigitsChange = {}, currencySymbol = "৳") }
+        rule.onNodeWithText("৳", substring = true, useUnmergedTree = true).performClick()
+        rule.onNode(hasSetTextAction()).assertIsFocused()
+    }
+
+    @Test
+    fun amountField_isNamed() {
+        show { AmountField(contentDescription = "Amount", digits = "5000", onDigitsChange = {}, currencySymbol = "৳") }
+        rule.onNode(hasSetTextAction() and hasContentDescription("Amount")).assertExists()
+    }
+
+    @Test
+    fun topBar_centresTitle_betweenSlots() {
+        show {
+            TopBar(
+                modifier = Modifier.testTag("bar"),
+                title = "Uttara land fund",
+                navigation = { RoundIconButton(Icons.AutoMirrored.Outlined.ArrowBack, "Back", onClick = {}) },
+                actions = {
+                    RoundIconButton(Icons.Outlined.Search, "Search", onClick = {})
+                    RoundIconButton(Icons.Outlined.IosShare, "Export", onClick = {})
+                }
+            )
+        }
+        val bar = rule.onNodeWithTag("bar").fetchSemanticsNode().boundsInRoot
+        val title = rule.onNodeWithText("Uttara land fund").fetchSemanticsNode().boundsInRoot
+        val oneDp = rule.density.density
+        assertThat(abs(title.center.x - bar.center.x)).isAtMost(oneDp)
+    }
+}

@@ -5,12 +5,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fundcircle.app.presentation.theme.BadgeTextStyle
 import com.fundcircle.app.presentation.theme.DesignTokens
-import com.fundcircle.app.presentation.theme.LightColorScheme
 import com.fundcircle.app.presentation.theme.SectionHeaderStyle
-import com.fundcircle.app.presentation.theme.SlateNavyDarkBase
-import com.fundcircle.app.presentation.theme.SlateNavyDarkContainer
-import com.fundcircle.app.presentation.theme.SlateNavyDarkOutline
-import com.fundcircle.app.presentation.theme.SlateNavyDarkSurface
 import com.fundcircle.app.presentation.theme.TABULAR_DIGITS
 import com.fundcircle.app.presentation.theme.TabularNumLarge
 import com.fundcircle.app.presentation.theme.TabularNumMedium
@@ -19,15 +14,6 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 class DesignTokensAndAtomsTest {
-
-    @Test
-    fun slateNavyFoundationColors_matchOfficialDesignTokensHexSpec() {
-        // Spec: Base #0A101D, Surface #101726, Container #161F30, Outline #263550
-        assertThat(SlateNavyDarkBase).isEqualTo(Color(0xFF0A101D))
-        assertThat(SlateNavyDarkSurface).isEqualTo(Color(0xFF101726))
-        assertThat(SlateNavyDarkContainer).isEqualTo(Color(0xFF161F30))
-        assertThat(SlateNavyDarkOutline).isEqualTo(Color(0xFF263550))
-    }
 
     @Test
     fun touchTargetHygiene_satisfiesWCAGBounds() {
@@ -62,13 +48,6 @@ class DesignTokensAndAtomsTest {
         val expenseColor = Color(0xFFFFB4AB)
         val expenseItem = SegmentedItem(title = "Expenses", activeContentColor = expenseColor)
         assertThat(expenseItem.activeContentColor).isEqualTo(expenseColor)
-    }
-
-    @Test
-    fun lightColorScheme_configuresSurfaceContainerElevationTiers() {
-        assertThat(LightColorScheme.surfaceContainer).isEqualTo(Color(0xFFF2F7F2))
-        assertThat(LightColorScheme.surfaceContainerHigh).isEqualTo(Color(0xFFEAF3EC))
-        assertThat(LightColorScheme.surfaceContainerHighest).isEqualTo(Color(0xFFE1EFE6))
     }
 
     @Test

@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fundcircle.app.core.theme.ThemePreferenceManager
+import com.fundcircle.app.core.theme.isDark
 import com.fundcircle.app.presentation.navigation.FundCircleNavHost
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -26,9 +27,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setContent {
-            val darkThemeOverride by themePreferenceManager.darkThemeOverride.collectAsStateWithLifecycle()
+            val appearance by themePreferenceManager.appearance.collectAsStateWithLifecycle()
             FundCircleTheme(
-                darkTheme = darkThemeOverride ?: isSystemInDarkTheme()
+                darkTheme = appearance.isDark(systemIsDark = isSystemInDarkTheme())
             ) {
                 FundCircleNavHost()
             }

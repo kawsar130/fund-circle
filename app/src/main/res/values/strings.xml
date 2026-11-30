@@ -127,6 +127,13 @@
     <string name="ledger_filter_all_methods">All Methods</string>
     <string name="ledger_filter_all_categories">All Categories ▼</string>
     <string name="ledger_filter_all_dates">All Dates ▼</string>
+    <!-- Entry rows -->
+    <string name="entry_reversed">Reversed</string>
+    <string name="entry_waiting_to_sync">Waiting to sync</string>
+    <string name="entry_detail_with_status">%1$s, %2$s</string>
+    <!-- Relative dates in lists -->
+    <string name="date_today">Today</string>
+    <string name="date_yesterday">Yesterday</string>
     <string name="ledger_filter_date_range">%1$s – %2$s</string>
     <string name="ledger_date_range_title">Filter by date</string>
     <string name="ledger_date_range_apply">Apply</string>
@@ -398,8 +405,10 @@
     <string name="settings_btn_transfer_leader">Transfer Leadership 🛡️</string>
     <string name="settings_membership_title">Circle Membership</string>
     <string name="settings_membership_subtitle">Voluntary exit retains historical records in the circle ledger.</string>
-    <string name="settings_dark_theme_title">Color Theme</string>
-    <string name="settings_dark_theme_subtitle">Toggle light / dark appearance</string>
+    <string name="settings_appearance_title">Appearance</string>
+    <string name="settings_appearance_system">System</string>
+    <string name="settings_appearance_light">Light</string>
+    <string name="settings_appearance_dark">Dark</string>
     <string name="settings_offline_cache_title">100 MB Persistent Disk Cache</string>
     <string name="settings_offline_cache_subtitle">100 MB persistent offline cache active</string>
     <string name="settings_sign_out_title">Sign Out of Google Account</string>
