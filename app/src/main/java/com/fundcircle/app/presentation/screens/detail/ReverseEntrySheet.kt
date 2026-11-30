@@ -1,0 +1,129 @@
+package com.fundcircle.app.presentation.screens.detail
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import com.fundcircle.app.R
+import com.fundcircle.app.core.common.UiText
+import com.fundcircle.app.presentation.components.ButtonTone
+import com.fundcircle.app.presentation.components.Panel
+import com.fundcircle.app.presentation.components.PrimaryButton
+import com.fundcircle.app.presentation.components.SheetBar
+import com.fundcircle.app.presentation.components.TopBarTextAction
+import com.fundcircle.app.presentation.theme.DesignTokens
+import com.fundcircle.app.presentation.theme.FundCircleType
+
+/** The reason rule of [com.fundcircle.app.domain.usecase.VoidTransactionUseCase]: 5 to 250 characters after trimming. */
+private const val MIN_REASON = 5
+private const val MAX_REASON = 250
+
+/**
+ * Reverse entry (spec 6.6): a title, one sentence, the reason, and a Danger button that is enabled
+ * once the reason is long enough. [error] shows only after a failed attempt.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ReverseEntrySheet(
+    isReversing: Boolean,
+    error: UiText?,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val reversing by rememberUpdatedState(isReversing)
+    var reason by rememberSaveable { mutableStateOf("") }
+    val colors = MaterialTheme.colorScheme
+    val reasonName = stringResource(R.string.reverse_reason)
+    val errorText = error?.asString()
+
+    ModalBottomSheet(
+        onDismissRequest = { if (!reversing) onDismiss() },
+        sheetState = rememberModalBottomSheetState(
+            skipPartiallyExpanded = true,
+            confirmValueChange = { it != SheetValue.Hidden || !reversing }
+        ),
+        shape = DesignTokens.SheetShape,
+        containerColor = colors.background
+    ) {
+        Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+            SheetBar(
+                leading = {
+                    TopBarTextAction(text = stringResource(R.string.reverse_cancel), onClick = onDismiss, enabled = !isReversing)
+                }
+            )
+            Text(
+                text = stringResource(R.string.reverse_title),
+                style = FundCircleType.screenTitle,
+                color = colors.onSurface,
+                modifier = Modifier.padding(horizontal = DesignTokens.ScreenEdge)
+            )
+            Text(
+                text = stringResource(R.string.reverse_body),
+                style = FundCircleType.rowDetail,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.padding(start = DesignTokens.ScreenEdge, end = DesignTokens.ScreenEdge, top = 8.dp, bottom = 20.dp)
+            )
+            Panel {
+                Box(Modifier.padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = 12.dp)) {
+                    if (reason.isEmpty()) {
+                        Text(stringResource(R.string.reverse_reason_placeholder), style = FundCircleType.fieldText, color = colors.outline)
+                    }
+                    BasicTextField(
+                        value = reason,
+                        onValueChange = { if (it.length <= MAX_REASON) reason = it },
+                        textStyle = FundCircleType.fieldText.copy(color = colors.onSurface),
+                        cursorBrush = SolidColor(colors.onSurface),
+                        minLines = 3,
+                        maxLines = 6,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = DesignTokens.MinTouchTarget)
+                            .semantics {
+                                contentDescription = reasonName
+                                if (errorText != null) error(errorText)
+                            }
+                    )
+                }
+            }
+            if (errorText != null) {
+                Text(
+                    text = errorText,
+                    style = FundCircleType.rowDetail,
+                    color = colors.error,
+                    modifier = Modifier.padding(start = DesignTokens.PanelLabelStart, end = DesignTokens.ScreenEdge, top = 8.dp)
+                )
+            }
+            PrimaryButton(
+                text = stringResource(R.string.reverse_entry),
+                onClick = { onConfirm(reason.trim()) },
+                enabled = reason.trim().length >= MIN_REASON && !isReversing,
+                tone = ButtonTone.Danger,
+                modifier = Modifier.padding(start = DesignTokens.ScreenEdge, end = DesignTokens.ScreenEdge, top = 24.dp)
+            )
+        }
+    }
+}

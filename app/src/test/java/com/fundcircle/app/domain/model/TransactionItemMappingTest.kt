@@ -1,0 +1,74 @@
+package com.fundcircle.app.domain.model
+
+import com.google.common.truth.Truth.assertThat
+import org.junit.Test
+
+class TransactionItemMappingTest {
+
+    private val deposit = Deposit(
+        id = "d1", fundId = "f1", memberId = "m1", memberEmail = "na@x.com", memberName = "Nasrin Akter",
+        amount = 10_000L, depositDate = 900L, paymentMethod = PaymentMethod.BANK_TRANSFER, note = "First part",
+        createdAt = 1_000L, isPendingSync = true
+    )
+
+    private val expense = Expense(
+        id = "e1", fundId = "f1", amount = 8_500L, expenseDate = 800L, category = ExpenseCategory.LEGAL_AND_DOCUMENTATION,
+        description = "Land survey fee", paymentMethod = PaymentMethod.CASH, paidBy = "Rahim",
+        createdBy = "admin", creatorEmail = "admin@x.com", createdAt = 1_100L
+    )
+
+    @Test
+    fun deposit_toTransactionItem() {
+        val item = deposit.toTransactionItem()
+        assertThat(item.id).isEqualTo("d1")
+        assertThat(item.fundId).isEqualTo("f1")
+        assertThat(item.title).isEqualTo("Nasrin Akter")
+        assertThat(item.timestamp).isEqualTo(900L)
+        assertThat(item.amount).isEqualTo(10_000L)
+        assertThat(item.memberEmail).isEqualTo("na@x.com")
+        assertThat(item.note).isEqualTo("First part")
+        assertThat(item.paymentMethod).isEqualTo(PaymentMethod.BANK_TRANSFER)
+        assertThat(item.isExpense).isFalse()
+        assertThat(item.createdAt).isEqualTo(1_000L)
+        assertThat(item.isPendingSync).isTrue()
+        assertThat(item.category).isNull()
+    }
+
+    @Test
+    fun expense_toTransactionItem() {
+        val item = expense.toTransactionItem()
+        assertThat(item.title).isEqualTo("Land survey fee")
+        assertThat(item.timestamp).isEqualTo(800L)
+        assertThat(item.category).isEqualTo(ExpenseCategory.LEGAL_AND_DOCUMENTATION)
+        assertThat(item.paidBy).isEqualTo("Rahim")
+        assertThat(item.isExpense).isTrue()
+        assertThat(item.createdAt).isEqualTo(1_100L)
+        assertThat(item.memberEmail).isNull()
+        assertThat(item.note).isNull()
+    }
+
+    @Test
+    fun expense_blankPaidBy_isNull() {
+        assertThat(expense.copy(paidBy = "  ").toTransactionItem().paidBy).isNull()
+    }
+
+    @Test
+    fun reversed_carriesReasonAndTime() {
+        val item = expense.copy(isVoid = true, voidMetadata = VoidMetadata("Entered twice", 5_000L, "a@x.com")).toTransactionItem()
+        assertThat(item.isVoid).isTrue()
+        assertThat(item.voidReason).isEqualTo("Entered twice")
+        assertThat(item.voidedAt).isEqualTo(5_000L)
+    }
+
+    @Test
+    fun notReversed_dropsStrayVoidData() {
+        val item = deposit.copy(isVoid = false, voidMetadata = VoidMetadata("x", 5_000L, "a@x.com")).toTransactionItem()
+        assertThat(item.voidReason).isNull()
+        assertThat(item.voidedAt).isNull()
+    }
+
+    @Test
+    fun blankNote_isNull() {
+        assertThat(deposit.copy(note = " ").toTransactionItem().note).isNull()
+    }
+}

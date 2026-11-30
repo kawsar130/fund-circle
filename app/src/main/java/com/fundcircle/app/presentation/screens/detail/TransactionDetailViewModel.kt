@@ -4,11 +4,13 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.fundcircle.app.R
+import com.fundcircle.app.core.common.Clock
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.core.network.NetworkMonitor
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.WriteStatus
 import com.fundcircle.app.domain.repository.AuthRepository
+import com.fundcircle.app.domain.usecase.ObserveCircleMembersUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
 import com.fundcircle.app.domain.usecase.ObserveDepositUseCase
 import com.fundcircle.app.domain.usecase.ObserveExpenseUseCase
@@ -21,6 +23,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.util.Locale
+import java.util.TimeZone
 import javax.inject.Inject
 
 @HiltViewModel
@@ -30,8 +34,10 @@ class TransactionDetailViewModel @Inject constructor(
     private val observeExpenseUseCase: ObserveExpenseUseCase,
     private val observeCircleUseCase: ObserveCircleUseCase,
     private val voidTransactionUseCase: VoidTransactionUseCase,
+    private val observeCircleMembersUseCase: ObserveCircleMembersUseCase,
     private val networkMonitor: NetworkMonitor,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val clock: Clock
 ) : BaseViewModel<TransactionDetailUiState, TransactionDetailUiAction, TransactionDetailUiEffect>(
     TransactionDetailUiState()
 ) {
@@ -54,10 +60,12 @@ class TransactionDetailViewModel @Inject constructor(
             copy(
                 fundId = this@TransactionDetailViewModel.fundId,
                 txId = this@TransactionDetailViewModel.txId,
-                isExpense = this@TransactionDetailViewModel.isExpense
+                isExpense = this@TransactionDetailViewModel.isExpense,
+                now = clock.now()
             )
         }
         observeNetworkState()
+        observeMembers()
         observeCircleAndAuth()
         observeTransactionData()
     }
@@ -67,15 +75,18 @@ class TransactionDetailViewModel @Inject constructor(
             is TransactionDetailUiAction.ClickBack -> {
                 sendEffect(TransactionDetailUiEffect.NavigateBack)
             }
-            is TransactionDetailUiAction.OpenReverseDialog -> {
+            is TransactionDetailUiAction.OpenReverseSheet -> {
                 if (uiState.value.isAdmin && !uiState.value.isCircleLocked && !uiState.value.isVoid) {
-                    setState { copy(showReverseDialog = true) }
+                    setState { copy(showReverseSheet = true, reverseError = null) }
                 }
             }
-            is TransactionDetailUiAction.DismissReverseDialog -> {
+            is TransactionDetailUiAction.DismissReverseSheet -> {
                 if (!uiState.value.isReversing) {
-                    setState { copy(showReverseDialog = false) }
+                    setState { copy(showReverseSheet = false, reverseError = null) }
                 }
+            }
+            is TransactionDetailUiAction.CopiedEntryId -> {
+                sendEffect(TransactionDetailUiEffect.ShowSnackbar(UiText.StringResource(R.string.entry_id_copied)))
             }
             is TransactionDetailUiAction.ConfirmReversal -> {
                 executeReversal(action.reason)
@@ -84,6 +95,26 @@ class TransactionDetailViewModel @Inject constructor(
                 setState { copy(errorMessage = null) }
             }
         }
+    }
+
+    private fun observeMembers() {
+        if (fundId.isBlank()) return
+        viewModelScope.launch {
+            // Members only turn stored emails into names; without them the emails show.
+            observeCircleMembersUseCase(fundId)
+                .catch { }
+                .collectLatest { members -> setState { copy(members = members).withFacts() } }
+        }
+    }
+
+    private fun TransactionDetailUiState.withFacts(): TransactionDetailUiState {
+        val zone = TimeZone.getDefault()
+        val locale = Locale.getDefault()
+        val facts = when {
+            isExpense -> expense?.let { EntryFacts.build(it, members, currency, now, zone, locale) }
+            else -> deposit?.let { EntryFacts.build(it, members, currency, now, zone, locale) }
+        }
+        return copy(facts = facts)
     }
 
     private fun observeNetworkState() {
@@ -116,7 +147,7 @@ class TransactionDetailViewModel @Inject constructor(
                             isAdmin = isAdmin,
                             adminEmail = effectiveEmail,
                             isCircleLocked = circle.isLocked
-                        )
+                        ).withFacts()
                     }
                 }
         }
@@ -127,7 +158,7 @@ class TransactionDetailViewModel @Inject constructor(
             setState {
                 copy(
                     isLoading = false,
-                    errorMessage = UiText.StringResource(R.string.tx_detail_error_not_found)
+                    errorMessage = UiText.StringResource(R.string.entry_error_not_found)
                 )
             }
             return
@@ -141,9 +172,9 @@ class TransactionDetailViewModel @Inject constructor(
                             copy(
                                 isLoading = false,
                                 errorMessage = when (error) {
-                                    is FundCircleError.NotFound -> UiText.StringResource(R.string.tx_detail_error_not_found)
+                                    is FundCircleError.NotFound -> UiText.StringResource(R.string.entry_error_not_found)
                                     is FundCircleError.Authorization -> UiText.StringResource(R.string.error_not_authorized)
-                                    else -> UiText.StringResource(R.string.tx_detail_error_loading)
+                                    else -> UiText.StringResource(R.string.entry_error_loading)
                                 }
                             )
                         }
@@ -153,8 +184,8 @@ class TransactionDetailViewModel @Inject constructor(
                             copy(
                                 isLoading = false,
                                 expense = expense,
-                                errorMessage = if (expense == null) UiText.StringResource(R.string.tx_detail_error_not_found) else null
-                            )
+                                errorMessage = if (expense == null) UiText.StringResource(R.string.entry_error_not_found) else null
+                            ).withFacts()
                         }
                     }
             } else {
@@ -164,9 +195,9 @@ class TransactionDetailViewModel @Inject constructor(
                             copy(
                                 isLoading = false,
                                 errorMessage = when (error) {
-                                    is FundCircleError.NotFound -> UiText.StringResource(R.string.tx_detail_error_not_found)
+                                    is FundCircleError.NotFound -> UiText.StringResource(R.string.entry_error_not_found)
                                     is FundCircleError.Authorization -> UiText.StringResource(R.string.error_not_authorized)
-                                    else -> UiText.StringResource(R.string.tx_detail_error_loading)
+                                    else -> UiText.StringResource(R.string.entry_error_loading)
                                 }
                             )
                         }
@@ -176,8 +207,8 @@ class TransactionDetailViewModel @Inject constructor(
                             copy(
                                 isLoading = false,
                                 deposit = deposit,
-                                errorMessage = if (deposit == null) UiText.StringResource(R.string.tx_detail_error_not_found) else null
-                            )
+                                errorMessage = if (deposit == null) UiText.StringResource(R.string.entry_error_not_found) else null
+                            ).withFacts()
                         }
                     }
             }
@@ -209,28 +240,23 @@ class TransactionDetailViewModel @Inject constructor(
 
             result.fold(
                 onSuccess = { status ->
-                    setState {
-                        copy(
-                            isReversing = false,
-                            showReverseDialog = false
-                        )
-                    }
+                    setState { copy(isReversing = false, showReverseSheet = false, reverseError = null) }
                     val message = when (status) {
-                        WriteStatus.SYNCED -> R.string.tx_detail_reverse_success
-                        WriteStatus.PENDING_SYNC -> R.string.tx_detail_reverse_pending_sync
+                        WriteStatus.SYNCED -> R.string.reverse_done
+                        WriteStatus.PENDING_SYNC -> R.string.reverse_done_pending
                     }
                     sendEffect(TransactionDetailUiEffect.ShowSnackbar(UiText.StringResource(message)))
                 },
                 onFailure = { error ->
                     val errorUiText = when (error) {
                         is FundCircleError.Validation.VoidReasonRequired ->
-                            UiText.StringResource(R.string.dialog_reverse_reason_error)
+                            UiText.StringResource(R.string.reverse_reason_error)
                         is FundCircleError.Conflict.TransactionAlreadyVoided ->
-                            UiText.StringResource(R.string.tx_detail_error_already_voided)
+                            UiText.StringResource(R.string.reverse_error_already_reversed)
                         is FundCircleError.Authorization ->
                             UiText.StringResource(R.string.error_not_authorized)
                         is FundCircleError.Business.CircleLocked ->
-                            UiText.StringResource(R.string.tx_detail_circle_locked_notice)
+                            UiText.StringResource(R.string.reverse_error_locked)
                         is FundCircleError.Network ->
                             UiText.StringResource(R.string.error_network_retry)
                         is FundCircleError.Unexpected ->
@@ -239,16 +265,11 @@ class TransactionDetailViewModel @Inject constructor(
                             if (!error.message.isNullOrBlank()) {
                                 UiText.DynamicString(error.message.orEmpty())
                             } else {
-                                UiText.StringResource(R.string.circle_error_generic)
+                                UiText.StringResource(R.string.error_unexpected)
                             }
                     }
-                    setState {
-                        copy(
-                            isReversing = false,
-                            errorMessage = errorUiText
-                        )
-                    }
-                    sendEffect(TransactionDetailUiEffect.ShowSnackbar(errorUiText))
+                    // The sheet stays open with the reason kept; the message shows inside it.
+                    setState { copy(isReversing = false, reverseError = errorUiText) }
                 }
             )
         }

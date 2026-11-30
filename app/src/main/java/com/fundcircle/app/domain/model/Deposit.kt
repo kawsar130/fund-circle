@@ -18,5 +18,7 @@ data class Deposit(
     val isVoid: Boolean = false,
     val voidMetadata: VoidMetadata? = null,
     /** True while the write exists only on this device and the server has not acknowledged it (Invariant 5). */
-    val isPendingSync: Boolean = false
+    val isPendingSync: Boolean = false,
+    /** When the entry was saved (device time of the writer); 0 for entries saved before this was recorded. */
+    val createdAt: Long = 0L
 )

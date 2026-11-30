@@ -1,0 +1,93 @@
+package com.fundcircle.app.presentation.screens.detail
+
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import com.fundcircle.app.core.common.UiText
+import com.fundcircle.app.presentation.theme.FundCircleTheme
+import com.google.common.truth.Truth.assertThat
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Reverse entry (spec 6.6). */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+class ReverseEntrySheetTest {
+
+    @get:Rule
+    val rule = createComposeRule()
+
+    private val confirmed = mutableListOf<String>()
+    private var dismissed = 0
+
+    private fun show(isReversing: Boolean = false, error: UiText? = null) {
+        rule.setContent {
+            FundCircleTheme(darkTheme = false) {
+                ReverseEntrySheet(isReversing = isReversing, error = error, onConfirm = { confirmed += it }, onDismiss = { dismissed++ })
+            }
+        }
+    }
+
+    private fun reason() = rule.onNodeWithContentDescription("Reason")
+    private fun button() = rule.onNodeWithText("Reverse entry")
+
+    @Test
+    fun showsTitleAndSentence() {
+        show()
+        rule.onNodeWithText("Reverse this entry?").assertExists()
+        rule.onNodeWithText("The entry stays in the record, marked as reversed, and the balance is corrected.").assertExists()
+    }
+
+    @Test
+    fun reverseButton_needsFiveCharacters() {
+        show()
+        button().assertIsNotEnabled()
+        reason().performTextInput("  abcd ")
+        button().assertIsNotEnabled()
+        reason().performTextReplacement("abcde")
+        button().assertIsEnabled().performClick()
+        assertThat(confirmed).containsExactly("abcde")
+    }
+
+    @Test
+    fun reason_stopsAt250() {
+        show()
+        reason().performTextInput("a".repeat(250))
+        reason().performTextInput("b")
+        reason().assertTextEquals("a".repeat(250))
+    }
+
+    @Test
+    fun failedReversal_keepsSheetAndReason() {
+        show(error = UiText.DynamicString("This entry was already reversed."))
+        rule.onNodeWithText("This entry was already reversed.").assertExists()
+        reason().performTextInput("Entered twice")
+        button().assertIsEnabled()
+        assertThat(dismissed).isEqualTo(0)
+    }
+
+    @Test
+    fun whileReversing_buttonIsDisabled() {
+        show(isReversing = true)
+        reason().performTextInput("Entered twice")
+        button().assertIsNotEnabled()
+    }
+
+    @Test
+    fun cancel_dismisses() {
+        show()
+        rule.onNodeWithText("Cancel").performClick()
+        assertThat(dismissed).isEqualTo(1)
+    }
+}

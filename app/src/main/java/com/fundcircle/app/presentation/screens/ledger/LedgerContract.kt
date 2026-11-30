@@ -1,21 +1,17 @@
 package com.fundcircle.app.presentation.screens.ledger
 
+import android.net.Uri
 import com.fundcircle.app.core.common.DateUtils
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.Currency
-import com.fundcircle.app.domain.model.Deposit
-import com.fundcircle.app.domain.model.Expense
 import com.fundcircle.app.domain.model.ExpenseCategory
 import com.fundcircle.app.domain.model.PaymentMethod
+import com.fundcircle.app.domain.model.ReportType
 import com.fundcircle.app.presentation.common.UiAction
 import com.fundcircle.app.presentation.common.UiEffect
 import com.fundcircle.app.presentation.common.UiState
+import java.time.YearMonth
 import java.util.TimeZone
-
-enum class LedgerTab {
-    DEPOSITS,
-    EXPENSES
-}
 
 /**
  * An inclusive calendar-day range picked in the M3 DateRangePicker.
@@ -42,40 +38,65 @@ data class LedgerDateRange(
     }
 }
 
+/** Activity (spec 6.4). */
 data class LedgerUiState(
     val isLoading: Boolean = true,
-    val selectedTab: LedgerTab = LedgerTab.DEPOSITS,
-    val deposits: List<Deposit> = emptyList(),
-    val expenses: List<Expense> = emptyList(),
-    val filterPaymentMethod: PaymentMethod? = null,
-    val filterCategory: ExpenseCategory? = null,
-    val filterDateRange: LedgerDateRange? = null,
+    val kind: ActivityKind = ActivityKind.ALL,
+    val filters: ActivityFilters = ActivityFilters(),
     val searchQuery: String = "",
     val isSearchActive: Boolean = false,
+    val months: List<ActivityMonth> = emptyList(),
+    /** True when the circle has any entry at all, before the chips, filters and search narrow the list. */
+    val hasAnyEntries: Boolean = false,
+    val currency: Currency = Currency.BDT,
+    val selfEmail: String? = null,
+    val now: Long = 0L,
     val isOffline: Boolean = false,
     val isAdmin: Boolean = false,
     val isLocked: Boolean = false,
-    val currency: Currency = Currency.BDT,
+    val showFilters: Boolean = false,
+    /** The open Export sheet; null when it is closed. */
+    val export: ExportSheetState? = null,
+    val pickableMonths: List<YearMonth> = emptyList(),
+    /** Why the entries could not be loaded; shown in place of the list when there is nothing to show. */
+    val loadError: UiText? = null,
     val errorMessage: UiText? = null
-) : UiState
+) : UiState {
+    val canAddEntries: Boolean get() = isAdmin && !isLocked
+    val isFiltering: Boolean get() = filters.isAnyOn || searchQuery.isNotBlank()
+}
 
 sealed interface LedgerUiAction : UiAction {
-    data class SelectTab(val tab: LedgerTab) : LedgerUiAction
-    data class UpdateSearchQuery(val query: String) : LedgerUiAction
+    data class SelectKind(val kind: ActivityKind) : LedgerUiAction
+    data object OpenFilters : LedgerUiAction
+    data object CloseFilters : LedgerUiAction
+    data object ClearFilters : LedgerUiAction
     data class FilterByPaymentMethod(val method: PaymentMethod?) : LedgerUiAction
     data class FilterByCategory(val category: ExpenseCategory?) : LedgerUiAction
-    /** `null` clears the date filter (All Dates). */
     data class FilterByDateRange(val range: LedgerDateRange?) : LedgerUiAction
-    data class ClickTransaction(val txId: String, val isExpense: Boolean) : LedgerUiAction
-    data object ClickAddTransaction : LedgerUiAction
     data object ToggleSearch : LedgerUiAction
-    data object DismissError : LedgerUiAction
+    data class UpdateSearchQuery(val query: String) : LedgerUiAction
+    data class OpenEntry(val txId: String, val isExpense: Boolean) : LedgerUiAction
+    data object AddEntry : LedgerUiAction
+    data object OpenExport : LedgerUiAction
+    data object DismissExport : LedgerUiAction
+    data class SelectExportType(val type: ReportType) : LedgerUiAction
+    data class SelectExportPeriod(val period: ExportPeriod) : LedgerUiAction
+    data object StartPickingMonth : LedgerUiAction
+    data object StopPickingMonth : LedgerUiAction
+    data object Export : LedgerUiAction
+    /** Activity came back to the foreground: "Today" may have changed. */
+    data object ReturnedToActivity : LedgerUiAction
+    /** Load the entries again after a failure. */
+    data object Retry : LedgerUiAction
     data object NavigateBack : LedgerUiAction
+    data object DismissError : LedgerUiAction
 }
 
 sealed interface LedgerUiEffect : UiEffect {
-    data class NavigateToDetail(val fundId: String, val txId: String, val isExpense: Boolean) : LedgerUiEffect
-    data class OpenAddTransactionSheet(val fundId: String) : LedgerUiEffect
+    data class NavigateToEntry(val fundId: String, val txId: String, val isExpense: Boolean) : LedgerUiEffect
+    data class OpenAddEntry(val fundId: String) : LedgerUiEffect
+    data class ShareCsv(val fileUri: Uri, val fileName: String) : LedgerUiEffect
     data class ShowSnackbar(val message: UiText) : LedgerUiEffect
     data object NavigateBack : LedgerUiEffect
 }

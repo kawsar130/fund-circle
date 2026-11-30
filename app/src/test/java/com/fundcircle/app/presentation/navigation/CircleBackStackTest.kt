@@ -36,7 +36,7 @@ class CircleBackStackTest {
                 composable<ScreenRoute.Dashboard> {}
                 composable<ScreenRoute.MembersRoster> {}
                 composable<ScreenRoute.TransactionsLedger> {}
-                composable<ScreenRoute.Reports> {}
+                composable<ScreenRoute.TransactionDetail> {}
                 composable<ScreenRoute.Settings> {}
             }
         }
@@ -47,7 +47,7 @@ class CircleBackStackTest {
         val routes = listOf(
             ScreenRoute.Welcome::class, ScreenRoute.CircleHub::class, ScreenRoute.Dashboard::class,
             ScreenRoute.MembersRoster::class, ScreenRoute.TransactionsLedger::class,
-            ScreenRoute.Reports::class, ScreenRoute.Settings::class
+            ScreenRoute.TransactionDetail::class, ScreenRoute.Settings::class
         )
         return navController.currentBackStack.value.mapNotNull { entry ->
             routes.firstOrNull { entry.destination.hasRoute(it) }
@@ -122,5 +122,26 @@ class CircleBackStackTest {
     fun circleNavigation_hasNoTabHelpers() {
         val methods = CircleNavigation::class.java.declaredMethods.map { it.name }
         assertThat(methods).doesNotContain("openCircleTab")
+    }
+
+    @Test
+    fun fromActivity_entryThenBack_returnsToActivity_thenHome() {
+        CircleNavigation.openRememberedCircle(navController, fundId)
+        navController.navigate(ScreenRoute.TransactionsLedger(fundId))
+        navController.navigate(ScreenRoute.TransactionDetail(fundId, "d1", isExpense = false))
+
+        assertThat(stack()).containsExactly(
+            ScreenRoute.CircleHub::class, ScreenRoute.Dashboard::class,
+            ScreenRoute.TransactionsLedger::class, ScreenRoute.TransactionDetail::class
+        ).inOrder()
+        navController.popBackStack()
+        assertThat(stack().last()).isEqualTo(ScreenRoute.TransactionsLedger::class)
+        navController.popBackStack()
+        assertThat(stack().last()).isEqualTo(ScreenRoute.Dashboard::class)
+    }
+
+    @Test
+    fun screenRoute_hasNoReports() {
+        assertThat(ScreenRoute::class.sealedSubclasses.map { it.simpleName }).doesNotContain("Reports")
     }
 }

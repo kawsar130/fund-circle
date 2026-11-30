@@ -4,246 +4,225 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.fundcircle.app.R
+import com.fundcircle.app.core.common.Clock
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.core.network.NetworkMonitor
+import com.fundcircle.app.data.reports.ReportFileManager
+import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Deposit
 import com.fundcircle.app.domain.model.Expense
-import com.fundcircle.app.domain.model.ExpenseCategory
+import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.FundCircleError
-import com.fundcircle.app.domain.model.PaymentMethod
+import com.fundcircle.app.domain.model.ReportType
+import com.fundcircle.app.domain.model.toTransactionItem
 import com.fundcircle.app.domain.repository.AuthRepository
+import com.fundcircle.app.domain.usecase.GenerateMonthlyReportUseCase
+import com.fundcircle.app.domain.usecase.GenerateReportCsvUseCase
+import com.fundcircle.app.domain.usecase.ObserveCircleMembersUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
 import com.fundcircle.app.domain.usecase.ObserveDepositsUseCase
 import com.fundcircle.app.domain.usecase.ObserveExpensesUseCase
 import com.fundcircle.app.presentation.common.BaseViewModel
 import com.fundcircle.app.presentation.navigation.ScreenRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import java.util.TimeZone
 import javax.inject.Inject
 
+/**
+ * Activity (spec 6.4): deposits and expenses in one list, grouped by month, with the chips,
+ * filters, search and the export sheet. Month totals are sums over the loaded list for display
+ * only; the balance is never computed here (Invariant 2).
+ */
 @HiltViewModel
 class LedgerViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val observeDepositsUseCase: ObserveDepositsUseCase,
     private val observeExpensesUseCase: ObserveExpensesUseCase,
     private val observeCircleUseCase: ObserveCircleUseCase,
+    private val observeCircleMembersUseCase: ObserveCircleMembersUseCase,
+    private val generateMonthlyReportUseCase: GenerateMonthlyReportUseCase,
+    private val generateReportCsvUseCase: GenerateReportCsvUseCase,
+    private val reportFileManager: ReportFileManager,
     private val networkMonitor: NetworkMonitor,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val clock: Clock
 ) : BaseViewModel<LedgerUiState, LedgerUiAction, LedgerUiEffect>(LedgerUiState()) {
 
     val fundId: String = savedStateHandle.get<String>(KEY_FUND_ID)
         ?: runCatching { savedStateHandle.toRoute<ScreenRoute.TransactionsLedger>().fundId }.getOrNull()
-        .orEmpty()
+            .orEmpty()
 
-    private val rawDeposits = MutableStateFlow<List<Deposit>>(emptyList())
-    private val rawExpenses = MutableStateFlow<List<Expense>>(emptyList())
-    private val searchQuery = MutableStateFlow("")
-    private val filterPaymentMethod = MutableStateFlow<PaymentMethod?>(null)
-    private val filterCategory = MutableStateFlow<ExpenseCategory?>(null)
-    private val filterDateRange = MutableStateFlow<LedgerDateRange?>(null)
+    private var circle: FundCircle? = null
+    private var deposits: List<Deposit>? = null
+    private var expenses: List<Expense>? = null
+    private var members: List<CircleMember> = emptyList()
 
-    private data class Filters(
-        val method: PaymentMethod?,
-        val category: ExpenseCategory?,
-        val dateRange: LedgerDateRange?
-    )
+    private val zone: TimeZone get() = TimeZone.getDefault()
 
-    private var ledgerJob: Job? = null
+    private var loadJobs: List<Job> = emptyList()
 
     init {
+        setState { copy(now = clock.now()) }
         observeNetworkState()
-        observeLedgerData()
-        observeFilterPipeline()
+        observeActivity()
     }
 
     override fun onAction(action: LedgerUiAction) {
         when (action) {
-            is LedgerUiAction.SelectTab -> {
-                setState { copy(selectedTab = action.tab) }
+            is LedgerUiAction.SelectKind -> updateList {
+                val keepsCategory = action.kind == ActivityKind.MONEY_OUT
+                copy(kind = action.kind, filters = if (keepsCategory) filters else filters.copy(category = null))
             }
-            is LedgerUiAction.UpdateSearchQuery -> {
-                searchQuery.value = action.query
-                setState { copy(searchQuery = action.query) }
-            }
-            is LedgerUiAction.FilterByPaymentMethod -> {
-                filterPaymentMethod.value = action.method
-                setState { copy(filterPaymentMethod = action.method) }
-            }
-            is LedgerUiAction.FilterByCategory -> {
-                filterCategory.value = action.category
-                setState { copy(filterCategory = action.category) }
-            }
-            is LedgerUiAction.FilterByDateRange -> {
-                filterDateRange.value = action.range
-                setState { copy(filterDateRange = action.range) }
-            }
-            is LedgerUiAction.ClickTransaction -> {
-                sendEffect(
-                    LedgerUiEffect.NavigateToDetail(
-                        fundId = fundId,
-                        txId = action.txId,
-                        isExpense = action.isExpense
-                    )
+            is LedgerUiAction.FilterByCategory -> updateList {
+                copy(
+                    filters = filters.copy(category = action.category),
+                    kind = if (action.category != null) ActivityKind.MONEY_OUT else kind
                 )
             }
-            is LedgerUiAction.ClickAddTransaction -> {
-                sendEffect(LedgerUiEffect.OpenAddTransactionSheet(fundId))
+            is LedgerUiAction.FilterByPaymentMethod -> updateList { copy(filters = filters.copy(method = action.method)) }
+            is LedgerUiAction.FilterByDateRange -> updateList { copy(filters = filters.copy(dateRange = action.range)) }
+            LedgerUiAction.ClearFilters -> updateList { copy(filters = ActivityFilters(), searchQuery = "") }
+            LedgerUiAction.OpenFilters -> setState { copy(showFilters = true) }
+            LedgerUiAction.CloseFilters -> setState { copy(showFilters = false) }
+            LedgerUiAction.ToggleSearch -> updateList {
+                if (isSearchActive) copy(isSearchActive = false, searchQuery = "") else copy(isSearchActive = true)
             }
-            is LedgerUiAction.ToggleSearch -> {
-                val newActive = !uiState.value.isSearchActive
-                val updatedQuery = if (!newActive) {
-                    searchQuery.value = ""
-                    ""
-                } else {
-                    searchQuery.value
-                }
-                setState { copy(isSearchActive = newActive, searchQuery = updatedQuery) }
+            is LedgerUiAction.UpdateSearchQuery -> updateList { copy(searchQuery = action.query) }
+            is LedgerUiAction.OpenEntry -> sendEffect(LedgerUiEffect.NavigateToEntry(fundId, action.txId, action.isExpense))
+            LedgerUiAction.AddEntry -> if (uiState.value.canAddEntries) sendEffect(LedgerUiEffect.OpenAddEntry(fundId))
+            LedgerUiAction.OpenExport -> setState { copy(export = ExportSheetState()) }
+            LedgerUiAction.DismissExport -> setState { if (export?.isExporting == true) this else copy(export = null) }
+            is LedgerUiAction.SelectExportType -> updateExport { copy(type = action.type, error = null) }
+            is LedgerUiAction.SelectExportPeriod -> updateExport { copy(period = action.period, isPickingMonth = false, error = null) }
+            LedgerUiAction.StartPickingMonth -> updateExport { copy(isPickingMonth = true) }
+            LedgerUiAction.StopPickingMonth -> updateExport { copy(isPickingMonth = false) }
+            LedgerUiAction.Export -> export()
+            LedgerUiAction.ReturnedToActivity -> setState { copy(now = clock.now()) }
+            LedgerUiAction.Retry -> {
+                setState { copy(loadError = null) }
+                observeActivity()
             }
-            is LedgerUiAction.DismissError -> {
-                setState { copy(errorMessage = null) }
-            }
-            is LedgerUiAction.NavigateBack -> {
-                sendEffect(LedgerUiEffect.NavigateBack)
-            }
+            LedgerUiAction.NavigateBack -> sendEffect(LedgerUiEffect.NavigateBack)
+            LedgerUiAction.DismissError -> setState { copy(errorMessage = null) }
         }
+    }
+
+    private fun updateExport(change: ExportSheetState.() -> ExportSheetState) =
+        setState { export?.let { copy(export = it.change()) } ?: this }
+
+    /** Applies a change to what narrows the list, then rebuilds the months from the loaded entries. */
+    private fun updateList(change: LedgerUiState.() -> LedgerUiState) = setState { change().withMonths() }
+
+    private fun LedgerUiState.withMonths(): LedgerUiState {
+        val depositItems = deposits.orEmpty().map { it.toTransactionItem() }
+        val expenseItems = expenses.orEmpty().map { it.toTransactionItem() }
+        val earliest = (depositItems + expenseItems).minOfOrNull { it.timestamp }
+        return copy(
+            months = ActivityList.build(depositItems, expenseItems, kind, filters, searchQuery, zone),
+            hasAnyEntries = depositItems.isNotEmpty() || expenseItems.isNotEmpty(),
+            pickableMonths = ExportChoices.pickableMonths(earliest, now, zone),
+            isLoading = loadError == null && (deposits == null || expenses == null)
+        )
     }
 
     private fun observeNetworkState() {
         viewModelScope.launch {
-            networkMonitor.isOnline.collectLatest { isOnline ->
-                setState { copy(isOffline = !isOnline) }
-            }
+            networkMonitor.isOnline.collectLatest { isOnline -> setState { copy(isOffline = !isOnline) } }
         }
     }
 
-    private fun observeLedgerData() {
+    private fun observeActivity() {
         if (fundId.isBlank()) {
-            setState {
-                copy(
-                    isLoading = false,
-                    errorMessage = UiText.StringResource(R.string.circle_error_not_found)
-                )
-            }
+            setState { copy(isLoading = false, errorMessage = UiText.StringResource(R.string.circle_error_not_found)) }
             return
         }
 
-        ledgerJob?.cancel()
-        ledgerJob = viewModelScope.launch {
-            setState { copy(isLoading = true, errorMessage = null) }
-
-            launch {
-                observeCircleUseCase(fundId)
-                    .catch { /* Handled in combined streams */ }
-                    .collectLatest { circle ->
-                        setState {
-                            copy(
-                                currency = circle.currency,
-                                isLocked = circle.isLocked
-                            )
-                        }
-                    }
-            }
-
-            launch {
-                combine(
-                    observeCircleUseCase(fundId),
-                    authRepository.userSession
-                ) { circle, session ->
+        loadJobs.forEach { it.cancel() }
+        loadJobs = listOf(viewModelScope.launch {
+            combine(observeCircleUseCase(fundId), authRepository.userSession) { circle, session -> circle to session }
+                .catch { error -> showLoadError(error) }
+                .collectLatest { (circle, session) ->
+                    this@LedgerViewModel.circle = circle
                     val uid = session?.uid.orEmpty()
                     val email = session?.email.orEmpty()
-                    val isAdmin = uid.isNotBlank() && (circle.adminId == uid || circle.adminEmail.equals(email, ignoreCase = true))
-                    isAdmin
-                }.catch { /* Ignore */ }
-                    .collectLatest { isAdmin ->
-                        setState { copy(isAdmin = isAdmin) }
+                    val isAdmin = uid.isNotBlank() &&
+                        (circle.adminId == uid || (email.isNotBlank() && circle.adminEmail.equals(email, ignoreCase = true)))
+                    setState {
+                        copy(
+                            currency = circle.currency,
+                            isLocked = circle.isLocked,
+                            isAdmin = isAdmin,
+                            selfEmail = session?.email
+                        )
                     }
-            }
-
-            launch {
-                observeDepositsUseCase(fundId)
-                    .catch { error -> handleDataError(error) }
-                    .collectLatest { deposits ->
-                        rawDeposits.value = deposits
-                        setState { copy(isLoading = false) }
-                    }
-            }
-
-            launch {
-                observeExpensesUseCase(fundId)
-                    .catch { error -> handleDataError(error) }
-                    .collectLatest { expenses ->
-                        rawExpenses.value = expenses
-                        setState { copy(isLoading = false) }
-                    }
-            }
-        }
-    }
-
-    private fun observeFilterPipeline() {
-        viewModelScope.launch {
-            val filters = combine(filterPaymentMethod, filterCategory, filterDateRange) { method, category, range ->
-                Filters(method, category, range)
-            }
-            combine(
-                rawDeposits,
-                rawExpenses,
-                searchQuery,
-                filters
-            ) { deposits, expenses, query, (method, category, dateRange) ->
-                val trimmedQuery = query.trim()
-
-                val filteredDeposits = deposits.filter { dep ->
-                    val matchesDate = dateRange == null || dateRange.contains(dep.depositDate)
-                    val matchesMethod = method == null || dep.paymentMethod == method
-                    val matchesQuery = trimmedQuery.isBlank() ||
-                        dep.memberName.contains(trimmedQuery, ignoreCase = true) ||
-                        dep.memberEmail.contains(trimmedQuery, ignoreCase = true) ||
-                        dep.note?.contains(trimmedQuery, ignoreCase = true) == true
-                    matchesDate && matchesMethod && matchesQuery
-                }.sortedWith(compareByDescending<Deposit> { it.depositDate }.thenByDescending { it.id })
-
-                val filteredExpenses = expenses.filter { exp ->
-                    val matchesDate = dateRange == null || dateRange.contains(exp.expenseDate)
-                    val matchesMethod = method == null || exp.paymentMethod == method
-                    val matchesCategory = category == null || exp.category == category
-                    val matchesQuery = trimmedQuery.isBlank() ||
-                        exp.description.contains(trimmedQuery, ignoreCase = true) ||
-                        exp.paidBy.contains(trimmedQuery, ignoreCase = true) ||
-                        exp.category.wireValue.contains(trimmedQuery, ignoreCase = true)
-                    matchesDate && matchesMethod && matchesCategory && matchesQuery
-                }.sortedWith(compareByDescending<Expense> { it.expenseDate }.thenByDescending { it.id })
-
-                Pair(filteredDeposits, filteredExpenses)
-            }.collectLatest { (filteredDeposits, filteredExpenses) ->
-                setState {
-                    copy(
-                        deposits = filteredDeposits,
-                        expenses = filteredExpenses
-                    )
                 }
+        }, viewModelScope.launch {
+            observeDepositsUseCase(fundId)
+                .catch { error -> showLoadError(error) }
+                .collectLatest { list ->
+                    deposits = list
+                    updateList { this }
+                }
+        }, viewModelScope.launch {
+            observeExpensesUseCase(fundId)
+                .catch { error -> showLoadError(error) }
+                .collectLatest { list ->
+                    expenses = list
+                    updateList { this }
+                }
+        }, viewModelScope.launch {
+            // Members only feed "Totals by member" in the export; a failure here leaves the list alone.
+            observeCircleMembersUseCase(fundId)
+                .catch { }
+                .collectLatest { list -> members = list }
+        })
+    }
+
+    private fun export() {
+        val sheet = uiState.value.export ?: return
+        if (sheet.isExporting) return
+        val circle = circle ?: return
+        val deposits = deposits.orEmpty()
+        val expenses = expenses.orEmpty()
+
+        setState { copy(export = sheet.copy(isExporting = true, error = null)) }
+        viewModelScope.launch {
+            try {
+                val monthlyReport = if (sheet.type == ReportType.MONTHLY_SUMMARY) {
+                    generateMonthlyReportUseCase(
+                        circle, deposits, expenses, ExportChoices.toReportPeriod(sheet.period, clock.now(), zone)
+                    )
+                } else null
+                val csv = generateReportCsvUseCase(sheet.type, circle, monthlyReport, members, deposits, expenses)
+                val file = reportFileManager.saveCsvToCache(circle.name, sheet.type, csv)
+                val uri = reportFileManager.getShareUri(file)
+                setState { copy(export = null) }
+                sendEffect(LedgerUiEffect.ShareCsv(uri, file.name))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Shown inside the sheet: a snackbar would sit behind it.
+                setState { copy(export = export?.copy(isExporting = false, error = UiText.StringResource(R.string.export_error))) }
             }
         }
     }
 
-    private fun handleDataError(error: Throwable) {
-        val errorUiText = when (error) {
+    private fun showLoadError(error: Throwable) {
+        val message = when (error) {
             is FundCircleError.Authorization -> UiText.StringResource(R.string.error_not_authorized)
             is FundCircleError.NotFound -> UiText.StringResource(R.string.circle_error_not_found)
-            is FundCircleError.Network -> UiText.StringResource(R.string.dashboard_error_loading)
+            is FundCircleError.Network -> UiText.StringResource(R.string.error_network_retry)
             else -> error.message?.takeIf { it.isNotBlank() }?.let { UiText.DynamicString(it) }
-                ?: UiText.StringResource(R.string.dashboard_error_loading)
+                ?: UiText.StringResource(R.string.activity_error_loading)
         }
-        setState {
-            copy(
-                isLoading = false,
-                errorMessage = errorUiText
-            )
-        }
+        // With entries on screen the failure is a passing message; with none it replaces the list.
+        setState { copy(isLoading = false, loadError = message, errorMessage = if (hasAnyEntries) message else null) }
     }
 
     companion object {

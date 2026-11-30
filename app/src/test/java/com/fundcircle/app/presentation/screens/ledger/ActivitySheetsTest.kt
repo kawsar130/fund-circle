@@ -1,0 +1,168 @@
+package com.fundcircle.app.presentation.screens.ledger
+
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import com.fundcircle.app.domain.model.ExpenseCategory
+import com.fundcircle.app.domain.model.PaymentMethod
+import com.fundcircle.app.domain.model.ReportType
+import com.fundcircle.app.presentation.theme.FundCircleTheme
+import com.google.common.truth.Truth.assertThat
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.YearMonth
+
+/** The Filters and Export sheets on Activity (spec 6.4). */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+class ActivitySheetsTest {
+
+    @get:Rule
+    val rule = createComposeRule()
+
+    private val actions = mutableListOf<LedgerUiAction>()
+    private val months = listOf(YearMonth.of(2026, 11), YearMonth.of(2026, 10), YearMonth.of(2026, 9))
+
+    private fun showFilters(filters: ActivityFilters = ActivityFilters()) {
+        rule.setContent { FundCircleTheme(darkTheme = false) { FiltersSheet(filters = filters, onAction = { actions += it }) } }
+    }
+
+    private fun showExport(state: ExportSheetState = ExportSheetState()) {
+        rule.setContent { FundCircleTheme(darkTheme = false) { ExportSheet(state = state, pickableMonths = months, onAction = { actions += it }) } }
+    }
+
+    @Test
+    fun filters_chooseCategory_sendsFilterByCategory() {
+        showFilters()
+        rule.onNodeWithText("Others").performScrollTo().performClick()
+        assertThat(actions).contains(LedgerUiAction.FilterByCategory(ExpenseCategory.OTHERS))
+    }
+
+    @Test
+    fun filters_chooseMethod_andAny() {
+        showFilters(ActivityFilters(method = PaymentMethod.CASH))
+        rule.onNodeWithText("Cash").assertIsSelected()
+        rule.onNodeWithText("Bank transfer").performClick()
+        rule.onAllNodesWithText("Any")[0].performClick()
+        assertThat(actions).containsExactly(
+            LedgerUiAction.FilterByPaymentMethod(PaymentMethod.BANK_TRANSFER),
+            LedgerUiAction.FilterByPaymentMethod(null)
+        ).inOrder()
+    }
+
+    @Test
+    fun filters_dateRowReadsAnyTime_byDefault() {
+        showFilters()
+        rule.onNodeWithText("Date").assertExists()
+        rule.onNodeWithText("Any time").assertExists()
+    }
+
+    @Test
+    fun filters_clearShowsOnlyWhenAFilterIsOn() {
+        showFilters()
+        rule.onAllNodesWithText("Clear filters").assertCountEquals(0)
+    }
+
+    @Test
+    fun filters_clearAndDone() {
+        showFilters(ActivityFilters(category = ExpenseCategory.OTHERS))
+        rule.onNodeWithText("Clear filters").performScrollTo().performClick()
+        rule.onNodeWithText("Done").performClick()
+        assertThat(actions).containsExactly(LedgerUiAction.ClearFilters, LedgerUiAction.CloseFilters).inOrder()
+    }
+
+    @Test
+    fun export_listsTheFourTypesInPlainWords() {
+        showExport()
+        listOf("Monthly summary", "Totals by member", "Deposits", "Expenses").forEach { rule.onNodeWithText(it).assertExists() }
+        rule.onNodeWithText("Monthly summary").assertIsSelected()
+        rule.onNodeWithText("Deposits").performClick()
+        assertThat(actions).contains(LedgerUiAction.SelectExportType(ReportType.DEPOSIT_HISTORY))
+    }
+
+    @Test
+    fun export_periodOnlyForMonthlySummary() {
+        showExport(ExportSheetState(type = ReportType.DEPOSIT_HISTORY))
+        rule.onAllNodesWithText("This month").assertCountEquals(0)
+        rule.onAllNodesWithText("Period").assertCountEquals(0)
+    }
+
+    @Test
+    fun export_periodChips_sendThePeriod() {
+        showExport()
+        rule.onNodeWithText("This month").assertIsSelected()
+        rule.onNodeWithText("All time").performClick()
+        rule.onNodeWithText("Pick a month").performClick()
+        assertThat(actions).containsExactly(
+            LedgerUiAction.SelectExportPeriod(ExportPeriod.AllTime),
+            LedgerUiAction.SelectExportPeriod(ExportPeriod.PickedMonth(YearMonth.of(2026, 10)))
+        ).inOrder()
+    }
+
+    @Test
+    fun export_pickAMonth_showsTheMonthRow() {
+        showExport(ExportSheetState(period = ExportPeriod.PickedMonth(YearMonth.of(2026, 10))))
+        rule.onNodeWithText("Month").assertExists()
+        rule.onNodeWithText("October 2026").performClick()
+        assertThat(actions).contains(LedgerUiAction.StartPickingMonth)
+    }
+
+    @Test
+    fun export_monthList_sendsThePickedMonth() {
+        showExport(ExportSheetState(period = ExportPeriod.PickedMonth(YearMonth.of(2026, 11)), isPickingMonth = true))
+        rule.onAllNodesWithText("Export CSV").assertCountEquals(0)
+        rule.onNodeWithText("November 2026").assertIsSelected()
+        rule.onNodeWithText("September 2026").performClick()
+        rule.onNodeWithContentDescription("Back").performClick()
+        assertThat(actions).containsExactly(
+            LedgerUiAction.SelectExportPeriod(ExportPeriod.PickedMonth(YearMonth.of(2026, 9))),
+            LedgerUiAction.StopPickingMonth
+        ).inOrder()
+    }
+
+    @Test
+    fun export_buttonSendsExport() {
+        showExport()
+        rule.onNodeWithText("Export CSV").performScrollTo().assertIsEnabled().performClick()
+        assertThat(actions).contains(LedgerUiAction.Export)
+    }
+
+    @Test
+    fun export_buttonDisabledWhileExporting() {
+        showExport(ExportSheetState(isExporting = true))
+        rule.onNodeWithText("Export CSV").assertIsNotEnabled()
+    }
+
+    @Test
+    fun noOldReportsWording() {
+        showExport()
+        listOf("Financial Reports", "Live Preview", "Export Ledger", "Report Type").forEach {
+            rule.onAllNodesWithText(it, substring = true).assertCountEquals(0)
+        }
+    }
+
+    @Test
+    fun export_failure_showsInTheSheet() {
+        showExport(ExportSheetState(error = com.fundcircle.app.core.common.UiText.DynamicString("Could not create the file. Try again.")))
+        rule.onNodeWithText("Could not create the file. Try again.").performScrollTo().assertExists()
+    }
+
+    @Test
+    fun pickAMonth_defaultsToThePreviousMonth() {
+        showExport()
+        rule.onNodeWithText("Pick a month").performClick()
+        assertThat(actions).containsExactly(LedgerUiAction.SelectExportPeriod(ExportPeriod.PickedMonth(YearMonth.of(2026, 10))))
+    }
+}

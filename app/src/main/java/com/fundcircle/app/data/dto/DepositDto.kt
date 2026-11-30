@@ -61,7 +61,8 @@ fun DepositDto.toTransactionItem(): TransactionItem {
         isPendingSync = isPendingSync,
         memberEmail = memberEmail.takeIf { it.isNotBlank() },
         createdAt = createdAt,
-        voidedAt = voidedAt.takeIf { isVoid }
+        voidedAt = voidedAt.takeIf { isVoid },
+        note = note?.takeIf { it.isNotBlank() }
     )
 }
 
@@ -88,7 +89,8 @@ fun DepositDto.toDomain(): com.fundcircle.app.domain.model.Deposit {
                 voidedBy = voidedBy.orEmpty()
             )
         } else null,
-        isPendingSync = isPendingSync
+        isPendingSync = isPendingSync,
+        createdAt = createdAt
     )
 }
 

@@ -1,6 +1,7 @@
 package com.fundcircle.app.presentation.screens.detail
 
 import com.fundcircle.app.core.common.UiText
+import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.Deposit
 import com.fundcircle.app.domain.model.Expense
@@ -23,10 +24,19 @@ data class TransactionDetailUiState(
     val adminEmail: String = "",
     val isOffline: Boolean = false,
     val isCircleLocked: Boolean = false,
-    val showReverseDialog: Boolean = false,
+    val members: List<CircleMember> = emptyList(),
+    val now: Long = 0L,
+    /** What Entry shows, rebuilt whenever the entry, the members or the currency change. */
+    val facts: EntryFactsContent? = null,
+    val showReverseSheet: Boolean = false,
     val isReversing: Boolean = false,
+    /** Why the last reversal failed, shown inside the Reverse entry sheet. */
+    val reverseError: UiText? = null,
     val errorMessage: UiText? = null
 ) : UiState {
+    val canReverse: Boolean
+        get() = isAdmin && !isVoid && !isCircleLocked && facts != null
+
     val isVoid: Boolean
         get() = if (isExpense) expense?.isVoid == true else deposit?.isVoid == true
 
@@ -40,8 +50,10 @@ data class TransactionDetailUiState(
 
 sealed interface TransactionDetailUiAction : UiAction {
     data object ClickBack : TransactionDetailUiAction
-    data object OpenReverseDialog : TransactionDetailUiAction
-    data object DismissReverseDialog : TransactionDetailUiAction
+    data object OpenReverseSheet : TransactionDetailUiAction
+    data object DismissReverseSheet : TransactionDetailUiAction
+    /** The entry ID was copied on a device that shows no confirmation of its own. */
+    data object CopiedEntryId : TransactionDetailUiAction
     data class ConfirmReversal(val reason: String) : TransactionDetailUiAction
     data object DismissError : TransactionDetailUiAction
 }
