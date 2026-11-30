@@ -1,6 +1,12 @@
 package com.fundcircle.app.presentation.screens.hub
 
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -96,5 +102,19 @@ class CircleHubScreenTest {
         listOf("ADMIN", "STAKEHOLDER", "LIVE", "CIRCLES I MANAGE", "SIGNED IN", "Create New Fund Circle").forEach {
             rule.onAllNodesWithText(it, substring = true).assertCountEquals(0)
         }
+    }
+
+    @Test
+    fun topBar_staysOnScreen_whenTheListScrolls() {
+        val many = (1..5).map { managed.copy(id = "c$it", name = "Circle $it") }
+        rule.setContent {
+            FundCircleTheme(darkTheme = false) {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.height(400.dp)) {
+                    CircleHubScreen(state = state(circles = many, total = 5), onAction = {})
+                }
+            }
+        }
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("You can be in up to five circles."))
+        rule.onNodeWithText("Your circles").assertIsDisplayed()
     }
 }

@@ -1,6 +1,7 @@
 package com.fundcircle.app.presentation.screens.dashboard
 
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -215,5 +216,16 @@ class DashboardScreenTest {
         show(state(entries = HomeEntries(sinceLastVisit = listOf(mine)), lastVisit = thursday))
         rule.onAllNodesWithText("All activity").assertCountEquals(1)
         rule.onAllNodesWithText("Earlier").assertCountEquals(0)
+    }
+
+    @Test
+    fun topBar_staysOnScreen_whenTheListScrolls() {
+        val many = (1..15).map { nasrin.copy(id = "d$it") }
+        show(state(entries = HomeEntries(earlier = many)))
+
+        rule.onNodeWithText("All activity").performScrollTo()
+
+        rule.onNodeWithContentDescription("Your circles").assertIsDisplayed()
+        rule.onNodeWithText("Uttara land fund").assertIsDisplayed()
     }
 }

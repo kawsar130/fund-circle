@@ -107,77 +107,80 @@ fun CircleHubScreen(
     modifier: Modifier = Modifier
 ) {
     val accountName = stringResource(R.string.hub_account_cd)
-    LazyColumn(
+    // The top bar stays put; the list scrolls under it, never under the status bar.
+    Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 32.dp)
+            .background(MaterialTheme.colorScheme.background)
     ) {
-        item(key = "top_bar") {
-            TopBar(
-                modifier = Modifier.animateItem(),
-                title = stringResource(R.string.hub_title),
-                actions = {
-                    state.accountEmail?.let { email ->
-                        Box(
-                            modifier = Modifier
-                                .size(DesignTokens.MinTouchTarget)
-                                .clip(CircleShape)
-                                .clickable(role = Role.Button) { onAction(CircleHubUiAction.OpenAccount) }
-                                .semantics { contentDescription = accountName },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Avatar(initials = extractInitials(email.substringBefore('@')), isSelf = true)
-                        }
+        TopBar(
+            modifier = Modifier.background(MaterialTheme.colorScheme.background),
+            title = stringResource(R.string.hub_title),
+            actions = {
+                state.accountEmail?.let { email ->
+                    Box(
+                        modifier = Modifier
+                            .size(DesignTokens.MinTouchTarget)
+                            .clip(CircleShape)
+                            .clickable(role = Role.Button) { onAction(CircleHubUiAction.OpenAccount) }
+                            .semantics { contentDescription = accountName },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Avatar(initials = extractInitials(email.substringBefore('@')), isSelf = true)
                     }
                 }
-            )
-        }
-        if (state.isOffline) {
-            item(key = "offline") {
-                Box(Modifier.animateItem().fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
-                    StatusLine(icon = Icons.Outlined.CloudOff, text = stringResource(R.string.home_offline))
+            }
+        )
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 32.dp)
+        ) {
+            if (state.isOffline) {
+                item(key = "offline") {
+                    Box(Modifier.animateItem().fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
+                        StatusLine(icon = Icons.Outlined.CloudOff, text = stringResource(R.string.home_offline))
+                    }
                 }
             }
-        }
-        when {
-            state.isLoading -> item(key = "loading") {
-                Box(Modifier.animateItem().fillMaxWidth().padding(top = 96.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.onSurfaceVariant)
+            when {
+                state.isLoading -> item(key = "loading") {
+                    Box(Modifier.animateItem().fillMaxWidth().padding(top = 96.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
-            }
-            state.isEmpty -> item(key = "empty") {
-                EmptyState(
-                    modifier = Modifier.animateItem(),
-                    title = stringResource(R.string.hub_empty_title),
-                    message = stringResource(R.string.hub_empty_message),
-                    actionLabel = stringResource(R.string.hub_new_circle),
-                    onAction = { onAction(CircleHubUiAction.CreateCircleClicked) }
-                )
-            }
-            else -> {
-                item(key = "list") {
-                    Panel(modifier = Modifier.animateItem().padding(top = 12.dp)) {
-                        state.circles.forEachIndexed { index, circle ->
-                            CircleRow(circle, showDivider = index > 0) { onAction(CircleHubUiAction.CircleSelected(circle.id)) }
+                state.isEmpty -> item(key = "empty") {
+                    EmptyState(
+                        modifier = Modifier.animateItem(),
+                        title = stringResource(R.string.hub_empty_title),
+                        message = stringResource(R.string.hub_empty_message),
+                        actionLabel = stringResource(R.string.hub_new_circle),
+                        onAction = { onAction(CircleHubUiAction.CreateCircleClicked) }
+                    )
+                }
+                else -> {
+                    item(key = "list") {
+                        Panel(modifier = Modifier.animateItem().padding(top = 12.dp)) {
+                            state.circles.forEachIndexed { index, circle ->
+                                CircleRow(circle, showDivider = index > 0) { onAction(CircleHubUiAction.CircleSelected(circle.id)) }
+                            }
+                            if (state.canCreateMoreCircles) {
+                                LinkRow(
+                                    text = stringResource(R.string.hub_new_circle),
+                                    onClick = { onAction(CircleHubUiAction.CreateCircleClicked) },
+                                    showDivider = state.circles.isNotEmpty()
+                                )
+                            }
                         }
-                        if (state.canCreateMoreCircles) {
-                            LinkRow(
-                                text = stringResource(R.string.hub_new_circle),
-                                onClick = { onAction(CircleHubUiAction.CreateCircleClicked) },
-                                showDivider = state.circles.isNotEmpty()
+                    }
+                    if (!state.canCreateMoreCircles) {
+                        item(key = "limit") {
+                            Text(
+                                text = stringResource(R.string.hub_limit_line),
+                                style = FundCircleType.rowDetail,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.animateItem().padding(horizontal = DesignTokens.PanelLabelStart, vertical = 8.dp)
                             )
                         }
-                    }
-                }
-                if (!state.canCreateMoreCircles) {
-                    item(key = "limit") {
-                        Text(
-                            text = stringResource(R.string.hub_limit_line),
-                            style = FundCircleType.rowDetail,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.animateItem().padding(horizontal = DesignTokens.PanelLabelStart, vertical = 8.dp)
-                        )
                     }
                 }
             }

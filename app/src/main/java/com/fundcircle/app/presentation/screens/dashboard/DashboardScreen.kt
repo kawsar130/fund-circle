@@ -120,51 +120,52 @@ fun DashboardScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                bottom = HomeLayout.listBottomPadding(
-                    navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
-                    showsFloatingButton = state.showsFloatingAddEntry
-                )
-            )
-        ) {
-            item(key = "top_bar") {
-                TopBar(
-                    modifier = Modifier.animateItem(),
-                    title = circle?.name,
-                    navigation = {
-                        RoundIconButton(
-                            icon = Icons.AutoMirrored.Outlined.ArrowBack,
-                            contentDescription = stringResource(R.string.home_back_cd),
-                            onClick = { onAction(DashboardUiAction.GoBack) }
-                        )
-                    },
-                    actions = {
-                        RoundIconButton(
-                            icon = Icons.Outlined.MoreHoriz,
-                            contentDescription = stringResource(R.string.home_more_cd),
-                            onClick = { onAction(DashboardUiAction.OpenSettings) }
-                        )
-                    }
-                )
-            }
-            when {
-                state.errorMessage != null && circle == null -> item(key = "error") {
-                    EmptyState(
-                        modifier = Modifier.animateItem(),
-                        title = stringResource(R.string.home_error_title),
-                        message = state.errorMessage.asString(),
-                        actionLabel = stringResource(R.string.home_retry),
-                        onAction = { onAction(DashboardUiAction.Refresh) }
+        // The top bar stays put; the list scrolls under it, never under the status bar.
+        Column(Modifier.fillMaxSize()) {
+            TopBar(
+                modifier = Modifier.background(MaterialTheme.colorScheme.background),
+                title = circle?.name,
+                navigation = {
+                    RoundIconButton(
+                        icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                        contentDescription = stringResource(R.string.home_back_cd),
+                        onClick = { onAction(DashboardUiAction.GoBack) }
+                    )
+                },
+                actions = {
+                    RoundIconButton(
+                        icon = Icons.Outlined.MoreHoriz,
+                        contentDescription = stringResource(R.string.home_more_cd),
+                        onClick = { onAction(DashboardUiAction.OpenSettings) }
                     )
                 }
-                circle == null -> item(key = "loading") {
-                    Box(Modifier.animateItem().fillMaxWidth().padding(top = 96.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = MaterialTheme.colorScheme.onSurfaceVariant)
+            )
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentPadding = PaddingValues(
+                    bottom = HomeLayout.listBottomPadding(
+                        navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                        showsFloatingButton = state.showsFloatingAddEntry
+                    )
+                )
+            ) {
+                when {
+                    state.errorMessage != null && circle == null -> item(key = "error") {
+                        EmptyState(
+                            modifier = Modifier.animateItem(),
+                            title = stringResource(R.string.home_error_title),
+                            message = state.errorMessage.asString(),
+                            actionLabel = stringResource(R.string.home_retry),
+                            onAction = { onAction(DashboardUiAction.Refresh) }
+                        )
                     }
+                    circle == null -> item(key = "loading") {
+                        Box(Modifier.animateItem().fillMaxWidth().padding(top = 96.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    else -> homeContent(state, circle, onAction)
                 }
-                else -> homeContent(state, circle, onAction)
             }
         }
 
