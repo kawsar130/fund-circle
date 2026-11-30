@@ -58,7 +58,10 @@ fun DepositDto.toTransactionItem(): TransactionItem {
         isVoid = isVoid,
         category = null,
         voidReason = voidReason?.takeIf { isVoid && it.isNotBlank() },
-        isPendingSync = isPendingSync
+        isPendingSync = isPendingSync,
+        memberEmail = memberEmail.takeIf { it.isNotBlank() },
+        createdAt = createdAt,
+        voidedAt = voidedAt.takeIf { isVoid }
     )
 }
 

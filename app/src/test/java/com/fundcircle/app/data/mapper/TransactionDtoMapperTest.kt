@@ -51,6 +51,54 @@ class TransactionDtoMapperTest {
     }
 
     @Test
+    fun deposit_toTransactionItem_carriesMemberEmailAndTimes() {
+        val item = DepositDto(
+            depositId = "dep-1", fundId = "fund-1", memberEmail = "nasrin@example.com", memberName = "Nasrin Akter",
+            amount = 5_000L, depositDate = 900L, paymentMethod = "Cash",
+            isVoid = true, voidReason = "Dup", voidedAt = 2_000L, createdAt = 1_000L
+        ).toTransactionItem()
+
+        assertThat(item.memberEmail).isEqualTo("nasrin@example.com")
+        assertThat(item.createdAt).isEqualTo(1_000L)
+        assertThat(item.voidedAt).isEqualTo(2_000L)
+        assertThat(item.paidBy).isNull()
+    }
+
+    @Test
+    fun deposit_notReversed_hasNoVoidedAt() {
+        val item = DepositDto(
+            depositId = "dep-1", fundId = "fund-1", amount = 5_000L, depositDate = 900L, paymentMethod = "Cash",
+            isVoid = false, voidedAt = 2_000L, createdAt = 1_000L
+        ).toTransactionItem()
+
+        assertThat(item.voidedAt).isNull()
+    }
+
+    @Test
+    fun expense_toTransactionItem_carriesPaidByAndTimes() {
+        val item = ExpenseDto(
+            expenseId = "exp-1", fundId = "fund-1", amount = 8_500L, expenseDate = 900L, category = "Others",
+            description = "Land survey fee", paymentMethod = "Cash", paidBy = "Rahim",
+            isVoid = true, voidReason = "Dup", voidedAt = 2_000L, createdAt = 1_000L
+        ).toTransactionItem()
+
+        assertThat(item.paidBy).isEqualTo("Rahim")
+        assertThat(item.createdAt).isEqualTo(1_000L)
+        assertThat(item.voidedAt).isEqualTo(2_000L)
+        assertThat(item.memberEmail).isNull()
+    }
+
+    @Test
+    fun expense_blankPaidBy_isNull() {
+        val item = ExpenseDto(
+            expenseId = "exp-1", fundId = "fund-1", amount = 8_500L, expenseDate = 900L, category = "Others",
+            description = "Land survey fee", paymentMethod = "Cash", paidBy = "  "
+        ).toTransactionItem()
+
+        assertThat(item.paidBy).isNull()
+    }
+
+    @Test
     fun depositDto_fallbackToEmailWhenMemberNameIsBlank() {
         val dto = DepositDto(
             depositId = "dep-101",

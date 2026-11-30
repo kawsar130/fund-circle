@@ -18,5 +18,13 @@ data class TransactionItem(
     /** Reason typed when the transaction was reversed; null unless [isVoid]. */
     val voidReason: String? = null,
     /** True while the write exists only on this device and the server has not acknowledged it (Invariant 5). */
-    val isPendingSync: Boolean = false
+    val isPendingSync: Boolean = false,
+    /** Deposits only: the contributing member's email, used to show the signed-in member's own entries as "You". */
+    val memberEmail: String? = null,
+    /** Expenses only: who paid, when recorded; null when blank. */
+    val paidBy: String? = null,
+    /** When the entry was saved (device time of the writer); 0 for entries saved before this was recorded. */
+    val createdAt: Long = 0L,
+    /** When the entry was reversed; null unless [isVoid]. */
+    val voidedAt: Long? = null
 )
