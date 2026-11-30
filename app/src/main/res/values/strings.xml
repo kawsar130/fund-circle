@@ -502,6 +502,21 @@
     <string name="error_circle_locked">This circle is locked. New transactions are paused.</string>
     <string name="error_network_retry">Couldn\'t reach the server. Check your connection and try again.</string>
     <string name="error_unexpected">Something went wrong. Please try again.</string>
+    <!-- Activity (spec 6.4) -->
+    <string name="common_back">Back</string>
+    <string name="activity_title">Activity</string>
+    <string name="activity_search_cd">Search</string>
+    <string name="activity_export_cd">Export</string>
+    <string name="activity_chip_all">All</string>
+    <string name="activity_chip_money_in">Money in</string>
+    <string name="activity_chip_money_out">Money out</string>
+    <string name="activity_chip_filters">Filters</string>
+    <string name="activity_search_placeholder">Search</string>
+    <string name="activity_search_cancel">Cancel</string>
+    <string name="activity_no_results_title">No matching entries</string>
+    <string name="activity_no_results_message">Try another search or clear the filters.</string>
+    <string name="activity_clear_filters">Clear filters</string>
+    <string name="export_share_title">Share CSV</string>
     <!-- Activity: export sheet (spec 6.4) -->
     <string name="export_type_monthly_summary">Monthly summary</string>
     <string name="export_type_member_totals">Totals by member</string>
