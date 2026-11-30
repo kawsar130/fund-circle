@@ -1,5 +1,8 @@
 package com.fundcircle.app.presentation.screens.transaction
 
+import androidx.annotation.StringRes
+import com.fundcircle.app.R
+import com.fundcircle.app.presentation.common.AmountInput
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Currency
@@ -36,7 +39,17 @@ data class RecordTransactionUiState(
     val descriptionError: UiText? = null,
     val memberError: UiText? = null,
     val generalError: UiText? = null
-) : UiState
+) : UiState {
+    /** The amount as a whole number, or null while the field is empty. */
+    val amount: Long? get() = AmountInput.toAmount(amountInput)
+
+    /** "Save deposit" or "Save expense". */
+    @get:StringRes
+    val saveLabel: Int get() = when (mode) {
+        RecordTransactionMode.DEPOSIT -> R.string.new_entry_save_deposit
+        RecordTransactionMode.EXPENSE -> R.string.new_entry_save_expense
+    }
+}
 
 sealed interface RecordTransactionUiAction : UiAction {
     /**

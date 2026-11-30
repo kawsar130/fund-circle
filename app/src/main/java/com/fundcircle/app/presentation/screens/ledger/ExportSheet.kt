@@ -2,40 +2,31 @@ package com.fundcircle.app.presentation.screens.ledger
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.fundcircle.app.R
+import com.fundcircle.app.presentation.components.CheckRow
 import com.fundcircle.app.presentation.components.ChipRow
 import com.fundcircle.app.presentation.components.FieldRow
 import com.fundcircle.app.presentation.components.Panel
@@ -213,37 +204,6 @@ private fun MonthPicker(state: ExportSheetState, months: List<YearMonth>, onActi
                 showDivider = index > 0,
                 onClick = { onAction(LedgerUiAction.SelectExportPeriod(ExportPeriod.PickedMonth(month))) }
             )
-        }
-    }
-}
-
-/** One choice of several: its name, and a check mark when chosen. */
-@Composable
-private fun CheckRow(text: String, selected: Boolean, showDivider: Boolean, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Column {
-        if (showDivider) {
-            Row(
-                Modifier
-                    .padding(start = DesignTokens.RowPaddingHorizontal)
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(colors.outlineVariant)
-            ) {}
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
-                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-                .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = DesignTokens.RowPaddingVertical),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(text, style = FundCircleType.rowTitle, color = colors.onSurface, modifier = Modifier.weight(1f))
-            if (selected) {
-                Icon(Icons.Outlined.Check, contentDescription = null, tint = colors.onSurface, modifier = Modifier.size(20.dp))
-            }
         }
     }
 }

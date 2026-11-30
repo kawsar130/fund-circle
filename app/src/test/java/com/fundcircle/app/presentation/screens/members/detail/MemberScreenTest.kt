@@ -1,0 +1,166 @@
+package com.fundcircle.app.presentation.screens.members.detail
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import com.fundcircle.app.R
+import com.fundcircle.app.core.common.UiText
+import com.fundcircle.app.domain.model.CircleMember
+import com.fundcircle.app.domain.model.Currency
+import com.fundcircle.app.domain.model.Deposit
+import com.fundcircle.app.domain.model.FundCircle
+import com.fundcircle.app.domain.model.MemberKyc
+import com.fundcircle.app.domain.model.MemberRole
+import com.fundcircle.app.domain.model.MemberStatus
+import com.fundcircle.app.domain.model.PaymentMethod
+import com.fundcircle.app.presentation.theme.FundCircleTheme
+import com.google.common.truth.Truth.assertThat
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.util.Locale
+import java.util.TimeZone
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+class MemberScreenTest {
+
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val actions = mutableListOf<MemberDetailUiAction>()
+
+    private val circle = FundCircle(
+        id = "f1", name = "Test", description = null, currency = Currency.BDT, adminId = "admin", adminEmail = "admin@x.com",
+        memberEmails = emptyList(), memberCount = 2, totalDeposits = 0L, totalExpenses = 0L, recordedBalance = 0L,
+        isLocked = false, createdAt = 1L
+    )
+    private val member = CircleMember(
+        userId = "u2", memberId = "FC-002", email = "na@x.com", name = "Nasrin Akter", phone = "01711111111",
+        role = MemberRole.MEMBER, status = MemberStatus.ACTIVE, totalContributed = 25_000L, depositCount = 3L,
+        joinedAt = 1_795_000_000_000L, lastActiveAt = 1L
+    )
+    private val kyc = MemberKyc(userId = "u2", nidNumber = "1234567890", maskedNid = "******7890", nomineeName = "", nomineePhone = "", nomineeRelation = "")
+    private val deposit = Deposit(
+        id = "d1", fundId = "f1", memberId = "u2", memberEmail = "na@x.com", memberName = "Nasrin Akter",
+        amount = 10_000L, depositDate = 1_795_100_000_000L, paymentMethod = PaymentMethod.CASH, note = null
+    )
+
+    private fun state(isAdmin: Boolean = true, isSelf: Boolean = false, deposits: List<Deposit> = listOf(deposit), pending: MemberAction? = null, updating: Boolean = false): MemberDetailUiState {
+        val page = MemberPage.build(member, circle, deposits, kyc, false, isAdmin, isSelf, if (isSelf) "na@x.com" else "admin@x.com", 1_796_000_000_000L, TimeZone.getDefault(), Locale.UK)
+        return MemberDetailUiState(
+            isLoading = false, fundId = "f1", userId = "u2", circle = circle, member = member, deposits = deposits,
+            isAdmin = isAdmin, isSelf = isSelf, page = page, pendingAction = pending, isUpdatingStatus = updating
+        )
+    }
+
+    private fun show(state: MemberDetailUiState) {
+        rule.setContent { FundCircleTheme(darkTheme = false) { MemberDetailScreen(state = state, onAction = { actions += it }) } }
+    }
+
+    private fun text(id: Int) = rule.activity.getString(id)
+    /** The page scrolls as one column; bring a row into view before tapping it. */
+    private fun scrollTo(label: String) = rule.onNodeWithText(label).performScrollTo()
+    private fun inDialog(label: String) = rule.onNode(hasText(label) and hasAnyAncestor(isDialog()))
+
+    @Test
+    fun header_showsNameSubtitleAndPaidIn() {
+        show(state())
+        // The name heads the page; each deposit row also names who paid.
+        rule.onAllNodesWithText("Nasrin Akter").onFirst().assertExists()
+        rule.onNodeWithText(text(R.string.member_paid_in)).assertExists()
+        rule.onNodeWithText("3 deposits").assertExists()
+        rule.onNodeWithText("Joined", substring = true).assertExists()
+    }
+
+    @Test
+    fun deposits_listed_andOpenEntry() {
+        show(state())
+        scrollTo("+৳10,000")
+        rule.onNodeWithText("+৳10,000").performClick()
+        assertThat(actions).contains(MemberDetailUiAction.ClickDeposit("d1"))
+    }
+
+    @Test
+    fun noDeposits_saysNoDepositsYet_once() {
+        show(state(deposits = emptyList()).let { it.copy(page = it.page!!.copy(depositCount = 0L)) })
+        rule.onAllNodesWithText(text(R.string.members_no_deposits)).assertCountEquals(1)
+        rule.onNodeWithText(text(R.string.member_deposits)).assertDoesNotExist()
+    }
+
+    @Test
+    fun myDetails_onlyForSelf() {
+        show(state(isAdmin = false, isSelf = true))
+        scrollTo(text(R.string.member_my_details))
+        rule.onNodeWithText(text(R.string.member_my_details)).performClick()
+        assertThat(actions).contains(MemberDetailUiAction.NavigateToProfileEdit)
+        rule.onNodeWithText(text(R.string.member_details)).assertDoesNotExist()
+    }
+
+    @Test
+    fun myDetails_hiddenForOthers() {
+        show(state())
+        rule.onNodeWithText(text(R.string.member_my_details)).assertDoesNotExist()
+    }
+
+    @Test
+    fun details_onlyForAdmin_withShowAction() {
+        show(state())
+        scrollTo("******7890")
+        rule.onNodeWithText("******7890").assertExists()
+        rule.onNodeWithText(text(R.string.member_show)).performClick()
+        assertThat(actions).contains(MemberDetailUiAction.ToggleRevealNid)
+        rule.onAllNodesWithText(text(R.string.member_not_provided)).assertCountEquals(3)
+    }
+
+    @Test
+    fun details_hiddenForMembers() {
+        show(state(isAdmin = false))
+        rule.onNodeWithText(text(R.string.member_details)).assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.member_action_deactivate)).assertDoesNotExist()
+    }
+
+    @Test
+    fun deactivate_opensDialog_andConfirmSendsConfirm() {
+        show(state())
+        scrollTo(text(R.string.member_action_deactivate))
+        rule.onNodeWithText(text(R.string.member_action_deactivate)).performClick()
+        assertThat(actions).contains(MemberDetailUiAction.RequestStatusChange(MemberAction.DEACTIVATE))
+    }
+
+    @Test
+    fun dialog_confirm_sendsConfirm() {
+        show(state(pending = MemberAction.DEACTIVATE))
+        rule.onNodeWithText(text(R.string.member_dialog_deactivate_title)).assertExists()
+        inDialog(text(R.string.member_dialog_deactivate_button)).performClick()
+        assertThat(actions).contains(MemberDetailUiAction.ConfirmStatusChange)
+    }
+
+    @Test
+    fun dialog_busy_disablesButtons() {
+        show(state(pending = MemberAction.MARK_LEFT, updating = true))
+        inDialog(text(R.string.member_dialog_left_button)).assertIsNotEnabled()
+        inDialog(text(R.string.common_cancel)).assertIsNotEnabled()
+    }
+
+    @Test
+    fun loadError_showsTryAgain() {
+        show(MemberDetailUiState(isLoading = false, loadError = UiText.StringResource(R.string.member_error_loading)))
+        rule.onNodeWithText(text(R.string.member_error_loading)).assertExists()
+        rule.onNodeWithText(text(R.string.home_retry)).performClick()
+        assertThat(actions).contains(MemberDetailUiAction.Refresh)
+    }
+}

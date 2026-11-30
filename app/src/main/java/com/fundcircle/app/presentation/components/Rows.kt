@@ -9,13 +9,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -59,7 +62,8 @@ sealed interface RowLeading {
 }
 
 /** Hairline at the top of a row, starting at [inset] (where the row's text starts). */
-private fun Modifier.topDivider(show: Boolean, color: Color, inset: Dp): Modifier =
+/** A 1dp Line hairline along the top, starting [inset] from the start edge. */
+internal fun Modifier.topDivider(show: Boolean, color: Color, inset: Dp): Modifier =
     if (!show) this else drawBehind {
         val y = 0.5.dp.toPx()
         drawLine(color, Offset(inset.toPx(), y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
@@ -239,7 +243,8 @@ fun FieldInputRow(
     placeholder: String? = null,
     error: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    showDivider: Boolean = false
+    showDivider: Boolean = false,
+    singleLine: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
     val focusRequester = remember { FocusRequester() }
@@ -262,6 +267,7 @@ fun FieldInputRow(
                 textStyle = FundCircleType.fieldText.copy(color = colors.onSurface, textAlign = TextAlign.End),
                 cursorBrush = SolidColor(colors.onSurface),
                 keyboardOptions = keyboardOptions,
+                singleLine = singleLine,
                 modifier = Modifier
                     .weight(1f)
                     .focusRequester(focusRequester)
@@ -287,6 +293,49 @@ fun FieldInputRow(
                 textAlign = TextAlign.End,
                 modifier = Modifier.fillMaxWidth()
             )
+        }
+    }
+}
+
+/** One choice of several: its name, an optional quiet detail, and a check mark when chosen. Read out as a radio button. */
+@Composable
+fun CheckRow(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    showDivider: Boolean = false,
+    detail: String? = null
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(modifier) {
+        if (showDivider) {
+            Row(
+                Modifier
+                    .padding(start = DesignTokens.RowPaddingHorizontal)
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(colors.outlineVariant)
+            ) {}
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+                .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = DesignTokens.RowPaddingVertical),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(text, style = FundCircleType.rowTitle, color = colors.onSurface)
+                if (detail != null) {
+                    Text(detail, style = FundCircleType.rowDetail, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            if (selected) {
+                Icon(Icons.Outlined.Check, contentDescription = null, tint = colors.onSurface, modifier = Modifier.size(20.dp))
+            }
         }
     }
 }

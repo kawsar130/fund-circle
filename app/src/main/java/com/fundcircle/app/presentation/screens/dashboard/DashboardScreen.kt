@@ -33,6 +33,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import kotlinx.coroutines.launch
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -83,6 +89,9 @@ fun DashboardRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var addEntryFundId by rememberSaveable { mutableStateOf<String?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onAction(DashboardUiAction.ReturnedToHome) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onAction(DashboardUiAction.LeftHome) }
@@ -100,10 +109,22 @@ fun DashboardRoute(
         }
     }
 
-    DashboardScreen(state = state, onAction = viewModel::onAction, modifier = modifier)
+    Box(modifier = modifier.fillMaxSize()) {
+        DashboardScreen(state = state, onAction = viewModel::onAction)
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .windowInsetsPadding(WindowInsets.navigationBars)
+        )
+    }
 
     addEntryFundId?.let { fundId ->
-        RecordTransactionSheet(fundId = fundId, onDismiss = { addEntryFundId = null })
+        RecordTransactionSheet(
+            fundId = fundId,
+            onDismiss = { addEntryFundId = null },
+            onSaved = { message -> scope.launch { snackbarHostState.showSnackbar(message.asString(context)) } }
+        )
     }
 }
 

@@ -8,21 +8,34 @@ import com.fundcircle.app.presentation.common.UiEffect
 import com.fundcircle.app.presentation.common.UiState
 
 /**
- * MVI Contract for Screen 08: Stakeholders Roster (CUJ-07).
+ * Members (spec 6.8): who is in the circle and what each has paid in.
  */
 data class MembersRosterUiState(
     val isLoading: Boolean = true,
     val fundId: String = "",
     val circle: FundCircle? = null,
     val members: List<CircleMember> = emptyList(),
-    val filteredMembers: List<CircleMember> = emptyList(),
+    val content: MembersContent = MembersContent(),
     val searchQuery: String = "",
     val isSearchActive: Boolean = false,
+    val selfUid: String? = null,
+    val selfEmail: String? = null,
     val isAdmin: Boolean = false,
+    val isLocked: Boolean = false,
     val isOffline: Boolean = false,
     val showAddMemberSheet: Boolean = false,
+    val loadError: UiText? = null,
     val errorMessage: UiText? = null
-) : UiState
+) : UiState {
+    /** Search appears once the list is long enough to need it (spec 6.8). */
+    val showSearch: Boolean get() = members.size > SEARCH_FROM
+
+    val canAddMembers: Boolean get() = isAdmin && !isLocked
+
+    companion object {
+        const val SEARCH_FROM = 8
+    }
+}
 
 sealed interface MembersRosterUiAction : UiAction {
     data class Init(val fundId: String) : MembersRosterUiAction
@@ -33,13 +46,11 @@ sealed interface MembersRosterUiAction : UiAction {
     data object DismissAddMemberSheet : MembersRosterUiAction
     data object Refresh : MembersRosterUiAction
     data object DismissError : MembersRosterUiAction
-    data object NavigateToProfileEdit : MembersRosterUiAction
     data object NavigateBack : MembersRosterUiAction
 }
 
 sealed interface MembersRosterUiEffect : UiEffect {
     data class NavigateToMemberDetail(val fundId: String, val userId: String) : MembersRosterUiEffect
-    data object NavigateToProfileEdit : MembersRosterUiEffect
     data object NavigateBack : MembersRosterUiEffect
     data class ShowSnackbar(val message: UiText) : MembersRosterUiEffect
 }

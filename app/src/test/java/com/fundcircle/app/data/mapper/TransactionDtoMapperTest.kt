@@ -65,6 +65,16 @@ class TransactionDtoMapperTest {
     }
 
     @Test
+    fun depositDto_toTransactionItem_titleDropsMemberIdSuffix() {
+        val item = DepositDto(
+            depositId = "dep-1", fundId = "fund-1", memberName = "Nasrin Akter (FC-004)",
+            amount = 5_000L, depositDate = 900L, paymentMethod = "Cash"
+        ).toTransactionItem()
+
+        assertThat(item.title).isEqualTo("Nasrin Akter")
+    }
+
+    @Test
     fun deposit_notReversed_hasNoVoidedAt() {
         val item = DepositDto(
             depositId = "dep-1", fundId = "fund-1", amount = 5_000L, depositDate = 900L, paymentMethod = "Cash",

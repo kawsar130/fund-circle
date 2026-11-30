@@ -23,7 +23,6 @@
     <string name="hub_error_loading">Failed to load circles. Please check your connection.</string>
     <string name="hub_sign_out_dialog_title">Sign out?</string>
     <string name="hub_sign_out_dialog_body">You will need to sign in with Google again to open your circles.</string>
-    <string name="hub_sign_out_dialog_cancel">Cancel</string>
     <string name="hub_account_cd">Account</string>
     <plurals name="hub_circle_members">
         <item quantity="one">%d member</item>
@@ -78,9 +77,7 @@
     <string name="expense_category_others">Others</string>
 
     <!-- Circle Home Dashboard (Screen 04) -->
-    <string name="dashboard_locked_notice">This circle is locked. New transactions cannot be recorded.</string>
     <string name="dashboard_error_loading">Failed to load circle data. Please try again.</string>
-    <string name="dashboard_tx_subtitle">%1$s • %2$s</string>
     <string name="notification_channel_transactions_name">Circle Transactions</string>
     <string name="notification_channel_transactions_desc">Notifications for circle deposits, expenses, and transaction reversals.</string>
     <string name="error_not_authorized">You do not have permission to access this circle.</string>
@@ -130,136 +127,23 @@
     <string name="ledger_date_range_title">Filter by date</string>
     <string name="ledger_date_range_apply">Apply</string>
     <string name="ledger_date_range_clear">Clear</string>
-    <string name="tx_reversal_reason_format">%1$s • Reason: %2$s</string>
-    <string name="ledger_deposit_amount_format">+ %1$s %2$s</string>
 
     <!-- Screen 07: Add Transaction Modal Sheet -->
-    <string name="modal_add_tx_title_deposit">Record Deposit (+)</string>
-    <string name="modal_add_tx_title_expense">Record Expense (-)</string>
-    <string name="modal_add_tx_close_cd">Close modal</string>
-    <string name="modal_add_tx_tab_deposit">Deposit (+)</string>
-    <string name="modal_add_tx_tab_expense">Expense (-)</string>
-    <string name="modal_add_tx_stakeholder_label">Select Contributing Stakeholder *</string>
-    <string name="modal_add_tx_deposit_amount_label">Deposit Amount (%1$s) *</string>
-    <string name="modal_add_tx_expense_amount_label">Expense Amount (%1$s) *</string>
-    <string name="modal_add_tx_amount_helper">Whole integer >= 1</string>
-    <string name="modal_add_tx_deposit_date_label">Deposit Date *</string>
-    <string name="modal_add_tx_expense_date_label">Expense Date *</string>
-    <string name="modal_add_tx_date_helper">Date must be today or earlier</string>
-    <string name="modal_add_tx_payment_method_label">Payment Method *</string>
-    <string name="modal_add_tx_note_label">Note (Optional)</string>
-    <string name="modal_add_tx_note_placeholder">e.g., Monthly contribution tranche 2</string>
-    <string name="modal_add_tx_category_label">Expense Category *</string>
-    <string name="modal_add_tx_description_label">Description or Purpose *</string>
-    <string name="modal_add_tx_description_placeholder">e.g., Office supplies and report printing papers</string>
-    <string name="modal_add_tx_paid_by_label">Paid By / Vendor (Optional)</string>
-    <string name="modal_add_tx_paid_by_placeholder">e.g., Apex Properties Ltd.</string>
-    <string name="modal_add_tx_btn_post_deposit">Save &amp; Post Deposit</string>
-    <string name="modal_add_tx_btn_post_expense">Record Group Expense</string>
-    <string name="modal_add_tx_posting">Posting to Firm Ledger…</string>
-    <string name="modal_add_tx_select_date_cd">Select transaction date</string>
-    <string name="modal_add_tx_select_stakeholder_placeholder">Choose member…</string>
 
     <!-- Transaction Validation Errors -->
-    <string name="error_amount_required">Amount must be a whole positive integer >= 1.</string>
-    <string name="error_future_date">Transaction date cannot be in the future.</string>
-    <string name="error_member_required">Please select a contributing stakeholder.</string>
-    <string name="error_description_too_short">Description must be at least 3 characters.</string>
-    <string name="error_description_too_long">Description cannot exceed 250 characters.</string>
-    <string name="modal_add_tx_success_deposit">Deposit recorded successfully.</string>
-    <string name="modal_add_tx_success_expense">Expense recorded successfully.</string>
     <string name="date_picker_ok">OK</string>
     <string name="date_picker_cancel">Cancel</string>
-    <string name="char_counter_format">%1$d/%2$d</string>
 
     <!-- Screen 06: Transaction Details & Audit Card -->
-    <string name="tx_detail_type_deposit">Capital Contribution</string>
-    <string name="tx_detail_circle_locked_notice">This circle is locked. Transactions cannot be reversed.</string>
 
 
 
 
     <!-- Screen 08: Stakeholders Roster -->
-    <string name="members_roster_title">Stakeholders Roster (%1$d)</string>
-    <string name="members_roster_search_placeholder">Search by name, phone, or Member ID…</string>
-    <string name="members_roster_search_cd">Search stakeholders</string>
-    <string name="members_roster_clear_search_cd">Clear search query</string>
-    <string name="members_roster_profile_action_cd">Edit My Profile</string>
-    <string name="members_roster_badge_active">ACTIVE</string>
-    <string name="members_roster_badge_inactive">INACTIVE</string>
-    <string name="members_roster_badge_left">LEFT</string>
-    <string name="members_roster_badge_pending">PENDING</string>
-    <string name="members_roster_deposits_format">Deposits: %1$s %2$s</string>
-    <plurals name="members_roster_deposits_count">
-        <item quantity="one">• %1$d Transaction</item>
-        <item quantity="other">• %1$d Transactions</item>
-    </plurals>
-    <string name="members_roster_fab_add_member">+ Add Member</string>
-    <string name="members_roster_fab_add_member_cd">Add new stakeholder</string>
-    <string name="members_roster_empty_title">No stakeholders found</string>
-    <string name="members_roster_empty_subtitle">Try searching with a different name, phone number, or Member ID.</string>
-    <string name="members_roster_empty_roster_title">No members in this circle</string>
-    <string name="members_roster_empty_roster_subtitle">As an admin, you can invite stakeholders to start pooling capital.</string>
-    <string name="members_roster_offline_warning">Viewing Offline Cache</string>
-    <string name="members_roster_error_loading">Failed to load circle members.</string>
-    <string name="members_roster_member_item_cd">Member %1$s, Member ID %2$s, status %3$s</string>
 
     <!-- Screen 09: Member Details & Individual Ledger -->
-    <string name="member_detail_title">Member Profile</string>
-    <string name="member_detail_back_cd">Navigate back</string>
-    <string name="member_detail_id_format">Member ID: %1$s</string>
-    <string name="member_detail_status_joined_format">Status: %1$s • Joined: %2$s</string>
-    <string name="member_detail_cumulative_deposits_label">Cumulative Deposits</string>
-    <string name="member_detail_transactions_count_label">Transactions Count</string>
-    <plurals name="member_detail_deposit_count">
-        <item quantity="one">%1$d Deposit</item>
-        <item quantity="other">%1$d Deposits</item>
-    </plurals>
-    <string name="member_detail_section_deposits">Deposit History</string>
-    <string name="member_detail_empty_deposits_title">No deposits recorded</string>
-    <string name="member_detail_empty_deposits_subtitle">This member has not contributed any deposits yet.</string>
-    <string name="member_detail_btn_deactivate">Deactivate Member</string>
-    <string name="member_detail_btn_reactivate">Reactivate Member</string>
-    <string name="member_detail_btn_mark_left">Mark as Left</string>
-    <string name="member_detail_btn_edit_profile">Edit My Profile / KYC</string>
-    <string name="member_detail_creator_cannot_deactivate">Circle creator cannot be deactivated.</string>
-    <string name="member_detail_kyc_section_title">STAKEHOLDER IDENTITY &amp; BENEFICIARY (KYC)</string>
-    <string name="member_detail_kyc_nid_label">National Identity Number (NID)</string>
-    <string name="member_detail_kyc_reveal_nid">Reveal NID</string>
-    <string name="member_detail_kyc_hide_nid">Hide NID</string>
-    <string name="member_detail_kyc_nominee_label">Nominee Name</string>
-    <string name="member_detail_kyc_phone_label">Nominee Phone</string>
-    <string name="member_detail_kyc_relation_label">Relationship</string>
-    <string name="member_detail_kyc_not_submitted">KYC identity has not been submitted by stakeholder yet.</string>
-    <string name="member_detail_dialog_deactivate_title">Deactivate Member?</string>
-    <string name="member_detail_dialog_deactivate_body">Deactivating %1$s will prevent them from recording further activity in this circle. Historical records remain permanently in the ledger.</string>
-    <string name="member_detail_dialog_reactivate_title">Reactivate Member?</string>
-    <string name="member_detail_dialog_reactivate_body">This will set %1$s status back to ACTIVE.</string>
-    <string name="member_detail_dialog_mark_left_title">Mark Member as Left?</string>
-    <string name="member_detail_dialog_mark_left_body">Marking %1$s as LEFT preserves their historical deposits in the ledger while indicating they have departed from the pool.</string>
-    <string name="member_detail_dialog_confirm_btn">Confirm</string>
-    <string name="member_detail_dialog_cancel_btn">Cancel</string>
-    <string name="member_detail_status_change_success">Member status updated successfully.</string>
-    <string name="member_detail_error_not_found">Member not found.</string>
-    <string name="member_detail_error_loading">Failed to load member profile.</string>
 
     <!-- Screen 10: Add Stakeholder Modal Bottom Sheet -->
-    <string name="add_member_sheet_title">Add New Stakeholder</string>
-    <string name="add_member_sheet_close_cd">Close add member sheet</string>
-    <string name="add_member_sheet_id_preview_format">System will allocate Member ID: %1$s</string>
-    <string name="add_member_sheet_name_label">Full Name *</string>
-    <string name="add_member_sheet_name_placeholder">e.g. Tariqul Islam</string>
-    <string name="add_member_sheet_name_error">Full name must be between 2 and 100 characters.</string>
-    <string name="add_member_sheet_phone_label">Mobile Phone Number * (11 digits)</string>
-    <string name="add_member_sheet_phone_placeholder">e.g. 01712345678</string>
-    <string name="add_member_sheet_phone_error">Please enter a valid 11-digit mobile phone number.</string>
-    <string name="add_member_sheet_email_label">Stakeholder Gmail Address * (Used for Google Sign-In)</string>
-    <string name="add_member_sheet_email_placeholder">e.g. tariqul.invest@gmail.com</string>
-    <string name="add_member_sheet_email_error">Please enter a valid email address.</string>
-    <string name="add_member_sheet_error_duplicate_email">This email is already a stakeholder in this circle.</string>
-    <string name="add_member_sheet_explanation">An in-app invitation will be associated with this Google account.</string>
-    <string name="add_member_sheet_submitting">Adding member…</string>
-    <string name="add_member_sheet_success">Member %1$s added successfully as %2$s.</string>
 
     <!-- Screen 11: Edit My Profile / Self-Service KYC -->
     <string name="profile_edit_title">Edit My Profile</string>
@@ -351,7 +235,6 @@
     <string name="badge_status_left">LEFT ✕</string>
     <string name="badge_status_pending">PENDING ⏳</string>
     <string name="badge_reversed_pill">REVERSED ↩</string>
-    <string name="badge_status_reversed">REVERSED ↩</string>
     <string name="badge_currency_locked">%1$s (%2$s) 🔒</string>
 
     <!-- Badge Accessibility Content Descriptions -->
@@ -369,9 +252,6 @@
 
 
     <!-- Phase 5 Visual Fidelity Strings -->
-    <string name="add_member_sheet_role_label">Assigned Circle Role</string>
-    <string name="add_member_sheet_role_desc">Stakeholders have full read transparency across all live ledgers, aggregate balances, and audit records. Only the Circle Creator is Admin.</string>
-    <string name="add_member_sheet_btn_send">Send Invitation</string>
 
     <string name="profile_edit_phone_label">Mobile Phone Number *</string>
     <string name="profile_edit_phone_placeholder">01712345678</string>
@@ -384,12 +264,11 @@
 
 
     <!-- Offline writes and shared errors -->
-    <string name="tx_saved_pending_sync">Saved on this device. It will sync when you\'re back online.</string>
-    <string name="error_circle_locked">This circle is locked. New transactions are paused.</string>
     <string name="error_network_retry">Couldn\'t reach the server. Check your connection and try again.</string>
     <string name="error_unexpected">Something went wrong. Please try again.</string>
     <!-- Activity (spec 6.4) -->
     <string name="common_back">Back</string>
+    <string name="common_cancel">Cancel</string>
     <string name="activity_title">Activity</string>
     <string name="activity_search_cd">Search</string>
     <string name="activity_export_cd">Export</string>
@@ -465,4 +344,85 @@
     <string name="reverse_error_locked">This circle is locked, so entries cannot be reversed.</string>
     <string name="reverse_done">Entry reversed.</string>
     <string name="reverse_done_pending">Entry reversed. Waiting to sync.</string>
+    <!-- New entry (spec 6.7) -->
+    <string name="new_entry_error_amount">Enter an amount of 1 or more</string>
+    <string name="new_entry_error_future_date">Pick today or an earlier date</string>
+    <string name="new_entry_error_member">Choose who paid</string>
+    <string name="new_entry_error_what_for_short">Write at least 3 characters</string>
+    <string name="new_entry_error_what_for_long">Keep it under 250 characters</string>
+    <string name="new_entry_error_save">Could not save. Check your connection and try again.</string>
+    <string name="new_entry_saved_deposit">Deposit saved.</string>
+    <string name="new_entry_saved_expense">Expense saved.</string>
+    <string name="new_entry_saved_pending">Saved. Waiting to sync.</string>
+    <string name="new_entry_title">New entry</string>
+    <string name="new_entry_amount_cd">Amount</string>
+    <string name="new_entry_optional">Optional</string>
+    <string name="new_entry_choose">Choose</string>
+    <string name="new_entry_save_deposit">Save deposit</string>
+    <string name="new_entry_save_expense">Save expense</string>
+    <!-- Members (spec 6.8) -->
+    <string name="members_error_loading">Could not load members</string>
+    <string name="members_error_message">Check your connection and try again.</string>
+    <string name="members_paid_in">%1$s paid in, %2$s</string>
+    <plurals name="members_deposits">
+        <item quantity="one">%d deposit</item>
+        <item quantity="other">%d deposits</item>
+    </plurals>
+    <string name="members_no_deposits">No deposits yet</string>
+    <string name="members_invited">Invited</string>
+    <string name="members_title">Members</string>
+    <string name="members_admin">Admin</string>
+    <string name="members_no_longer_active">No longer active</string>
+    <string name="members_add">Add member</string>
+    <string name="members_search_cd">Search members</string>
+    <string name="members_no_results_title">No matching members</string>
+    <string name="members_no_results_message">Try another name, phone number or email.</string>
+    <!-- Add member (spec 6.10) -->
+    <string name="add_member_title">Add member</string>
+    <string name="add_member_name">Name</string>
+    <string name="add_member_gmail">Gmail address</string>
+    <string name="add_member_phone">Phone</string>
+    <string name="add_member_phone_placeholder">11 digits</string>
+    <string name="add_member_gmail_hint">They sign in with this Google account.</string>
+    <string name="add_member_button">Add member</string>
+    <string name="add_member_done">%1$s added.</string>
+    <string name="add_member_error_name">Enter a name of 2 to 100 characters</string>
+    <string name="add_member_error_email">Enter a Gmail address</string>
+    <string name="add_member_error_phone">Enter an 11-digit phone number</string>
+    <string name="add_member_error_duplicate">This Google account is already in the circle.</string>
+    <!-- Member (spec 6.9) -->
+    <string name="member_joined">Joined %1$s</string>
+    <string name="member_joined_admin">Joined %1$s, admin</string>
+    <string name="member_joined_deactivated">Joined %1$s, deactivated</string>
+    <string name="member_joined_left">Joined %1$s, left</string>
+    <string name="member_paid_in">Paid in</string>
+    <string name="member_deposits">Deposits</string>
+    <string name="member_details">Details</string>
+    <string name="member_my_details">My details</string>
+    <string name="member_fact_phone">Phone</string>
+    <string name="member_fact_nid">National ID</string>
+    <string name="member_fact_nominee">Nominee</string>
+    <string name="member_fact_relationship">Relationship</string>
+    <string name="member_fact_nominee_phone">Nominee phone</string>
+    <string name="member_not_provided">Not provided yet</string>
+    <string name="member_show">Show</string>
+    <string name="member_hide">Hide</string>
+    <string name="member_done_deactivated">Member deactivated.</string>
+    <string name="member_done_left">Marked as left.</string>
+    <string name="member_done_reactivated">Member reactivated.</string>
+    <string name="member_error_update">Could not update this member. Try again.</string>
+    <string name="member_error_loading">Could not load this member</string>
+    <string name="member_error_not_found">This member is not in the circle</string>
+    <string name="member_action_deactivate">Deactivate member</string>
+    <string name="member_action_mark_left">Mark as left</string>
+    <string name="member_action_reactivate">Reactivate member</string>
+    <string name="member_dialog_deactivate_title">Deactivate this member?</string>
+    <string name="member_dialog_deactivate_body">They stay in the record, but no new deposits can be added for them.</string>
+    <string name="member_dialog_deactivate_button">Deactivate</string>
+    <string name="member_dialog_left_title">Mark this member as left?</string>
+    <string name="member_dialog_left_body">They stay in the record with everything they paid in.</string>
+    <string name="member_dialog_left_button">Mark as left</string>
+    <string name="member_dialog_reactivate_title">Reactivate this member?</string>
+    <string name="member_dialog_reactivate_body">New deposits can be added for them again.</string>
+    <string name="member_dialog_reactivate_button">Reactivate</string>
 </resources>
