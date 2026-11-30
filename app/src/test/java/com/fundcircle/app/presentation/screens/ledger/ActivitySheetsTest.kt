@@ -1,10 +1,11 @@
 package com.fundcircle.app.presentation.screens.ledger
 
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -30,7 +31,7 @@ import java.time.YearMonth
 class ActivitySheetsTest {
 
     @get:Rule
-    val rule = createComposeRule()
+    val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val actions = mutableListOf<LedgerUiAction>()
     private val months = listOf(YearMonth.of(2026, 11), YearMonth.of(2026, 10), YearMonth.of(2026, 9))
@@ -164,5 +165,48 @@ class ActivitySheetsTest {
         showExport()
         rule.onNodeWithText("Pick a month").performClick()
         assertThat(actions).containsExactly(LedgerUiAction.SelectExportPeriod(ExportPeriod.PickedMonth(YearMonth.of(2026, 10))))
+    }
+
+    private fun showExportContent(state: ExportSheetState) {
+        rule.setContent {
+            FundCircleTheme(darkTheme = false) { ExportSheetContent(state = state, pickableMonths = months, onAction = { actions += it }) }
+        }
+    }
+
+    private fun pressBack() {
+        rule.activity.onBackPressedDispatcher.onBackPressed()
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun export_back_onTheMonthPage_returnsToTheChoices() {
+        showExportContent(ExportSheetState(period = ExportPeriod.PickedMonth(YearMonth.of(2026, 10)), isPickingMonth = true))
+        pressBack()
+        assertThat(actions).containsExactly(LedgerUiAction.StopPickingMonth)
+    }
+
+    @Test
+    fun export_back_onTheChoices_closesTheSheet() {
+        showExportContent(ExportSheetState())
+        pressBack()
+        assertThat(actions).containsExactly(LedgerUiAction.DismissExport)
+    }
+
+    @Test
+    fun export_back_whileExporting_doesNothing() {
+        // The sheet must not hide mid-export: a hidden sheet left composed blocks the screen.
+        showExportContent(ExportSheetState(isExporting = true))
+        pressBack()
+        assertThat(actions).isEmpty()
+        rule.onNodeWithText("Export CSV").assertExists()
+    }
+
+    @Test
+    fun export_hideRequest_onTheMonthPage_goesBackToTheChoices() {
+        // Back, a tap outside and a swipe all ask the sheet to hide; on the month page that means "back to the choices".
+        val month = ExportPeriod.PickedMonth(YearMonth.of(2026, 10))
+        assertThat(Export.onHideRequest(ExportSheetState(period = month, isPickingMonth = true))).isEqualTo(Export.HideRequest.BackToChoices)
+        assertThat(Export.onHideRequest(ExportSheetState())).isEqualTo(Export.HideRequest.Close)
+        assertThat(Export.onHideRequest(ExportSheetState(isExporting = true))).isEqualTo(Export.HideRequest.Stay)
     }
 }
