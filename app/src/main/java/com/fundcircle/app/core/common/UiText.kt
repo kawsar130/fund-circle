@@ -33,7 +33,7 @@ sealed interface UiText {
     fun asString(context: Context): String {
         return when (this) {
             is DynamicString -> value
-            is StringResource -> context.getString(resId, *args.toTypedArray())
+            is StringResource -> context.getString(resId, *args.map { if (it is UiText) it.asString(context) else it }.toTypedArray())
         }
     }
 
@@ -41,7 +41,11 @@ sealed interface UiText {
     fun asString(): String {
         return when (this) {
             is DynamicString -> value
-            is StringResource -> stringResource(resId, *args.toTypedArray())
+            is StringResource -> {
+                // An argument may itself be a UiText, such as "Today" inside "Today at 15:45".
+                val resolved = args.map { if (it is UiText) it.asString() else it }
+                stringResource(resId, *resolved.toTypedArray())
+            }
         }
     }
 }

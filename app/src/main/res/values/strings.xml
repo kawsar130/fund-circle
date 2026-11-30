@@ -540,4 +540,32 @@
     <string name="filters_category">Category</string>
     <string name="filters_any">Any</string>
     <string name="export_error">Could not create the file. Try again.</string>
+    <!-- Entry (spec 6.5) and Reverse entry (spec 6.6) -->
+    <string name="entry_summary_deposit">Deposit from %1$s</string>
+    <string name="entry_summary_expense">Expense: %1$s</string>
+    <string name="entry_fact_from">From</string>
+    <string name="entry_fact_date">Date</string>
+    <string name="entry_fact_method">Method</string>
+    <string name="entry_fact_note">Note</string>
+    <string name="entry_fact_recorded_on">Recorded on</string>
+    <string name="entry_fact_what_for">What for</string>
+    <string name="entry_fact_category">Category</string>
+    <string name="entry_fact_paid_by">Paid by</string>
+    <string name="entry_fact_recorded_by">Recorded by</string>
+    <string name="entry_fact_reason">Reason</string>
+    <string name="entry_fact_reversed_by">Reversed by</string>
+    <string name="entry_fact_reversed_on">Reversed on</string>
+    <string name="entry_fact_date_time">%1$s at %2$s</string>
+    <string name="entry_fact_id">Entry ID</string>
+    <string name="entry_copy_id_cd">Copy entry ID</string>
+    <string name="entry_id_copied">Entry ID copied</string>
+    <string name="reverse_entry">Reverse entry</string>
+    <string name="reverse_title">Reverse this entry?</string>
+    <string name="reverse_body">The entry stays in the record, marked as reversed, and the balance is corrected.</string>
+    <string name="reverse_cancel">Cancel</string>
+    <string name="reverse_reason">Reason</string>
+    <string name="reverse_reason_placeholder">Reason, for example entered twice</string>
+    <string name="reverse_reason_error">Write a reason of 5 to 250 characters.</string>
+    <string name="reverse_done">Entry reversed.</string>
+    <string name="reverse_done_pending">Entry reversed. Waiting to sync.</string>
 </resources>

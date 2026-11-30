@@ -502,7 +502,7 @@ fun TransactionDetailScreen(
                 // 3. Admin Action Button (Placed directly ABOVE the Transparency Audit Disclosure Card)
                 if (uiState.isAdmin && !uiState.isCircleLocked && !isVoid) {
                     Button(
-                        onClick = { onAction(TransactionDetailUiAction.OpenReverseDialog) },
+                        onClick = { onAction(TransactionDetailUiAction.OpenReverseSheet) },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.error,
                             contentColor = MaterialTheme.colorScheme.onError
@@ -637,11 +637,11 @@ fun TransactionDetailScreen(
         }
     }
 
-    BackHandler(enabled = uiState.showReverseDialog && !uiState.isReversing) {
-        onAction(TransactionDetailUiAction.DismissReverseDialog)
+    BackHandler(enabled = uiState.showReverseSheet && !uiState.isReversing) {
+        onAction(TransactionDetailUiAction.DismissReverseSheet)
     }
 
-    if (uiState.showReverseDialog) {
+    if (uiState.showReverseSheet) {
         ReverseTransactionDialog(
             fundId = uiState.fundId,
             txId = uiState.txId,
@@ -654,7 +654,7 @@ fun TransactionDetailScreen(
                 onAction(TransactionDetailUiAction.ConfirmReversal(reason))
             },
             onDismiss = {
-                onAction(TransactionDetailUiAction.DismissReverseDialog)
+                onAction(TransactionDetailUiAction.DismissReverseSheet)
             }
         )
     }
