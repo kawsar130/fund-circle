@@ -131,6 +131,18 @@
     <string name="entry_reversed">Reversed</string>
     <string name="entry_waiting_to_sync">Waiting to sync</string>
     <string name="entry_detail_with_status">%1$s, %2$s</string>
+    <!-- Entry row text -->
+    <string name="entry_title_you">You</string>
+    <string name="entry_detail_method">%1$s, %2$s</string>
+    <string name="entry_detail_paid_by">%1$s, paid by %2$s</string>
+    <string name="entry_detail_reversed">Reversed: %1$s</string>
+    <string name="entry_method_cash">cash</string>
+    <string name="entry_method_bank_transfer">bank transfer</string>
+    <string name="entry_method_mobile_banking">mobile banking</string>
+    <!-- Home: label above entries new since the last visit -->
+    <string name="home_since_today">Since earlier today</string>
+    <string name="home_since_yesterday">Since yesterday</string>
+    <string name="home_since_day">Since %1$s</string>
     <!-- Relative dates in lists -->
     <string name="date_today">Today</string>
     <string name="date_yesterday">Yesterday</string>
