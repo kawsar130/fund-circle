@@ -7,7 +7,12 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -61,6 +66,31 @@ class HeaderComponentsTest {
         assertThat(layout.lineCount).isEqualTo(1)
         assertThat(layout.layoutInput.style.fontSize.value).isAtLeast(40f)
         assertThat(layout.layoutInput.style.fontSize.value).isLessThan(68f)
+        assertThat(layout.size.width.toFloat()).isAtLeast(layout.multiParagraph.maxIntrinsicWidth - 1f)
+    }
+
+    /** Android 8 to 13 scale text linearly; Robolectric runs Android 14, which scales large text less. */
+    private class LinearDensity(override val density: Float, override val fontScale: Float) : Density {
+        override fun TextUnit.toDp(): Dp = Dp(value * fontScale)
+        override fun Dp.toSp(): TextUnit = (value / fontScale).sp
+    }
+
+    @Test
+    fun heroAmount_atFontScale2_stillShowsEveryDigit() {
+        rule.setContent {
+            FundCircleTheme(darkTheme = false) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides LinearDensity(density.density, fontScale = 2f)) {
+                    // A 320dp phone, the narrowest Android 8 devices, with the largest text.
+                    Box(Modifier.width(320.dp)) {
+                        HeroAmount(label = "Balance", currencySymbol = "৳", amount = "999,999,999,999")
+                    }
+                }
+            }
+        }
+        // Showing the whole balance matters more than the 40sp floor: a cut-off balance misstates money.
+        val layout = amountNode("999,999,999,999").layout()
+        assertThat(layout.lineCount).isEqualTo(1)
         assertThat(layout.size.width.toFloat()).isAtLeast(layout.multiParagraph.maxIntrinsicWidth - 1f)
     }
 

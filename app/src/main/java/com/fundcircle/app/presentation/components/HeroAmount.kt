@@ -26,8 +26,14 @@ import androidx.compose.ui.unit.sp
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
 
-/** The large amounts never drop below this size; spec section 4.2. */
+/** The large amounts stay at or above this size whenever the whole number fits; spec section 4.2. */
 internal val MinAmountSize = 40.sp
+
+/**
+ * Below [MinAmountSize] only when the whole number still would not fit (a narrow phone with the
+ * largest text): a smaller amount is better than one with its last digits cut off.
+ */
+private val LastResortAmountSize = 16.sp
 
 private val ShrinkStep = 2.sp
 
@@ -42,25 +48,26 @@ internal fun amountText(symbol: String, number: String, symbolColor: Color): Ann
 
 /**
  * The largest size from [style]'s own down to [MinAmountSize] at which [text] fits on one line in
- * [maxWidthPx]. Steps down 2sp at a time.
+ * [maxWidthPx], stepping down 2sp at a time. If it still does not fit, keeps stepping down to
+ * [LastResortAmountSize] so no digit is ever cut off.
  */
 @Composable
 internal fun rememberFittingFontSize(text: AnnotatedString, style: TextStyle, maxWidthPx: Int): TextUnit {
     val measurer = rememberTextMeasurer()
     return remember(text, style, maxWidthPx) {
-        var size = style.fontSize
-        while (size.value > MinAmountSize.value) {
-            val width = measurer.measure(
-                text = text,
-                style = style.copy(fontSize = size),
-                maxLines = 1,
-                softWrap = false,
-                constraints = Constraints()
-            ).size.width
-            if (width <= maxWidthPx) break
-            size = maxOf(MinAmountSize.value, size.value - ShrinkStep.value).sp
+        fun fits(size: Float) = measurer.measure(
+            text = text,
+            style = style.copy(fontSize = size.sp),
+            maxLines = 1,
+            softWrap = false,
+            constraints = Constraints()
+        ).size.width <= maxWidthPx
+
+        var size = style.fontSize.value
+        while (size > LastResortAmountSize.value && !fits(size)) {
+            size = maxOf(LastResortAmountSize.value, size - ShrinkStep.value)
         }
-        size
+        size.sp
     }
 }
 
