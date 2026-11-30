@@ -136,7 +136,7 @@ fun DashboardScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = if (state.canAddEntries) FloatingButtonClearance else 24.dp)
+            contentPadding = PaddingValues(bottom = if (state.showsFloatingAddEntry) FloatingButtonClearance else 24.dp)
         ) {
             item(key = "top_bar") {
                 TopBar(
@@ -175,7 +175,7 @@ fun DashboardScreen(
             }
         }
 
-        if (state.canAddEntries) {
+        if (state.showsFloatingAddEntry) {
             FloatingPrimaryButton(
                 text = stringResource(R.string.home_add_entry),
                 icon = Icons.Outlined.Add,

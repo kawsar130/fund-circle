@@ -27,6 +27,8 @@ data class DashboardUiState(
     /** Only the admin adds entries, and not to a locked circle. */
     val canAddEntries: Boolean get() = isAdmin && circle?.isLocked == false
     val hasNoEntries: Boolean get() = entries.sinceLastVisit.isEmpty() && entries.earlier.isEmpty()
+    /** The floating "Add entry" hides while the empty state offers "Add the first entry". */
+    val showsFloatingAddEntry: Boolean get() = canAddEntries && !hasNoEntries && circle != null
 }
 
 sealed interface DashboardUiAction : UiAction {

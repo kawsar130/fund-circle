@@ -139,6 +139,8 @@ class DashboardScreenTest {
     fun emptyCircle_showsEmptyState_withActionForAdmin() {
         show(state(entries = HomeEntries(), isAdmin = true))
         rule.onNodeWithText("No entries yet").assertExists()
+        // One way to add, not two: the floating button hides while the empty state offers it.
+        rule.onAllNodesWithText("Add entry").assertCountEquals(0)
         rule.onNodeWithText("Add the first entry").performClick()
         assertThat(actions).contains(DashboardUiAction.AddEntry)
     }
