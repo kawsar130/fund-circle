@@ -1,0 +1,105 @@
+package com.fundcircle.app.presentation.components
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.IosShare
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.fundcircle.app.presentation.theme.FundCircleTheme
+import com.google.common.truth.Truth.assertThat
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import kotlin.math.abs
+
+/** Native graphics so text is measured with the real typeface; a phone-sized screen. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+class HeaderComponentsTest {
+
+    @get:Rule
+    val rule = createComposeRule()
+
+    private fun show(content: @Composable () -> Unit) {
+        rule.setContent { FundCircleTheme(darkTheme = false) { Box(Modifier.width(360.dp)) { content() } } }
+    }
+
+    private fun SemanticsNodeInteraction.layout(): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(results)
+        return results.single()
+    }
+
+    private fun amountNode(digits: String) = rule.onNodeWithText(digits, substring = true, useUnmergedTree = true)
+
+    @Test
+    fun heroAmount_longValue_staysOnOneLine() {
+        show { HeroAmount(label = "Balance", currencySymbol = "৳", amount = "999,999,999,999") }
+
+        val layout = amountNode("999,999,999,999").layout()
+        assertThat(layout.lineCount).isEqualTo(1)
+        assertThat(layout.layoutInput.style.fontSize.value).isAtLeast(40f)
+        assertThat(layout.layoutInput.style.fontSize.value).isLessThan(68f)
+        assertThat(layout.size.width.toFloat()).isAtLeast(layout.multiParagraph.maxIntrinsicWidth - 1f)
+    }
+
+    @Test
+    fun heroAmount_shortValue_usesFullSize() {
+        show { HeroAmount(label = "Balance", currencySymbol = "৳", amount = "86,500", summary = "৳95,000 paid in, ৳8,500 spent") }
+
+        assertThat(amountNode("86,500").layout().layoutInput.style.fontSize).isEqualTo(68.sp)
+        rule.onNodeWithText("৳95,000 paid in, ৳8,500 spent").assertExists()
+    }
+
+    @Test
+    fun amountField_filtersInput() {
+        var digits = "unset"
+        show { AmountField(digits = "", onDigitsChange = { digits = it }, currencySymbol = "৳") }
+
+        rule.onNode(hasSetTextAction()).performTextInput("৳5,000")
+        assertThat(digits).isEqualTo("5000")
+    }
+
+    @Test
+    fun amountField_showsGroupedDigits() {
+        show { AmountField(digits = "1250000", onDigitsChange = {}, currencySymbol = "৳") }
+        rule.onNodeWithText("1,250,000", substring = true, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun topBar_centresTitle_betweenSlots() {
+        show {
+            TopBar(
+                modifier = Modifier.testTag("bar"),
+                title = "Uttara land fund",
+                navigation = { RoundIconButton(Icons.AutoMirrored.Outlined.ArrowBack, "Back", onClick = {}) },
+                actions = {
+                    RoundIconButton(Icons.Outlined.Search, "Search", onClick = {})
+                    RoundIconButton(Icons.Outlined.IosShare, "Export", onClick = {})
+                }
+            )
+        }
+        val bar = rule.onNodeWithTag("bar").fetchSemanticsNode().boundsInRoot
+        val title = rule.onNodeWithText("Uttara land fund").fetchSemanticsNode().boundsInRoot
+        val oneDp = rule.density.density
+        assertThat(abs(title.center.x - bar.center.x)).isAtMost(oneDp)
+    }
+}

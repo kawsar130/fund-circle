@@ -1,0 +1,72 @@
+package com.fundcircle.app.presentation.components
+
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import com.fundcircle.app.presentation.common.AmountInput
+import com.fundcircle.app.presentation.common.GroupedDigitsTransformation
+import com.fundcircle.app.presentation.theme.DesignTokens
+import com.fundcircle.app.presentation.theme.FundCircleType
+
+/**
+ * The large amount on the New entry sheet. It holds whole-unit digits only: typed or pasted text
+ * goes through [AmountInput.sanitize], and the number shows with thousands separators. It stays on
+ * one line and shrinks to fit, never below 40sp.
+ */
+@Composable
+fun AmountField(
+    digits: String,
+    onDigitsChange: (String) -> Unit,
+    currencySymbol: String,
+    modifier: Modifier = Modifier,
+    focusRequester: FocusRequester = remember { FocusRequester() }
+) {
+    val colors = MaterialTheme.colorScheme
+    val transformation = remember { GroupedDigitsTransformation() }
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = DesignTokens.ScreenEdge),
+        contentAlignment = Alignment.Center
+    ) {
+        val shown = transformation.filter(AnnotatedString(digits)).text
+        val fitted = rememberFittingFontSize(
+            text = amountText(currencySymbol, shown.text.ifEmpty { "0" }, colors.outline),
+            style = FundCircleType.entryAmount,
+            maxWidthPx = constraints.maxWidth
+        )
+        val style = FundCircleType.entryAmount.copy(fontSize = fitted, color = colors.onSurface)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = currencySymbol + HAIR_SPACE,
+                style = style.copy(fontWeight = FontWeight.Normal, color = colors.outline),
+                maxLines = 1
+            )
+            BasicTextField(
+                value = digits,
+                onValueChange = { onDigitsChange(AmountInput.sanitize(it)) },
+                textStyle = style,
+                singleLine = true,
+                cursorBrush = SolidColor(colors.onSurface),
+                visualTransformation = transformation,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                modifier = Modifier.focusRequester(focusRequester)
+            )
+        }
+    }
+}
