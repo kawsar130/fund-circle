@@ -60,16 +60,17 @@ class CreateCircleViewModelTest {
     }
 
     @Test
-    fun nameChanged_updatesNameAndValidates() = runTest {
+    fun typing_aShortName_showsNoErrorUntilCreate() = runTest {
         viewModel.onAction(CreateCircleUiAction.NameChanged("A"))
         assertThat(viewModel.uiState.value.name).isEqualTo("A")
-        assertThat(viewModel.uiState.value.nameError).isNotNull()
-        assertThat(viewModel.uiState.value.isCreateEnabled).isFalse()
-
-        viewModel.onAction(CreateCircleUiAction.NameChanged("Apex Capital"))
-        assertThat(viewModel.uiState.value.name).isEqualTo("Apex Capital")
         assertThat(viewModel.uiState.value.nameError).isNull()
         assertThat(viewModel.uiState.value.isCreateEnabled).isTrue()
+
+        viewModel.onAction(CreateCircleUiAction.CreateClicked)
+        assertThat(viewModel.uiState.value.nameError).isEqualTo(UiText.StringResource(R.string.new_circle_error_name))
+
+        viewModel.onAction(CreateCircleUiAction.NameChanged("Ap"))
+        assertThat(viewModel.uiState.value.nameError).isNull()
     }
 
     @Test
@@ -79,23 +80,31 @@ class CreateCircleViewModelTest {
     }
 
     @Test
-    fun descriptionChanged_updatesDescriptionAndValidates() = runTest {
-        val longDesc = "X".repeat(251)
-        viewModel.onAction(CreateCircleUiAction.DescriptionChanged(longDesc))
-        assertThat(viewModel.uiState.value.descriptionError).isNotNull()
-        assertThat(viewModel.uiState.value.isCreateEnabled).isFalse()
-
-        viewModel.onAction(CreateCircleUiAction.DescriptionChanged("Short valid desc"))
+    fun longDescription_showsErrorOnlyOnCreate() = runTest {
+        viewModel.onAction(CreateCircleUiAction.NameChanged("Land fund"))
+        viewModel.onAction(CreateCircleUiAction.DescriptionChanged("X".repeat(251)))
         assertThat(viewModel.uiState.value.descriptionError).isNull()
+
+        viewModel.onAction(CreateCircleUiAction.CreateClicked)
+        assertThat(viewModel.uiState.value.descriptionError).isEqualTo(UiText.StringResource(R.string.new_circle_error_description))
+        coVerify(exactly = 0) { createCircleUseCase(any(), any(), any()) }
     }
 
     @Test
-    fun createClicked_whenNameInvalid_setsNameErrorWithoutCallingUseCase() = runTest {
+    fun currencySheet_opensAndCloses() = runTest {
+        viewModel.onAction(CreateCircleUiAction.OpenCurrencySheet)
+        assertThat(viewModel.uiState.value.showCurrencySheet).isTrue()
+        viewModel.onAction(CreateCircleUiAction.DismissCurrencySheet)
+        assertThat(viewModel.uiState.value.showCurrencySheet).isFalse()
+    }
+
+    @Test
+    fun create_shortName_showsNameError_andWritesNothing() = runTest {
         viewModel.onAction(CreateCircleUiAction.NameChanged("  "))
         viewModel.onAction(CreateCircleUiAction.CreateClicked)
 
         assertThat(viewModel.uiState.value.nameError).isEqualTo(
-            UiText.StringResource(R.string.create_circle_name_error)
+            UiText.StringResource(R.string.new_circle_error_name)
         )
         coVerify(exactly = 0) { createCircleUseCase(any(), any(), any()) }
     }
@@ -122,30 +131,28 @@ class CreateCircleViewModelTest {
     }
 
     @Test
-    fun createClicked_circleLimitReached_emitsLimitReachedError() = runTest {
-        coEvery {
-            createCircleUseCase("Syndicate Six", Currency.EUR, null)
-        } returns Result.failure(FundCircleError.Business.CircleLimitReached)
-
+    fun failure_limit_saysUpToFiveCircles() = runTest {
+        coEvery { createCircleUseCase("Syndicate Six", Currency.EUR, null) } returns
+            Result.failure(FundCircleError.Business.CircleLimitReached)
         viewModel.onAction(CreateCircleUiAction.NameChanged("Syndicate Six"))
         viewModel.onAction(CreateCircleUiAction.CurrencySelected(Currency.EUR))
 
-        viewModel.uiEffect.test {
-            viewModel.onAction(CreateCircleUiAction.CreateClicked)
+        viewModel.onAction(CreateCircleUiAction.CreateClicked)
+        testDispatcher.scheduler.advanceUntilIdle()
 
-            testDispatcher.scheduler.advanceUntilIdle()
+        assertThat(viewModel.uiState.value.isLoading).isFalse()
+        assertThat(viewModel.uiState.value.generalError).isEqualTo(UiText.StringResource(R.string.circle_error_limit_reached))
+    }
 
-            val effect = awaitItem()
-            assertThat(effect).isInstanceOf(CreateCircleUiEffect.ShowSnackbar::class.java)
-            val snackbar = effect as CreateCircleUiEffect.ShowSnackbar
-            assertThat(snackbar.message).isEqualTo(
-                UiText.StringResource(R.string.circle_error_limit_reached)
-            )
-            assertThat(viewModel.uiState.value.isLoading).isFalse()
-            assertThat(viewModel.uiState.value.generalError).isEqualTo(
-                UiText.StringResource(R.string.circle_error_limit_reached)
-            )
-        }
+    @Test
+    fun failure_unknown_neverShowsRawMessage() = runTest {
+        coEvery { createCircleUseCase(any(), any(), any()) } returns Result.failure(RuntimeException("PERMISSION_DENIED"))
+        viewModel.onAction(CreateCircleUiAction.NameChanged("Land fund"))
+
+        viewModel.onAction(CreateCircleUiAction.CreateClicked)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.generalError).isEqualTo(UiText.StringResource(R.string.new_circle_error_create))
     }
 
     @Test

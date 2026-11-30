@@ -14,12 +14,11 @@ data class CreateCircleUiState(
     val isOffline: Boolean = false,
     val nameError: UiText? = null,
     val descriptionError: UiText? = null,
-    val generalError: UiText? = null
+    val generalError: UiText? = null,
+    val showCurrencySheet: Boolean = false
 ) : UiState {
-    val isCreateEnabled: Boolean
-        get() = name.trim().length in 3..50 &&
-                (description.isBlank() || description.length <= 250) &&
-                !isLoading
+    /** Errors show after Create circle is tapped (spec 6.13), so the button stays on until then. */
+    val isCreateEnabled: Boolean get() = !isLoading
 }
 
 sealed interface CreateCircleUiAction : UiAction {
@@ -28,11 +27,12 @@ sealed interface CreateCircleUiAction : UiAction {
     data class DescriptionChanged(val description: String) : CreateCircleUiAction
     data object CreateClicked : CreateCircleUiAction
     data object DismissError : CreateCircleUiAction
+    data object OpenCurrencySheet : CreateCircleUiAction
+    data object DismissCurrencySheet : CreateCircleUiAction
     data object BackClicked : CreateCircleUiAction
 }
 
 sealed interface CreateCircleUiEffect : UiEffect {
     data class NavigateToDashboard(val fundId: String) : CreateCircleUiEffect
     data object NavigateBack : CreateCircleUiEffect
-    data class ShowSnackbar(val message: UiText) : CreateCircleUiEffect
 }

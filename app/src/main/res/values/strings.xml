@@ -14,7 +14,6 @@
     <string name="hub_title">Your circles</string>
     <string name="hub_empty_title">No circles yet</string>
     <string name="hub_limit_reached_toast">You have reached the maximum limit of 5 circles.</string>
-    <string name="hub_offline_warning">Viewing Offline Cache</string>
     <string name="hub_error_loading">Failed to load circles. Please check your connection.</string>
     <string name="hub_sign_out_dialog_title">Sign out?</string>
     <string name="hub_sign_out_dialog_body">You will need to sign in with Google again to open your circles.</string>
@@ -32,28 +31,9 @@
     <string name="hub_sign_out_failed">Could not sign out. Please try again.</string>
 
     <!-- Create Circle (Screen 03) -->
-    <string name="create_circle_title">New Fund Circle</string>
-    <string name="create_circle_subtitle">Set up an isolated ledger for your investment group.</string>
-    <string name="create_circle_name_label">Circle Name *</string>
-    <string name="create_circle_name_placeholder">e.g., Green Valley Property Pool</string>
-    <string name="create_circle_name_error">Circle name must be between 3 and 50 characters.</string>
-    <string name="create_circle_currency_label">Base Currency (Permanent Lock) *</string>
-    <string name="create_circle_currency_lock_warning">⚠️ Currency cannot be changed after creation. All pool ledgers will operate in this currency.</string>
-    <string name="currency_option_bdt">Bangladeshi Taka (BDT - ৳)</string>
-    <string name="currency_option_usd">US Dollar (USD - $)</string>
-    <string name="currency_option_eur">Euro (EUR - €)</string>
-    <string name="create_circle_description_label">Description / Purpose (Optional)</string>
-    <string name="create_circle_description_placeholder">e.g., Joint land acquisition and development pool.</string>
-    <string name="create_circle_description_error">Description cannot exceed 250 characters.</string>
-    <string name="create_circle_btn_submit">Create Fund Circle</string>
-    <string name="create_circle_loading">Creating circle…</string>
-    <string name="create_circle_close_content_description">Close create circle</string>
-    <string name="create_circle_char_count_format">%1$d/%2$d</string>
 
     <!-- Error Messages -->
-    <string name="circle_error_limit_reached">You have reached the maximum limit of 5 active circles.</string>
-    <string name="circle_error_currency_locked">Base currency is permanently locked once transactions exist.</string>
-    <string name="circle_error_generic">Failed to create circle. Please try again.</string>
+    <string name="circle_error_limit_reached">You can be in up to five circles.</string>
     <string name="circle_error_not_found">The requested circle could not be found.</string>
 
     <!-- Payment Methods -->
@@ -423,4 +403,18 @@
     <!-- Sign in (spec 6.1) -->
     <string name="sign_in_sentence">Keep your group\'s money in one clear record.</string>
     <string name="sign_in_google">Continue with Google</string>
+    <!-- New circle (spec 6.13) -->
+    <string name="new_circle_title">New circle</string>
+    <string name="new_circle_name">Name</string>
+    <string name="new_circle_currency">Currency</string>
+    <string name="new_circle_what_for">What it is for</string>
+    <string name="new_circle_currency_note">The currency cannot be changed later.</string>
+    <string name="new_circle_create">Create circle</string>
+    <string name="new_circle_creating">Creating circle…</string>
+    <string name="new_circle_error_name">Enter a name of 3 to 50 characters</string>
+    <string name="new_circle_error_description">Keep it under 250 characters</string>
+    <string name="new_circle_error_create">Could not create the circle. Try again.</string>
+    <string name="currency_bdt">Taka (৳)</string>
+    <string name="currency_usd">US dollar ($)</string>
+    <string name="currency_eur">Euro (€)</string>
 </resources>
