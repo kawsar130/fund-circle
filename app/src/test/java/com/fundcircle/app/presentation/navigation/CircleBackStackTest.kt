@@ -35,6 +35,7 @@ class CircleBackStackTest {
                 composable<ScreenRoute.CircleHub> {}
                 composable<ScreenRoute.Dashboard> {}
                 composable<ScreenRoute.MembersRoster> {}
+                composable<ScreenRoute.MemberDetail> {}
                 composable<ScreenRoute.TransactionsLedger> {}
                 composable<ScreenRoute.TransactionDetail> {}
                 composable<ScreenRoute.Settings> {}
@@ -46,7 +47,7 @@ class CircleBackStackTest {
     private fun stack(): List<KClass<out ScreenRoute>> {
         val routes = listOf(
             ScreenRoute.Welcome::class, ScreenRoute.CircleHub::class, ScreenRoute.Dashboard::class,
-            ScreenRoute.MembersRoster::class, ScreenRoute.TransactionsLedger::class,
+            ScreenRoute.MembersRoster::class, ScreenRoute.MemberDetail::class, ScreenRoute.TransactionsLedger::class,
             ScreenRoute.TransactionDetail::class, ScreenRoute.Settings::class
         )
         return navController.currentBackStack.value.mapNotNull { entry ->
@@ -136,6 +137,22 @@ class CircleBackStackTest {
         ).inOrder()
         navController.popBackStack()
         assertThat(stack().last()).isEqualTo(ScreenRoute.TransactionsLedger::class)
+        navController.popBackStack()
+        assertThat(stack().last()).isEqualTo(ScreenRoute.Dashboard::class)
+    }
+
+    @Test
+    fun fromMembers_memberThenBack_returnsToMembers_thenHome() {
+        CircleNavigation.openRememberedCircle(navController, fundId)
+        navController.navigate(ScreenRoute.MembersRoster(fundId))
+        navController.navigate(ScreenRoute.MemberDetail(fundId, "u2"))
+
+        assertThat(stack()).containsExactly(
+            ScreenRoute.CircleHub::class, ScreenRoute.Dashboard::class,
+            ScreenRoute.MembersRoster::class, ScreenRoute.MemberDetail::class
+        ).inOrder()
+        navController.popBackStack()
+        assertThat(stack().last()).isEqualTo(ScreenRoute.MembersRoster::class)
         navController.popBackStack()
         assertThat(stack().last()).isEqualTo(ScreenRoute.Dashboard::class)
     }

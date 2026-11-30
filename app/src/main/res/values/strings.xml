@@ -145,29 +145,11 @@
 
 
     <!-- Screen 08: Stakeholders Roster -->
-    <string name="members_roster_title">Stakeholders Roster (%1$d)</string>
-    <string name="members_roster_search_placeholder">Search by name, phone, or Member ID…</string>
-    <string name="members_roster_search_cd">Search stakeholders</string>
-    <string name="members_roster_clear_search_cd">Clear search query</string>
-    <string name="members_roster_profile_action_cd">Edit My Profile</string>
     <string name="members_roster_badge_active">ACTIVE</string>
     <string name="members_roster_badge_inactive">INACTIVE</string>
     <string name="members_roster_badge_left">LEFT</string>
     <string name="members_roster_badge_pending">PENDING</string>
-    <string name="members_roster_deposits_format">Deposits: %1$s %2$s</string>
-    <plurals name="members_roster_deposits_count">
-        <item quantity="one">• %1$d Transaction</item>
-        <item quantity="other">• %1$d Transactions</item>
-    </plurals>
-    <string name="members_roster_fab_add_member">+ Add Member</string>
-    <string name="members_roster_fab_add_member_cd">Add new stakeholder</string>
-    <string name="members_roster_empty_title">No stakeholders found</string>
-    <string name="members_roster_empty_subtitle">Try searching with a different name, phone number, or Member ID.</string>
-    <string name="members_roster_empty_roster_title">No members in this circle</string>
-    <string name="members_roster_empty_roster_subtitle">As an admin, you can invite stakeholders to start pooling capital.</string>
     <string name="members_roster_offline_warning">Viewing Offline Cache</string>
-    <string name="members_roster_error_loading">Failed to load circle members.</string>
-    <string name="members_roster_member_item_cd">Member %1$s, Member ID %2$s, status %3$s</string>
 
     <!-- Screen 09: Member Details & Individual Ledger -->
     <string name="member_detail_title">Member Profile</string>
@@ -447,6 +429,7 @@
     <string name="new_entry_save_expense">Save expense</string>
     <!-- Members (spec 6.8) -->
     <string name="members_error_loading">Could not load members</string>
+    <string name="members_error_message">Check your connection and try again.</string>
     <string name="members_paid_in">%1$s paid in, %2$s</string>
     <plurals name="members_deposits">
         <item quantity="one">%d deposit</item>
@@ -454,4 +437,11 @@
     </plurals>
     <string name="members_no_deposits">No deposits yet</string>
     <string name="members_invited">Invited</string>
+    <string name="members_title">Members</string>
+    <string name="members_admin">Admin</string>
+    <string name="members_no_longer_active">No longer active</string>
+    <string name="members_add">Add member</string>
+    <string name="members_search_cd">Search members</string>
+    <string name="members_no_results_title">No matching members</string>
+    <string name="members_no_results_message">Try another name, phone number or email.</string>
 </resources>

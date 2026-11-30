@@ -62,7 +62,8 @@ sealed interface RowLeading {
 }
 
 /** Hairline at the top of a row, starting at [inset] (where the row's text starts). */
-private fun Modifier.topDivider(show: Boolean, color: Color, inset: Dp): Modifier =
+/** A 1dp Line hairline along the top, starting [inset] from the start edge. */
+internal fun Modifier.topDivider(show: Boolean, color: Color, inset: Dp): Modifier =
     if (!show) this else drawBehind {
         val y = 0.5.dp.toPx()
         drawLine(color, Offset(inset.toPx(), y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
