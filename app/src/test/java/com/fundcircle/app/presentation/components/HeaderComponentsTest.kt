@@ -29,6 +29,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.google.common.truth.Truth.assertThat
+import com.fundcircle.app.presentation.common.MoneyDirection
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertCountEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -179,5 +183,30 @@ class HeaderComponentsTest {
         val title = rule.onNodeWithText("Uttara land fund").fetchSemanticsNode().boundsInRoot
         val oneDp = rule.density.density
         assertThat(abs(title.center.x - bar.center.x)).isAtMost(oneDp)
+    }
+
+    @Test
+    fun heroAmount_directionIn_prefixesPlus() {
+        show { HeroAmount(label = null, currencySymbol = "৳", amount = "5,000", direction = MoneyDirection.In) }
+        amountNode("+৳").assertExists()
+    }
+
+    @Test
+    fun heroAmount_directionOut_prefixesMinus() {
+        show { HeroAmount(label = null, currencySymbol = "৳", amount = "8,500", direction = MoneyDirection.Out) }
+        amountNode("\u2212৳").assertExists()
+    }
+
+    @Test
+    fun heroAmount_withoutLabel_showsNoLabelRow() {
+        show { HeroAmount(label = null, currencySymbol = "৳", amount = "8,500", summary = "Expense: Land survey fee") }
+        rule.onAllNodesWithText("Balance").assertCountEquals(0)
+        rule.onNodeWithText("Expense: Land survey fee").assertExists()
+    }
+
+    @Test
+    fun heroAmount_struckThrough_drawsALineThrough() {
+        show { HeroAmount(label = null, currencySymbol = "৳", amount = "2,000", direction = MoneyDirection.Out, isStruckThrough = true) }
+        assertThat(amountNode("2,000").layout().layoutInput.style.textDecoration).isEqualTo(TextDecoration.LineThrough)
     }
 }

@@ -557,6 +557,7 @@
     <string name="entry_fact_reversed_on">Reversed on</string>
     <string name="entry_fact_date_time">%1$s at %2$s</string>
     <string name="entry_fact_id">Entry ID</string>
+    <string name="entry_unavailable_title">This entry is not available</string>
     <string name="entry_copy_id_cd">Copy entry ID</string>
     <string name="entry_id_copied">Entry ID copied</string>
     <string name="reverse_entry">Reverse entry</string>

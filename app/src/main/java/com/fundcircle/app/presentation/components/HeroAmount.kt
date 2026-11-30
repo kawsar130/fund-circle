@@ -23,6 +23,9 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextDecoration
+import com.fundcircle.app.presentation.common.MoneyDirection
+import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
 
@@ -39,6 +42,8 @@ private val ShrinkStep = 2.sp
 
 /** A real minus sign (U+2212). */
 private const val MINUS_SIGN = "\u2212"
+
+private const val PLUS_SIGN = "+"
 
 /** A hair space between the currency symbol and the number in the large amounts. */
 internal const val HAIR_SPACE = " "
@@ -75,36 +80,52 @@ internal fun rememberFittingFontSize(text: AnnotatedString, style: TextStyle, ma
 }
 
 /**
- * The balance at the top of Home: a label, the amount in large bold numbers, and an optional
- * one-line summary. The amount always stays on one line and shrinks to fit, never below 40sp.
- * [amount] is unsigned; [isNegative] adds the minus sign before the symbol.
+ * A large amount with an optional label above and a one-line summary below: the balance on Home,
+ * the amount on Entry. The amount always stays on one line and shrinks to fit, never below 40sp.
+ * [amount] is unsigned. [isNegative] adds the minus sign before the symbol; [direction] instead
+ * signs it "+" (money in, in the money-in colour) or "−" (money out). [isStruckThrough] draws a
+ * reversed entry's amount in Ink 2, struck through.
  */
 @Composable
 fun HeroAmount(
-    label: String,
+    label: String?,
     currencySymbol: String,
     amount: String,
     modifier: Modifier = Modifier,
     summary: String? = null,
-    isNegative: Boolean = false
+    isNegative: Boolean = false,
+    direction: MoneyDirection? = null,
+    isStruckThrough: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
+    val amountColor = when {
+        isStruckThrough -> colors.onSurfaceVariant
+        direction == MoneyDirection.In -> FundCircleTheme.colors.moneyIn
+        else -> colors.onSurface
+    }
+    val sign = when {
+        direction == MoneyDirection.In -> PLUS_SIGN
+        direction == MoneyDirection.Out || isNegative -> MINUS_SIGN
+        else -> ""
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = DesignTokens.ScreenEdge, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(text = label, style = FundCircleType.heroLabel, color = colors.onSurfaceVariant)
+        if (label != null) {
+            Text(text = label, style = FundCircleType.heroLabel, color = colors.onSurfaceVariant)
+        }
         BoxWithConstraints(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            // A negative balance reads "−৳500": the minus sign comes before the symbol.
-            val unsigned = amountText(currencySymbol, amount, colors.onSurface)
-            val text = if (isNegative) AnnotatedString(MINUS_SIGN) + unsigned else unsigned
-            val size = rememberFittingFontSize(text, FundCircleType.balance, constraints.maxWidth)
+            // A signed amount reads "−৳500" or "+৳5,000": the sign comes before the symbol.
+            val text = AnnotatedString(sign) + amountText(currencySymbol, amount, amountColor)
+            val style = FundCircleType.balance.copy(textDecoration = if (isStruckThrough) TextDecoration.LineThrough else null)
+            val size = rememberFittingFontSize(text, style, constraints.maxWidth)
             Text(
                 text = text,
-                style = FundCircleType.balance.copy(fontSize = size),
-                color = colors.onSurface,
+                style = style.copy(fontSize = size),
+                color = amountColor,
                 maxLines = 1,
                 softWrap = false,
                 textAlign = TextAlign.Center,
