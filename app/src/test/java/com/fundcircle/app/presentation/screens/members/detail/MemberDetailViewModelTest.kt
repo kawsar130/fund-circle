@@ -1,5 +1,8 @@
 package com.fundcircle.app.presentation.screens.members.detail
 
+import io.mockk.coVerify
+import com.fundcircle.app.core.common.UiText
+import com.fundcircle.app.R
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.fundcircle.app.core.network.NetworkMonitor
@@ -148,6 +151,7 @@ class MemberDetailViewModelTest {
             toggleMemberStatusUseCase = toggleMemberStatusUseCase,
             authRepository = authRepository,
             networkMonitor = networkMonitor,
+            clock = { 5_000L },
             savedStateHandle = savedStateHandle
         )
     }
@@ -164,6 +168,9 @@ class MemberDetailViewModelTest {
         assertThat(state.deposits).hasSize(2)
         assertThat(state.isAdmin).isTrue()
         assertThat(state.isSelf).isFalse()
+        assertThat(state.page?.name).isEqualTo("Rahim Uddin")
+        assertThat(state.page?.deposits).hasSize(2)
+        assertThat(state.page?.actions).containsExactly(MemberAction.DEACTIVATE, MemberAction.MARK_LEFT).inOrder()
     }
 
     @Test
@@ -198,26 +205,87 @@ class MemberDetailViewModelTest {
     }
 
     @Test
-    fun statusChange_deactivateConfirmation_updatesStatusSuccessfully() = runTest {
+    fun statusChange_success_saysWhatHappened() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
+        coEvery { toggleMemberStatusUseCase(fundId, targetUserId, MemberStatus.INACTIVE) } returns Result.success(Unit)
 
-        coEvery {
-            toggleMemberStatusUseCase(fundId, targetUserId, MemberStatus.INACTIVE)
-        } returns Result.success(Unit)
-
-        viewModel.onAction(MemberDetailUiAction.RequestStatusChange(MemberStatus.INACTIVE))
-        assertThat(viewModel.uiState.value.pendingStatusChange).isEqualTo(MemberStatus.INACTIVE)
+        viewModel.onAction(MemberDetailUiAction.RequestStatusChange(MemberAction.DEACTIVATE))
+        assertThat(viewModel.uiState.value.pendingAction).isEqualTo(MemberAction.DEACTIVATE)
 
         viewModel.uiEffect.test {
             viewModel.onAction(MemberDetailUiAction.ConfirmStatusChange)
             advanceUntilIdle()
-            val effect = awaitItem()
-            assertThat(effect).isInstanceOf(MemberDetailUiEffect.ShowSnackbar::class.java)
+            assertThat(awaitItem()).isEqualTo(
+                MemberDetailUiEffect.ShowSnackbar(UiText.StringResource(R.string.member_done_deactivated))
+            )
         }
-
-        assertThat(viewModel.uiState.value.pendingStatusChange).isNull()
+        coVerify(exactly = 1) { toggleMemberStatusUseCase(fundId, targetUserId, MemberStatus.INACTIVE) }
+        assertThat(viewModel.uiState.value.pendingAction).isNull()
         assertThat(viewModel.uiState.value.isUpdatingStatus).isFalse()
+    }
+
+    @Test
+    fun statusChange_markLeftAndReactivate_sayWhatHappened() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        coEvery { toggleMemberStatusUseCase(any(), any(), any()) } returns Result.success(Unit)
+
+        viewModel.uiEffect.test {
+            viewModel.onAction(MemberDetailUiAction.RequestStatusChange(MemberAction.MARK_LEFT))
+            viewModel.onAction(MemberDetailUiAction.ConfirmStatusChange)
+            advanceUntilIdle()
+            assertThat(awaitItem()).isEqualTo(MemberDetailUiEffect.ShowSnackbar(UiText.StringResource(R.string.member_done_left)))
+
+            viewModel.onAction(MemberDetailUiAction.RequestStatusChange(MemberAction.REACTIVATE))
+            viewModel.onAction(MemberDetailUiAction.ConfirmStatusChange)
+            advanceUntilIdle()
+            assertThat(awaitItem()).isEqualTo(MemberDetailUiEffect.ShowSnackbar(UiText.StringResource(R.string.member_done_reactivated)))
+        }
+        coVerify { toggleMemberStatusUseCase(fundId, targetUserId, MemberStatus.LEFT) }
+        coVerify { toggleMemberStatusUseCase(fundId, targetUserId, MemberStatus.ACTIVE) }
+    }
+
+    @Test
+    fun statusChange_failure_neverShowsRawMessage() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        coEvery { toggleMemberStatusUseCase(any(), any(), any()) } returns Result.failure(RuntimeException("PERMISSION_DENIED"))
+
+        viewModel.onAction(MemberDetailUiAction.RequestStatusChange(MemberAction.DEACTIVATE))
+        viewModel.uiEffect.test {
+            viewModel.onAction(MemberDetailUiAction.ConfirmStatusChange)
+            advanceUntilIdle()
+            assertThat(awaitItem()).isEqualTo(MemberDetailUiEffect.ShowSnackbar(UiText.StringResource(R.string.member_error_update)))
+        }
+        assertThat(viewModel.uiState.value.pendingAction).isNull()
+    }
+
+    @Test
+    fun kyc_notLoadedForMembers() = runTest {
+        // The signed-in member looks at their own page: no Details panel, so no National ID is read.
+        userSessionFlow.value = sampleAdmin.copy(uid = targetUserId, email = "rahim@example.com")
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.isSelf).isTrue()
+        assertThat(viewModel.uiState.value.page?.details).isNull()
+        coVerify(exactly = 0) { getMemberKycUseCase(any(), any()) }
+    }
+
+    @Test
+    fun kyc_loadedForAdmin() = runTest {
+        createViewModel()
+        advanceUntilIdle()
+        coVerify(exactly = 1) { getMemberKycUseCase(fundId, targetUserId) }
+    }
+
+    @Test
+    fun memberNotFound_setsLoadError() = runTest {
+        every { observeMemberUseCase(any(), any()) } returns flowOf(null)
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.loadError).isEqualTo(UiText.StringResource(R.string.member_error_not_found))
     }
 
     @Test
@@ -245,8 +313,7 @@ class MemberDetailViewModelTest {
     }
 
     @Test
-    fun confirmStatusChange_creatorCannotBeDeactivated() = runTest {
-        // Target is the creator ("usr-admin")
+    fun confirmStatusChange_circleAdminIsNeverChanged() = runTest {
         val savedStateHandle = SavedStateHandle(mapOf("fundId" to fundId, "userId" to "usr-admin"))
         val viewModel = MemberDetailViewModel(
             observeMemberUseCase = observeMemberUseCase,
@@ -256,14 +323,16 @@ class MemberDetailViewModelTest {
             toggleMemberStatusUseCase = toggleMemberStatusUseCase,
             authRepository = authRepository,
             networkMonitor = networkMonitor,
+            clock = { 5_000L },
             savedStateHandle = savedStateHandle
         )
         advanceUntilIdle()
 
-        viewModel.onAction(MemberDetailUiAction.RequestStatusChange(MemberStatus.INACTIVE))
+        viewModel.onAction(MemberDetailUiAction.RequestStatusChange(MemberAction.DEACTIVATE))
         viewModel.onAction(MemberDetailUiAction.ConfirmStatusChange)
         advanceUntilIdle()
 
-        assertThat(viewModel.uiState.value.errorMessage).isNotNull()
+        coVerify(exactly = 0) { toggleMemberStatusUseCase(any(), any(), any()) }
+        assertThat(viewModel.uiState.value.pendingAction).isNull()
     }
 }

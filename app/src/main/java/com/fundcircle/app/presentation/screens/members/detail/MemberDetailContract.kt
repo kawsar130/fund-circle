@@ -5,14 +5,11 @@ import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Deposit
 import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.MemberKyc
-import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.presentation.common.UiAction
 import com.fundcircle.app.presentation.common.UiEffect
 import com.fundcircle.app.presentation.common.UiState
 
-/**
- * MVI Contract for Screen 09: Member Details & Individual Ledger (CUJ-07).
- */
+/** Member (spec 6.9): one member's totals, deposits, and for the admin their details and actions. */
 data class MemberDetailUiState(
     val isLoading: Boolean = true,
     val fundId: String = "",
@@ -21,14 +18,16 @@ data class MemberDetailUiState(
     val member: CircleMember? = null,
     val deposits: List<Deposit> = emptyList(),
     val kyc: MemberKyc? = null,
-    val isKycLoading: Boolean = false,
     val isNidRevealed: Boolean = false,
     val isAdmin: Boolean = false,
     val isSelf: Boolean = false,
+    val selfEmail: String? = null,
+    val now: Long = 0L,
     val isOffline: Boolean = false,
-    val pendingStatusChange: MemberStatus? = null,
+    val page: MemberPageContent? = null,
+    val pendingAction: MemberAction? = null,
     val isUpdatingStatus: Boolean = false,
-    val errorMessage: UiText? = null
+    val loadError: UiText? = null
 ) : UiState
 
 sealed interface MemberDetailUiAction : UiAction {
@@ -36,11 +35,10 @@ sealed interface MemberDetailUiAction : UiAction {
     data class ClickDeposit(val txId: String) : MemberDetailUiAction
     data object ToggleRevealNid : MemberDetailUiAction
     data object NavigateToProfileEdit : MemberDetailUiAction
-    data class RequestStatusChange(val newStatus: MemberStatus) : MemberDetailUiAction
+    data class RequestStatusChange(val action: MemberAction) : MemberDetailUiAction
     data object ConfirmStatusChange : MemberDetailUiAction
     data object DismissStatusChangeDialog : MemberDetailUiAction
     data object Refresh : MemberDetailUiAction
-    data object DismissError : MemberDetailUiAction
     data object NavigateBack : MemberDetailUiAction
 }
 

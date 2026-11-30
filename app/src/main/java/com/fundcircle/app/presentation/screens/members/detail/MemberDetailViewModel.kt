@@ -3,6 +3,7 @@ package com.fundcircle.app.presentation.screens.members.detail
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.fundcircle.app.R
+import com.fundcircle.app.core.common.Clock
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.core.network.NetworkMonitor
 import com.fundcircle.app.domain.model.FundCircleError
@@ -18,6 +19,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import java.util.Locale
+import java.util.TimeZone
 import javax.inject.Inject
 
 @HiltViewModel
@@ -29,10 +32,10 @@ class MemberDetailViewModel @Inject constructor(
     private val toggleMemberStatusUseCase: ToggleMemberStatusUseCase,
     private val authRepository: AuthRepository,
     private val networkMonitor: NetworkMonitor,
+    private val clock: Clock,
     savedStateHandle: SavedStateHandle
-) : BaseViewModel<MemberDetailUiState, MemberDetailUiAction, MemberDetailUiEffect>(
-    MemberDetailUiState()
-) {
+) : BaseViewModel<MemberDetailUiState, MemberDetailUiAction, MemberDetailUiEffect>(MemberDetailUiState()) {
+
     private var dataCollectionJob: Job? = null
     private var depositsJob: Job? = null
     private var kycJob: Job? = null
@@ -48,188 +51,136 @@ class MemberDetailViewModel @Inject constructor(
 
     override fun onAction(action: MemberDetailUiAction) {
         when (action) {
-            is MemberDetailUiAction.Init -> loadMember(action.fundId, action.userId)
-            is MemberDetailUiAction.ClickDeposit -> {
-                sendEffect(
-                    MemberDetailUiEffect.NavigateToTransactionDetail(
-                        fundId = uiState.value.fundId,
-                        txId = action.txId,
-                        isExpense = false
-                    )
-                )
-            }
-            is MemberDetailUiAction.ToggleRevealNid -> {
-                setState { copy(isNidRevealed = !isNidRevealed) }
-            }
-            is MemberDetailUiAction.NavigateToProfileEdit -> {
-                sendEffect(MemberDetailUiEffect.NavigateToProfileEdit(uiState.value.fundId))
-            }
-            is MemberDetailUiAction.RequestStatusChange -> {
-                setState { copy(pendingStatusChange = action.newStatus) }
-            }
-            is MemberDetailUiAction.DismissStatusChangeDialog -> {
-                setState { copy(pendingStatusChange = null) }
-            }
-            is MemberDetailUiAction.ConfirmStatusChange -> confirmStatusChange()
-            is MemberDetailUiAction.Refresh -> {
+            is MemberDetailUiAction.Init -> {
                 val current = uiState.value
-                loadMember(current.fundId, current.userId)
+                if (action.fundId != current.fundId || action.userId != current.userId) loadMember(action.fundId, action.userId)
             }
-            is MemberDetailUiAction.DismissError -> {
-                setState { copy(errorMessage = null) }
-            }
-            is MemberDetailUiAction.NavigateBack -> {
-                sendEffect(MemberDetailUiEffect.NavigateBack)
-            }
+            is MemberDetailUiAction.ClickDeposit -> sendEffect(
+                MemberDetailUiEffect.NavigateToTransactionDetail(uiState.value.fundId, action.txId, isExpense = false)
+            )
+            MemberDetailUiAction.ToggleRevealNid -> setState { copy(isNidRevealed = !isNidRevealed).withPage() }
+            MemberDetailUiAction.NavigateToProfileEdit -> sendEffect(MemberDetailUiEffect.NavigateToProfileEdit(uiState.value.fundId))
+            is MemberDetailUiAction.RequestStatusChange -> setState { copy(pendingAction = action.action) }
+            MemberDetailUiAction.DismissStatusChangeDialog -> if (!uiState.value.isUpdatingStatus) setState { copy(pendingAction = null) }
+            MemberDetailUiAction.ConfirmStatusChange -> confirmStatusChange()
+            MemberDetailUiAction.Refresh -> uiState.value.let { loadMember(it.fundId, it.userId) }
+            MemberDetailUiAction.NavigateBack -> sendEffect(MemberDetailUiEffect.NavigateBack)
         }
     }
 
     private fun loadMember(fundId: String, userId: String) {
         if (fundId.isBlank() || userId.isBlank()) return
-        setState { copy(fundId = fundId, userId = userId, isLoading = true, errorMessage = null) }
+        setState { copy(fundId = fundId, userId = userId, isLoading = true, loadError = null) }
         dataCollectionJob?.cancel()
-
+        depositsJob?.cancel()
+        kycJob?.cancel()
         dataCollectionJob = viewModelScope.launch {
             combine(
                 observeCircleUseCase(fundId),
                 observeMemberUseCase(fundId, userId),
                 authRepository.userSession
-            ) { circle, member, session ->
-                Triple(circle, member, session)
-            }.catch {
-                setState {
-                    copy(
-                        isLoading = false,
-                        errorMessage = UiText.StringResource(R.string.member_detail_error_loading)
-                    )
+            ) { circle, member, session -> Triple(circle, member, session) }
+                .catch {
+                    setState { copy(isLoading = false, loadError = UiText.StringResource(R.string.member_error_loading)) }
                 }
-            }.collect { (circle, member, session) ->
-                val currentUid = session?.uid.orEmpty()
-                val currentEmail = session?.email.orEmpty()
-                val isAdmin = circle.adminId == currentUid ||
-                        circle.adminEmail.equals(currentEmail, ignoreCase = true)
-
-                val isSelf = member != null && (
-                        member.userId == currentUid ||
-                                member.email.equals(currentEmail, ignoreCase = true)
-                        )
-
-                setState {
-                    copy(
-                        isLoading = false,
-                        circle = circle,
-                        member = member,
-                        isAdmin = isAdmin,
-                        isSelf = isSelf,
-                        errorMessage = if (member == null) UiText.StringResource(R.string.member_detail_error_not_found) else null
-                    )
-                }
-
-                if (member != null) {
-                    loadDeposits(fundId, member.userId, member.email)
-                    if (isAdmin || isSelf) {
-                        loadKyc(fundId, member.userId)
+                .collect { (circle, member, session) ->
+                    val currentUid = session?.uid.orEmpty()
+                    val currentEmail = session?.email.orEmpty()
+                    val isAdmin = circle.adminId == currentUid || circle.adminEmail.equals(currentEmail, ignoreCase = true)
+                    val isSelf = member != null &&
+                        (member.userId == currentUid || member.email.equals(currentEmail, ignoreCase = true))
+                    setState {
+                        copy(
+                            isLoading = false,
+                            circle = circle,
+                            member = member,
+                            isAdmin = isAdmin,
+                            isSelf = isSelf,
+                            selfEmail = session?.email,
+                            now = clock.now(),
+                            loadError = if (member == null) UiText.StringResource(R.string.member_error_not_found) else null
+                        ).withPage()
+                    }
+                    if (member != null) {
+                        loadDeposits(fundId, member.userId, member.email)
+                        // Only the admin sees the Details panel, so only the admin reads the National ID.
+                        if (isAdmin) loadKyc(fundId, member.userId)
                     }
                 }
-            }
         }
     }
 
     private fun loadKyc(fundId: String, memberUserId: String) {
-        kycJob?.cancel()
+        if (kycJob?.isActive == true) return
         kycJob = viewModelScope.launch {
-            setState { copy(isKycLoading = true) }
             getMemberKycUseCase(fundId, memberUserId).fold(
-                onSuccess = { kyc ->
-                    setState { copy(kyc = kyc, isKycLoading = false) }
-                },
-                onFailure = {
-                    setState { copy(kyc = null, isKycLoading = false) }
-                }
+                onSuccess = { kyc -> setState { copy(kyc = kyc).withPage() } },
+                onFailure = { setState { copy(kyc = null).withPage() } }
             )
         }
     }
 
-    private fun loadDeposits(fundId: String, memberUserId: String, memberEmail: String? = null) {
-        depositsJob?.cancel()
+    private fun loadDeposits(fundId: String, memberUserId: String, memberEmail: String?) {
+        if (depositsJob?.isActive == true) return
         depositsJob = viewModelScope.launch {
             getMemberDepositsUseCase(fundId, memberUserId, memberEmail)
-                .catch { /* ignore, empty list */ }
-                .collect { depositList ->
-                    // The member's total is read from their document (Invariant 2); this list is history only
-                    setState { copy(deposits = depositList) }
-                }
+                .catch { /* The list stays empty; the totals still come from the member document. */ }
+                .collect { deposits -> setState { copy(deposits = deposits, now = clock.now()).withPage() } }
         }
     }
 
-    private fun confirmStatusChange() {
-        val targetStatus = uiState.value.pendingStatusChange ?: return
-        val currentFundId = uiState.value.fundId
-        val currentUserId = uiState.value.userId
+    private fun MemberDetailUiState.withPage(): MemberDetailUiState {
+        val member = member ?: return copy(page = null)
+        val circle = circle ?: return copy(page = null)
+        return copy(
+            page = MemberPage.build(
+                member, circle, deposits, kyc, isNidRevealed, isAdmin, isSelf, selfEmail, now,
+                TimeZone.getDefault(), Locale.getDefault()
+            )
+        )
+    }
 
-        if (currentUserId == uiState.value.circle?.adminId) {
-            setState {
-                copy(
-                    pendingStatusChange = null,
-                    errorMessage = UiText.StringResource(R.string.member_detail_creator_cannot_deactivate)
-                )
-            }
+    private fun confirmStatusChange() {
+        val state = uiState.value
+        val action = state.pendingAction ?: return
+        if (state.isUpdatingStatus) return
+        // The page never offers these, but a stale dialog must not change the circle's admin or a locked circle.
+        if (state.userId == state.circle?.adminId) {
+            setState { copy(pendingAction = null) }
             return
         }
-
-        if (uiState.value.circle?.isLocked == true) {
-            setState {
-                copy(
-                    pendingStatusChange = null,
-                    errorMessage = UiText.StringResource(R.string.tx_detail_circle_locked_notice)
-                )
-            }
+        if (state.circle?.isLocked == true) {
+            setState { copy(pendingAction = null) }
+            sendEffect(MemberDetailUiEffect.ShowSnackbar(UiText.StringResource(R.string.home_locked)))
             return
         }
 
         setState { copy(isUpdatingStatus = true) }
-
         viewModelScope.launch {
-            toggleMemberStatusUseCase(currentFundId, currentUserId, targetStatus).fold(
+            toggleMemberStatusUseCase(state.fundId, state.userId, action.target).fold(
                 onSuccess = {
-                    setState {
-                        copy(
-                            isUpdatingStatus = false,
-                            pendingStatusChange = null
-                        )
-                    }
-                    sendEffect(
-                        MemberDetailUiEffect.ShowSnackbar(
-                            UiText.StringResource(R.string.member_detail_status_change_success)
-                        )
-                    )
+                    setState { copy(isUpdatingStatus = false, pendingAction = null) }
+                    sendEffect(MemberDetailUiEffect.ShowSnackbar(UiText.StringResource(doneMessage(action))))
                 },
                 onFailure = { error ->
-                    setState {
-                        copy(
-                            isUpdatingStatus = false,
-                            pendingStatusChange = null,
-                            errorMessage = mapErrorToUiText(error)
-                        )
-                    }
+                    setState { copy(isUpdatingStatus = false, pendingAction = null) }
+                    val message = if (error is FundCircleError.Business.CircleLocked) R.string.home_locked else R.string.member_error_update
+                    sendEffect(MemberDetailUiEffect.ShowSnackbar(UiText.StringResource(message)))
                 }
             )
         }
     }
 
-    private fun observeNetwork() {
-        viewModelScope.launch {
-            networkMonitor.isOnline.collect { isOnline ->
-                setState { copy(isOffline = !isOnline) }
-            }
-        }
+    private fun doneMessage(action: MemberAction): Int = when (action) {
+        MemberAction.DEACTIVATE -> R.string.member_done_deactivated
+        MemberAction.MARK_LEFT -> R.string.member_done_left
+        MemberAction.REACTIVATE -> R.string.member_done_reactivated
     }
 
-    private fun mapErrorToUiText(error: Throwable): UiText = when (error) {
-        is FundCircleError.Authorization -> UiText.StringResource(R.string.error_not_authorized)
-        is FundCircleError.Network -> UiText.StringResource(R.string.dashboard_error_loading)
-        else -> error.message?.takeIf { it.isNotBlank() }?.let { UiText.DynamicString(it) }
-            ?: UiText.StringResource(R.string.dashboard_error_loading)
+    private fun observeNetwork() {
+        viewModelScope.launch {
+            networkMonitor.isOnline.collect { isOnline -> setState { copy(isOffline = !isOnline) } }
+        }
     }
 
     companion object {

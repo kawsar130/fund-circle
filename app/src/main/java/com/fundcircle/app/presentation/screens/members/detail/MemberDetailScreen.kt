@@ -1,997 +1,279 @@
 package com.fundcircle.app.presentation.screens.members.detail
 
-import com.fundcircle.app.core.common.AmountFormatter
-import com.fundcircle.app.presentation.common.asUiText
-import com.fundcircle.app.presentation.common.extractInitials
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fundcircle.app.R
-import com.fundcircle.app.core.common.DateUtils
-import com.fundcircle.app.domain.model.CircleMember
+import com.fundcircle.app.core.common.AmountFormatter
 import com.fundcircle.app.domain.model.Currency
-import com.fundcircle.app.domain.model.Deposit
-import com.fundcircle.app.domain.model.FundCircle
-import com.fundcircle.app.domain.model.MemberRole
-import com.fundcircle.app.domain.model.MemberStatus
-import com.fundcircle.app.domain.model.PaymentMethod
-import com.fundcircle.app.presentation.components.MemberStatusBadge
-import com.fundcircle.app.presentation.components.ReversedBadge
-import com.fundcircle.app.presentation.components.RoleBadge
+import com.fundcircle.app.presentation.common.asText
+import com.fundcircle.app.presentation.components.Avatar
+import com.fundcircle.app.presentation.components.ConfirmDialog
+import com.fundcircle.app.presentation.components.EmptyState
+import com.fundcircle.app.presentation.components.EntryRow
+import com.fundcircle.app.presentation.components.FieldRow
+import com.fundcircle.app.presentation.components.HeroAmount
+import com.fundcircle.app.presentation.components.LinkRow
+import com.fundcircle.app.presentation.components.Panel
+import com.fundcircle.app.presentation.components.PanelLabel
+import com.fundcircle.app.presentation.components.RoundIconButton
+import com.fundcircle.app.presentation.components.StatusLine
+import com.fundcircle.app.presentation.components.TopBar
+import com.fundcircle.app.presentation.components.TopBarTextAction
+import com.fundcircle.app.presentation.components.topDivider
 import com.fundcircle.app.presentation.theme.DesignTokens
-import com.fundcircle.app.presentation.theme.FundCircleTheme
-import com.fundcircle.app.presentation.theme.SectionHeaderStyle
-import com.fundcircle.app.presentation.theme.TabularNumLarge
-import com.fundcircle.app.presentation.theme.TabularNumMedium
-import com.fundcircle.app.presentation.theme.TabularNumSmall
-import java.util.Locale
+import com.fundcircle.app.presentation.theme.FundCircleType
 
-/**
- * Screen 09: Member Details & Individual Ledger (CUJ-07).
- * Displays member profile metrics, chronological deposits, and admin danger actions.
- */
 @Composable
 fun MemberDetailRoute(
     fundId: String,
     userId: String,
     onNavigateBack: () -> Unit,
     onNavigateToTransactionDetail: (String, String, Boolean) -> Unit,
+    onNavigateToProfileEdit: (String) -> Unit,
     modifier: Modifier = Modifier,
-    onNavigateToProfileEdit: (String) -> Unit = {},
     viewModel: MemberDetailViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
 
-    LaunchedEffect(fundId, userId) {
-        viewModel.onAction(MemberDetailUiAction.Init(fundId, userId))
-    }
-
+    LaunchedEffect(fundId, userId) { viewModel.onAction(MemberDetailUiAction.Init(fundId, userId)) }
     LaunchedEffect(viewModel.uiEffect) {
         viewModel.uiEffect.collect { effect ->
             when (effect) {
-                is MemberDetailUiEffect.NavigateToTransactionDetail -> {
-                    onNavigateToTransactionDetail(effect.fundId, effect.txId, effect.isExpense)
-                }
-                is MemberDetailUiEffect.NavigateToProfileEdit -> {
-                    onNavigateToProfileEdit(effect.fundId)
-                }
-                is MemberDetailUiEffect.NavigateBack -> {
-                    onNavigateBack()
-                }
-                is MemberDetailUiEffect.ShowSnackbar -> {
-                    snackbarHostState.showSnackbar(effect.message.asString(context))
-                }
+                is MemberDetailUiEffect.NavigateToTransactionDetail -> onNavigateToTransactionDetail(effect.fundId, effect.txId, effect.isExpense)
+                is MemberDetailUiEffect.NavigateToProfileEdit -> onNavigateToProfileEdit(effect.fundId)
+                MemberDetailUiEffect.NavigateBack -> onNavigateBack()
+                is MemberDetailUiEffect.ShowSnackbar -> snackbarHostState.showSnackbar(effect.message.asString(context))
             }
         }
     }
 
-    LaunchedEffect(state.errorMessage) {
-        state.errorMessage?.let { error ->
-            snackbarHostState.showSnackbar(error.asString(context))
-            viewModel.onAction(MemberDetailUiAction.DismissError)
-        }
+    Box(modifier = modifier.fillMaxSize()) {
+        MemberDetailScreen(state = state, onAction = viewModel::onAction)
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .windowInsetsPadding(WindowInsets.navigationBars)
+        )
     }
-
-    MemberDetailScreen(
-        state = state,
-        onAction = viewModel::onAction,
-        snackbarHostState = snackbarHostState,
-        modifier = modifier
-    )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Member (spec 6.9): who they are, what they have paid in, their deposits, and the admin's tools. */
 @Composable
 fun MemberDetailScreen(
     state: MemberDetailUiState,
     onAction: (MemberDetailUiAction) -> Unit,
-    modifier: Modifier = Modifier,
-    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
-) {
-    BackHandler(enabled = state.pendingStatusChange != null) {
-        onAction(MemberDetailUiAction.DismissStatusChangeDialog)
-    }
-
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.member_detail_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = { onAction(MemberDetailUiAction.NavigateBack) },
-                        modifier = Modifier.size(DesignTokens.MinTouchTarget)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.member_detail_back_cd),
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                },
-                actions = {
-                    RoleBadge(
-                        role = if (state.isAdmin) MemberRole.ADMIN else MemberRole.MEMBER,
-                        modifier = Modifier.padding(end = DesignTokens.Spacing16)
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
-            )
-        }
-    ) { innerPadding ->
-        if (state.isLoading && state.member == null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(48.dp)
-                )
-            }
-        } else if (state.member == null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(R.string.member_detail_error_not_found),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        } else {
-            val member = state.member
-            val currency = state.circle?.currency ?: Currency.BDT
-
-            LazyColumn(
-                contentPadding = PaddingValues(
-                    top = innerPadding.calculateTopPadding(),
-                    bottom = innerPadding.calculateBottomPadding() + DesignTokens.Spacing32
-                ),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .consumeWindowInsets(innerPadding)
-            ) {
-                // Offline Warning Banner
-                item(key = "offline_banner") {
-                    AnimatedVisibility(
-                        visible = state.isOffline,
-                        enter = expandVertically() + fadeIn(),
-                        exit = shrinkVertically() + fadeOut()
-                    ) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = DesignTokens.Spacing16, vertical = DesignTokens.Spacing8),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.CloudOff,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(DesignTokens.Spacing8))
-                                Text(
-                                    text = stringResource(R.string.members_roster_offline_warning),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Hero Member Profile Section
-                item(key = "hero_profile") {
-                    Card(
-                        shape = DesignTokens.HeroCardShape,
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer
-                        ),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = DesignTokens.Spacing16, vertical = DesignTokens.Spacing8)
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(DesignTokens.Spacing20),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            // 60x60dp Avatar Container
-                            val initials = remember(member.name) { extractInitials(member.name) }
-                            Box(
-                                modifier = Modifier
-                                    .size(60.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (member.role == MemberRole.ADMIN) MaterialTheme.colorScheme.primaryContainer
-                                        else MaterialTheme.colorScheme.secondaryContainer
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = initials,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (member.role == MemberRole.ADMIN) MaterialTheme.colorScheme.onPrimaryContainer
-                                    else MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(DesignTokens.Spacing12))
-
-                            // Full Name
-                            Text(
-                                text = member.name,
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.Center
-                            )
-
-                            Spacer(modifier = Modifier.height(DesignTokens.Spacing4))
-
-                            // Member ID Badge
-                            Surface(
-                                shape = DesignTokens.PillShape,
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.member_detail_id_format, member.memberId),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(DesignTokens.Spacing8))
-
-                            // Status & Joined Date
-                            val joinedDate = remember(member.joinedAt) {
-                                DateUtils.formatDisplayDate(member.joinedAt)
-                            }
-                            val statusText = when (member.status) {
-                                MemberStatus.ACTIVE -> stringResource(R.string.members_roster_badge_active)
-                                MemberStatus.INACTIVE -> stringResource(R.string.members_roster_badge_inactive)
-                                MemberStatus.LEFT -> stringResource(R.string.members_roster_badge_left)
-                                MemberStatus.PENDING -> stringResource(R.string.members_roster_badge_pending)
-                            }
-                            Text(
-                                text = stringResource(
-                                    R.string.member_detail_status_joined_format,
-                                    statusText,
-                                    joinedDate
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-
-                            Spacer(modifier = Modifier.height(DesignTokens.Spacing8))
-
-                            // Role + Status Badges Row
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing8),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                RoleBadge(role = member.role)
-                                MemberStatusBadge(status = member.status)
-                            }
-                        }
-                    }
-                }
-
-                // Summary Tonal Cards Row
-                item(key = "summary_cards") {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = DesignTokens.Spacing16, vertical = DesignTokens.Spacing8),
-                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing12)
-                    ) {
-                        // Card 1: Cumulative Deposits
-                        Card(
-                            shape = DesignTokens.CardShape,
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer
-                            ),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Column(modifier = Modifier.padding(DesignTokens.Spacing16)) {
-                                Text(
-                                    text = stringResource(R.string.member_detail_cumulative_deposits_label).uppercase(Locale.US),
-                                    style = SectionHeaderStyle,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(modifier = Modifier.height(DesignTokens.Spacing8))
-                                val formattedDeposits = remember(member.totalContributed) {
-                                    AmountFormatter.format(member.totalContributed)
-                                }
-                                Text(
-                                    text = "${currency.symbol} $formattedDeposits",
-                                    style = TabularNumLarge,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
-
-                        // Card 2: Transactions Count
-                        Card(
-                            shape = DesignTokens.CardShape,
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer
-                            ),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Column(modifier = Modifier.padding(DesignTokens.Spacing16)) {
-                                Text(
-                                    text = stringResource(R.string.member_detail_transactions_count_label).uppercase(Locale.US),
-                                    style = SectionHeaderStyle,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(modifier = Modifier.height(DesignTokens.Spacing8))
-                                val activeCount = remember(state.deposits) {
-                                    state.deposits.count { !it.isVoid }
-                                }
-                                Text(
-                                    text = pluralStringResource(
-                                        R.plurals.member_detail_deposit_count,
-                                        activeCount,
-                                        activeCount
-                                    ),
-                                    style = TabularNumMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Stakeholder KYC & Beneficiary Card (Admin or Self)
-                if (state.isAdmin || state.isSelf) {
-                    item(key = "kyc_section") {
-                        Card(
-                            shape = DesignTokens.CardShape,
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer
-                            ),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = DesignTokens.Spacing16, vertical = DesignTokens.Spacing8)
-                        ) {
-                            Column(modifier = Modifier.padding(DesignTokens.Spacing16)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.member_detail_kyc_section_title).uppercase(Locale.US),
-                                        style = SectionHeaderStyle,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    if (state.kyc != null && state.kyc.nidNumber.isNotBlank()) {
-                                        TextButton(
-                                            onClick = { onAction(MemberDetailUiAction.ToggleRevealNid) }
-                                        ) {
-                                            Text(
-                                                text = stringResource(
-                                                    if (state.isNidRevealed) R.string.member_detail_kyc_hide_nid
-                                                    else R.string.member_detail_kyc_reveal_nid
-                                                ),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                        }
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.height(DesignTokens.Spacing8))
-
-                                if (state.isKycLoading) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(DesignTokens.Spacing16),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        CircularProgressIndicator(
-                                            color = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(24.dp)
-                                        )
-                                    }
-                                } else if (state.kyc != null && state.kyc.nidNumber.isNotBlank()) {
-                                    val kyc = state.kyc
-                                    val displayedNid = if (state.isNidRevealed) kyc.nidNumber else kyc.maskedNid
-
-                                    // NID
-                                    Text(
-                                        text = stringResource(R.string.member_detail_kyc_nid_label),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Text(
-                                        text = displayedNid,
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                                        fontWeight = FontWeight.Medium,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-
-                                    Spacer(modifier = Modifier.height(DesignTokens.Spacing8))
-
-                                    // Nominee Name
-                                    Text(
-                                        text = stringResource(R.string.member_detail_kyc_nominee_label),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Text(
-                                        text = kyc.nomineeName,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Medium,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-
-                                    Spacer(modifier = Modifier.height(DesignTokens.Spacing8))
-
-                                    // Nominee Contact & Relationship
-                                    Row(modifier = Modifier.fillMaxWidth()) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = stringResource(R.string.member_detail_kyc_phone_label),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                            Text(
-                                                text = kyc.nomineePhone,
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                        }
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = stringResource(R.string.member_detail_kyc_relation_label),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                            Text(
-                                                text = kyc.nomineeRelation,
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                        }
-                                    }
-                                } else {
-                                    Text(
-                                        text = stringResource(R.string.member_detail_kyc_not_submitted),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-
-                                if (state.isSelf) {
-                                    Spacer(modifier = Modifier.height(DesignTokens.Spacing12))
-                                    OutlinedButton(
-                                        onClick = { onAction(MemberDetailUiAction.NavigateToProfileEdit) },
-                                        shape = RoundedCornerShape(8.dp),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.member_detail_btn_edit_profile),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Section Header: Deposit History
-                item(key = "deposit_history_header") {
-                    Text(
-                        text = stringResource(R.string.member_detail_section_deposits).uppercase(Locale.US),
-                        style = SectionHeaderStyle,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                start = DesignTokens.Spacing16,
-                                end = DesignTokens.Spacing16,
-                                top = DesignTokens.Spacing16,
-                                bottom = DesignTokens.Spacing8
-                            )
-                    )
-                }
-
-                // Deposit History Items
-                if (state.deposits.isEmpty()) {
-                    item(key = "empty_deposits") {
-                        Card(
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = DesignTokens.Spacing16, vertical = DesignTokens.Spacing8)
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(DesignTokens.Spacing24),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Outlined.ReceiptLong,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(40.dp)
-                                )
-                                Spacer(modifier = Modifier.height(DesignTokens.Spacing8))
-                                Text(
-                                    text = stringResource(R.string.member_detail_empty_deposits_title),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = stringResource(R.string.member_detail_empty_deposits_subtitle),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        }
-                    }
-                } else {
-                    items(
-                        items = state.deposits,
-                        key = { it.id }
-                    ) { deposit ->
-                        DepositItemRow(
-                            deposit = deposit,
-                            currency = currency,
-                            onClick = { onAction(MemberDetailUiAction.ClickDeposit(deposit.id)) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = DesignTokens.Spacing16, vertical = DesignTokens.Spacing4)
-                                .animateItem()
-                        )
-                    }
-                }
-
-                // Admin Danger Actions Section
-                val isCreator = member.userId == state.circle?.adminId
-                if (state.isAdmin && !state.isSelf && !isCreator && state.circle?.isLocked == false) {
-                    item(key = "admin_danger_actions") {
-                        Spacer(modifier = Modifier.height(DesignTokens.Spacing24))
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = DesignTokens.Spacing16)
-                        ) {
-                            when (member.status) {
-                                MemberStatus.ACTIVE -> {
-                                    OutlinedButton(
-                                        onClick = {
-                                            onAction(MemberDetailUiAction.RequestStatusChange(MemberStatus.INACTIVE))
-                                        },
-                                        colors = ButtonDefaults.outlinedButtonColors(
-                                            contentColor = MaterialTheme.colorScheme.error
-                                        ),
-                                        shape = RoundedCornerShape(12.dp),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.member_detail_btn_deactivate),
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.height(DesignTokens.Spacing8))
-                                    TextButton(
-                                        onClick = {
-                                            onAction(MemberDetailUiAction.RequestStatusChange(MemberStatus.LEFT))
-                                        },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.member_detail_btn_mark_left),
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                                MemberStatus.INACTIVE -> {
-                                    Button(
-                                        onClick = {
-                                            onAction(MemberDetailUiAction.RequestStatusChange(MemberStatus.ACTIVE))
-                                        },
-                                        shape = RoundedCornerShape(12.dp),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.member_detail_btn_reactivate),
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.height(DesignTokens.Spacing8))
-                                    TextButton(
-                                        onClick = {
-                                            onAction(MemberDetailUiAction.RequestStatusChange(MemberStatus.LEFT))
-                                        },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.member_detail_btn_mark_left),
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                                MemberStatus.LEFT, MemberStatus.PENDING -> {
-                                    Button(
-                                        onClick = {
-                                            onAction(MemberDetailUiAction.RequestStatusChange(MemberStatus.ACTIVE))
-                                        },
-                                        shape = RoundedCornerShape(12.dp),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.member_detail_btn_reactivate),
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // Confirmation Alert Dialog
-    if (state.pendingStatusChange != null) {
-        val target = state.pendingStatusChange
-        val memberName = state.member?.name.orEmpty()
-        val (dialogTitle, dialogBody) = when (target) {
-            MemberStatus.INACTIVE -> Pair(
-                stringResource(R.string.member_detail_dialog_deactivate_title),
-                stringResource(R.string.member_detail_dialog_deactivate_body, memberName)
-            )
-            MemberStatus.ACTIVE -> Pair(
-                stringResource(R.string.member_detail_dialog_reactivate_title),
-                stringResource(R.string.member_detail_dialog_reactivate_body, memberName)
-            )
-            MemberStatus.LEFT -> Pair(
-                stringResource(R.string.member_detail_dialog_mark_left_title),
-                stringResource(R.string.member_detail_dialog_mark_left_body, memberName)
-            )
-            MemberStatus.PENDING -> Pair(
-                stringResource(R.string.member_detail_dialog_reactivate_title),
-                stringResource(R.string.member_detail_dialog_reactivate_body, memberName)
-            )
-        }
-
-        AlertDialog(
-            onDismissRequest = { onAction(MemberDetailUiAction.DismissStatusChangeDialog) },
-            title = {
-                Text(
-                    text = dialogTitle,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Text(
-                    text = dialogBody,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = { onAction(MemberDetailUiAction.ConfirmStatusChange) },
-                    enabled = !state.isUpdatingStatus,
-                    colors = if (target == MemberStatus.INACTIVE || target == MemberStatus.LEFT) {
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError
-                        )
-                    } else {
-                        ButtonDefaults.buttonColors()
-                    }
-                ) {
-                    if (state.isUpdatingStatus) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp
-                        )
-                    } else {
-                        Text(text = stringResource(R.string.member_detail_dialog_confirm_btn))
-                    }
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { onAction(MemberDetailUiAction.DismissStatusChangeDialog) }
-                ) {
-                    Text(text = stringResource(R.string.member_detail_dialog_cancel_btn))
-                }
-            }
-        )
-    }
-}
-
-@Composable
-private fun DepositItemRow(
-    deposit: Deposit,
-    currency: Currency,
-    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val displayTitle = deposit.note?.takeIf { it.isNotBlank() }
-        ?: stringResource(R.string.tx_detail_type_deposit)
-    val formattedDate = remember(deposit.depositDate) {
-        DateUtils.formatDisplayDate(deposit.depositDate)
-    }
-    val formattedAmount = remember(deposit.amount) {
-        AmountFormatter.format(deposit.amount)
+    val page = state.page
+    val error = state.loadError
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        TopBar(
+            modifier = Modifier.background(MaterialTheme.colorScheme.background),
+            navigation = {
+                RoundIconButton(
+                    icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                    contentDescription = stringResource(R.string.common_back),
+                    onClick = { onAction(MemberDetailUiAction.NavigateBack) }
+                )
+            }
+        )
+        when {
+            error != null -> EmptyState(
+                title = error.asString(),
+                message = stringResource(R.string.members_error_message),
+                actionLabel = stringResource(R.string.home_retry),
+                onAction = { onAction(MemberDetailUiAction.Refresh) },
+                modifier = Modifier.padding(top = 48.dp)
+            )
+            page != null -> MemberContent(state, page, onAction, Modifier.weight(1f))
+            else -> Unit // Quiet while loading (spec 10).
+        }
     }
 
-    Card(
-        shape = DesignTokens.CardShape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    val pending = state.pendingAction
+    if (pending != null && page != null) {
+        val (title, body, button) = when (pending) {
+            MemberAction.DEACTIVATE -> Triple(R.string.member_dialog_deactivate_title, R.string.member_dialog_deactivate_body, R.string.member_dialog_deactivate_button)
+            MemberAction.MARK_LEFT -> Triple(R.string.member_dialog_left_title, R.string.member_dialog_left_body, R.string.member_dialog_left_button)
+            MemberAction.REACTIVATE -> Triple(R.string.member_dialog_reactivate_title, R.string.member_dialog_reactivate_body, R.string.member_dialog_reactivate_button)
+        }
+        ConfirmDialog(
+            title = stringResource(title),
+            message = stringResource(body),
+            confirmText = stringResource(button),
+            onConfirm = { onAction(MemberDetailUiAction.ConfirmStatusChange) },
+            onDismiss = { onAction(MemberDetailUiAction.DismissStatusChangeDialog) },
+            isDanger = pending != MemberAction.REACTIVATE,
+            isBusy = state.isUpdatingStatus
+        )
+    }
+}
+
+@Composable
+private fun MemberContent(
+    state: MemberDetailUiState,
+    page: MemberPageContent,
+    onAction: (MemberDetailUiAction) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    val currency = state.circle?.currency ?: Currency.BDT
+    Column(
         modifier = modifier
-            .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
-            .clickable(onClick = onClick)
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(bottom = 32.dp)
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = DesignTokens.Spacing16, vertical = DesignTokens.Spacing12),
-            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing4)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = DesignTokens.ScreenEdge, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            // Row 1: Title & Signed Amount
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = displayTitle,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textDecoration = if (deposit.isVoid) TextDecoration.LineThrough else TextDecoration.None,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
+            Avatar(initials = page.initials, isSelf = page.isSelf, size = 64.dp)
+            Text(page.name, style = FundCircleType.screenTitle, color = colors.onSurface, textAlign = TextAlign.Center)
+            Text(page.subtitle.asString(), style = FundCircleType.rowDetail, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+        }
+        HeroAmount(
+            label = stringResource(R.string.member_paid_in),
+            currencySymbol = currency.symbol,
+            amount = AmountFormatter.format(page.paidIn),
+            summary = if (page.depositCount > 0) {
+                pluralStringResource(R.plurals.members_deposits, page.depositCount.toInt(), page.depositCount.toInt())
+            } else {
+                stringResource(R.string.members_no_deposits)
+            },
+            modifier = Modifier.padding(top = 16.dp)
+        )
+        if (state.isOffline) {
+            StatusLine(
+                icon = Icons.Outlined.CloudOff,
+                text = stringResource(R.string.home_offline),
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp)
+            )
+        }
+
+        // With no deposits the hero already says so; an empty panel would say it twice.
+        if (page.deposits.isNotEmpty()) {
+            PanelLabel(text = stringResource(R.string.member_deposits), modifier = Modifier.padding(top = 12.dp))
+        }
+        if (page.deposits.isNotEmpty()) Panel {
+            page.deposits.forEachIndexed { index, deposit ->
+                val row = deposit.row
+                EntryRow(
+                    title = row.title.asString(),
+                    detail = row.detail.asText(),
+                    amount = row.amount,
+                    direction = row.direction,
+                    leading = row.leading,
+                    isReversed = row.isReversed,
+                    isPendingSync = row.isPendingSync,
+                    showDivider = index > 0,
+                    onClick = { onAction(MemberDetailUiAction.ClickDeposit(deposit.id)) }
                 )
+            }
+        }
 
-                Spacer(modifier = Modifier.width(DesignTokens.Spacing8))
+        if (page.isSelf) {
+            Panel(modifier = Modifier.padding(top = 24.dp)) {
+                LinkRow(text = stringResource(R.string.member_my_details), onClick = { onAction(MemberDetailUiAction.NavigateToProfileEdit) })
+            }
+        }
 
-                if (deposit.isVoid) {
-                    ReversedBadge()
-                } else {
-                    Text(
-                        text = stringResource(
-                            R.string.ledger_deposit_amount_format,
-                            currency.symbol,
-                            formattedAmount
-                        ),
-                        style = TabularNumSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+        page.details?.let { details ->
+            PanelLabel(text = stringResource(R.string.member_details), modifier = Modifier.padding(top = 12.dp))
+            Panel {
+                val notProvided = stringResource(R.string.member_not_provided)
+                details.forEachIndexed { index, fact ->
+                    if (fact.label == R.string.member_fact_nid && fact.value != null) {
+                        NidRow(value = fact.value.asString(), revealed = state.isNidRevealed, onToggle = { onAction(MemberDetailUiAction.ToggleRevealNid) }, showDivider = index > 0)
+                    } else {
+                        FieldRow(
+                            label = stringResource(fact.label),
+                            value = fact.value?.asString(),
+                            placeholder = notProvided,
+                            showDivider = index > 0
+                        )
+                    }
                 }
             }
+        }
 
-            // Row 2: Date • Payment Method
-            Text(
-                text = stringResource(R.string.dashboard_tx_subtitle, formattedDate, deposit.paymentMethod.asUiText().asString()),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            // Row 3 (if void): Reversal audit note
-            if (deposit.isVoid) {
-                val reason = deposit.voidMetadata?.reason?.takeIf { it.isNotBlank() }
-                    ?: stringResource(R.string.badge_status_reversed)
-                Text(
-                    text = stringResource(R.string.tx_reversal_reason_format, formattedDate, reason),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-                )
+        if (page.actions.isNotEmpty()) {
+            Panel(modifier = Modifier.padding(top = 24.dp)) {
+                page.actions.forEachIndexed { index, action ->
+                    LinkRow(
+                        text = stringResource(
+                            when (action) {
+                                MemberAction.DEACTIVATE -> R.string.member_action_deactivate
+                                MemberAction.MARK_LEFT -> R.string.member_action_mark_left
+                                MemberAction.REACTIVATE -> R.string.member_action_reactivate
+                            }
+                        ),
+                        onClick = { onAction(MemberDetailUiAction.RequestStatusChange(action)) },
+                        isDanger = action != MemberAction.REACTIVATE,
+                        showDivider = index > 0
+                    )
+                }
             }
         }
     }
 }
 
-@Preview(name = "Light Mode", showBackground = true)
+/** National ID, masked until "Show" is tapped, as today. */
 @Composable
-private fun MemberDetailPreviewLight() {
-    FundCircleTheme(darkTheme = false) {
-        MemberDetailScreen(
-            state = MemberDetailUiState(
-                isLoading = false,
-                isAdmin = true,
-                isSelf = false,
-                circle = FundCircle(
-                    id = "fund_1",
-                    name = "Apex Capital Syndicate",
-                    description = null,
-                    currency = Currency.BDT,
-                    adminId = "usr_admin",
-                    adminEmail = "admin@example.com",
-                    memberEmails = listOf("admin@example.com"),
-                    memberCount = 4,
-                    totalDeposits = 600000L,
-                    totalExpenses = 50000L,
-                    recordedBalance = 550000L,
-                    isLocked = false,
-                    createdAt = System.currentTimeMillis()
-                ),
-                member = CircleMember(
-                    userId = "usr_2",
-                    memberId = "FC-002",
-                    email = "rahim@example.com",
-                    name = "Rahim Uddin",
-                    phone = "01722222222",
-                    role = MemberRole.MEMBER,
-                    status = MemberStatus.ACTIVE,
-                    totalContributed = 250000L,
-                    joinedAt = System.currentTimeMillis() - 86400000L * 30,
-                    lastActiveAt = System.currentTimeMillis()
-                ),
-                deposits = listOf(
-                    Deposit(
-                        id = "dep_1",
-                        fundId = "fund_1",
-                        memberId = "usr_2",
-                        memberEmail = "rahim@example.com",
-                        memberName = "Rahim Uddin",
-                        amount = 100000L,
-                        depositDate = System.currentTimeMillis() - 86400000L * 5,
-                        paymentMethod = PaymentMethod.BANK_TRANSFER,
-                        note = "Tranche 1",
-                        isVoid = false,
-                        voidMetadata = null
-                    ),
-                    Deposit(
-                        id = "dep_2",
-                        fundId = "fund_1",
-                        memberId = "usr_2",
-                        memberEmail = "rahim@example.com",
-                        memberName = "Rahim Uddin",
-                        amount = 150000L,
-                        depositDate = System.currentTimeMillis() - 86400000L * 20,
-                        paymentMethod = PaymentMethod.BANK_TRANSFER,
-                        note = "Initial seed capital",
-                        isVoid = false,
-                        voidMetadata = null
-                    )
-                )
-            ),
-            onAction = {}
-        )
+private fun NidRow(value: String, revealed: Boolean, onToggle: () -> Unit, showDivider: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .topDivider(showDivider, colors.outlineVariant, DesignTokens.RowPaddingHorizontal)
+            .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
+            .padding(start = DesignTokens.RowPaddingHorizontal, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(stringResource(R.string.member_fact_nid), style = FundCircleType.fieldText, color = colors.onSurface)
+        Text(value, style = FundCircleType.fieldText, color = colors.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+        TopBarTextAction(text = stringResource(if (revealed) R.string.member_hide else R.string.member_show), onClick = onToggle)
     }
 }

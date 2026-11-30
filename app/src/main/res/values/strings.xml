@@ -78,7 +78,6 @@
 
     <!-- Circle Home Dashboard (Screen 04) -->
     <string name="dashboard_error_loading">Failed to load circle data. Please try again.</string>
-    <string name="dashboard_tx_subtitle">%1$s • %2$s</string>
     <string name="notification_channel_transactions_name">Circle Transactions</string>
     <string name="notification_channel_transactions_desc">Notifications for circle deposits, expenses, and transaction reversals.</string>
     <string name="error_not_authorized">You do not have permission to access this circle.</string>
@@ -128,8 +127,6 @@
     <string name="ledger_date_range_title">Filter by date</string>
     <string name="ledger_date_range_apply">Apply</string>
     <string name="ledger_date_range_clear">Clear</string>
-    <string name="tx_reversal_reason_format">%1$s • Reason: %2$s</string>
-    <string name="ledger_deposit_amount_format">+ %1$s %2$s</string>
 
     <!-- Screen 07: Add Transaction Modal Sheet -->
 
@@ -138,57 +135,13 @@
     <string name="date_picker_cancel">Cancel</string>
 
     <!-- Screen 06: Transaction Details & Audit Card -->
-    <string name="tx_detail_type_deposit">Capital Contribution</string>
-    <string name="tx_detail_circle_locked_notice">This circle is locked. Transactions cannot be reversed.</string>
 
 
 
 
     <!-- Screen 08: Stakeholders Roster -->
-    <string name="members_roster_badge_active">ACTIVE</string>
-    <string name="members_roster_badge_inactive">INACTIVE</string>
-    <string name="members_roster_badge_left">LEFT</string>
-    <string name="members_roster_badge_pending">PENDING</string>
-    <string name="members_roster_offline_warning">Viewing Offline Cache</string>
 
     <!-- Screen 09: Member Details & Individual Ledger -->
-    <string name="member_detail_title">Member Profile</string>
-    <string name="member_detail_back_cd">Navigate back</string>
-    <string name="member_detail_id_format">Member ID: %1$s</string>
-    <string name="member_detail_status_joined_format">Status: %1$s • Joined: %2$s</string>
-    <string name="member_detail_cumulative_deposits_label">Cumulative Deposits</string>
-    <string name="member_detail_transactions_count_label">Transactions Count</string>
-    <plurals name="member_detail_deposit_count">
-        <item quantity="one">%1$d Deposit</item>
-        <item quantity="other">%1$d Deposits</item>
-    </plurals>
-    <string name="member_detail_section_deposits">Deposit History</string>
-    <string name="member_detail_empty_deposits_title">No deposits recorded</string>
-    <string name="member_detail_empty_deposits_subtitle">This member has not contributed any deposits yet.</string>
-    <string name="member_detail_btn_deactivate">Deactivate Member</string>
-    <string name="member_detail_btn_reactivate">Reactivate Member</string>
-    <string name="member_detail_btn_mark_left">Mark as Left</string>
-    <string name="member_detail_btn_edit_profile">Edit My Profile / KYC</string>
-    <string name="member_detail_creator_cannot_deactivate">Circle creator cannot be deactivated.</string>
-    <string name="member_detail_kyc_section_title">STAKEHOLDER IDENTITY &amp; BENEFICIARY (KYC)</string>
-    <string name="member_detail_kyc_nid_label">National Identity Number (NID)</string>
-    <string name="member_detail_kyc_reveal_nid">Reveal NID</string>
-    <string name="member_detail_kyc_hide_nid">Hide NID</string>
-    <string name="member_detail_kyc_nominee_label">Nominee Name</string>
-    <string name="member_detail_kyc_phone_label">Nominee Phone</string>
-    <string name="member_detail_kyc_relation_label">Relationship</string>
-    <string name="member_detail_kyc_not_submitted">KYC identity has not been submitted by stakeholder yet.</string>
-    <string name="member_detail_dialog_deactivate_title">Deactivate Member?</string>
-    <string name="member_detail_dialog_deactivate_body">Deactivating %1$s will prevent them from recording further activity in this circle. Historical records remain permanently in the ledger.</string>
-    <string name="member_detail_dialog_reactivate_title">Reactivate Member?</string>
-    <string name="member_detail_dialog_reactivate_body">This will set %1$s status back to ACTIVE.</string>
-    <string name="member_detail_dialog_mark_left_title">Mark Member as Left?</string>
-    <string name="member_detail_dialog_mark_left_body">Marking %1$s as LEFT preserves their historical deposits in the ledger while indicating they have departed from the pool.</string>
-    <string name="member_detail_dialog_confirm_btn">Confirm</string>
-    <string name="member_detail_dialog_cancel_btn">Cancel</string>
-    <string name="member_detail_status_change_success">Member status updated successfully.</string>
-    <string name="member_detail_error_not_found">Member not found.</string>
-    <string name="member_detail_error_loading">Failed to load member profile.</string>
 
     <!-- Screen 10: Add Stakeholder Modal Bottom Sheet -->
 
@@ -282,7 +235,6 @@
     <string name="badge_status_left">LEFT ✕</string>
     <string name="badge_status_pending">PENDING ⏳</string>
     <string name="badge_reversed_pill">REVERSED ↩</string>
-    <string name="badge_status_reversed">REVERSED ↩</string>
     <string name="badge_currency_locked">%1$s (%2$s) 🔒</string>
 
     <!-- Badge Accessibility Content Descriptions -->
@@ -438,4 +390,37 @@
     <string name="add_member_error_email">Enter a Gmail address</string>
     <string name="add_member_error_phone">Enter an 11-digit phone number</string>
     <string name="add_member_error_duplicate">This Google account is already in the circle.</string>
+    <!-- Member (spec 6.9) -->
+    <string name="member_joined">Joined %1$s</string>
+    <string name="member_joined_admin">Joined %1$s, admin</string>
+    <string name="member_paid_in">Paid in</string>
+    <string name="member_deposits">Deposits</string>
+    <string name="member_details">Details</string>
+    <string name="member_my_details">My details</string>
+    <string name="member_fact_phone">Phone</string>
+    <string name="member_fact_nid">National ID</string>
+    <string name="member_fact_nominee">Nominee</string>
+    <string name="member_fact_relationship">Relationship</string>
+    <string name="member_fact_nominee_phone">Nominee phone</string>
+    <string name="member_not_provided">Not provided yet</string>
+    <string name="member_show">Show</string>
+    <string name="member_hide">Hide</string>
+    <string name="member_done_deactivated">Member deactivated.</string>
+    <string name="member_done_left">Marked as left.</string>
+    <string name="member_done_reactivated">Member reactivated.</string>
+    <string name="member_error_update">Could not update this member. Try again.</string>
+    <string name="member_error_loading">Could not load this member</string>
+    <string name="member_error_not_found">This member is not in the circle</string>
+    <string name="member_action_deactivate">Deactivate member</string>
+    <string name="member_action_mark_left">Mark as left</string>
+    <string name="member_action_reactivate">Reactivate member</string>
+    <string name="member_dialog_deactivate_title">Deactivate this member?</string>
+    <string name="member_dialog_deactivate_body">They stay in the record, but no new deposits can be added for them.</string>
+    <string name="member_dialog_deactivate_button">Deactivate</string>
+    <string name="member_dialog_left_title">Mark this member as left?</string>
+    <string name="member_dialog_left_body">They stay in the record with everything they paid in.</string>
+    <string name="member_dialog_left_button">Mark as left</string>
+    <string name="member_dialog_reactivate_title">Reactivate this member?</string>
+    <string name="member_dialog_reactivate_body">New deposits can be added for them again.</string>
+    <string name="member_dialog_reactivate_button">Reactivate</string>
 </resources>
