@@ -22,4 +22,9 @@ class MoneyTextTest {
     fun signed_moneyOut_hasARealMinusSign() {
         assertThat(MoneyText.signed(8_500, Currency.BDT, MoneyDirection.Out)).isEqualTo("−৳8,500")
     }
+
+    @Test
+    fun plain_negativeBalance_putsAMinusSignBeforeTheSymbol() {
+        assertThat(MoneyText.plain(-500, Currency.BDT)).isEqualTo("\u2212৳500")
+    }
 }

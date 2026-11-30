@@ -61,7 +61,10 @@ fun ExpenseDto.toTransactionItem(): TransactionItem {
         isVoid = isVoid,
         category = cat,
         voidReason = voidReason?.takeIf { isVoid && it.isNotBlank() },
-        isPendingSync = isPendingSync
+        isPendingSync = isPendingSync,
+        paidBy = paidBy.takeIf { it.isNotBlank() },
+        createdAt = createdAt,
+        voidedAt = voidedAt.takeIf { isVoid }
     )
 }
 

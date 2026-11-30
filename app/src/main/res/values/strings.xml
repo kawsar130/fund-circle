@@ -16,28 +16,25 @@
     <string name="auth_offline_cache_warning">Viewing Offline Cache</string>
 
     <!-- Circle Hub (Screen 02) -->
-    <string name="hub_title">My Fund Circles</string>
-    <string name="hub_signed_in_label">Signed In</string>
-    <string name="hub_section_managed">CIRCLES I MANAGE (%1$d/5)</string>
-    <string name="hub_section_joined">CIRCLES I JOINED (%1$d)</string>
-    <plurals name="hub_members_count">
-        <item quantity="one">%1$d Member</item>
-        <item quantity="other">%1$d Members</item>
-    </plurals>
-    <string name="hub_members_currency_line">%1$s • %2$s (%3$s)</string>
-    <string name="hub_balance_label">Balance</string>
-    <string name="hub_balance_format">%1$s %2$s</string>
-    <string name="hub_empty_title">No Fund Circles Yet</string>
-    <string name="hub_empty_subtitle">Create your first circle or wait for an invitation to join one.</string>
-    <string name="hub_btn_create_first">Create Fund Circle</string>
+    <string name="hub_title">Your circles</string>
+    <string name="hub_empty_title">No circles yet</string>
     <string name="hub_limit_reached_toast">You have reached the maximum limit of 5 circles.</string>
-    <string name="hub_circle_card_content_description">%1$s circle card, balance %2$s</string>
     <string name="hub_offline_warning">Viewing Offline Cache</string>
     <string name="hub_error_loading">Failed to load circles. Please check your connection.</string>
     <string name="hub_sign_out_dialog_title">Sign out?</string>
     <string name="hub_sign_out_dialog_body">You will need to sign in with Google again to open your circles.</string>
-    <string name="hub_sign_out_dialog_confirm">Sign Out</string>
     <string name="hub_sign_out_dialog_cancel">Cancel</string>
+    <string name="hub_account_cd">Account</string>
+    <plurals name="hub_circle_members">
+        <item quantity="one">%d member</item>
+        <item quantity="other">%d members</item>
+    </plurals>
+    <string name="hub_circle_managed">%1$s, you manage it</string>
+    <string name="hub_circle_locked">%1$s, locked</string>
+    <string name="hub_new_circle">New circle</string>
+    <string name="hub_limit_line">You can be in up to five circles.</string>
+    <string name="hub_empty_message">Create a circle, or ask a circle\'s admin to add you.</string>
+    <string name="hub_sign_out">Sign out</string>
     <string name="hub_sign_out_failed">Could not sign out. Please try again.</string>
 
     <!-- Create Circle (Screen 03) -->
@@ -81,38 +78,11 @@
     <string name="expense_category_others">Others</string>
 
     <!-- Circle Home Dashboard (Screen 04) -->
-    <string name="dashboard_hero_balance_label">RECORDED POOL BALANCE</string>
-    <string name="dashboard_total_deposits_label">Total Deposits</string>
-    <string name="dashboard_total_expenses_label">Total Expenses</string>
-    <string name="dashboard_deposit_amount_format">+ %1$s %2$s</string>
-    <string name="dashboard_expense_amount_format">- %1$s %2$s</string>
-    <string name="dashboard_balance_format">%1$s %2$s</string>
-    <string name="dashboard_negative_balance_format">- %1$s %2$s</string>
     <string name="dashboard_locked_notice">This circle is locked. New transactions cannot be recorded.</string>
-    <string name="dashboard_recent_transactions_header">Recent Transactions</string>
-    <string name="dashboard_btn_view_all">View All</string>
-    <string name="dashboard_action_deposit">Deposit</string>
-    <string name="dashboard_action_expense">Expense</string>
-    <string name="dashboard_action_reports">Reports</string>
-    <string name="dashboard_action_members">Members</string>
-    <string name="dashboard_empty_transactions_title">No Transactions Yet</string>
-    <string name="dashboard_empty_transactions_subtitle_admin">Record the first deposit to initialize your circle\'s financial pool.</string>
-    <string name="dashboard_empty_transactions_subtitle_member">When the circle administrator records transactions, they will appear here.</string>
-    <string name="dashboard_btn_record_transaction">Record Transaction</string>
-    <string name="viewing_offline_cache">Viewing Offline Cache</string>
     <string name="dashboard_error_loading">Failed to load circle data. Please try again.</string>
-    <string name="dashboard_top_bar_settings_cd">Circle Settings</string>
-    <string name="dashboard_top_bar_notifications_cd">Notifications</string>
-    <string name="dashboard_record_fab_cd">Record Transaction</string>
     <string name="dashboard_tx_card_cd">%1$s, %2$s %3$s</string>
     <string name="dashboard_tx_card_reversed_cd">Reversed, %1$s, %2$s %3$s</string>
     <string name="dashboard_tx_subtitle">%1$s • %2$s</string>
-    <string name="dashboard_deposit_default_title">Member Deposit</string>
-    <string name="dashboard_expense_default_title">Operating Expense</string>
-    <string name="dashboard_retry_btn">Retry</string>
-    <string name="dashboard_error_title">Unable to load circle</string>
-    <string name="dashboard_top_bar_active_circle_label">Active Circle</string>
-    <string name="dashboard_notifications_empty">No new notifications</string>
     <string name="notification_channel_transactions_name">Circle Transactions</string>
     <string name="notification_channel_transactions_desc">Notifications for circle deposits, expenses, and transaction reversals.</string>
     <string name="error_not_authorized">You do not have permission to access this circle.</string>
@@ -122,6 +92,7 @@
     <string name="ledger_tab_deposits_title">Deposits</string>
     <string name="ledger_tab_expenses_title">Expenses</string>
     <string name="ledger_search_placeholder">Search transactions…</string>
+    <string name="ledger_export_cd">Export</string>
     <string name="ledger_search_cd">Search transactions</string>
     <string name="ledger_clear_search_cd">Clear search</string>
     <string name="ledger_filter_all_methods">All Methods</string>
@@ -131,6 +102,41 @@
     <string name="entry_reversed">Reversed</string>
     <string name="entry_waiting_to_sync">Waiting to sync</string>
     <string name="entry_detail_with_status">%1$s, %2$s</string>
+    <!-- Entry row text -->
+    <string name="entry_title_you">You</string>
+    <string name="entry_detail_method">%1$s, %2$s</string>
+    <string name="entry_detail_paid_by">%1$s, paid by %2$s</string>
+    <string name="entry_detail_reversed">Reversed: %1$s</string>
+    <string name="entry_method_cash">cash</string>
+    <string name="entry_method_bank_transfer">bank transfer</string>
+    <string name="entry_method_mobile_banking">mobile banking</string>
+    <!-- Home -->
+    <string name="home_back_cd">Your circles</string>
+    <string name="home_more_cd">Circle settings</string>
+    <string name="home_balance">Balance</string>
+    <string name="home_summary">%1$s paid in, %2$s spent</string>
+    <plurals name="home_members">
+        <item quantity="one">%d member</item>
+        <item quantity="other">%d members</item>
+    </plurals>
+    <string name="home_earlier">Earlier</string>
+    <string name="home_recent">Recent</string>
+    <string name="home_all_activity">All activity</string>
+    <string name="home_see_all_new">See all in Activity</string>
+    <string name="home_add_entry">Add entry</string>
+    <string name="home_offline">Offline. Showing saved data.</string>
+    <string name="home_locked">This circle is locked. No new entries.</string>
+    <string name="home_empty_title">No entries yet</string>
+    <string name="home_empty_message_admin">Record the first deposit or expense.</string>
+    <string name="home_empty_message_member">Entries appear here once the admin adds them.</string>
+    <string name="home_empty_message_locked">Nothing was recorded before the circle was locked.</string>
+    <string name="home_empty_action">Add the first entry</string>
+    <string name="home_error_title">Could not load this circle</string>
+    <string name="home_retry">Try again</string>
+    <!-- Home: label above entries new since the last visit -->
+    <string name="home_since_today">Since earlier today</string>
+    <string name="home_since_yesterday">Since yesterday</string>
+    <string name="home_since_day">Since %1$s</string>
     <!-- Relative dates in lists -->
     <string name="date_today">Today</string>
     <string name="date_yesterday">Yesterday</string>
@@ -411,7 +417,6 @@
     <string name="settings_appearance_dark">Dark</string>
     <string name="settings_offline_cache_title">100 MB Persistent Disk Cache</string>
     <string name="settings_offline_cache_subtitle">100 MB persistent offline cache active</string>
-    <string name="settings_sign_out_title">Sign Out of Google Account</string>
 
     <!-- Settings Dialogs -->
     <string name="settings_dialog_leave_title">Leave Fund Circle?</string>
@@ -467,17 +472,6 @@
     <string name="badge_currency_locked_cd">Base currency %1$s is permanently locked</string>
 
     <!-- Bottom Navigation Bar (Phase 2) -->
-    <string name="nav_home">Home</string>
-    <string name="nav_members">Members</string>
-    <string name="nav_transactions">Transactions</string>
-    <string name="nav_reports">Reports</string>
-    <string name="nav_settings">Settings</string>
-
-    <string name="nav_home_cd">Home tab, active circle dashboard</string>
-    <string name="nav_members_cd">Members tab, stakeholders roster</string>
-    <string name="nav_transactions_cd">Transactions tab, circle ledger</string>
-    <string name="nav_reports_cd">Reports tab, financial reports engine</string>
-    <string name="nav_settings_cd">Settings tab, circle governance and preferences</string>
 
     <!-- Phase 5 Visual Fidelity Strings -->
     <string name="add_member_sheet_role_label">Assigned Circle Role</string>
@@ -503,8 +497,6 @@
     <string name="reports_preview_net">Net Surplus:</string>
     <string name="reports_preview_net_deficit">Net Deficit:</string>
     <string name="reports_preview_closing">Closing Balance:</string>
-
-    <string name="hub_create_circle_dashed_btn">+ Create New Fund Circle</string>
     <!-- Offline writes and shared errors -->
     <string name="tx_saved_pending_sync">Saved on this device. It will sync when you\'re back online.</string>
     <string name="error_circle_locked">This circle is locked. New transactions are paused.</string>

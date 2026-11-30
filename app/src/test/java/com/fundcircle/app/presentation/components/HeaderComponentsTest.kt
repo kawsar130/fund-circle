@@ -95,6 +95,24 @@ class HeaderComponentsTest {
     }
 
     @Test
+    fun heroAmount_negative_putsTheMinusBeforeTheSymbol() {
+        show { HeroAmount(label = "Balance", currencySymbol = "৳", amount = "500", isNegative = true) }
+        rule.onNodeWithText("\u2212৳", substring = true, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun heroAmount_spansTheFullWidth_soItNeverWraps() {
+        // On a real phone, the negative letter spacing makes the measured width slightly smaller
+        // than the line breaker needs; laid out at exactly that width, the text wrapped and the
+        // single-line limit hid digits. The amount is laid out across the full width instead.
+        show { HeroAmount(label = "Balance", currencySymbol = "৳", amount = "250,009", modifier = Modifier.testTag("hero")) }
+        val hero = rule.onNodeWithTag("hero").fetchSemanticsNode().size.width
+        val amount = amountNode("250,009").fetchSemanticsNode().size.width
+        val sidePadding = (2 * 20 * rule.density.density).toInt()
+        assertThat(amount).isEqualTo(hero - sidePadding)
+    }
+
+    @Test
     fun heroAmount_shortValue_usesFullSize() {
         show { HeroAmount(label = "Balance", currencySymbol = "৳", amount = "86,500", summary = "৳95,000 paid in, ৳8,500 spent") }
 

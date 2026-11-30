@@ -15,7 +15,10 @@ object MoneyText {
     private const val PLUS = "+"
     private const val MINUS = "−"
 
-    fun plain(amount: Long, currency: Currency): String = currency.symbol + AmountFormatter.format(amount)
+    /** "৳86,500"; a negative balance reads "−৳500", with the minus sign before the symbol. */
+    fun plain(amount: Long, currency: Currency): String =
+        if (amount < 0) MINUS + currency.symbol + AmountFormatter.format(-amount)
+        else currency.symbol + AmountFormatter.format(amount)
 
     fun signed(amount: Long, currency: Currency, direction: MoneyDirection): String {
         val sign = if (direction == MoneyDirection.In) PLUS else MINUS

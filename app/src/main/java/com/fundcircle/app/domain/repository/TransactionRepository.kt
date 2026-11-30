@@ -19,6 +19,12 @@ interface TransactionRepository {
     fun observeRecentTransactions(fundId: String, limit: Int = 5): Flow<List<TransactionItem>>
 
     /**
+     * Entries saved or reversed after [since], newest change first, at most [limit]. An entry
+     * saved and reversed since then appears once. Used for Home's "new since your last visit".
+     */
+    fun observeEntriesChangedSince(fundId: String, since: Long, limit: Int): Flow<List<TransactionItem>>
+
+    /**
      * Observes all deposits for a specific fund circle ordered descending by deposit date.
      */
     fun observeDeposits(fundId: String): Flow<List<Deposit>>

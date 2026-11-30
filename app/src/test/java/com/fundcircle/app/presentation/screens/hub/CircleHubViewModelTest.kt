@@ -201,6 +201,41 @@ class CircleHubViewModelTest {
     }
 
     @Test
+    fun circles_areOneList_managedFirst_thenByName() = runTest {
+        val zeta = managedCircle.copy(id = "c-z", name = "Zeta fund")
+        val alpha = joinedCircle.copy(id = "c-a", name = "Alpha fund")
+        circlesFlow.value = listOf(joinedCircle, zeta, alpha, managedCircle)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.circles.map { it.id })
+            .containsExactly("circle-1", "c-z", "c-a", "circle-2").inOrder()
+    }
+
+    @Test
+    fun circleItem_carriesCountRoleLockAndBalance() = runTest {
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val (managed, joined) = viewModel.uiState.value.circles
+        assertThat(managed).isEqualTo(
+            CircleListItem(id = "circle-1", name = "Apex Syndicate", memberCount = 5, isManagedByMe = true, isLocked = false, balance = "৳90,000")
+        )
+        assertThat(joined).isEqualTo(
+            CircleListItem(id = "circle-2", name = "Friend Syndicate", memberCount = 10, isManagedByMe = false, isLocked = true, balance = "$48,000")
+        )
+        assertThat(viewModel.uiState.value.accountEmail).isEqualTo("kawsar@example.com")
+    }
+
+    @Test
+    fun openAccount_showsSheet_dismissHidesIt() = runTest {
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onAction(CircleHubUiAction.OpenAccount)
+        assertThat(viewModel.uiState.value.showAccountSheet).isTrue()
+        viewModel.onAction(CircleHubUiAction.DismissAccount)
+        assertThat(viewModel.uiState.value.showAccountSheet).isFalse()
+    }
+
+    @Test
     fun networkOffline_updatesIsOfflineState() = runTest {
         isOnlineFlow.value = false
         testDispatcher.scheduler.advanceUntilIdle()

@@ -573,4 +573,80 @@ class TransactionRepositoryImplTest {
         assertThat(result.isFailure).isTrue()
         assertThat(result.exceptionOrNull()).isInstanceOf(FundCircleError.NotFound.ResourceNotFound::class.java)
     }
+
+    // --- Entries changed since a time (Home's "Since …" panel) ---------------------------------
+
+    private fun deposit(id: String, createdAt: Long, voidedAt: Long? = null) = DepositDto(
+        depositId = id, fundId = fundId, memberEmail = "m@example.com", memberName = "M",
+        amount = 1_000L, depositDate = createdAt, paymentMethod = "Cash",
+        isVoid = voidedAt != null, voidReason = voidedAt?.let { "Dup" }, voidedAt = voidedAt, createdAt = createdAt
+    )
+
+    private fun expense(id: String, createdAt: Long, voidedAt: Long? = null) = ExpenseDto(
+        expenseId = id, fundId = fundId, amount = 1_000L, expenseDate = createdAt, category = "Others",
+        description = "E", paymentMethod = "Cash",
+        isVoid = voidedAt != null, voidReason = voidedAt?.let { "Dup" }, voidedAt = voidedAt, createdAt = createdAt
+    )
+
+    private fun stubChanged(
+        depositsCreated: List<DepositDto> = emptyList(),
+        depositsVoided: List<DepositDto> = emptyList(),
+        expensesCreated: List<ExpenseDto> = emptyList(),
+        expensesVoided: List<ExpenseDto> = emptyList(),
+        since: Long = 1_000L,
+        limit: Int = 11
+    ) {
+        every { remoteDataSource.observeDepositsChangedSince(fundId, "createdAt", since, limit) } returns flowOf(depositsCreated)
+        every { remoteDataSource.observeDepositsChangedSince(fundId, "voidedAt", since, limit) } returns flowOf(depositsVoided)
+        every { remoteDataSource.observeExpensesChangedSince(fundId, "createdAt", since, limit) } returns flowOf(expensesCreated)
+        every { remoteDataSource.observeExpensesChangedSince(fundId, "voidedAt", since, limit) } returns flowOf(expensesVoided)
+    }
+
+    @Test
+    fun changedSince_mergesCreatedAndReversed_withoutDuplicates() = runTest(testDispatcher) {
+        val d1 = deposit("d1", createdAt = 1_500L, voidedAt = 1_800L)
+        stubChanged(depositsCreated = listOf(d1), depositsVoided = listOf(d1))
+
+        val result = repository.observeEntriesChangedSince(fundId, since = 1_000L, limit = 11).first()
+
+        assertThat(result.map { it.id }).containsExactly("d1")
+    }
+
+    @Test
+    fun changedSince_sortsByLatestChange() = runTest(testDispatcher) {
+        stubChanged(
+            depositsVoided = listOf(deposit("d1", createdAt = 100L, voidedAt = 1_900L)),
+            expensesCreated = listOf(expense("e1", createdAt = 1_500L))
+        )
+
+        val result = repository.observeEntriesChangedSince(fundId, since = 1_000L, limit = 11).first()
+
+        assertThat(result.map { it.id }).containsExactly("d1", "e1").inOrder()
+    }
+
+    @Test
+    fun changedSince_keepsLimit() = runTest(testDispatcher) {
+        stubChanged(
+            depositsCreated = (1..8).map { deposit("d$it", createdAt = 1_000L + it) },
+            expensesCreated = (1..7).map { expense("e$it", createdAt = 1_100L + it) }
+        )
+
+        val result = repository.observeEntriesChangedSince(fundId, since = 1_000L, limit = 11).first()
+
+        assertThat(result).hasSize(11)
+    }
+
+    @Test
+    fun changedSince_queriesEachFieldWithSince() = runTest(testDispatcher) {
+        stubChanged(since = 4_242L, limit = 3)
+
+        repository.observeEntriesChangedSince(fundId, since = 4_242L, limit = 3).first()
+
+        io.mockk.verify {
+            remoteDataSource.observeDepositsChangedSince(fundId, "createdAt", 4_242L, 3)
+            remoteDataSource.observeDepositsChangedSince(fundId, "voidedAt", 4_242L, 3)
+            remoteDataSource.observeExpensesChangedSince(fundId, "createdAt", 4_242L, 3)
+            remoteDataSource.observeExpensesChangedSince(fundId, "voidedAt", 4_242L, 3)
+        }
+    }
 }

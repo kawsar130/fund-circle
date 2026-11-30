@@ -3,12 +3,14 @@ package com.fundcircle.app.presentation.screens.hub
 import androidx.lifecycle.viewModelScope
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
+import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.core.network.NetworkMonitor
 import com.fundcircle.app.data.datasource.local.SessionLocalDataSource
 import com.fundcircle.app.domain.usecase.ObserveUserCirclesUseCase
 import com.fundcircle.app.domain.usecase.SetActiveCircleUseCase
 import com.fundcircle.app.domain.usecase.SignOutUseCase
 import com.fundcircle.app.presentation.common.BaseViewModel
+import com.fundcircle.app.presentation.common.MoneyText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
@@ -72,6 +74,9 @@ class CircleHubViewModel @Inject constructor(
                         isLoading = false,
                         managedCircles = managed,
                         joinedCircles = joined,
+                        circles = managed.sortedBy { it.name.lowercase() }.map { it.toListItem(isManagedByMe = true) } +
+                            joined.sortedBy { it.name.lowercase() }.map { it.toListItem(isManagedByMe = false) },
+                        accountEmail = userSession?.email,
                         totalCircleCount = managed.size + joined.size,
                         activeCircleId = userSession?.activeCircleId,
                         currentUser = userSession
@@ -87,7 +92,9 @@ class CircleHubViewModel @Inject constructor(
             is CircleHubUiAction.CreateCircleClicked -> handleCreateCircleClicked()
             is CircleHubUiAction.RefreshTriggered -> observeCirclesAndSession()
             is CircleHubUiAction.DismissError -> setState { copy(errorMessage = null) }
-            is CircleHubUiAction.SignOutClicked -> setState { copy(showSignOutConfirm = true) }
+            is CircleHubUiAction.OpenAccount -> setState { copy(showAccountSheet = true) }
+            is CircleHubUiAction.DismissAccount -> setState { copy(showAccountSheet = false) }
+            is CircleHubUiAction.SignOutClicked -> setState { copy(showAccountSheet = false, showSignOutConfirm = true) }
             is CircleHubUiAction.DismissSignOut -> setState { copy(showSignOutConfirm = false) }
             is CircleHubUiAction.ConfirmSignOut -> handleSignOut()
         }
@@ -126,3 +133,12 @@ class CircleHubViewModel @Inject constructor(
         }
     }
 }
+
+private fun FundCircle.toListItem(isManagedByMe: Boolean) = CircleListItem(
+    id = id,
+    name = name,
+    memberCount = memberCount,
+    isManagedByMe = isManagedByMe,
+    isLocked = isLocked,
+    balance = MoneyText.plain(recordedBalance, currency)
+)
