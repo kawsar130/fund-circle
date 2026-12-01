@@ -1,6 +1,8 @@
 package com.fundcircle.app.data.datasource.remote
 
+import com.fundcircle.app.core.common.WriteRejections
 import com.fundcircle.app.core.network.NetworkMonitor
+import com.fundcircle.app.domain.model.WriteKind
 import com.fundcircle.app.data.dto.FundCircleDto
 import com.fundcircle.app.data.dto.MemberDto
 import com.google.firebase.firestore.FieldValue
@@ -16,7 +18,8 @@ import javax.inject.Singleton
 @Singleton
 class FundRemoteDataSourceImpl @Inject constructor(
     private val firestore: FirebaseFirestore,
-    private val networkMonitor: NetworkMonitor
+    private val networkMonitor: NetworkMonitor,
+    private val writeRejections: WriteRejections
 ) : FundRemoteDataSource {
 
     override fun observeUserCircles(userEmail: String): Flow<List<FundCircleDto>> = callbackFlow {
@@ -73,7 +76,7 @@ class FundRemoteDataSourceImpl @Inject constructor(
         batch.set(userRef, mapOf(FIELD_CREATED_CIRCLE_COUNT to FieldValue.increment(1)), SetOptions.merge())
         CircleCounts.move(firestore, batch, adminMember.email, fundCircle.fundId, change = 1)
 
-        batch.commit().awaitSyncOrQueue(networkMonitor)
+        batch.commit().awaitSyncOrQueue(networkMonitor, writeRejections, WriteKind.NEW_CIRCLE)
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -89,7 +92,7 @@ class FundRemoteDataSourceImpl @Inject constructor(
                     FIELD_IS_LOCKED to isLocked,
                     FIELD_UPDATED_AT to System.currentTimeMillis()
                 )
-            ).awaitSyncOrQueue(networkMonitor)
+            ).awaitSyncOrQueue(networkMonitor, writeRejections, WriteKind.LOCK)
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -131,7 +134,7 @@ class FundRemoteDataSourceImpl @Inject constructor(
             )
         )
 
-        batch.commit().awaitSyncOrQueue(networkMonitor)
+        batch.commit().awaitSyncOrQueue(networkMonitor, writeRejections, WriteKind.ADMIN_TRANSFER)
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e

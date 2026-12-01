@@ -1,7 +1,9 @@
 package com.fundcircle.app.data.datasource.remote
 
 import com.fundcircle.app.data.dto.DepositDto
+import com.fundcircle.app.core.common.WriteRejections
 import com.fundcircle.app.core.network.NetworkMonitor
+import com.fundcircle.app.domain.model.WriteKind
 import com.fundcircle.app.data.dto.ExpenseDto
 import com.fundcircle.app.domain.model.WriteStatus
 import com.google.firebase.firestore.FieldValue
@@ -20,7 +22,8 @@ import javax.inject.Singleton
 @Singleton
 class TransactionRemoteDataSourceImpl @Inject constructor(
     private val firestore: FirebaseFirestore,
-    private val networkMonitor: NetworkMonitor
+    private val networkMonitor: NetworkMonitor,
+    private val writeRejections: WriteRejections
 ) : TransactionRemoteDataSource {
 
     override fun observeRecentDeposits(fundId: String, limit: Int): Flow<List<DepositDto>> = callbackFlow {
@@ -285,7 +288,7 @@ class TransactionRemoteDataSourceImpl @Inject constructor(
             )
         )
 
-        Result.success(batch.commit().awaitSyncOrQueue(networkMonitor))
+        Result.success(batch.commit().awaitSyncOrQueue(networkMonitor, writeRejections, WriteKind.DEPOSIT))
     } catch (e: CancellationException) {
         throw e
     } catch (e: Throwable) {
@@ -309,7 +312,7 @@ class TransactionRemoteDataSourceImpl @Inject constructor(
             )
         )
 
-        Result.success(batch.commit().awaitSyncOrQueue(networkMonitor))
+        Result.success(batch.commit().awaitSyncOrQueue(networkMonitor, writeRejections, WriteKind.EXPENSE))
     } catch (e: CancellationException) {
         throw e
     } catch (e: Throwable) {
@@ -389,7 +392,7 @@ class TransactionRemoteDataSourceImpl @Inject constructor(
             }
         }
 
-        Result.success(batch.commit().awaitSyncOrQueue(networkMonitor))
+        Result.success(batch.commit().awaitSyncOrQueue(networkMonitor, writeRejections, WriteKind.REVERSAL))
     } catch (e: CancellationException) {
         throw e
     } catch (e: Throwable) {

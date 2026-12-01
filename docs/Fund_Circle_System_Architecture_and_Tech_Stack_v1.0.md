@@ -193,6 +193,7 @@ val settings = firestoreSettings {
 firestore.firestoreSettings = settings
 ```
 2. **Optimistic UI Updates:** UI state immediately reflects user writes. Pending writes are marked with a local syncing indicator until acknowledged by the Firebase cloud node.
+   - **Late refusals:** every write goes through `awaitSyncOrQueue` (`FirestoreWrites.kt`). Offline, or when the server has not answered within 4 seconds, it reports the write as waiting to sync and keeps listening for the answer. If the server refuses the write later (for example, the circle was locked while the phone was offline), Firestore removes the change from the phone, and `WriteRejections` passes its kind (`WriteKind`) to an app-wide snackbar, such as "A deposit you added wasn't saved.", which stays until the person taps OK. A refusal that arrives after the app was closed cannot be heard and stays silent.
 3. **Connectivity Observer:** The Android client implements a real-time `NetworkMonitor` observing Android `ConnectivityManager` callbacks. When offline, an unobtrusive M3 warning banner (`"Viewing Offline Cache"`) is displayed.
 
 ---

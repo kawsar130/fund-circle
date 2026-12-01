@@ -1,6 +1,8 @@
 package com.fundcircle.app.data.datasource.remote
 
+import com.fundcircle.app.core.common.WriteRejections
 import com.fundcircle.app.core.network.NetworkMonitor
+import com.fundcircle.app.domain.model.WriteKind
 import com.fundcircle.app.data.dto.CircleMemberDto
 import com.fundcircle.app.data.dto.MemberKycDto
 import com.fundcircle.app.domain.model.MemberStatus
@@ -18,7 +20,8 @@ import javax.inject.Singleton
 @Singleton
 class MemberRemoteDataSourceImpl @Inject constructor(
     private val firestore: FirebaseFirestore,
-    private val networkMonitor: NetworkMonitor
+    private val networkMonitor: NetworkMonitor,
+    private val writeRejections: WriteRejections
 ) : MemberRemoteDataSource {
 
     override fun observeMembers(fundId: String): Flow<List<CircleMemberDto>> = callbackFlow {
@@ -120,7 +123,7 @@ class MemberRemoteDataSourceImpl @Inject constructor(
             .collection(COLLECTION_KYC)
             .document(DOCUMENT_IDENTITY)
             .set(kyc, SetOptions.merge())
-            .awaitSyncOrQueue(networkMonitor)
+            .awaitSyncOrQueue(networkMonitor, writeRejections, WriteKind.MY_DETAILS)
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -145,7 +148,7 @@ class MemberRemoteDataSourceImpl @Inject constructor(
 
         CircleCounts.move(firestore, batch, member.email, fundId, change = 1)
 
-        batch.commit().awaitSyncOrQueue(networkMonitor)
+        batch.commit().awaitSyncOrQueue(networkMonitor, writeRejections, WriteKind.NEW_MEMBER)
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -183,7 +186,7 @@ class MemberRemoteDataSourceImpl @Inject constructor(
         batch.update(fundRef, fundUpdate)
         if (!emailInCircle) CircleCounts.move(firestore, batch, email, fundId, change = 1)
 
-        batch.commit().awaitSyncOrQueue(networkMonitor)
+        batch.commit().awaitSyncOrQueue(networkMonitor, writeRejections, WriteKind.NEW_MEMBER)
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -234,7 +237,7 @@ class MemberRemoteDataSourceImpl @Inject constructor(
         }
         if (circleChange != 0) CircleCounts.move(firestore, batch, storedEmail, fundId, change = circleChange.toLong())
 
-        batch.commit().awaitSyncOrQueue(networkMonitor)
+        batch.commit().awaitSyncOrQueue(networkMonitor, writeRejections, WriteKind.MEMBER_STATUS)
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -278,7 +281,7 @@ class MemberRemoteDataSourceImpl @Inject constructor(
         batch.update(fundRef, fundUpdate)
         CircleCounts.move(firestore, batch, email, fundId, change = -1)
 
-        batch.commit().awaitSyncOrQueue(networkMonitor)
+        batch.commit().awaitSyncOrQueue(networkMonitor, writeRejections, WriteKind.LEAVE)
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e

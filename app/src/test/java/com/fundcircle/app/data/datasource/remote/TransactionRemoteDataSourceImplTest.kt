@@ -1,5 +1,9 @@
 package com.fundcircle.app.data.datasource.remote
 
+import com.fundcircle.app.core.common.WriteRejections
+import com.fundcircle.app.domain.model.WriteKind
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import com.fundcircle.app.core.network.NetworkMonitor
 import com.fundcircle.app.data.dto.DepositDto
 import com.fundcircle.app.data.dto.ExpenseDto
@@ -38,6 +42,7 @@ class TransactionRemoteDataSourceImplTest {
     private val txDoc: DocumentReference = mockk(relaxed = true)
     private val memberDoc: DocumentReference = mockk(relaxed = true)
     private val networkMonitor: NetworkMonitor = mockk()
+    private val rejections = WriteRejections()
     private val isOnline = MutableStateFlow(true)
 
     private lateinit var dataSource: TransactionRemoteDataSourceImpl
@@ -61,7 +66,7 @@ class TransactionRemoteDataSourceImplTest {
         every { batch.commit() } returns Tasks.forResult(null)
         every { networkMonitor.isOnline } returns isOnline
 
-        dataSource = TransactionRemoteDataSourceImpl(firestore, networkMonitor)
+        dataSource = TransactionRemoteDataSourceImpl(firestore, networkMonitor, rejections)
     }
 
     @After
@@ -287,5 +292,19 @@ class TransactionRemoteDataSourceImplTest {
 
         assertThat(result.exceptionOrNull()).isInstanceOf(NoSuchElementException::class.java)
         verify(exactly = 0) { batch.commit() }
+    }
+
+    private suspend fun lateRefusal(): WriteKind? = withTimeoutOrNull(100) { rejections.rejected.first() }
+
+    @Test
+    fun recordDeposit_queuedOffline_thatTheServerLaterRefuses_isReportedAsADeposit() = runTest {
+        isOnline.value = false
+        val commit = TaskCompletionSource<Void>()
+        every { batch.commit() } returns commit.task
+
+        dataSource.recordDeposit(fundId, deposit())
+        commit.setException(IllegalStateException("PERMISSION_DENIED"))
+
+        assertThat(lateRefusal()).isEqualTo(WriteKind.DEPOSIT)
     }
 }

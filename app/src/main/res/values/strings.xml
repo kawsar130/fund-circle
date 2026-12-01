@@ -370,4 +370,17 @@
     <string name="settings_confirm_unlock_body">Entries and members can be added again.</string>
     <string name="settings_confirm_leave_title">Leave this circle?</string>
     <string name="settings_confirm_leave_body">You will no longer be a member. Everything you paid in stays in the record.</string>
+
+    <!-- A change the app said was saved, which the server refused once the phone reconnected -->
+    <string name="write_rejected_deposit">A deposit you added wasn\'t saved.</string>
+    <string name="write_rejected_expense">An expense you added wasn\'t saved.</string>
+    <string name="write_rejected_reversal">An entry you reversed wasn\'t saved.</string>
+    <string name="write_rejected_new_circle">A circle you created wasn\'t saved.</string>
+    <string name="write_rejected_lock">Locking or unlocking the circle wasn\'t saved.</string>
+    <string name="write_rejected_admin_transfer">Transferring the admin role wasn\'t saved.</string>
+    <string name="write_rejected_my_details">Changes to your details weren\'t saved.</string>
+    <string name="write_rejected_new_member">A member you added wasn\'t saved.</string>
+    <string name="write_rejected_member_status">A change to a member wasn\'t saved.</string>
+    <string name="write_rejected_leave">Leaving the circle wasn\'t saved.</string>
+    <string name="write_rejected_ok">OK</string>
 </resources>

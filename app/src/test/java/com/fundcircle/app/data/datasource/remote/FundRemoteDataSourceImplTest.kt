@@ -1,5 +1,10 @@
 package com.fundcircle.app.data.datasource.remote
 
+import com.google.android.gms.tasks.TaskCompletionSource
+import com.fundcircle.app.core.common.WriteRejections
+import com.fundcircle.app.domain.model.WriteKind
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import com.fundcircle.app.core.network.NetworkMonitor
 import com.fundcircle.app.data.dto.FundCircleDto
 import com.fundcircle.app.data.dto.MemberDto
@@ -30,6 +35,7 @@ class FundRemoteDataSourceImplTest {
     private val countsCollection: CollectionReference = mockk(relaxed = true)
     private val countDoc: DocumentReference = mockk(relaxed = true)
     private val networkMonitor: NetworkMonitor = mockk()
+    private val rejections = WriteRejections()
     private val incremented = mutableListOf<Long>()
 
     private lateinit var dataSource: FundRemoteDataSourceImpl
@@ -47,7 +53,7 @@ class FundRemoteDataSourceImplTest {
         every { batch.commit() } returns Tasks.forResult(null)
         every { networkMonitor.isOnline } returns MutableStateFlow(true)
 
-        dataSource = FundRemoteDataSourceImpl(firestore, networkMonitor)
+        dataSource = FundRemoteDataSourceImpl(firestore, networkMonitor, rejections)
     }
 
     @After
@@ -70,5 +76,21 @@ class FundRemoteDataSourceImplTest {
         assertThat(countUpdate.captured["lastFundId"]).isEqualTo("f-new")
         assertThat(incremented).contains(1L)
         verify(exactly = 1) { batch.commit() }
+    }
+
+    private suspend fun lateRefusal(): WriteKind? = withTimeoutOrNull(100) { rejections.rejected.first() }
+
+    @Test
+    fun createCircle_thatTheServerRefusesAfterTheWait_isReportedAsANewCircle() = runTest {
+        val commit = TaskCompletionSource<Void>()
+        every { batch.commit() } returns commit.task
+
+        dataSource.createCircle(
+            FundCircleDto(fundId = "f-new", memberEmails = listOf("creator@example.com")),
+            MemberDto(userId = "uid-1", email = "creator@example.com")
+        )
+        commit.setException(IllegalStateException("PERMISSION_DENIED"))
+
+        assertThat(lateRefusal()).isEqualTo(WriteKind.NEW_CIRCLE)
     }
 }
