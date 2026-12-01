@@ -385,4 +385,15 @@ class MemberDetailViewModelTest {
         assertThat(viewModel.uiState.value.kyc).isEqualTo(sampleKyc)
         coVerify(exactly = 2) { getMemberKycUseCase(fundId, targetUserId) }
     }
+
+    @Test
+    fun theAdminOnTheirOwnPage_doesNotReadTheirNationalId() = runTest {
+        // The admin is Rahim here: their own page links to My details and has no Details panel.
+        every { observeCircleUseCase(fundId) } returns flowOf(sampleCircle.copy(adminId = targetUserId, adminEmail = "rahim@example.com"))
+        userSessionFlow.value = sampleAdmin.copy(uid = targetUserId, email = "rahim@example.com")
+        createViewModel()
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { getMemberKycUseCase(any(), any()) }
+    }
 }

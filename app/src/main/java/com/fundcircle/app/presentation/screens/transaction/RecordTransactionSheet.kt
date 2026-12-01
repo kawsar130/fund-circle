@@ -2,6 +2,8 @@ package com.fundcircle.app.presentation.screens.transaction
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -279,7 +281,9 @@ private fun Form(
     state.amountError?.let { ErrorLine(it, Modifier.padding(bottom = 8.dp), centered = true) }
     // The circle was locked while the sheet was open: say so before Save, which is now off.
     if (state.isCircleLocked) {
-        StatusLine(icon = Icons.Outlined.Lock, text = stringResource(R.string.home_locked), modifier = Modifier.padding(top = 8.dp))
+        Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
+            StatusLine(icon = Icons.Outlined.Lock, text = stringResource(R.string.home_locked))
+        }
     }
 
     Panel(modifier = Modifier.padding(top = 16.dp)) {

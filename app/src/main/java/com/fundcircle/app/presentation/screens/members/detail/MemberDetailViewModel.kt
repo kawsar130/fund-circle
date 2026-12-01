@@ -107,8 +107,9 @@ class MemberDetailViewModel @Inject constructor(
                     }
                     if (member != null) {
                         loadDeposits(fundId, member.userId, member.email)
-                        // Only the admin sees the Details panel, so only the admin reads the National ID.
-                        if (isAdmin) loadKyc(fundId, member.userId)
+                        // Only the admin looking at someone else sees the Details panel, so only then is the
+                        // National ID read; on their own page the admin uses My details.
+                        if (isAdmin && !isSelf) loadKyc(fundId, member.userId)
                     }
                 }
         }
