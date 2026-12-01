@@ -153,6 +153,44 @@ class MemberRemoteDataSourceImpl @Inject constructor(
         Result.failure(e)
     }
 
+    override suspend fun rejoinMember(
+        fundId: String,
+        memberDocId: String,
+        email: String,
+        name: String,
+        phone: String,
+        emailInCircle: Boolean
+    ): Result<Unit> = try {
+        val batch = firestore.batch()
+        val fundRef = firestore.collection(COLLECTION_FUNDS).document(fundId)
+        val memberRef = fundRef.collection(COLLECTION_MEMBERS).document(memberDocId)
+        val now = System.currentTimeMillis()
+
+        batch.update(
+            memberRef,
+            mapOf(
+                FIELD_STATUS to MemberStatus.ACTIVE.name,
+                FIELD_NAME to name,
+                FIELD_PHONE to phone,
+                FIELD_LAST_ACTIVE_AT to now
+            )
+        )
+        val fundUpdate = buildMap<String, Any> {
+            put(FIELD_MEMBER_COUNT, FieldValue.increment(1))
+            if (!emailInCircle) put(FIELD_MEMBER_EMAILS, FieldValue.arrayUnion(email))
+            put(FIELD_UPDATED_AT, now)
+        }
+        batch.update(fundRef, fundUpdate)
+        if (!emailInCircle) CircleCounts.move(firestore, batch, email, fundId, change = 1)
+
+        batch.commit().awaitSyncOrQueue(networkMonitor)
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        Result.failure(e)
+    }
+
     override suspend fun getCircleCount(email: String): Result<Int> = try {
         val snapshot = CircleCounts.ref(firestore, email).get().await()
         Result.success(if (snapshot.exists()) snapshot.getLong(CircleCounts.FIELD_COUNT)?.toInt() ?: 0 else 0)
@@ -254,5 +292,7 @@ class MemberRemoteDataSourceImpl @Inject constructor(
         private const val FIELD_UPDATED_AT = "updatedAt"
         private const val FIELD_STATUS = "status"
         private const val FIELD_LAST_ACTIVE_AT = "lastActiveAt"
+        private const val FIELD_NAME = "name"
+        private const val FIELD_PHONE = "phone"
     }
 }

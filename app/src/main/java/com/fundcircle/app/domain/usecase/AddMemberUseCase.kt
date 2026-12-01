@@ -2,7 +2,9 @@ package com.fundcircle.app.domain.usecase
 
 import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.FundCircleError
+import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.model.normalizedEmail
+import com.fundcircle.app.domain.repository.FundRepository
 import com.fundcircle.app.domain.repository.MemberRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
@@ -11,10 +13,12 @@ import javax.inject.Inject
 
 /**
  * Validates member inputs, auto-allocates next sequential Member ID (e.g. FC-005),
- * and dispatches atomic circle membership addition.
+ * and dispatches atomic circle membership addition. Someone who left is added back on their
+ * own record, keeping their member number and history.
  */
 class AddMemberUseCase @Inject constructor(
-    private val memberRepository: MemberRepository
+    private val memberRepository: MemberRepository,
+    private val fundRepository: FundRepository
 ) {
     suspend operator fun invoke(
         fundId: String,
@@ -46,7 +50,8 @@ class AddMemberUseCase @Inject constructor(
             emptyList()
         }
 
-        if (existingMembers.any { it.email.equals(trimmedEmail, ignoreCase = true) }) {
+        val existing = existingMembers.firstOrNull { it.email.equals(trimmedEmail, ignoreCase = true) }
+        if (existing != null && existing.status != MemberStatus.LEFT) {
             return Result.failure(
                 FundCircleError.Conflict.DuplicateEntry(
                     "Member with email $trimmedEmail already exists in this circle."
@@ -54,11 +59,28 @@ class AddMemberUseCase @Inject constructor(
             )
         }
 
+        // An admin's "Mark as left" keeps the email on the circle, so that circle already counts
+        // toward the person's five and adding them back changes nothing there.
+        val emailInCircle = existing != null && circleEmails(fundId).any { it.equals(trimmedEmail, ignoreCase = true) }
+
         // Five-circle limit. If the count cannot be read (offline), the security rules still refuse
         // a sixth circle when the write reaches the server.
-        val circleCount = memberRepository.getCircleCount(trimmedEmail).getOrNull()
-        if (circleCount != null && circleCount >= MAX_CIRCLES) {
-            return Result.failure(FundCircleError.Business.MemberCircleLimitReached)
+        if (!emailInCircle) {
+            val circleCount = memberRepository.getCircleCount(trimmedEmail).getOrNull()
+            if (circleCount != null && circleCount >= MAX_CIRCLES) {
+                return Result.failure(FundCircleError.Business.MemberCircleLimitReached)
+            }
+        }
+
+        if (existing != null) {
+            return memberRepository.rejoinMember(
+                fundId = fundId,
+                memberDocId = existing.userId,
+                email = trimmedEmail,
+                name = trimmedName,
+                phone = trimmedPhone,
+                emailInCircle = emailInCircle
+            )
         }
 
         val nextMemberId = computeNextMemberId(existingMembers)
@@ -70,6 +92,14 @@ class AddMemberUseCase @Inject constructor(
             email = trimmedEmail,
             memberId = nextMemberId
         )
+    }
+
+    private suspend fun circleEmails(fundId: String): List<String> = try {
+        fundRepository.observeCircle(fundId).first().memberEmails
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        emptyList()
     }
 
     companion object {

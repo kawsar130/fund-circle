@@ -4,6 +4,9 @@ import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
+import com.fundcircle.app.domain.model.Currency
+import com.fundcircle.app.domain.model.FundCircle
+import com.fundcircle.app.domain.repository.FundRepository
 import com.fundcircle.app.domain.repository.MemberRepository
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
@@ -18,12 +21,14 @@ import org.junit.Test
 class AddMemberUseCaseTest {
 
     private val memberRepository: MemberRepository = mockk(relaxed = true)
+    private val fundRepository: FundRepository = mockk(relaxed = true)
     private lateinit var useCase: AddMemberUseCase
     private val fundId = "fund-test-101"
 
     @Before
     fun setUp() {
-        useCase = AddMemberUseCase(memberRepository)
+        useCase = AddMemberUseCase(memberRepository, fundRepository)
+        every { fundRepository.observeCircle(fundId) } returns flowOf(circle(listOf("admin@gmail.com")))
         coEvery { memberRepository.getCircleCount(any()) } returns Result.success(0)
     }
 
@@ -196,6 +201,69 @@ class AddMemberUseCaseTest {
 
         assertThat(result.isFailure).isTrue()
         assertThat(result.exceptionOrNull()).isInstanceOf(FundCircleError.Conflict.DuplicateEntry::class.java)
+    }
+
+    // Someone who was in the circle and left: their record stays, with their number and history.
+    private val rahimWhoLeft = CircleMember(
+        userId = "invite-7", memberId = "FC-002", email = "rahim@gmail.com", name = "Rahim", role = MemberRole.MEMBER,
+        status = MemberStatus.LEFT, totalContributed = 5_000L, joinedAt = 1000L, lastActiveAt = 2000L
+    )
+
+    private fun circle(emails: List<String>) = FundCircle(
+        id = fundId, name = "Circle", description = null, currency = Currency.BDT, adminId = "u1", adminEmail = "admin@gmail.com",
+        memberEmails = emails, memberCount = emails.size, totalDeposits = 0L, totalExpenses = 0L, recordedBalance = 0L,
+        isLocked = false, createdAt = 1L
+    )
+
+    @Test
+    fun invoke_someoneWhoLeft_isAddedBackOnTheirOwnRecord() = runTest {
+        every { memberRepository.observeMembers(fundId) } returns flowOf(listOf(rahimWhoLeft))
+        coEvery { memberRepository.rejoinMember(any(), any(), any(), any(), any(), any()) } returns Result.success(Unit)
+
+        val result = addRahim()
+
+        assertThat(result.isSuccess).isTrue()
+        coVerify(exactly = 1) {
+            memberRepository.rejoinMember(fundId, "invite-7", "rahim@gmail.com", "Rahim Uddin", "01712345678", emailInCircle = false)
+        }
+        coVerify(exactly = 0) { memberRepository.inviteMember(any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun invoke_someoneWhoLeft_isStillHeldToFiveCircles() = runTest {
+        every { memberRepository.observeMembers(fundId) } returns flowOf(listOf(rahimWhoLeft))
+        coEvery { memberRepository.getCircleCount("rahim@gmail.com") } returns Result.success(5)
+
+        val result = addRahim()
+
+        assertThat(result.exceptionOrNull()).isEqualTo(FundCircleError.Business.MemberCircleLimitReached)
+        coVerify(exactly = 0) { memberRepository.rejoinMember(any(), any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun invoke_someoneMarkedLeftWhoseEmailIsStillOnTheCircle_isAddedBackWithoutTheLimit() = runTest {
+        // An admin's "Mark as left" keeps the email on the circle, so this circle already counts toward their five.
+        every { memberRepository.observeMembers(fundId) } returns flowOf(listOf(rahimWhoLeft))
+        every { fundRepository.observeCircle(fundId) } returns flowOf(circle(listOf("admin@gmail.com", "rahim@gmail.com")))
+        coEvery { memberRepository.getCircleCount("rahim@gmail.com") } returns Result.success(5)
+        coEvery { memberRepository.rejoinMember(any(), any(), any(), any(), any(), any()) } returns Result.success(Unit)
+
+        val result = addRahim()
+
+        assertThat(result.isSuccess).isTrue()
+        coVerify(exactly = 1) {
+            memberRepository.rejoinMember(fundId, "invite-7", "rahim@gmail.com", "Rahim Uddin", "01712345678", emailInCircle = true)
+        }
+    }
+
+    @Test
+    fun invoke_aDeactivatedMember_isStillADuplicate() = runTest {
+        every { memberRepository.observeMembers(fundId) } returns flowOf(listOf(rahimWhoLeft.copy(status = MemberStatus.INACTIVE)))
+
+        val result = addRahim()
+
+        assertThat(result.exceptionOrNull()).isInstanceOf(FundCircleError.Conflict.DuplicateEntry::class.java)
+        coVerify(exactly = 0) { memberRepository.rejoinMember(any(), any(), any(), any(), any(), any()) }
     }
 
     private fun createMember(memberId: String) = CircleMember(
