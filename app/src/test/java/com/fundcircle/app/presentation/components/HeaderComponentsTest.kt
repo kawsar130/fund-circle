@@ -218,8 +218,9 @@ class HeaderComponentsTest {
     }
 
     @Test
-    fun amountField_opensAPlainNumberPad() {
-        // A password pad hides suggestions and can show dots; an amount is not a secret.
-        assertThat(AmountFieldKeyboard.keyboardType).isEqualTo(androidx.compose.ui.text.input.KeyboardType.Number)
+    fun amountField_opensADigitsOnlyPad() {
+        // NumberPassword is the only Android pad with no "." or "," key. A plain number pad has one,
+        // and typing 12.5 one key at a time would enter 125 (Invariant 1: whole amounts only).
+        assertThat(AmountFieldKeyboard.keyboardType).isEqualTo(androidx.compose.ui.text.input.KeyboardType.NumberPassword)
     }
 }

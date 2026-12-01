@@ -29,8 +29,11 @@ import com.fundcircle.app.presentation.common.GroupedDigitsTransformation
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
 
-/** The amount opens the phone's number pad. */
-internal val AmountFieldKeyboard = KeyboardOptions(keyboardType = KeyboardType.Number)
+/**
+ * The amount opens a digits-only pad. NumberPassword is the only Android pad without a "." or "," key;
+ * with a plain number pad, typing 12.5 one key at a time would enter 125 (whole amounts only, Invariant 1).
+ */
+internal val AmountFieldKeyboard = KeyboardOptions(keyboardType = KeyboardType.NumberPassword)
 
 /**
  * The large amount on the New entry sheet. It holds whole-unit digits only: typed or pasted text

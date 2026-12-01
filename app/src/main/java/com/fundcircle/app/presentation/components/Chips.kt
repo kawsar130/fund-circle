@@ -85,22 +85,29 @@ fun ChipRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            // One choice of several, so TalkBack says "Tab, 2 of 3" (the trailing chips are not counted).
-            .selectableGroup()
-            .semantics { collectionInfo = CollectionInfo(rowCount = 1, columnCount = options.size) }
             .padding(horizontal = DesignTokens.PanelInset),
         horizontalArrangement = Arrangement.spacedBy(8.dp, if (centered) Alignment.CenterHorizontally else Alignment.Start),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        options.forEachIndexed { index, option ->
-            Chip(
-                text = option,
-                selected = index == selectedIndex,
-                onClick = { onSelect(index) },
-                modifier = Modifier.semantics {
-                    collectionItemInfo = CollectionItemInfo(rowIndex = 0, rowSpan = 1, columnIndex = index, columnSpan = 1)
-                }
-            )
+        // Only the choices form the group, so TalkBack says "Tab, 2 of 3". A trailing chip such as
+        // Filters sits outside it; inside, Compose would count it as a fourth choice.
+        Row(
+            modifier = Modifier
+                .selectableGroup()
+                .semantics { collectionInfo = CollectionInfo(rowCount = 1, columnCount = options.size) },
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            options.forEachIndexed { index, option ->
+                Chip(
+                    text = option,
+                    selected = index == selectedIndex,
+                    onClick = { onSelect(index) },
+                    modifier = Modifier.semantics {
+                        collectionItemInfo = CollectionItemInfo(rowIndex = 0, rowSpan = 1, columnIndex = index, columnSpan = 1)
+                    }
+                )
+            }
         }
         trailing()
     }
