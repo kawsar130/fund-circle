@@ -1,5 +1,10 @@
 package com.fundcircle.app.data.datasource.remote
 
+import com.google.android.gms.tasks.TaskCompletionSource
+import com.fundcircle.app.core.common.WriteRejections
+import com.fundcircle.app.domain.model.WriteKind
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import com.fundcircle.app.core.network.NetworkMonitor
 import com.google.android.gms.tasks.Tasks
 import com.google.common.truth.Truth.assertThat
@@ -34,6 +39,7 @@ class MemberRemoteDataSourceImplTest {
     private val countsCollection: CollectionReference = mockk(relaxed = true)
     private val countDoc: DocumentReference = mockk(relaxed = true)
     private val networkMonitor: NetworkMonitor = mockk()
+    private val rejections = WriteRejections()
     private val arrayRemoved = mutableListOf<List<Any?>>()
     private val incremented = mutableListOf<Long>()
 
@@ -66,7 +72,7 @@ class MemberRemoteDataSourceImplTest {
         every { batch.commit() } returns Tasks.forResult(null)
         every { networkMonitor.isOnline } returns MutableStateFlow(true)
 
-        dataSource = MemberRemoteDataSourceImpl(firestore, networkMonitor)
+        dataSource = MemberRemoteDataSourceImpl(firestore, networkMonitor, rejections)
     }
 
     @After
@@ -265,5 +271,18 @@ class MemberRemoteDataSourceImplTest {
 
         assertThat(fundUpdate.captured.keys).containsExactly("memberCount", "updatedAt")
         verify(exactly = 0) { batch.set(countDoc, any<Map<String, Any>>(), any<SetOptions>()) }
+    }
+
+    private suspend fun lateRefusal(): WriteKind? = withTimeoutOrNull(100) { rejections.rejected.first() }
+
+    @Test
+    fun leaveCircle_thatTheServerRefusesAfterTheWait_isReportedAsLeaving() = runTest {
+        val commit = TaskCompletionSource<Void>()
+        every { batch.commit() } returns commit.task
+
+        dataSource.leaveCircle(fundId, memberDocId, "member@example.com", memberCountChange = -1)
+        commit.setException(IllegalStateException("PERMISSION_DENIED"))
+
+        assertThat(lateRefusal()).isEqualTo(WriteKind.LEAVE)
     }
 }
