@@ -12,6 +12,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -33,17 +35,16 @@ fun Avatar(
     val colors = MaterialTheme.colorScheme
     Box(
         modifier = modifier
+            // Decorative: the row or button around it says who it is, so TalkBack never spells initials.
+            .clearAndSetSemantics {}
             .size(size)
             .clip(CircleShape)
             .background(if (isSelf) colors.onSurface else FundCircleTheme.colors.avatar),
         contentAlignment = Alignment.Center
     ) {
-        // Initials keep their proportion to the circle: 11sp at 32dp, 22sp on Member's 64dp avatar.
-        val scale = size / DesignTokens.AvatarSize
-        val base = FundCircleType.avatarInitials
         Text(
             text = initials,
-            style = base.copy(fontSize = base.fontSize * scale, lineHeight = base.lineHeight * scale),
+            style = avatarInitialsStyle(size),
             color = if (isSelf) colors.surface else colors.onSurface,
             maxLines = 1
         )
@@ -58,7 +59,7 @@ fun AvatarStack(
 ) {
     val ring = MaterialTheme.colorScheme.background
     // Negative spacing (not offsets) so the stack's width is what it shows and it centres properly.
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(-DesignTokens.StackAvatarOverlap)) {
+    Row(modifier = modifier.clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(-DesignTokens.StackAvatarOverlap)) {
         initials.take(MAX_STACKED_AVATARS).forEachIndexed { index, each ->
             Avatar(
                 initials = each,
@@ -69,4 +70,11 @@ fun AvatarStack(
             )
         }
     }
+}
+
+/** Initials keep their proportion to the circle: 11sp at 32dp, 22sp on Member's 64dp avatar. */
+internal fun avatarInitialsStyle(size: Dp): TextStyle {
+    val scale = size / DesignTokens.AvatarSize
+    val base = FundCircleType.avatarInitials
+    return base.copy(fontSize = base.fontSize * scale, lineHeight = base.lineHeight * scale)
 }

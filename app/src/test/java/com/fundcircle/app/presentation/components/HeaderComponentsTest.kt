@@ -212,14 +212,9 @@ class HeaderComponentsTest {
 
     @Test
     fun avatar_initialsScaleWithSize() {
-        show {
-            androidx.compose.foundation.layout.Column {
-                Avatar(initials = "KA")
-                Avatar(initials = "NA", size = 64.dp)
-            }
-        }
-        assertThat(rule.onNodeWithText("KA").layout().layoutInput.style.fontSize).isEqualTo(11.sp)
-        assertThat(rule.onNodeWithText("NA").layout().layoutInput.style.fontSize).isEqualTo(22.sp)
+        // The initials are hidden from screen readers, so their style is checked directly.
+        assertThat(avatarInitialsStyle(32.dp).fontSize).isEqualTo(11.sp)
+        assertThat(avatarInitialsStyle(64.dp).fontSize).isEqualTo(22.sp)
     }
 
     @Test
