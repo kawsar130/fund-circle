@@ -119,7 +119,8 @@ internal fun ReverseEntryContent(
                 }
                 BasicTextField(
                     value = reason,
-                    onValueChange = { if (it.length <= MAX_REASON) reason = it },
+                    // A longer paste keeps its first 250 characters instead of being refused.
+                    onValueChange = { reason = it.take(MAX_REASON) },
                     textStyle = FundCircleType.fieldText.copy(color = colors.onSurface),
                     cursorBrush = SolidColor(colors.onSurface),
                     minLines = 3,

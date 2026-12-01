@@ -94,23 +94,33 @@ class LedgerViewModel @Inject constructor(
                 if (isSearchActive) copy(isSearchActive = false, searchQuery = "") else copy(isSearchActive = true)
             }
             is LedgerUiAction.UpdateSearchQuery -> updateList { copy(searchQuery = action.query) }
+            is LedgerUiAction.SetSearchLabels -> updateList { copy(searchLabels = action.labels) }
             is LedgerUiAction.OpenEntry -> sendEffect(LedgerUiEffect.NavigateToEntry(fundId, action.txId, action.isExpense))
             LedgerUiAction.AddEntry -> if (uiState.value.canAddEntries) sendEffect(LedgerUiEffect.OpenAddEntry(fundId))
-            LedgerUiAction.OpenExport -> setState { copy(export = ExportSheetState()) }
+            // The month list follows the calendar: a month that began while Activity was open is offered.
+            LedgerUiAction.OpenExport -> {
+                setState { copy(now = clock.now(), export = ExportSheetState()).withMonths() }
+                // A listener that failed while entries were on screen has no Retry of its own; opening
+                // Export loads again, so Export is never left off for good.
+                if (uiState.value.loadError != null) retryLoad()
+            }
             LedgerUiAction.DismissExport -> setState { if (export?.isExporting == true) this else copy(export = null) }
             is LedgerUiAction.SelectExportType -> updateExport { copy(type = action.type, error = null) }
             is LedgerUiAction.SelectExportPeriod -> updateExport { copy(period = action.period, isPickingMonth = false, error = null) }
             LedgerUiAction.StartPickingMonth -> updateExport { copy(isPickingMonth = true) }
             LedgerUiAction.StopPickingMonth -> updateExport { copy(isPickingMonth = false) }
             LedgerUiAction.Export -> export()
-            LedgerUiAction.ReturnedToActivity -> setState { copy(now = clock.now()) }
-            LedgerUiAction.Retry -> {
-                setState { copy(loadError = null) }
-                observeActivity()
-            }
+            LedgerUiAction.ReturnedToActivity -> setState { copy(now = clock.now()).withMonths() }
+            LedgerUiAction.Retry -> retryLoad()
             LedgerUiAction.NavigateBack -> sendEffect(LedgerUiEffect.NavigateBack)
             LedgerUiAction.DismissError -> setState { copy(errorMessage = null) }
         }
+    }
+
+    /** Loads the entries again. Loading is recomputed at once, so Export stays off until both lists arrive. */
+    private fun retryLoad() {
+        setState { copy(loadError = null).withMonths() }
+        observeActivity()
     }
 
     private fun updateExport(change: ExportSheetState.() -> ExportSheetState) =
@@ -124,7 +134,7 @@ class LedgerViewModel @Inject constructor(
         val expenseItems = expenses.orEmpty().map { it.toTransactionItem() }
         val earliest = (depositItems + expenseItems).minOfOrNull { it.timestamp }
         return copy(
-            months = ActivityList.build(depositItems, expenseItems, kind, filters, searchQuery, zone),
+            months = ActivityList.build(depositItems, expenseItems, kind, filters, searchQuery, zone, searchLabels),
             hasAnyEntries = depositItems.isNotEmpty() || expenseItems.isNotEmpty(),
             pickableMonths = ExportChoices.pickableMonths(earliest, now, zone),
             isLoading = loadError == null && (deposits == null || expenses == null)
@@ -186,7 +196,7 @@ class LedgerViewModel @Inject constructor(
 
     private fun export() {
         val sheet = uiState.value.export ?: return
-        if (sheet.isExporting) return
+        if (sheet.isExporting || !uiState.value.canExport) return
         val circle = circle ?: return
         val deposits = deposits.orEmpty()
         val expenses = expenses.orEmpty()

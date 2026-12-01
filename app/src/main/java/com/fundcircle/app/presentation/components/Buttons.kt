@@ -99,14 +99,15 @@ fun RoundIconButton(
     icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
     val colors = MaterialTheme.colorScheme
     Box(
         modifier = modifier
             .size(DesignTokens.MinTouchTarget)
             .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick),
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Box(
@@ -116,7 +117,13 @@ fun RoundIconButton(
                 .background(colors.surface),
             contentAlignment = Alignment.Center
         ) {
-            Icon(imageVector = icon, contentDescription = contentDescription, tint = colors.onSurface, modifier = Modifier.size(20.dp))
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                // Off reads as the quieter Ink 3, like the app's other unavailable actions.
+                tint = if (enabled) colors.onSurface else colors.outline,
+                modifier = Modifier.size(20.dp)
+            )
         }
     }
 }

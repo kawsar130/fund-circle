@@ -19,7 +19,8 @@ object DesignTokens {
     // Direction C layout (docs/Design_Tokens.md, section 3)
     val ScreenEdge = 20.dp
     val PanelInset = 12.dp
-    val PanelShape = RoundedCornerShape(18.dp)
+    val PanelCorner = 18.dp
+    val PanelShape = RoundedCornerShape(PanelCorner)
     val PanelLabelStart = 28.dp
     val RowPaddingHorizontal = 14.dp
     val RowPaddingVertical = 10.dp

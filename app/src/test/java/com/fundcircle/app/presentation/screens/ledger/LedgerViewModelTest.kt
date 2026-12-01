@@ -66,7 +66,8 @@ class LedgerViewModelTest {
     private fun at(month: Int, day: Int): Long =
         Calendar.getInstance().apply { clear(); set(2026, month - 1, day, 12, 0) }.timeInMillis
 
-    private val now = at(11, 30)
+    // A var so a test can move the calendar on while Activity is open.
+    private var now = at(11, 30)
     private val clock = Clock { now }
 
     private val admin = UserSession(uid = "admin-1", email = "admin@x.com", displayName = "Admin", photoUrl = null, idToken = "t", activeCircleId = fundId)
@@ -127,6 +128,28 @@ class LedgerViewModelTest {
     )
 
     private fun LedgerViewModel.ids() = uiState.value.months.flatMap { m -> m.entries.map { it.id } }
+
+    @Test
+    fun openingExport_inANewMonth_offersThatMonth() = runTest(testDispatcher) {
+        val vm = createViewModel()
+        advanceUntilIdle()
+
+        now = Calendar.getInstance().apply { clear(); set(2026, 11, 1, 9, 0) }.timeInMillis // 1 Dec 2026
+        vm.onAction(LedgerUiAction.OpenExport)
+
+        assertThat(vm.uiState.value.pickableMonths.first()).isEqualTo(YearMonth.of(2026, 12))
+    }
+
+    @Test
+    fun returningToActivity_inANewMonth_refreshesTheExportMonths() = runTest(testDispatcher) {
+        val vm = createViewModel()
+        advanceUntilIdle()
+
+        now = Calendar.getInstance().apply { clear(); set(2026, 11, 1, 9, 0) }.timeInMillis
+        vm.onAction(LedgerUiAction.ReturnedToActivity)
+
+        assertThat(vm.uiState.value.pickableMonths.first()).isEqualTo(YearMonth.of(2026, 12))
+    }
 
     @Test
     fun loads_mergedMonths_andCurrencyFromTheCircle() = runTest {
@@ -416,5 +439,85 @@ class LedgerViewModelTest {
 
         assertThat(vm.uiState.value.loadError).isNull()
         assertThat(vm.ids()).containsExactly("e1", "d1").inOrder()
+    }
+
+    @Test
+    fun export_whileEntriesAreStillLoading_doesNothing() = runTest {
+        stubFile()
+        every { observeDepositsUseCase(fundId) } returns kotlinx.coroutines.flow.flow { kotlinx.coroutines.awaitCancellation() }
+        val vm = createViewModel()
+        advanceUntilIdle()
+        vm.onAction(LedgerUiAction.OpenExport)
+        vm.onAction(LedgerUiAction.Export)
+        advanceUntilIdle()
+
+        // A file made now would quietly leave out the deposits that haven't arrived yet.
+        assertThat(vm.uiState.value.canExport).isFalse()
+        verify(exactly = 0) { generateReportCsvUseCase(any(), any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun export_afterALoadErrorAndRetry_works() = runTest {
+        stubFile()
+        every { observeDepositsUseCase(fundId) } returns kotlinx.coroutines.flow.flow { throw IllegalStateException("offline") }
+        val vm = createViewModel()
+        advanceUntilIdle()
+        assertThat(vm.uiState.value.canExport).isFalse()
+
+        every { observeDepositsUseCase(fundId) } returns flowOf(listOf(deposit))
+        vm.onAction(LedgerUiAction.Retry)
+        advanceUntilIdle()
+        vm.onAction(LedgerUiAction.OpenExport)
+        vm.onAction(LedgerUiAction.Export)
+        advanceUntilIdle()
+
+        verify(exactly = 1) { generateReportCsvUseCase(any(), any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun search_usesTheLabelsTheScreenSends() = runTest {
+        val vm = createViewModel()
+        advanceUntilIdle()
+
+        vm.onAction(LedgerUiAction.SetSearchLabels(SearchLabels(methods = mapOf(PaymentMethod.CASH to "Cash in hand"))))
+        vm.onAction(LedgerUiAction.ToggleSearch)
+        vm.onAction(LedgerUiAction.UpdateSearchQuery("in hand"))
+
+        assertThat(vm.ids()).containsExactly("e1", "d1", "d2").inOrder()
+    }
+
+    @Test
+    fun aListenerFailingWhileEntriesShow_doesNotLeaveExportStuckOff() = runTest {
+        stubFile()
+        // The list loads, then the deposits listener fails: the list stays and Retry's empty state never shows.
+        every { observeDepositsUseCase(fundId) } returns kotlinx.coroutines.flow.flow {
+            emit(listOf(deposit))
+            throw IllegalStateException("listener failed")
+        }
+        val vm = createViewModel()
+        advanceUntilIdle()
+        assertThat(vm.uiState.value.hasAnyEntries).isTrue()
+        assertThat(vm.uiState.value.canExport).isFalse()
+
+        every { observeDepositsUseCase(fundId) } returns flowOf(listOf(deposit))
+        vm.onAction(LedgerUiAction.OpenExport)
+        advanceUntilIdle()
+
+        // Opening Export loads again, so Export comes back without leaving Activity.
+        assertThat(vm.uiState.value.canExport).isTrue()
+    }
+
+    @Test
+    fun retryAfterAFailedFirstLoad_keepsExportOffUntilEntriesArrive() = runTest {
+        stubFile()
+        every { observeDepositsUseCase(fundId) } returns kotlinx.coroutines.flow.flow { throw IllegalStateException("offline") }
+        val vm = createViewModel()
+        advanceUntilIdle()
+
+        every { observeDepositsUseCase(fundId) } returns kotlinx.coroutines.flow.flow { kotlinx.coroutines.awaitCancellation() }
+        vm.onAction(LedgerUiAction.Retry)
+
+        assertThat(vm.uiState.value.isLoading).isTrue()
+        assertThat(vm.uiState.value.canExport).isFalse()
     }
 }

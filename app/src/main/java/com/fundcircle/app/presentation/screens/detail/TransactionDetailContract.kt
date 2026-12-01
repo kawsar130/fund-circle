@@ -12,6 +12,9 @@ import com.fundcircle.app.presentation.common.UiState
 /**
  * MVI Contract for Screen 06: Transaction Details & Audit Card.
  */
+/** Why Entry has nothing to show: the entry is gone, you can't see it, or loading failed. */
+enum class EntryLoadProblem { NOT_FOUND, NOT_ALLOWED, FAILED }
+
 data class TransactionDetailUiState(
     val isLoading: Boolean = true,
     val fundId: String = "",
@@ -32,7 +35,9 @@ data class TransactionDetailUiState(
     val isReversing: Boolean = false,
     /** Why the last reversal failed, shown inside the Reverse entry sheet. */
     val reverseError: UiText? = null,
-    val errorMessage: UiText? = null
+    val errorMessage: UiText? = null,
+    /** Why the entry could not be shown when it first loaded; null while loading or once shown. */
+    val loadProblem: EntryLoadProblem? = null
 ) : UiState {
     val canReverse: Boolean
         get() = isAdmin && !isVoid && !isCircleLocked && facts != null
@@ -56,6 +61,7 @@ sealed interface TransactionDetailUiAction : UiAction {
     data object CopiedEntryId : TransactionDetailUiAction
     data class ConfirmReversal(val reason: String) : TransactionDetailUiAction
     data object DismissError : TransactionDetailUiAction
+    data object Retry : TransactionDetailUiAction
 }
 
 sealed interface TransactionDetailUiEffect : UiEffect {

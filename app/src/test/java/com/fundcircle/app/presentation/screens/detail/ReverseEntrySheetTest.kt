@@ -13,6 +13,8 @@ import androidx.compose.ui.test.performTextReplacement
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.google.common.truth.Truth.assertThat
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasText
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -116,5 +118,14 @@ class ReverseEntrySheetTest {
         rule.waitForIdle()
         assertThat(dismissed).isEqualTo(0)
         button().assertExists()
+    }
+
+    @Test
+    fun pastingALongReason_keepsTheFirst250Characters() {
+        show()
+
+        reason().performTextInput("x".repeat(300))
+
+        reason().assert(hasText("x".repeat(250)))
     }
 }

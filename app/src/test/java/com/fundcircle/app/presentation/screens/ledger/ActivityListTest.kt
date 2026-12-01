@@ -34,8 +34,9 @@ class ActivityListTest {
         expenses: List<TransactionItem>,
         kind: ActivityKind = ActivityKind.ALL,
         filters: ActivityFilters = ActivityFilters(),
-        query: String = ""
-    ) = ActivityList.build(deposits, expenses, kind, filters, query, dhaka)
+        query: String = "",
+        labels: SearchLabels = SearchLabels()
+    ) = ActivityList.build(deposits, expenses, kind, filters, query, dhaka, labels)
 
     private fun ids(months: List<ActivityMonth>) = months.flatMap { m -> m.entries.map { it.id } }
 
@@ -170,5 +171,36 @@ class ActivityListTest {
     fun filters_isAnyOn() {
         assertThat(ActivityFilters().isAnyOn).isFalse()
         assertThat(ActivityFilters(method = PaymentMethod.CASH).isAnyOn).isTrue()
+    }
+
+    @Test
+    fun search_findsAnEntryByItsShownPaymentMethod() {
+        val months = build(
+            deposits = listOf(deposit("d1", 500L, at(11, 2), method = PaymentMethod.BANK_TRANSFER), deposit("d2", 300L, at(11, 3))),
+            expenses = emptyList(),
+            query = "bank",
+            labels = SearchLabels(methods = mapOf(PaymentMethod.BANK_TRANSFER to "Bank transfer", PaymentMethod.CASH to "Cash"))
+        )
+
+        assertThat(ids(months)).containsExactly("d1")
+    }
+
+    @Test
+    fun search_findsAnExpenseByItsShownCategory() {
+        val months = build(
+            deposits = emptyList(),
+            expenses = listOf(expense("e1", 900L, at(11, 4))),
+            query = "paperwork",
+            labels = SearchLabels(categories = mapOf(ExpenseCategory.LEGAL_AND_DOCUMENTATION to "Legal paperwork"))
+        )
+
+        assertThat(ids(months)).containsExactly("e1")
+    }
+
+    @Test
+    fun search_beforeTheScreenSendsLabels_stillMatchesTheStoredCategory() {
+        val months = build(deposits = emptyList(), expenses = listOf(expense("e1", 900L, at(11, 4))), query = "legal")
+
+        assertThat(ids(months)).containsExactly("e1")
     }
 }

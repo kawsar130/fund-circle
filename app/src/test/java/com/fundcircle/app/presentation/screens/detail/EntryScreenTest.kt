@@ -19,6 +19,9 @@ import com.fundcircle.app.domain.model.PaymentMethod
 import com.fundcircle.app.domain.model.VoidMetadata
 import com.fundcircle.app.presentation.components.CHEVRON_TEST_TAG
 import com.fundcircle.app.presentation.theme.FundCircleTheme
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import com.fundcircle.app.R
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -38,6 +41,8 @@ class EntryScreenTest {
 
     @get:Rule
     val rule = createComposeRule()
+
+    private fun text(id: Int): String = ApplicationProvider.getApplicationContext<Context>().getString(id)
 
     private val zone = TimeZone.getDefault()
     private fun at(month: Int, day: Int, hour: Int = 12): Long =
@@ -139,5 +144,22 @@ class EntryScreenTest {
         listOf("Completed", "Posted", "Verified", "REVERSED", "Transparency", "Audit", "Transaction").forEach {
             rule.onAllNodesWithText(it, substring = true, ignoreCase = false).assertCountEquals(0)
         }
+    }
+
+    @Test
+    fun aFailedLoad_saysSo_andOffersTryAgain() {
+        show(TransactionDetailUiState(isLoading = false, loadProblem = EntryLoadProblem.FAILED))
+
+        rule.onNodeWithText(text(R.string.entry_error_load_title)).assertExists()
+        rule.onNodeWithText(text(R.string.home_retry)).performClick()
+        assertThat(actions).contains(TransactionDetailUiAction.Retry)
+    }
+
+    @Test
+    fun aMissingEntry_isNotAvailable_withNoTryAgain() {
+        show(TransactionDetailUiState(isLoading = false, loadProblem = EntryLoadProblem.NOT_FOUND))
+
+        rule.onNodeWithText(text(R.string.entry_unavailable_title)).assertExists()
+        rule.onNodeWithText(text(R.string.home_retry)).assertDoesNotExist()
     }
 }

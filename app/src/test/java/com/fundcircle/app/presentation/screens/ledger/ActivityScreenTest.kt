@@ -19,6 +19,8 @@ import com.fundcircle.app.domain.model.PaymentMethod
 import com.fundcircle.app.domain.model.TransactionItem
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.google.common.truth.Truth.assertThat
+import androidx.compose.ui.test.hasScrollToKeyAction
+import androidx.compose.ui.test.performScrollToKey
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -87,6 +89,15 @@ class ActivityScreenTest {
         rule.onNodeWithText("+৳30,000 −৳8,500").assertExists()
         rule.onNodeWithText("You", useUnmergedTree = true).assertExists()
         rule.onNodeWithText("Yesterday, cash", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun eachEntry_isItsOwnListItem_soItAnimatesOnItsOwn() {
+        show(state())
+
+        // A key exists for every entry only when each entry is its own lazy item (Modifier.animateItem per row).
+        rule.onNode(hasScrollToKeyAction()).performScrollToKey("month-2026-11-e2")
+        rule.onNodeWithText("Registration fee", substring = true, useUnmergedTree = true).assertExists()
     }
 
     @Test

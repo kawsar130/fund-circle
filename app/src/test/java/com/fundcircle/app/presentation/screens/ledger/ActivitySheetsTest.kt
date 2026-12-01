@@ -16,6 +16,7 @@ import com.fundcircle.app.domain.model.PaymentMethod
 import com.fundcircle.app.domain.model.ReportType
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.google.common.truth.Truth.assertThat
+import com.fundcircle.app.R
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,8 +41,8 @@ class ActivitySheetsTest {
         rule.setContent { FundCircleTheme(darkTheme = false) { FiltersSheet(filters = filters, onAction = { actions += it }) } }
     }
 
-    private fun showExport(state: ExportSheetState = ExportSheetState()) {
-        rule.setContent { FundCircleTheme(darkTheme = false) { ExportSheet(state = state, pickableMonths = months, onAction = { actions += it }) } }
+    private fun showExport(state: ExportSheetState = ExportSheetState(), canExport: Boolean = true) {
+        rule.setContent { FundCircleTheme(darkTheme = false) { ExportSheet(state = state, pickableMonths = months, onAction = { actions += it }, canExport = canExport) } }
     }
 
     @Test
@@ -208,5 +209,12 @@ class ActivitySheetsTest {
         assertThat(Export.onHideRequest(ExportSheetState(period = month, isPickingMonth = true))).isEqualTo(Export.HideRequest.BackToChoices)
         assertThat(Export.onHideRequest(ExportSheetState())).isEqualTo(Export.HideRequest.Close)
         assertThat(Export.onHideRequest(ExportSheetState(isExporting = true))).isEqualTo(Export.HideRequest.Stay)
+    }
+
+    @Test
+    fun exportButton_isOffUntilEntriesHaveLoaded() {
+        showExport(canExport = false)
+
+        rule.onNodeWithText(rule.activity.getString(R.string.export_button)).assertIsNotEnabled()
     }
 }
