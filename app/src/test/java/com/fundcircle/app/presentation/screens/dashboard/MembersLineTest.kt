@@ -43,4 +43,21 @@ class MembersLineTest {
         assertThat(result.initials).containsExactly("KA")
         assertThat(result.count).isEqualTo(1)
     }
+
+    @Test
+    fun invitedMembers_countOnHome_asOnYourCircles() {
+        val line = MembersLine.build(
+            listOf(
+                member("Kawsar Ahmed", "ka@example.com", 1L),
+                member("Nasrin Akter", "na@example.com", 2L, MemberStatus.PENDING),
+                member("Karim Mia", "km@example.com", 3L, MemberStatus.INACTIVE),
+                member("Rahim Uddin", "ru@example.com", 4L, MemberStatus.LEFT)
+            ),
+            selfEmail = "ka@example.com"
+        )
+
+        // Your circles counts active and invited members (memberCount), so Home does too.
+        assertThat(line.count).isEqualTo(2)
+        assertThat(line.initials).containsExactly("NA")
+    }
 }

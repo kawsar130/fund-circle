@@ -7,7 +7,7 @@ import androidx.navigation.NavOptionsBuilder
  * Back-stack moves shared by the nav graph. They keep one rule: inside a circle, system
  * Back ends at the Circle Hub, and Back from the Hub leaves the app.
  *
- *   Hub -> Dashboard -> (one circle tab) -> detail screens
+ *   Hub -> Dashboard -> circle screens (Activity, Members, Settings) -> detail screens
  */
 internal object CircleNavigation {
 
