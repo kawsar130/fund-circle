@@ -1,6 +1,9 @@
 package com.fundcircle.app.presentation.screens.transaction
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -150,7 +153,9 @@ fun RecordTransactionSheet(
         ),
         shape = DesignTokens.SheetShape,
         containerColor = MaterialTheme.colorScheme.background,
-        modifier = modifier
+        // At full height the sheet (and its drag handle) would run under the status bar; this margin
+        // keeps its top edge below the clock.
+        modifier = modifier.windowInsetsPadding(WindowInsets.statusBars)
     ) {
         NewEntryContent(
             state = state,

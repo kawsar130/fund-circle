@@ -121,6 +121,8 @@ fun TransactionsLedgerRoute(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .windowInsetsPadding(WindowInsets.navigationBars)
+                // Above the floating button, so a "Saved" message never hides it.
+                .padding(bottom = HomeLayout.snackbarLift(state.showsFloatingAddEntry))
         )
     }
 
@@ -140,7 +142,7 @@ fun TransactionsLedgerScreen(
     onAction: (LedgerUiAction) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val showsFloatingAddEntry = state.canAddEntries && state.hasAnyEntries
+    val showsFloatingAddEntry = state.showsFloatingAddEntry
     // Back while searching closes the search: one level up (spec 5).
     BackHandler(enabled = state.isSearchActive) { onAction(LedgerUiAction.ToggleSearch) }
     Box(
