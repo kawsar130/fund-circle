@@ -123,17 +123,30 @@ class MemberPageTest {
     fun details_nullForMembers_listedForAdmin() {
         assertThat(build(isAdmin = false, isSelf = true).details).isNull()
         assertThat(build().details!!.map { it.label }).containsExactly(
-            R.string.member_fact_phone, R.string.member_fact_nid, R.string.member_fact_nominee,
+            R.string.member_fact_number, R.string.member_fact_phone, R.string.member_fact_nid, R.string.member_fact_nominee,
             R.string.member_fact_relationship, R.string.member_fact_nominee_phone
         ).inOrder()
+    }
+
+    @Test
+    fun admin_seesTheMembersNumberFirst() {
+        val number = build().details!!.first()
+
+        assertThat(number.label).isEqualTo(R.string.member_fact_number)
+        assertThat(number.value).isEqualTo(UiText.DynamicString("FC-002"))
+    }
+
+    @Test
+    fun admin_onTheirOwnPage_hasNoDetailsPanel_onlyMyDetails() {
+        assertThat(build(isAdmin = true, isSelf = true).details).isNull()
     }
 
     @Test
     fun details_blankNominee_readsNotProvidedYet() {
         val details = build().details!!
         assertThat(details.single { it.label == R.string.member_fact_nominee_phone }.value).isNull()
-        assertThat(build(kyc = null).details!!.drop(1).map { it.value }).containsExactly(null, null, null, null)
-        assertThat(build(member = nasrin.copy(phone = "")).details!!.first().value).isNull()
+        assertThat(build(kyc = null).details!!.drop(2).map { it.value }).containsExactly(null, null, null, null)
+        assertThat(build(member = nasrin.copy(phone = "")).details!!.single { it.label == R.string.member_fact_phone }.value).isNull()
     }
 
     @Test
