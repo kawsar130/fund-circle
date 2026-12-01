@@ -15,7 +15,11 @@ interface MemberRemoteDataSource {
     suspend fun getMemberKyc(fundId: String, userId: String): Result<MemberKycDto>
     suspend fun updateMemberKyc(fundId: String, kyc: MemberKycDto): Result<Unit>
     suspend fun inviteMember(fundId: String, member: CircleMemberDto): Result<Unit>
-    suspend fun toggleMemberStatus(fundId: String, userId: String, status: String): Result<Unit>
-    /** Marks the member LEFT and takes [email] off the circle's memberEmails, in one batch. */
-    suspend fun leaveCircle(fundId: String, memberDocId: String, email: String): Result<Unit>
+    /** Sets the member's status and moves the circle's memberCount by [memberCountChange], in one batch. */
+    suspend fun toggleMemberStatus(fundId: String, userId: String, status: String, memberCountChange: Int): Result<Unit>
+    /**
+     * Marks the member LEFT, takes [email] off the circle's memberEmails and moves memberCount by
+     * [memberCountChange], in one batch.
+     */
+    suspend fun leaveCircle(fundId: String, memberDocId: String, email: String, memberCountChange: Int): Result<Unit>
 }

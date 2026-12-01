@@ -155,11 +155,23 @@ function invite(db, id, email) {
 }
 
 // Same shape as MemberRemoteDataSourceImpl.leaveCircle: the member document turns LEFT and stays,
-// and the email comes off memberEmails in the same batch so the circle leaves Your circles.
-function leave(db, memberDoc, email, { status = 'LEFT', fund = { memberEmails: arrayRemove(email), updatedAt: NOW() } } = {}) {
+// and in the same batch the email comes off memberEmails, so the circle leaves Your circles, and
+// memberCount drops by one, so Your circles stops counting them.
+function leave(db, memberDoc, email, {
+  status = 'LEFT',
+  fund = { memberEmails: arrayRemove(email), memberCount: increment(-1), updatedAt: NOW() },
+} = {}) {
   const b = writeBatch(db);
   b.update(doc(db, `funds/${F}/members/${memberDoc}`), { status, lastActiveAt: NOW() });
   if (fund) b.update(doc(db, 'funds', F), fund);
+  return b.commit();
+}
+
+// Same shape as MemberRemoteDataSourceImpl.toggleMemberStatus: the status and memberCount move together.
+function setStatus(db, memberDoc, status, countChange) {
+  const b = writeBatch(db);
+  b.update(doc(db, `funds/${F}/members/${memberDoc}`), { status, lastActiveAt: NOW() });
+  b.update(doc(db, 'funds', F), { memberCount: increment(countChange), updatedAt: NOW() });
   return b.commit();
 }
 
@@ -224,6 +236,15 @@ describe('app flows that must keep working', () => {
     () => seed({ adminId: 'invite-1', adminEmail: 'member@x.com' }));
   allow('admin deactivates a member', () =>
     updateDoc(doc(admin(), `funds/${F}/members/invite-1`), { status: 'INACTIVE', lastActiveAt: NOW() }));
+  allow('admin deactivates a member and memberCount drops in the same batch', () =>
+    setStatus(admin(), 'invite-1', 'INACTIVE', -1));
+  allow('admin reactivates a member and memberCount rises in the same batch', () =>
+    setStatus(admin(), 'invite-1', 'ACTIVE', 1), async () => {
+      await seed({ memberCount: 1 });
+      await unsafe(`funds/${F}/members/invite-1`, { status: 'INACTIVE' });
+    });
+  allow('a deactivated member leaves without touching memberCount', () => leave(member(), 'invite-1', 'member@x.com',
+    { fund: { memberEmails: arrayRemove('member@x.com'), updatedAt: NOW() } }));
   allow('invited member writes own KYC', () =>
     setDoc(doc(member(), `funds/${F}/members/invite-1/kyc/identity`), kyc(false), { merge: true }));
   allow('invited member reads own KYC', () => getDoc(doc(member(), `funds/${F}/members/invite-1/kyc/identity`)));
@@ -318,8 +339,12 @@ describe('attacks that must be denied', () => {
     deny('member marks self LEFT but keeps access', () => leave(member(), 'invite-1', 'member@x.com', { fund: null }));
     deny('member takes another email off memberEmails', () =>
       updateDoc(doc(member(), 'funds', F), { memberEmails: arrayRemove('admin@x.com'), updatedAt: NOW() }));
-    deny('leaving member also changes memberCount', () => leave(member(), 'invite-1', 'member@x.com',
-      { fund: { memberEmails: arrayRemove('member@x.com'), memberCount: increment(-1), updatedAt: NOW() } }));
+    deny('leaving member takes two off memberCount', () => leave(member(), 'invite-1', 'member@x.com',
+      { fund: { memberEmails: arrayRemove('member@x.com'), memberCount: increment(-2), updatedAt: NOW() } }));
+    deny('leaving member raises memberCount', () => leave(member(), 'invite-1', 'member@x.com',
+      { fund: { memberEmails: arrayRemove('member@x.com'), memberCount: increment(1), updatedAt: NOW() } }));
+    deny('member lowers memberCount without leaving', () =>
+      updateDoc(doc(member(), 'funds', F), { memberCount: increment(-1), updatedAt: NOW() }));
     deny('former member reads the circle after leaving', async () => {
       await leave(member(), 'invite-1', 'member@x.com');
       return getDoc(doc(member(), 'funds', F));

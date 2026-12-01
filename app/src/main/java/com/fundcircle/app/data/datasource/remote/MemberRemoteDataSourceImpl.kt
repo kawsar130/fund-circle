@@ -154,19 +154,33 @@ class MemberRemoteDataSourceImpl @Inject constructor(
     override suspend fun toggleMemberStatus(
         fundId: String,
         userId: String,
-        status: String
+        status: String,
+        memberCountChange: Int
     ): Result<Unit> = try {
-        val memberRef = firestore.collection(COLLECTION_FUNDS)
-            .document(fundId)
-            .collection(COLLECTION_MEMBERS)
-            .document(userId)
+        val batch = firestore.batch()
+        val fundRef = firestore.collection(COLLECTION_FUNDS).document(fundId)
+        val memberRef = fundRef.collection(COLLECTION_MEMBERS).document(userId)
+        val now = System.currentTimeMillis()
 
-        memberRef.update(
+        batch.update(
+            memberRef,
             mapOf(
                 FIELD_STATUS to status,
-                FIELD_LAST_ACTIVE_AT to System.currentTimeMillis()
+                FIELD_LAST_ACTIVE_AT to now
             )
-        ).awaitSyncOrQueue(networkMonitor)
+        )
+        // Your circles shows memberCount, so it moves with the status in the same write.
+        if (memberCountChange != 0) {
+            batch.update(
+                fundRef,
+                mapOf(
+                    FIELD_MEMBER_COUNT to FieldValue.increment(memberCountChange.toLong()),
+                    FIELD_UPDATED_AT to now
+                )
+            )
+        }
+
+        batch.commit().awaitSyncOrQueue(networkMonitor)
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -177,14 +191,16 @@ class MemberRemoteDataSourceImpl @Inject constructor(
     /**
      * Ends the signed-in member's membership in one batch. Their member document stays, marked
      * LEFT, so the record keeps their history (Invariant 4); their email comes off `memberEmails`,
-     * which Your circles, the five-circle limit and read access all go by (Invariant 3).
+     * which Your circles, the five-circle limit and read access all go by (Invariant 3), and
+     * memberCount, which Your circles shows, moves by [memberCountChange].
      * Rules see every write in a batch against the state before it, so the member still has
      * access while both writes are checked.
      */
     override suspend fun leaveCircle(
         fundId: String,
         memberDocId: String,
-        email: String
+        email: String,
+        memberCountChange: Int
     ): Result<Unit> = try {
         val batch = firestore.batch()
         val fundRef = firestore.collection(COLLECTION_FUNDS).document(fundId)
@@ -200,13 +216,12 @@ class MemberRemoteDataSourceImpl @Inject constructor(
                 FIELD_LAST_ACTIVE_AT to now
             )
         )
-        batch.update(
-            fundRef,
-            mapOf(
-                FIELD_MEMBER_EMAILS to FieldValue.arrayRemove(*emails.toTypedArray()),
-                FIELD_UPDATED_AT to now
-            )
-        )
+        val fundUpdate = buildMap<String, Any> {
+            put(FIELD_MEMBER_EMAILS, FieldValue.arrayRemove(*emails.toTypedArray()))
+            if (memberCountChange != 0) put(FIELD_MEMBER_COUNT, FieldValue.increment(memberCountChange.toLong()))
+            put(FIELD_UPDATED_AT, now)
+        }
+        batch.update(fundRef, fundUpdate)
 
         batch.commit().awaitSyncOrQueue(networkMonitor)
         Result.success(Unit)

@@ -11,11 +11,13 @@ import javax.inject.Inject
 class ToggleMemberStatusUseCase @Inject constructor(
     private val memberRepository: MemberRepository
 ) {
+    /** Moves the member from [from] to [to], and the circle's member count with them. */
     suspend operator fun invoke(
         fundId: String,
         userId: String,
-        status: MemberStatus
+        from: MemberStatus,
+        to: MemberStatus
     ): Result<Unit> {
-        return memberRepository.toggleMemberStatus(fundId, userId, status)
+        return memberRepository.toggleMemberStatus(fundId, userId, to, MemberStatus.memberCountChange(from, to))
     }
 }

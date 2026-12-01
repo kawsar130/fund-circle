@@ -155,9 +155,16 @@ class MemberDetailViewModel @Inject constructor(
             return
         }
 
+        // The count change depends on where the member is coming from; with no member loaded,
+        // the page offers no actions.
+        val from = state.member?.status ?: run {
+            setState { copy(pendingAction = null) }
+            return
+        }
+
         setState { copy(isUpdatingStatus = true) }
         viewModelScope.launch {
-            toggleMemberStatusUseCase(state.fundId, state.userId, action.target).fold(
+            toggleMemberStatusUseCase(state.fundId, state.userId, from, action.target).fold(
                 onSuccess = {
                     setState { copy(isUpdatingStatus = false, pendingAction = null) }
                     sendEffect(MemberDetailUiEffect.ShowSnackbar(UiText.StringResource(doneMessage(action))))
