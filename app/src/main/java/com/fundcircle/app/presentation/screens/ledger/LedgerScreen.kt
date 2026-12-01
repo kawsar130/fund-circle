@@ -179,7 +179,8 @@ fun TransactionsLedgerScreen(
                         RoundIconButton(
                             icon = Icons.Outlined.IosShare,
                             contentDescription = stringResource(R.string.activity_export_cd),
-                            onClick = { onAction(LedgerUiAction.OpenExport) }
+                            onClick = { onAction(LedgerUiAction.OpenExport) },
+                            enabled = state.canExport
                         )
                     }
                 )
@@ -215,7 +216,7 @@ fun TransactionsLedgerScreen(
         FiltersSheet(filters = state.filters, onAction = onAction)
     }
     state.export?.let { export ->
-        ExportSheet(state = export, pickableMonths = state.pickableMonths, onAction = onAction)
+        ExportSheet(state = export, pickableMonths = state.pickableMonths, onAction = onAction, canExport = state.canExport)
     }
 }
 

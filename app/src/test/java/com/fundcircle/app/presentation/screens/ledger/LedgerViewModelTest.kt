@@ -440,4 +440,37 @@ class LedgerViewModelTest {
         assertThat(vm.uiState.value.loadError).isNull()
         assertThat(vm.ids()).containsExactly("e1", "d1").inOrder()
     }
+
+    @Test
+    fun export_whileEntriesAreStillLoading_doesNothing() = runTest {
+        stubFile()
+        every { observeDepositsUseCase(fundId) } returns kotlinx.coroutines.flow.flow { kotlinx.coroutines.awaitCancellation() }
+        val vm = createViewModel()
+        advanceUntilIdle()
+        vm.onAction(LedgerUiAction.OpenExport)
+        vm.onAction(LedgerUiAction.Export)
+        advanceUntilIdle()
+
+        // A file made now would quietly leave out the deposits that haven't arrived yet.
+        assertThat(vm.uiState.value.canExport).isFalse()
+        verify(exactly = 0) { generateReportCsvUseCase(any(), any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun export_afterALoadErrorAndRetry_works() = runTest {
+        stubFile()
+        every { observeDepositsUseCase(fundId) } returns kotlinx.coroutines.flow.flow { throw IllegalStateException("offline") }
+        val vm = createViewModel()
+        advanceUntilIdle()
+        assertThat(vm.uiState.value.canExport).isFalse()
+
+        every { observeDepositsUseCase(fundId) } returns flowOf(listOf(deposit))
+        vm.onAction(LedgerUiAction.Retry)
+        advanceUntilIdle()
+        vm.onAction(LedgerUiAction.OpenExport)
+        vm.onAction(LedgerUiAction.Export)
+        advanceUntilIdle()
+
+        verify(exactly = 1) { generateReportCsvUseCase(any(), any(), any(), any(), any(), any()) }
+    }
 }

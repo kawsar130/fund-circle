@@ -187,7 +187,7 @@ class LedgerViewModel @Inject constructor(
 
     private fun export() {
         val sheet = uiState.value.export ?: return
-        if (sheet.isExporting) return
+        if (sheet.isExporting || !uiState.value.canExport) return
         val circle = circle ?: return
         val deposits = deposits.orEmpty()
         val expenses = expenses.orEmpty()

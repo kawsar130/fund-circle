@@ -59,7 +59,7 @@ internal object Export {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ExportSheet(state: ExportSheetState, pickableMonths: List<YearMonth>, onAction: (LedgerUiAction) -> Unit) {
+fun ExportSheet(state: ExportSheetState, pickableMonths: List<YearMonth>, onAction: (LedgerUiAction) -> Unit, canExport: Boolean = true) {
     val currentState by rememberUpdatedState(state)
     val currentOnAction by rememberUpdatedState(onAction)
     ModalBottomSheet(
@@ -86,13 +86,13 @@ fun ExportSheet(state: ExportSheetState, pickableMonths: List<YearMonth>, onActi
         // sheet behind mid-export and close the month page outright. The content's BackHandler decides instead.
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false)
     ) {
-        ExportSheetContent(state = state, pickableMonths = pickableMonths, onAction = onAction)
+        ExportSheetContent(state = state, pickableMonths = pickableMonths, onAction = onAction, canExport = canExport)
     }
 }
 
 /** The sheet's content: the choices, or the month page. Back follows [Export.onHideRequest]. */
 @Composable
-internal fun ExportSheetContent(state: ExportSheetState, pickableMonths: List<YearMonth>, onAction: (LedgerUiAction) -> Unit) {
+internal fun ExportSheetContent(state: ExportSheetState, pickableMonths: List<YearMonth>, onAction: (LedgerUiAction) -> Unit, canExport: Boolean = true) {
     BackHandler {
         when (Export.onHideRequest(state)) {
             Export.HideRequest.BackToChoices -> onAction(LedgerUiAction.StopPickingMonth)
@@ -109,13 +109,13 @@ internal fun ExportSheetContent(state: ExportSheetState, pickableMonths: List<Ye
         if (state.isPickingMonth) {
             MonthPicker(state = state, months = pickableMonths, onAction = onAction)
         } else {
-            ExportChoicesContent(state = state, pickableMonths = pickableMonths, onAction = onAction)
+            ExportChoicesContent(state = state, pickableMonths = pickableMonths, onAction = onAction, canExport = canExport)
         }
     }
 }
 
 @Composable
-private fun ExportChoicesContent(state: ExportSheetState, pickableMonths: List<YearMonth>, onAction: (LedgerUiAction) -> Unit) {
+private fun ExportChoicesContent(state: ExportSheetState, pickableMonths: List<YearMonth>, onAction: (LedgerUiAction) -> Unit, canExport: Boolean) {
     SheetBar(title = stringResource(R.string.export_title))
     PanelLabel(text = stringResource(R.string.export_what))
     Panel {
@@ -178,7 +178,7 @@ private fun ExportChoicesContent(state: ExportSheetState, pickableMonths: List<Y
     PrimaryButton(
         text = stringResource(R.string.export_button),
         onClick = { onAction(LedgerUiAction.Export) },
-        enabled = !state.isExporting,
+        enabled = canExport && !state.isExporting,
         modifier = Modifier.padding(start = DesignTokens.ScreenEdge, end = DesignTokens.ScreenEdge, top = 24.dp)
     )
 }
