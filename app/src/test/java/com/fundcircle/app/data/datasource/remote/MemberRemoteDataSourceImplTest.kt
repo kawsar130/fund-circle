@@ -4,9 +4,12 @@ import com.fundcircle.app.core.network.NetworkMonitor
 import com.google.android.gms.tasks.Tasks
 import com.google.common.truth.Truth.assertThat
 import com.google.firebase.firestore.CollectionReference
+import com.fundcircle.app.data.dto.CircleMemberDto
 import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.WriteBatch
 import io.mockk.every
 import io.mockk.mockk
@@ -28,6 +31,8 @@ class MemberRemoteDataSourceImplTest {
     private val fundDoc: DocumentReference = mockk(relaxed = true)
     private val membersCollection: CollectionReference = mockk(relaxed = true)
     private val memberDoc: DocumentReference = mockk(relaxed = true)
+    private val countsCollection: CollectionReference = mockk(relaxed = true)
+    private val countDoc: DocumentReference = mockk(relaxed = true)
     private val networkMonitor: NetworkMonitor = mockk()
     private val arrayRemoved = mutableListOf<List<Any?>>()
     private val incremented = mutableListOf<Long>()
@@ -56,6 +61,8 @@ class MemberRemoteDataSourceImplTest {
         every { fundsCollection.document(fundId) } returns fundDoc
         every { fundDoc.collection("members") } returns membersCollection
         every { membersCollection.document(memberDocId) } returns memberDoc
+        every { firestore.collection("circle_counts") } returns countsCollection
+        every { countsCollection.document("member@example.com") } returns countDoc
         every { batch.commit() } returns Tasks.forResult(null)
         every { networkMonitor.isOnline } returns MutableStateFlow(true)
 
@@ -83,7 +90,7 @@ class MemberRemoteDataSourceImplTest {
         // Your circles and the five-circle limit query memberEmails, so the email comes off it,
         // and Your circles' "2 members" comes from memberCount, so that drops by one.
         assertThat(fundUpdate.captured.keys).containsExactly("memberEmails", "memberCount", "updatedAt")
-        assertThat(incremented).containsExactly(-1L)
+        assertThat(incremented).containsExactly(-1L, -1L) // memberCount and the circle count
         assertThat(arrayRemoved).containsExactly(listOf("member@example.com"))
         verify(exactly = 1) { batch.commit() }
         verify(exactly = 0) { memberDoc.update(any<Map<String, Any>>()) }
@@ -142,5 +149,52 @@ class MemberRemoteDataSourceImplTest {
         verify(exactly = 1) { batch.update(memberDoc, any<Map<String, Any>>()) }
         verify(exactly = 0) { batch.update(fundDoc, any<Map<String, Any>>()) }
         verify(exactly = 1) { batch.commit() }
+    }
+
+    @Test
+    fun leaveCircle_lowersTheirCircleCount_inTheSameBatch() = runTest {
+        val countUpdate = slot<Map<String, Any>>()
+        every { batch.set(countDoc, capture(countUpdate), SetOptions.merge()) } returns batch
+
+        dataSource.leaveCircle(fundId, memberDocId, "Member@Example.com", memberCountChange = -1)
+
+        // The five-circle limit reads this count, so it drops with the email in one write.
+        assertThat(countUpdate.captured.keys).containsExactly("count", "lastFundId")
+        assertThat(countUpdate.captured["lastFundId"]).isEqualTo(fundId)
+        assertThat(incremented).contains(-1L)
+        verify(exactly = 1) { batch.commit() }
+    }
+
+    @Test
+    fun inviteMember_raisesTheirCircleCount_inTheSameBatch() = runTest {
+        val countUpdate = slot<Map<String, Any>>()
+        every { membersCollection.document("invite-2") } returns memberDoc
+        every { batch.set(countDoc, capture(countUpdate), SetOptions.merge()) } returns batch
+
+        val result = dataSource.inviteMember(fundId, CircleMemberDto(userId = "invite-2", email = "member@example.com"))
+
+        assertThat(result.isSuccess).isTrue()
+        assertThat(countUpdate.captured["lastFundId"]).isEqualTo(fundId)
+        assertThat(incremented).containsExactly(1L, 1L) // memberCount and the circle count
+        verify(exactly = 1) { batch.commit() }
+    }
+
+    @Test
+    fun getCircleCount_readsTheStoredNumber() = runTest {
+        val snapshot: DocumentSnapshot = mockk {
+            every { exists() } returns true
+            every { getLong("count") } returns 3L
+        }
+        every { countDoc.get() } returns Tasks.forResult(snapshot)
+
+        assertThat(dataSource.getCircleCount("Member@Example.com").getOrThrow()).isEqualTo(3)
+    }
+
+    @Test
+    fun getCircleCount_withNoCounterYet_isZero() = runTest {
+        val snapshot: DocumentSnapshot = mockk { every { exists() } returns false }
+        every { countDoc.get() } returns Tasks.forResult(snapshot)
+
+        assertThat(dataSource.getCircleCount("member@example.com").getOrThrow()).isEqualTo(0)
     }
 }

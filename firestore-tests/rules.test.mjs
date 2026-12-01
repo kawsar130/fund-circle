@@ -50,10 +50,13 @@ const newbie = as('newUid', 'New.User@X.com');
 
 // --- Fixtures ---------------------------------------------------------------------------------
 
-async function seed(fundOverrides = {}) {
+async function seed(fundOverrides = {}, counts = { 'admin@x.com': 1, 'member@x.com': 1 }) {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
+    for (const [email, count] of Object.entries(counts)) {
+      await setDoc(doc(db, 'circle_counts', email), { count, lastFundId: 'seed' });
+    }
     await setDoc(doc(db, 'funds', F), {
       fundId: F, name: 'Circle', description: null, currency: 'BDT', adminId: 'adminUid', adminEmail: 'admin@x.com',
       memberEmails: ['admin@x.com', 'member@x.com'], memberCount: 2, totalDeposits: 1000, totalExpenses: 100,
@@ -144,8 +147,13 @@ function reverse(db, coll, id, amount, voidedBy = 'admin@x.com', { touchMember =
   return b.commit();
 }
 
-function invite(db, id, email) {
+// One counter per email: how many circles it belongs to. It moves in the same batch as memberEmails.
+const countUp = (db, b, email, fundId = F, by = 1) =>
+  b.set(doc(db, 'circle_counts', email), { count: increment(by), lastFundId: fundId }, { merge: true });
+
+function invite(db, id, email, { count = true, by = 1 } = {}) {
   const b = writeBatch(db);
+  if (count) countUp(db, b, email, F, by);
   b.set(doc(db, `funds/${F}/members/${id}`), {
     userId: id, memberId: 'FC-003', email, name: 'Invitee', phone: '01711111111', role: 'MEMBER', status: 'ACTIVE',
     totalContributed: 0, joinedAt: NOW(), lastActiveAt: NOW(),
@@ -160,8 +168,10 @@ function invite(db, id, email) {
 function leave(db, memberDoc, email, {
   status = 'LEFT',
   fund = { memberEmails: arrayRemove(email), memberCount: increment(-1), updatedAt: NOW() },
+  count = true,
 } = {}) {
   const b = writeBatch(db);
+  if (count) countUp(db, b, email.toLowerCase(), F, -1);
   b.update(doc(db, `funds/${F}/members/${memberDoc}`), { status, lastActiveAt: NOW() });
   if (fund) b.update(doc(db, 'funds', F), fund);
   return b.commit();
@@ -197,6 +207,7 @@ describe('app flows that must keep working', () => {
       totalContributed: 0, joinedAt: NOW(), lastActiveAt: NOW(),
     });
     b.set(doc(db, 'users/newUid'), { createdCircleCount: increment(1) }, { merge: true });
+    countUp(db, b, 'new.user@x.com', 'f2');
     return b.commit();
   });
   allow('query my circles (array-contains email)', () =>
@@ -249,6 +260,50 @@ describe('app flows that must keep working', () => {
     setDoc(doc(member(), `funds/${F}/members/invite-1/kyc/identity`), kyc(false), { merge: true }));
   allow('invited member reads own KYC', () => getDoc(doc(member(), `funds/${F}/members/invite-1/kyc/identity`)));
   allow('admin reads a member KYC', () => getDoc(doc(admin(), `funds/${F}/members/invite-1/kyc/identity`)));
+});
+
+// Same shape as FundRemoteDataSourceImpl.createCircle, as newbie (new.user@x.com).
+function createCircle(db, id, { count = true, by = 1 } = {}) {
+  const b = writeBatch(db);
+  b.set(doc(db, 'funds', id), newFundDoc(id));
+  b.set(doc(db, `funds/${id}/members/newUid`), {
+    userId: 'newUid', memberId: 'FC-001', email: 'new.user@x.com', name: 'N', role: 'ADMIN', status: 'ACTIVE',
+    totalContributed: 0, joinedAt: NOW(), lastActiveAt: NOW(),
+  });
+  if (count) countUp(db, b, 'new.user@x.com', id, by);
+  return b.commit();
+}
+
+const atLimit = (email) => () => seed({}, { 'admin@x.com': 1, 'member@x.com': 1, [email]: 5 });
+
+describe('five-circle limit', () => {
+  allow('a signed-in user reads anyone\'s circle count', () => getDoc(doc(admin(), 'circle_counts', 'third@x.com')));
+  deny('a signed-out visitor reads a circle count', () =>
+    getDoc(doc(env.unauthenticatedContext().firestore(), 'circle_counts', 'member@x.com')));
+
+  allow('add a member who is in four circles', () => invite(admin(), 'invite-2', 'third@x.com'),
+    () => seed({}, { 'admin@x.com': 1, 'member@x.com': 1, 'third@x.com': 4 }));
+  allow('add a member who has no counter yet (in no circles)', () => invite(admin(), 'invite-2', 'third@x.com'));
+  deny('add a member who is already in five circles', () => invite(admin(), 'invite-2', 'third@x.com'),
+    atLimit('third@x.com'));
+  deny('add a member without raising their counter', () => invite(admin(), 'invite-2', 'third@x.com', { count: false }));
+  deny('add a member and raise their counter by two', () => invite(admin(), 'invite-2', 'third@x.com', { by: 2 }));
+
+  allow('create a circle while in four', () => createCircle(newbie(), 'f2'),
+    () => seed({}, { 'new.user@x.com': 4 }));
+  deny('create a sixth circle', () => createCircle(newbie(), 'f2'), atLimit('new.user@x.com'));
+  deny('create a circle without raising the counter', () => createCircle(newbie(), 'f2', { count: false }));
+
+  allow('leaving lowers the counter by one', () => leave(member(), 'invite-1', 'member@x.com'));
+  deny('leave without lowering the counter', () => leave(member(), 'invite-1', 'member@x.com', { count: false }));
+
+  deny('lower your own counter without leaving', () =>
+    setDoc(doc(member(), 'circle_counts', 'member@x.com'), { count: increment(-1), lastFundId: F }, { merge: true }));
+  deny('raise someone\'s counter without adding them', () =>
+    setDoc(doc(admin(), 'circle_counts', 'third@x.com'), { count: increment(1), lastFundId: F }, { merge: true }));
+  deny('reset a counter to zero', () =>
+    setDoc(doc(member(), 'circle_counts', 'member@x.com'), { count: 0, lastFundId: F }));
+  deny('delete a counter', () => deleteDoc(doc(member(), 'circle_counts', 'member@x.com')));
 });
 
 describe('attacks that must be denied', () => {

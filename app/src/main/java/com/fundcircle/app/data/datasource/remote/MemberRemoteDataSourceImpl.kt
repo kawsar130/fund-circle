@@ -143,8 +143,19 @@ class MemberRemoteDataSourceImpl @Inject constructor(
             )
         )
 
+        CircleCounts.move(firestore, batch, member.email, fundId, change = 1)
+
         batch.commit().awaitSyncOrQueue(networkMonitor)
         Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        Result.failure(e)
+    }
+
+    override suspend fun getCircleCount(email: String): Result<Int> = try {
+        val snapshot = CircleCounts.ref(firestore, email).get().await()
+        Result.success(if (snapshot.exists()) snapshot.getLong(CircleCounts.FIELD_COUNT)?.toInt() ?: 0 else 0)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Throwable) {
@@ -222,6 +233,7 @@ class MemberRemoteDataSourceImpl @Inject constructor(
             put(FIELD_UPDATED_AT, now)
         }
         batch.update(fundRef, fundUpdate)
+        CircleCounts.move(firestore, batch, email, fundId, change = -1)
 
         batch.commit().awaitSyncOrQueue(networkMonitor)
         Result.success(Unit)

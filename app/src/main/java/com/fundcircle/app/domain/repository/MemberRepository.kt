@@ -30,6 +30,9 @@ interface MemberRepository {
      */
     suspend fun updateMemberKyc(fundId: String, kyc: MemberKyc): Result<Unit>
 
+    /** How many circles [email] belongs to, for the five-circle limit. */
+    suspend fun getCircleCount(email: String): Result<Int>
+
     /**
      * Dispatches an atomic circle membership addition and in-app invitation.
      */

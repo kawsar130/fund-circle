@@ -14,7 +14,10 @@ interface MemberRemoteDataSource {
     fun observeMember(fundId: String, userId: String): Flow<CircleMemberDto?>
     suspend fun getMemberKyc(fundId: String, userId: String): Result<MemberKycDto>
     suspend fun updateMemberKyc(fundId: String, kyc: MemberKycDto): Result<Unit>
+    /** Adds the member and their email to the circle, and raises their circle count, in one batch. */
     suspend fun inviteMember(fundId: String, member: CircleMemberDto): Result<Unit>
+    /** How many circles [email] belongs to (the five-circle limit); 0 when it has no count yet. */
+    suspend fun getCircleCount(email: String): Result<Int>
     /** Sets the member's status and moves the circle's memberCount by [memberCountChange], in one batch. */
     suspend fun toggleMemberStatus(fundId: String, userId: String, status: String, memberCountChange: Int): Result<Unit>
     /**

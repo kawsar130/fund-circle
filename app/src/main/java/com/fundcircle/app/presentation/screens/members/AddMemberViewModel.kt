@@ -67,6 +67,8 @@ class AddMemberViewModel @Inject constructor(
 
     private fun AddMemberUiState.failed(error: Throwable): AddMemberUiState = when (error) {
         is FundCircleError.Conflict.DuplicateEntry -> copy(isSubmitting = false, emailError = UiText.StringResource(R.string.add_member_error_duplicate))
+        is FundCircleError.Business.MemberCircleLimitReached ->
+            copy(isSubmitting = false, emailError = UiText.StringResource(R.string.add_member_error_circle_limit))
         is FundCircleError.Validation.MemberNameRequired -> copy(isSubmitting = false, nameError = UiText.StringResource(R.string.add_member_error_name))
         is FundCircleError.Validation.InvalidPhone -> copy(isSubmitting = false, phoneError = UiText.StringResource(R.string.add_member_error_phone))
         is FundCircleError.Validation.InvalidEmail -> copy(isSubmitting = false, emailError = UiText.StringResource(R.string.add_member_error_email))

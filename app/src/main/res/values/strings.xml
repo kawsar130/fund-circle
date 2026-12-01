@@ -265,6 +265,7 @@
     <string name="add_member_error_email">Enter a Gmail address</string>
     <string name="add_member_error_phone">Enter an 11-digit phone number</string>
     <string name="add_member_error_duplicate">This Google account is already in the circle.</string>
+    <string name="add_member_error_circle_limit">This Google account is already in five circles.</string>
     <!-- Member (spec 6.9) -->
     <string name="member_joined">Joined %1$s</string>
     <string name="member_joined_admin">Joined %1$s, admin</string>
