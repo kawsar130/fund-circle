@@ -1,0 +1,101 @@
+package com.fundcircle.app.data.datasource.remote
+
+import com.fundcircle.app.core.network.NetworkMonitor
+import com.google.android.gms.tasks.Tasks
+import com.google.common.truth.Truth.assertThat
+import com.google.firebase.firestore.CollectionReference
+import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.WriteBatch
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.slot
+import io.mockk.unmockkStatic
+import io.mockk.verify
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+
+class MemberRemoteDataSourceImplTest {
+
+    private val firestore: FirebaseFirestore = mockk(relaxed = true)
+    private val batch: WriteBatch = mockk(relaxed = true)
+    private val fundsCollection: CollectionReference = mockk(relaxed = true)
+    private val fundDoc: DocumentReference = mockk(relaxed = true)
+    private val membersCollection: CollectionReference = mockk(relaxed = true)
+    private val memberDoc: DocumentReference = mockk(relaxed = true)
+    private val networkMonitor: NetworkMonitor = mockk()
+    private val arrayRemoved = mutableListOf<List<Any?>>()
+
+    private lateinit var dataSource: MemberRemoteDataSourceImpl
+
+    private val fundId = "fund-test-100"
+    // Invited members' documents are keyed by a generated ID, not their Auth UID.
+    private val memberDocId = "invite-uuid-9"
+
+    @Before
+    fun setUp() {
+        mockkStatic(FieldValue::class)
+        every { FieldValue.arrayRemove(*anyVararg()) } answers {
+            @Suppress("UNCHECKED_CAST")
+            val values = (args[0] as Array<Any?>).toList()
+            arrayRemoved += values
+            mockk(name = "arrayRemove($values)")
+        }
+        every { firestore.batch() } returns batch
+        every { firestore.collection("funds") } returns fundsCollection
+        every { fundsCollection.document(fundId) } returns fundDoc
+        every { fundDoc.collection("members") } returns membersCollection
+        every { membersCollection.document(memberDocId) } returns memberDoc
+        every { batch.commit() } returns Tasks.forResult(null)
+        every { networkMonitor.isOnline } returns MutableStateFlow(true)
+
+        dataSource = MemberRemoteDataSourceImpl(firestore, networkMonitor)
+    }
+
+    @After
+    fun tearDown() {
+        unmockkStatic(FieldValue::class)
+    }
+
+    @Test
+    fun leaveCircle_marksMemberLeftAndTakesTheirEmailOffTheCircle_inOneBatch() = runTest {
+        val memberUpdate = slot<Map<String, Any>>()
+        val fundUpdate = slot<Map<String, Any>>()
+        every { batch.update(memberDoc, capture(memberUpdate)) } returns batch
+        every { batch.update(fundDoc, capture(fundUpdate)) } returns batch
+
+        val result = dataSource.leaveCircle(fundId, memberDocId, "member@example.com")
+
+        assertThat(result.isSuccess).isTrue()
+        // The member document stays, marked LEFT, so the record keeps their history.
+        assertThat(memberUpdate.captured["status"]).isEqualTo("LEFT")
+        assertThat(memberUpdate.captured.keys).containsExactly("status", "lastActiveAt")
+        // Your circles and the five-circle limit query memberEmails, so the email comes off it.
+        assertThat(fundUpdate.captured.keys).containsExactly("memberEmails", "updatedAt")
+        assertThat(arrayRemoved).containsExactly(listOf("member@example.com"))
+        verify(exactly = 1) { batch.commit() }
+        verify(exactly = 0) { memberDoc.update(any<Map<String, Any>>()) }
+        verify(exactly = 0) { fundDoc.update(any<Map<String, Any>>()) }
+    }
+
+    @Test
+    fun leaveCircle_removesTheStoredLowerCaseEmail() = runTest {
+        dataSource.leaveCircle(fundId, memberDocId, "Member@Example.com")
+
+        assertThat(arrayRemoved.single()).contains("member@example.com")
+    }
+
+    @Test
+    fun leaveCircle_reportsAFailedCommit() = runTest {
+        every { batch.commit() } returns Tasks.forException(IllegalStateException("denied"))
+
+        val result = dataSource.leaveCircle(fundId, memberDocId, "member@example.com")
+
+        assertThat(result.isFailure).isTrue()
+    }
+}

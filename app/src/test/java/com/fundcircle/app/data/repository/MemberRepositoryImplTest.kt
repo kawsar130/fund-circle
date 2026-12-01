@@ -222,4 +222,24 @@ class MemberRepositoryImplTest {
         assertThat(result.isSuccess).isTrue()
         io.mockk.coVerify { remoteDataSource.toggleMemberStatus(fundId, "user-2", "INACTIVE") }
     }
+
+    @Test
+    fun leaveCircle_delegatesToDataSource() = runTest(testDispatcher) {
+        io.mockk.coEvery { remoteDataSource.leaveCircle(fundId, "invite-9", "bob@example.com") } returns Result.success(Unit)
+
+        val result = repository.leaveCircle(fundId, "invite-9", "bob@example.com")
+
+        assertThat(result.isSuccess).isTrue()
+        io.mockk.coVerify(exactly = 1) { remoteDataSource.leaveCircle(fundId, "invite-9", "bob@example.com") }
+    }
+
+    @Test
+    fun leaveCircle_permissionDenied_mapsToNotAuthorized() = runTest(testDispatcher) {
+        val denied = FirebaseFirestoreException("denied", FirebaseFirestoreException.Code.PERMISSION_DENIED)
+        io.mockk.coEvery { remoteDataSource.leaveCircle(any(), any(), any()) } returns Result.failure(denied)
+
+        val result = repository.leaveCircle(fundId, "invite-9", "bob@example.com")
+
+        assertThat(result.exceptionOrNull()).isEqualTo(FundCircleError.Authorization.NotAuthorized)
+    }
 }

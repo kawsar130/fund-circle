@@ -44,7 +44,8 @@ rules_version = '2';
 //   - updatedAt: int (epoch ms) - Last update timestamp
 //
 // Subcollection: /funds/{fundId}/members/{userId}
-// Document ID: userId (Firebase Auth UID)
+// Document ID: userId (the creator's Firebase Auth UID; a generated ID for invited members,
+//              whose UID is unknown when they are added. Members are matched by email.)
 // Fields:
 //   - userId: string - Member Auth UID
 //   - memberId: string (e.g. 'FC-001') - Sequential member identifier
@@ -307,6 +308,19 @@ service cloud.firestore {
         && (after.adminEmail in after.memberEmails || after.adminEmail.lower() in after.memberEmails);
     }
 
+    // A member who is not the admin leaves: their own email, and nothing else, comes off
+    // memberEmails, so the circle leaves Your circles and the five-circle limit. The member
+    // rule requires their document to turn LEFT in the same write (isSelfMemberUpdate).
+    // Rules check each write in a batch against the state before it, so the leaver still
+    // passes isMemberOf for both writes.
+    function isSelfLeave() {
+      let before = resource.data;
+      let after = request.resource.data;
+      return !isAdminOf(before)
+        && changed().hasOnly(['memberEmails', 'updatedAt'])
+        && after.memberEmails == before.memberEmails.removeAll([myEmail(), request.auth.token.email]);
+    }
+
     match /funds/{fundId} {
       allow read: if isMemberOf(resource.data);
       allow create: if validNewFund(fundId);
@@ -316,7 +330,8 @@ service cloud.firestore {
                         || isExpenseRecord(fundId)
                         || isDepositVoid(fundId)
                         || isExpenseVoid(fundId)
-                        || isAdminGovernance());
+                        || isAdminGovernance()
+                        || isSelfLeave());
       allow delete: if false; // Zero hard deletes (Invariant 4)
 
       // -------------------------------------------------------------
@@ -368,15 +383,19 @@ service cloud.firestore {
           && (resource.data.email.lower() != fund.adminEmail.lower() || after.status == 'ACTIVE');
       }
 
-      // A member may edit their own contact details or leave. The admin
-      // cannot leave without transferring ownership first.
+      // A member may edit their own contact details or leave. Leaving ends membership:
+      // the same write must take their email off memberEmails (isSelfLeave), and the
+      // document stays, marked LEFT, with their history. The admin cannot leave without
+      // transferring ownership first.
       function isSelfMemberUpdate() {
         let fund = get(fundPath(fundId)).data;
         return isMemberOf(fund)
           && resource.data.email.lower() == myEmail()
           && changed().hasOnly(['status', 'lastActiveAt', 'name', 'phone'])
           && (!changed().hasAny(['status'])
-              || (request.resource.data.status == 'LEFT' && !isAdminOf(fund)));
+              || (request.resource.data.status == 'LEFT'
+                  && !isAdminOf(fund)
+                  && !isMemberOf(getAfter(fundPath(fundId)).data)));
       }
 
       // Per-member aggregates move only with the deposit named in the fund's

@@ -147,10 +147,16 @@ class SettingsViewModel @Inject constructor(
         val state = uiState.value
         val circle = state.circle ?: return
         if (state.isActionInProgress) return
+        // Leaving writes to your own member document, found by uid or email: invited members'
+        // documents are keyed by a generated ID, not their Auth UID.
+        val member = state.currentMember
+        if (member == null) {
+            sendEffect(SettingsUiEffect.ShowSnackbar(UiText.StringResource(R.string.settings_error_leave)))
+            return
+        }
         setState { copy(isActionInProgress = true) }
         viewModelScope.launch {
-            // Invited members' documents are keyed by a generated ID, not their Auth UID.
-            val result = leaveCircleUseCase(fundId = fundId, userId = state.currentMember?.userId ?: state.currentUserId, circle = circle)
+            val result = leaveCircleUseCase(fundId = fundId, member = member, circle = circle)
             setState { copy(isActionInProgress = false, showLeaveDialog = false) }
             if (result.isSuccess) {
                 // Straight to Your circles; this screen and its messages go away with the circle.
@@ -170,7 +176,9 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             val result = transferAdminOwnershipUseCase(
                 fundId = fundId,
-                currentAdminUserId = state.currentUserId,
+                // Your member document ID, not your Auth UID: an admin who received the role by
+                // transfer was invited by email, so their document and circle.adminId hold a generated ID.
+                currentAdminUserId = state.currentMember?.userId ?: state.currentUserId,
                 newAdminUserId = newAdmin.userId,
                 newAdminEmail = newAdmin.email,
                 circle = circle

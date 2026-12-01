@@ -212,7 +212,7 @@ class SettingsViewModelTest {
     @Test
     fun leave_asMember_confirmThenGoesToYourCircles() = runTest {
         every { authRepository.userSession } returns flowOf(sampleMemberSession)
-        coEvery { leaveCircleUseCase(testFundId, "user-member-2", sampleCircle) } returns Result.success(Unit)
+        coEvery { leaveCircleUseCase(testFundId, regularMember, sampleCircle) } returns Result.success(Unit)
 
         val viewModel = createViewModel()
         advanceUntilIdle()
@@ -227,7 +227,7 @@ class SettingsViewModelTest {
             assertThat(awaitItem()).isEqualTo(SettingsUiEffect.NavigateToHub)
             expectNoEvents()
         }
-        coVerify(exactly = 1) { leaveCircleUseCase(testFundId, "user-member-2", sampleCircle) }
+        coVerify(exactly = 1) { leaveCircleUseCase(testFundId, regularMember, sampleCircle) }
     }
 
     @Test
@@ -235,7 +235,7 @@ class SettingsViewModelTest {
         val invitedMember = regularMember.copy(userId = "invite-uuid-9")
         every { observeCircleMembersUseCase(testFundId) } returns flowOf(listOf(adminMember, invitedMember))
         every { authRepository.userSession } returns flowOf(sampleMemberSession)
-        coEvery { leaveCircleUseCase(testFundId, "invite-uuid-9", sampleCircle) } returns Result.success(Unit)
+        coEvery { leaveCircleUseCase(testFundId, invitedMember, sampleCircle) } returns Result.success(Unit)
 
         val viewModel = createViewModel()
         advanceUntilIdle()
@@ -244,7 +244,46 @@ class SettingsViewModelTest {
         viewModel.onAction(SettingsUiAction.ConfirmLeaveCircle)
         advanceUntilIdle()
 
-        coVerify(exactly = 1) { leaveCircleUseCase(testFundId, "invite-uuid-9", sampleCircle) }
+        coVerify(exactly = 1) { leaveCircleUseCase(testFundId, invitedMember, sampleCircle) }
+    }
+
+    @Test
+    fun leave_withoutAMemberRecord_writesNothingAndSaysItFailed() = runTest {
+        every { authRepository.userSession } returns flowOf(sampleMemberSession)
+        every { observeCircleMembersUseCase(testFundId) } returns flowOf(listOf(adminMember))
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onAction(SettingsUiAction.OpenLeaveDialog)
+        viewModel.uiEffect.test {
+            viewModel.onAction(SettingsUiAction.ConfirmLeaveCircle)
+            advanceUntilIdle()
+            assertThat(awaitItem()).isEqualTo(SettingsUiEffect.ShowSnackbar(UiText.StringResource(R.string.settings_error_leave)))
+        }
+        coVerify(exactly = 0) { leaveCircleUseCase(any(), any(), any()) }
+    }
+
+    @Test
+    fun transfer_byAdminWithAGeneratedMemberId_sendsTheirMemberDocumentId() = runTest {
+        // An admin who received the role by transfer was invited by email: their member document,
+        // and circle.adminId, hold a generated ID, not their Auth UID.
+        val invitedAdmin = adminMember.copy(userId = "invite-uuid-1")
+        val circle = sampleCircle.copy(adminId = "invite-uuid-1")
+        every { observeCircleUseCase(testFundId) } returns flowOf(circle)
+        every { observeCircleMembersUseCase(testFundId) } returns flowOf(listOf(invitedAdmin, regularMember))
+        every { authRepository.userSession } returns flowOf(sampleAdminSession.copy(uid = "auth-uid-of-admin"))
+        coEvery { transferAdminOwnershipUseCase(any(), any(), any(), any(), any()) } returns Result.success(Unit)
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.activeMembers).containsExactly(regularMember)
+
+        viewModel.onAction(SettingsUiAction.ChooseNewAdmin(regularMember))
+        viewModel.onAction(SettingsUiAction.ConfirmTransferAdmin)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) {
+            transferAdminOwnershipUseCase(testFundId, "invite-uuid-1", "user-member-2", "member@example.com", circle)
+        }
     }
 
     @Test
