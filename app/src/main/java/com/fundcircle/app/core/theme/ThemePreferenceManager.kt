@@ -16,7 +16,8 @@ import javax.inject.Singleton
  */
 @Singleton
 class ThemePreferenceManager @Inject constructor(
-    @AppPreferences private val prefs: SharedPreferences
+    @AppPreferences private val prefs: SharedPreferences,
+    private val nightMode: AppNightMode
 ) {
     private val _appearance = MutableStateFlow(readPreference())
     val appearance: StateFlow<AppearanceMode> = _appearance.asStateFlow()
@@ -31,6 +32,12 @@ class ThemePreferenceManager @Inject constructor(
             }
         }.apply()
         _appearance.value = mode
+        nightMode.apply(mode)
+    }
+
+    /** Tells the system the saved choice; called when the app starts. */
+    fun applySaved() {
+        nightMode.apply(_appearance.value)
     }
 
     private fun readPreference(): AppearanceMode = when {

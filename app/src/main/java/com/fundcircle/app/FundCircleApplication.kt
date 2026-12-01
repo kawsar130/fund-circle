@@ -3,13 +3,20 @@ package com.fundcircle.app
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import com.fundcircle.app.core.theme.ThemePreferenceManager
 import dagger.hilt.android.HiltAndroidApp
+import javax.inject.Inject
 
 @HiltAndroidApp
 class FundCircleApplication : Application() {
 
+    @Inject
+    lateinit var themePreferenceManager: ThemePreferenceManager
+
     override fun onCreate() {
         super.onCreate()
+        // The saved Light or Dark choice reaches the system before any window is drawn.
+        themePreferenceManager.applySaved()
         createNotificationChannels()
     }
 

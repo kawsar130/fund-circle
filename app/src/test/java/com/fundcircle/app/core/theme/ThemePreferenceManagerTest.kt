@@ -6,6 +6,14 @@ import org.junit.Test
 
 class ThemePreferenceManagerTest {
 
+    /** Records what the system was told, as SystemAppNightMode would pass to UiModeManager. */
+    private class RecordingNightMode : AppNightMode {
+        val applied = mutableListOf<AppearanceMode>()
+        override fun apply(mode: AppearanceMode) { applied += mode }
+    }
+
+    private val nightMode = RecordingNightMode()
+
     private fun createFakePrefs(initial: Map<String, Any?> = emptyMap()): SharedPreferences {
         val storage = initial.toMutableMap()
         return object : SharedPreferences {
@@ -73,23 +81,23 @@ class ThemePreferenceManagerTest {
 
     @Test
     fun `appearance is SYSTEM when nothing was saved`() {
-        assertThat(ThemePreferenceManager(createFakePrefs()).appearance.value).isEqualTo(AppearanceMode.SYSTEM)
+        assertThat(ThemePreferenceManager(createFakePrefs(), nightMode).appearance.value).isEqualTo(AppearanceMode.SYSTEM)
     }
 
     @Test
     fun `setAppearance persists LIGHT and DARK across instances`() {
         val prefs = createFakePrefs()
 
-        ThemePreferenceManager(prefs).setAppearance(AppearanceMode.DARK)
-        assertThat(ThemePreferenceManager(prefs).appearance.value).isEqualTo(AppearanceMode.DARK)
+        ThemePreferenceManager(prefs, nightMode).setAppearance(AppearanceMode.DARK)
+        assertThat(ThemePreferenceManager(prefs, nightMode).appearance.value).isEqualTo(AppearanceMode.DARK)
 
-        ThemePreferenceManager(prefs).setAppearance(AppearanceMode.LIGHT)
-        assertThat(ThemePreferenceManager(prefs).appearance.value).isEqualTo(AppearanceMode.LIGHT)
+        ThemePreferenceManager(prefs, nightMode).setAppearance(AppearanceMode.LIGHT)
+        assertThat(ThemePreferenceManager(prefs, nightMode).appearance.value).isEqualTo(AppearanceMode.LIGHT)
     }
 
     @Test
     fun `setAppearance emits the new mode at once`() {
-        val manager = ThemePreferenceManager(createFakePrefs())
+        val manager = ThemePreferenceManager(createFakePrefs(), nightMode)
         manager.setAppearance(AppearanceMode.DARK)
         assertThat(manager.appearance.value).isEqualTo(AppearanceMode.DARK)
     }
@@ -97,14 +105,14 @@ class ThemePreferenceManagerTest {
     @Test
     fun `setAppearance SYSTEM removes the saved choice`() {
         val prefs = createFakePrefs()
-        val manager = ThemePreferenceManager(prefs)
+        val manager = ThemePreferenceManager(prefs, nightMode)
 
         manager.setAppearance(AppearanceMode.DARK)
         manager.setAppearance(AppearanceMode.SYSTEM)
 
         assertThat(prefs.contains(ThemePreferenceManager.KEY_DARK_THEME_OVERRIDE)).isFalse()
         assertThat(manager.appearance.value).isEqualTo(AppearanceMode.SYSTEM)
-        assertThat(ThemePreferenceManager(prefs).appearance.value).isEqualTo(AppearanceMode.SYSTEM)
+        assertThat(ThemePreferenceManager(prefs, nightMode).appearance.value).isEqualTo(AppearanceMode.SYSTEM)
     }
 
     @Test
@@ -112,8 +120,8 @@ class ThemePreferenceManagerTest {
         val dark = createFakePrefs(mapOf(ThemePreferenceManager.KEY_DARK_THEME_OVERRIDE to true))
         val light = createFakePrefs(mapOf(ThemePreferenceManager.KEY_DARK_THEME_OVERRIDE to false))
 
-        assertThat(ThemePreferenceManager(dark).appearance.value).isEqualTo(AppearanceMode.DARK)
-        assertThat(ThemePreferenceManager(light).appearance.value).isEqualTo(AppearanceMode.LIGHT)
+        assertThat(ThemePreferenceManager(dark, nightMode).appearance.value).isEqualTo(AppearanceMode.DARK)
+        assertThat(ThemePreferenceManager(light, nightMode).appearance.value).isEqualTo(AppearanceMode.LIGHT)
     }
 
     @Test
@@ -122,5 +130,21 @@ class ThemePreferenceManagerTest {
         assertThat(AppearanceMode.SYSTEM.isDark(systemIsDark = false)).isFalse()
         assertThat(AppearanceMode.LIGHT.isDark(systemIsDark = true)).isFalse()
         assertThat(AppearanceMode.DARK.isDark(systemIsDark = false)).isTrue()
+    }
+
+    @Test
+    fun `choosing a mode tells the system, so the splash and window follow it`() {
+        ThemePreferenceManager(createFakePrefs(), nightMode).setAppearance(AppearanceMode.DARK)
+
+        assertThat(nightMode.applied).containsExactly(AppearanceMode.DARK)
+    }
+
+    @Test
+    fun `applySaved tells the system the stored choice`() {
+        val prefs = createFakePrefs(mapOf(ThemePreferenceManager.KEY_DARK_THEME_OVERRIDE to false))
+
+        ThemePreferenceManager(prefs, nightMode).applySaved()
+
+        assertThat(nightMode.applied).containsExactly(AppearanceMode.LIGHT)
     }
 }

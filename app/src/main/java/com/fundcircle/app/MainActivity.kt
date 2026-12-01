@@ -1,12 +1,16 @@
 package com.fundcircle.app
 
+import android.content.res.Configuration
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
+import androidx.activity.SystemBarStyle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -16,7 +20,9 @@ import com.fundcircle.app.presentation.common.WriteRejectionUiAction
 import com.fundcircle.app.presentation.common.WriteRejectionViewModel
 import com.fundcircle.app.presentation.components.WriteRejectionNotice
 import com.fundcircle.app.presentation.navigation.FundCircleNavHost
+import com.fundcircle.app.presentation.theme.DarkColorScheme
 import com.fundcircle.app.presentation.theme.FundCircleTheme
+import com.fundcircle.app.presentation.theme.LightColorScheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -29,7 +35,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        applySavedAppearanceToWindow()
 
         setContent {
             val appearance by themePreferenceManager.appearance.collectAsStateWithLifecycle()
@@ -48,5 +54,22 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /**
+     * Before the first frame, the window background and system bar icons follow the saved choice,
+     * not the phone's own mode, so a forced Light or Dark doesn't flash the other one at start.
+     */
+    private fun applySavedAppearanceToWindow() {
+        val systemIsDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val dark = themePreferenceManager.appearance.value.isDark(systemIsDark)
+        val background = (if (dark) DarkColorScheme else LightColorScheme).background.toArgb()
+        val bars = if (dark) {
+            SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+        }
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+        window.setBackgroundDrawable(ColorDrawable(background))
     }
 }
