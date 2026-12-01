@@ -26,6 +26,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
@@ -211,7 +214,13 @@ fun FieldRow(
             .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
             .topDivider(showDivider, colors.outlineVariant, DesignTokens.RowPaddingHorizontal)
             .rowClick(onClick)
-            .semantics(mergeDescendants = true) {}
+            .semantics(mergeDescendants = true) {
+                // A new error is read out after Save, not only when the row is reached.
+                if (error != null) {
+                    error(error)
+                    liveRegion = LiveRegionMode.Polite
+                }
+            }
             .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = 13.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -244,7 +253,9 @@ fun FieldInputRow(
     error: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     showDivider: Boolean = false,
-    singleLine: Boolean = false
+    singleLine: Boolean = false,
+    enabled: Boolean = true,
+    autoFocus: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
     val focusRequester = remember { FocusRequester() }
@@ -254,11 +265,17 @@ fun FieldInputRow(
             .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
             .topDivider(showDivider, colors.outlineVariant, DesignTokens.RowPaddingHorizontal)
             // The whole row is the touch target, not just the one-line field (Invariant 7).
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+            .clickable(enabled = enabled, interactionSource = remember { MutableInteractionSource() }, indication = null) {
                 focusRequester.requestFocus()
             }
+            // The live region sits on the row TalkBack already knows, not on the error text: a node that
+            // first appears with a live region is not announced, a known node that gains one is.
+            .semantics { if (error != null) liveRegion = LiveRegionMode.Polite }
             .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = 13.dp)
     ) {
+        if (autoFocus && enabled) {
+            LaunchedEffect(Unit) { focusRequester.requestFocus() }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(text = label, style = FundCircleType.fieldText, color = colors.onSurface)
             BasicTextField(
@@ -268,6 +285,7 @@ fun FieldInputRow(
                 cursorBrush = SolidColor(colors.onSurface),
                 keyboardOptions = keyboardOptions,
                 singleLine = singleLine,
+                enabled = enabled,
                 modifier = Modifier
                     .weight(1f)
                     .focusRequester(focusRequester)
@@ -297,7 +315,10 @@ fun FieldInputRow(
     }
 }
 
-/** One choice of several: its name, an optional quiet detail, and a check mark when chosen. Read out as a radio button. */
+/**
+ * One choice of several: its name, an optional quiet detail, and a check mark when chosen. Read out as a
+ * radio button, or as a plain button when [role] is [Role.Button] (a list of actions).
+ */
 @Composable
 fun CheckRow(
     text: String,
@@ -305,7 +326,8 @@ fun CheckRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     showDivider: Boolean = false,
-    detail: String? = null
+    detail: String? = null,
+    role: Role = Role.RadioButton
 ) {
     val colors = MaterialTheme.colorScheme
     Column(modifier) {
@@ -322,7 +344,10 @@ fun CheckRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
-                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+                .then(
+                    if (role == Role.RadioButton) Modifier.selectable(selected = selected, role = role, onClick = onClick)
+                    else Modifier.clickable(role = role, onClick = onClick)
+                )
                 .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = DesignTokens.RowPaddingVertical),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically

@@ -17,6 +17,10 @@ import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -152,5 +156,12 @@ class MembersScreenTest {
         show(state())
         rule.onNodeWithText("Nasrin Akter").performClick()
         assertThat(actions).contains(MembersRosterUiAction.ClickMember("u2"))
+    }
+
+    @Test
+    fun memberRow_isAButton() {
+        show(state())
+
+        rule.onNodeWithText("Nasrin Akter").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
     }
 }

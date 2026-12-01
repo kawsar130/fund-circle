@@ -25,6 +25,10 @@ import com.fundcircle.app.domain.model.PaymentMethod
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -162,5 +166,15 @@ class MemberScreenTest {
         rule.onNodeWithText(text(R.string.member_error_loading)).assertExists()
         rule.onNodeWithText(text(R.string.home_retry)).performClick()
         assertThat(actions).contains(MemberDetailUiAction.Refresh)
+    }
+
+    @Test
+    fun nationalIdRow_readsLabelAndValueTogether_withShowOnItsOwn() {
+        show(state())
+        scrollTo("******7890")
+
+        // The label and the masked number are one stop; Show is its own button.
+        rule.onNodeWithText("******7890").assert(hasText(text(R.string.member_fact_nid)))
+        rule.onNodeWithText(text(R.string.member_show)).assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
     }
 }

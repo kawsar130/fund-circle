@@ -30,6 +30,12 @@ import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
 
 /**
+ * The amount opens a digits-only pad. NumberPassword is the only Android pad without a "." or "," key;
+ * with a plain number pad, typing 12.5 one key at a time would enter 125 (whole amounts only, Invariant 1).
+ */
+internal val AmountFieldKeyboard = KeyboardOptions(keyboardType = KeyboardType.NumberPassword)
+
+/**
  * The large amount on the New entry sheet. It holds whole-unit digits only: typed or pasted text
  * goes through [AmountInput.accept], and the number shows with thousands separators. It stays on
  * one line and shrinks to fit, never below 40sp. [contentDescription] names the field for TalkBack.
@@ -75,7 +81,7 @@ fun AmountField(
                 singleLine = true,
                 cursorBrush = SolidColor(colors.onSurface),
                 visualTransformation = transformation,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                keyboardOptions = AmountFieldKeyboard,
                 // Hug the digits so the symbol and number stay centred together.
                 modifier = Modifier
                     .width(IntrinsicSize.Min)

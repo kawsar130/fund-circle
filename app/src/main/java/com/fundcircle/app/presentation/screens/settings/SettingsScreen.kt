@@ -195,7 +195,8 @@ private fun SettingsSheetsAndDialogs(state: SettingsUiState, onAction: (Settings
             selected = null,
             onChoose = { onAction(SettingsUiAction.ChooseNewAdmin(it)) },
             onDismiss = { onAction(SettingsUiAction.DismissTransfer) },
-            emptyText = stringResource(R.string.settings_transfer_none)
+            emptyText = stringResource(R.string.settings_transfer_none),
+            asActions = true
         )
     }
     state.transferTo?.let { member ->
