@@ -61,6 +61,8 @@ import com.fundcircle.app.presentation.components.EmptyState
 import com.fundcircle.app.presentation.components.EntryRow
 import com.fundcircle.app.presentation.components.FloatingPrimaryButton
 import com.fundcircle.app.presentation.components.Panel
+import com.fundcircle.app.presentation.components.SegmentPosition
+import com.fundcircle.app.presentation.components.PanelSegment
 import com.fundcircle.app.presentation.components.PanelLabel
 import com.fundcircle.app.presentation.components.RoundIconButton
 import com.fundcircle.app.presentation.components.ScreenTitle
@@ -313,23 +315,28 @@ private fun LazyListScope.monthItems(month: ActivityMonth, state: LedgerUiState,
             modifier = Modifier.animateItem()
         )
     }
-    item(key = "$key-panel") {
-        Panel(modifier = Modifier.animateItem()) {
-            month.entries.forEachIndexed { index, item ->
-                val content = item.toEntryRowContent(state.currency, state.selfEmail, state.now)
-                EntryRow(
-                    title = content.title.asString(),
-                    detail = content.detail.asText(),
-                    amount = content.amount,
-                    direction = content.direction,
-                    leading = content.leading,
-                    isReversed = content.isReversed,
-                    isPendingSync = content.isPendingSync,
-                    showDivider = index > 0,
-                    onClick = { onAction(LedgerUiAction.OpenEntry(item.id, item.isExpense)) }
-                )
+    // Each entry is its own item, so a single row slides in or out when a filter or a new entry
+    // changes the list; the segments together look like one panel per month.
+    month.entries.forEachIndexed { index, item ->
+        item(key = "$key-${item.id}") {
+            val content = item.toEntryRowContent(state.currency, state.selfEmail, state.now)
+            val position = SegmentPosition.of(index, month.entries.size)
+            Column(Modifier.animateItem()) {
+                PanelSegment(position = position) {
+                    EntryRow(
+                        title = content.title.asString(),
+                        detail = content.detail.asText(),
+                        amount = content.amount,
+                        direction = content.direction,
+                        leading = content.leading,
+                        isReversed = content.isReversed,
+                        isPendingSync = content.isPendingSync,
+                        showDivider = index > 0,
+                        onClick = { onAction(LedgerUiAction.OpenEntry(item.id, item.isExpense)) }
+                    )
+                }
+                if (position == SegmentPosition.LAST || position == SegmentPosition.ONLY) Spacer(Modifier.height(4.dp))
             }
         }
-        Spacer(Modifier.height(4.dp))
     }
 }

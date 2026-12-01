@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +32,43 @@ fun Panel(
             .fillMaxWidth()
             .padding(horizontal = DesignTokens.PanelInset)
             .clip(DesignTokens.PanelShape)
+            .background(MaterialTheme.colorScheme.surface),
+        content = content
+    )
+}
+
+/** Where a [PanelSegment] sits in a run of segments that together look like one [Panel]. */
+enum class SegmentPosition {
+    ONLY, FIRST, MIDDLE, LAST;
+
+    companion object {
+        fun of(index: Int, count: Int): SegmentPosition = when {
+            count <= 1 -> ONLY
+            index == 0 -> FIRST
+            index == count - 1 -> LAST
+            else -> MIDDLE
+        }
+    }
+}
+
+/**
+ * One slice of a panel, for lists where each row is its own lazy item (so each row animates on its
+ * own). Only the outer corners of the run are rounded, so stacked segments read as one [Panel].
+ */
+@Composable
+fun PanelSegment(
+    position: SegmentPosition,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val corner = DesignTokens.PanelCorner
+    val top = if (position == SegmentPosition.ONLY || position == SegmentPosition.FIRST) corner else 0.dp
+    val bottom = if (position == SegmentPosition.ONLY || position == SegmentPosition.LAST) corner else 0.dp
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = DesignTokens.PanelInset)
+            .clip(RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom))
             .background(MaterialTheme.colorScheme.surface),
         content = content
     )
