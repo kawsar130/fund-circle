@@ -119,6 +119,11 @@ fun MemberDetailScreen(
             }
         )
         when {
+            state.isMemberMissing -> EmptyState(
+                title = stringResource(R.string.member_error_not_found),
+                message = null,
+                modifier = Modifier.padding(top = 48.dp)
+            )
             error != null -> EmptyState(
                 title = error.asString(),
                 message = stringResource(R.string.members_error_message),

@@ -190,4 +190,13 @@ class MemberScreenTest {
         rule.onAllNodesWithText(text(R.string.member_not_provided)).assertCountEquals(0)
         assertThat(actions).contains(MemberDetailUiAction.RetryDetails)
     }
+
+    @Test
+    fun aMemberNotInTheCircle_isNotBlamedOnTheConnection() {
+        show(MemberDetailUiState(isLoading = false, loadError = UiText.StringResource(R.string.member_error_not_found)))
+
+        rule.onNodeWithText(text(R.string.member_error_not_found)).assertExists()
+        rule.onNodeWithText(text(R.string.members_error_message)).assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.home_retry)).assertDoesNotExist()
+    }
 }
