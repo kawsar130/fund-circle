@@ -81,6 +81,7 @@
     <string name="home_all_activity">All activity</string>
     <string name="home_see_all_new">See all in Activity</string>
     <string name="home_add_entry">Add entry</string>
+    <string name="common_loading">Loading</string>
     <string name="home_offline">Offline. Showing saved data.</string>
     <string name="home_locked">This circle is locked. No new entries.</string>
     <string name="home_empty_title">No entries yet</string>

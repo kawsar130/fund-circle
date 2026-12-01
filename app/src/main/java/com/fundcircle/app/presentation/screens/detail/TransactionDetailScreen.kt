@@ -44,6 +44,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.AmountFormatter
+import com.fundcircle.app.presentation.components.LoadingPlaceholder
 import com.fundcircle.app.presentation.components.EmptyState
 import com.fundcircle.app.presentation.components.FieldRow
 import com.fundcircle.app.presentation.components.HeroAmount
@@ -124,7 +125,7 @@ fun TransactionDetailScreen(
                 message = state.errorMessage.asString(),
                 modifier = Modifier.padding(top = 48.dp)
             )
-            else -> Unit // Quiet while loading (spec 10).
+            else -> LoadingPlaceholder() // Quiet loading (spec 10).
         }
     }
 

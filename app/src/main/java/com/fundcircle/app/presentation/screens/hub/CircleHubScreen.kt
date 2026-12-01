@@ -46,6 +46,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fundcircle.app.R
 import com.fundcircle.app.presentation.common.extractInitials
+import com.fundcircle.app.presentation.components.LoadingPlaceholder
 import com.fundcircle.app.presentation.components.ConfirmDialog
 import com.fundcircle.app.presentation.components.Avatar
 import com.fundcircle.app.presentation.components.EmptyState
@@ -141,7 +142,7 @@ fun CircleHubScreen(
                 }
             }
             when {
-                state.isLoading -> Unit // Quiet while loading (spec 10).
+                state.isLoading -> item(key = "loading") { LoadingPlaceholder(Modifier.animateItem()) } // Quiet loading (spec 10).
                 state.isEmpty -> item(key = "empty") {
                     EmptyState(
                         modifier = Modifier.animateItem(),

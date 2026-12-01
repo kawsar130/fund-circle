@@ -61,6 +61,7 @@ import com.fundcircle.app.domain.model.TransactionItem
 import com.fundcircle.app.presentation.common.MoneyText
 import com.fundcircle.app.presentation.common.asText
 import com.fundcircle.app.presentation.common.toEntryRowContent
+import com.fundcircle.app.presentation.components.LoadingPlaceholder
 import com.fundcircle.app.presentation.components.AvatarStack
 import com.fundcircle.app.presentation.components.EmptyState
 import com.fundcircle.app.presentation.components.EntryRow
@@ -179,7 +180,7 @@ fun DashboardScreen(
                             onAction = { onAction(DashboardUiAction.Refresh) }
                         )
                     }
-                    circle == null -> Unit // Quiet while loading (spec 10).
+                    circle == null -> item(key = "loading") { LoadingPlaceholder(Modifier.animateItem()) } // Quiet loading (spec 10).
                     else -> homeContent(state, circle, onAction)
                 }
             }

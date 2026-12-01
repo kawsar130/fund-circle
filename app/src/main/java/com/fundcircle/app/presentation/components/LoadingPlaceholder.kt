@@ -1,0 +1,62 @@
+package com.fundcircle.app.presentation.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.fundcircle.app.R
+import com.fundcircle.app.presentation.theme.DesignTokens
+import com.fundcircle.app.presentation.theme.FundCircleTheme
+import kotlinx.coroutines.delay
+
+const val LOADING_PLACEHOLDER_TAG = "loading_placeholder"
+
+/** How long a screen stays empty before the placeholder shows; most loads finish sooner. */
+const val LOADING_PLACEHOLDER_DELAY_MS = 500L
+
+/**
+ * A quiet stand-in while a screen loads (spec 10): nothing for the first half second, then a panel of
+ * [rows] blank lines in the avatar grey. No spinner, no text on screen; TalkBack hears "Loading".
+ */
+@Composable
+fun LoadingPlaceholder(modifier: Modifier = Modifier, rows: Int = 3) {
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(LOADING_PLACEHOLDER_DELAY_MS)
+        shown = true
+    }
+    if (!shown) return
+
+    val loading = stringResource(R.string.common_loading)
+    val line = FundCircleTheme.colors.avatar.copy(alpha = 0.6f)
+    Panel(
+        modifier = modifier
+            .padding(top = 8.dp)
+            .testTag(LOADING_PLACEHOLDER_TAG)
+            .semantics { contentDescription = loading }
+    ) {
+        repeat(rows) { index ->
+            Box(
+                Modifier
+                    .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = 15.dp)
+                    .fillMaxWidth(if (index % 2 == 0) 0.7f else 0.5f)
+                    .height(18.dp)
+                    .background(line, RoundedCornerShape(4.dp))
+            )
+        }
+    }
+}

@@ -53,6 +53,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fundcircle.app.R
 import com.fundcircle.app.presentation.common.asText
 import com.fundcircle.app.presentation.common.toEntryRowContent
+import com.fundcircle.app.presentation.components.LoadingPlaceholder
 import com.fundcircle.app.presentation.components.SearchField
 import com.fundcircle.app.presentation.components.Chip
 import com.fundcircle.app.presentation.components.ChipRow
@@ -254,7 +255,7 @@ private fun LazyListScope.activityContent(state: LedgerUiState, onAction: (Ledge
         }
     }
     when {
-        state.isLoading -> Unit // Quiet: nothing until the entries arrive (spec 10).
+        state.isLoading -> item(key = "loading") { LoadingPlaceholder(Modifier.animateItem()) } // Quiet loading (spec 10).
         state.loadError != null && !state.hasAnyEntries -> item(key = "error") {
             EmptyState(
                 title = stringResource(R.string.activity_error_title),
