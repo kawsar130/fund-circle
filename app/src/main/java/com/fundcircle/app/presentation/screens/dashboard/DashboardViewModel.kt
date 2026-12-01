@@ -9,7 +9,6 @@ import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.core.network.NetworkMonitor
 import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.FundCircleError
-import com.fundcircle.app.domain.model.UserSession
 import com.fundcircle.app.domain.repository.AuthRepository
 import com.fundcircle.app.domain.repository.LastVisitRepository
 import com.fundcircle.app.domain.usecase.ObserveCircleMembersUseCase
@@ -98,17 +97,20 @@ class DashboardViewModel @Inject constructor(
         homeJob = viewModelScope.launch {
             setState { copy(isLoading = true, errorMessage = null, now = clock.now()) }
 
-            val sessions: Flow<Pair<Session, UserSession>> = authRepository.userSession
+            // Only who is signed in matters here. A refreshed token, or Home marking this circle as the
+            // active one, changes the session object but must not restart the entry listeners.
+            val sessions: Flow<Session> = authRepository.userSession
                 .filterNotNull()
+                .map { user -> user.uid to user.email }
                 .distinctUntilChanged()
-                .map { user -> Session(user.uid, user.email, lastVisitFor(user.uid)) to user }
+                .map { (uid, email) -> Session(uid, email, lastVisitFor(uid)) }
 
-            val sessionAndEntries = sessions.flatMapLatest { (session, user) ->
+            val sessionAndEntries = sessions.flatMapLatest { session ->
                 val changed = session.lastVisit?.let {
                     observeEntriesChangedSinceUseCase(fundId, it, HomeEntriesBuilder.MAX_NEW + 1)
                 } ?: flowOf(emptyList())
                 combine(observeRecentTransactionsUseCase(fundId, RECENT_TX_LIMIT), changed) { recent, changedEntries ->
-                    Triple(session, user, HomeEntriesBuilder.build(recent, changedEntries, session.lastVisit))
+                    session to HomeEntriesBuilder.build(recent, changedEntries, session.lastVisit)
                 }
             }
 
@@ -116,7 +118,7 @@ class DashboardViewModel @Inject constructor(
                 observeCircleUseCase(fundId),
                 sessionAndEntries,
                 observeCircleMembersUseCase(fundId)
-            ) { circle, (session, _, entries), members ->
+            ) { circle, (session, entries), members ->
                 HomeData(circle, session, entries, MembersLine.build(members, session.email))
             }.catch { error ->
                 setState { copy(isLoading = false, errorMessage = error.toUiText()) }

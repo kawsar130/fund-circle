@@ -150,6 +150,8 @@ fun RecordTransactionSheet(
         ),
         shape = DesignTokens.SheetShape,
         containerColor = MaterialTheme.colorScheme.background,
+        // At full height (keyboard open) the drag handle sits behind the status bar. A top margin would
+        // move it, but the form then no longer fits above the keyboard and Save is cut off, so it stays.
         modifier = modifier
     ) {
         NewEntryContent(

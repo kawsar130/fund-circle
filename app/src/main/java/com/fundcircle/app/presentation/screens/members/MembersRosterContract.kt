@@ -26,6 +26,9 @@ data class MembersRosterUiState(
     val showAddMemberSheet: Boolean = false,
     val loadError: UiText? = null,
 ) : UiState {
+    /** The floating Add member button shows for the admin once the list has loaded. */
+    val showsAddMember: Boolean get() = canAddMembers && loadError == null && !isLoading
+
     /** Search appears once the list is long enough to need it (spec 6.8). */
     val showSearch: Boolean get() = members.size > SEARCH_FROM
 

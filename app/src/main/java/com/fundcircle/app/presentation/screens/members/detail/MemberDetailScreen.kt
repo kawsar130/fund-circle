@@ -39,6 +39,7 @@ import com.fundcircle.app.R
 import com.fundcircle.app.core.common.AmountFormatter
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.presentation.common.asText
+import com.fundcircle.app.presentation.components.LoadingPlaceholder
 import com.fundcircle.app.presentation.components.Avatar
 import com.fundcircle.app.presentation.components.ConfirmDialog
 import com.fundcircle.app.presentation.components.EmptyState
@@ -126,7 +127,7 @@ fun MemberDetailScreen(
                 modifier = Modifier.padding(top = 48.dp)
             )
             page != null -> MemberContent(state, page, onAction, Modifier.weight(1f))
-            else -> Unit // Quiet while loading (spec 10).
+            else -> LoadingPlaceholder() // Quiet loading (spec 10).
         }
     }
 

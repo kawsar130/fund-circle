@@ -62,6 +62,9 @@ data class LedgerUiState(
     val loadError: UiText? = null,
     val errorMessage: UiText? = null
 ) : UiState {
+    /** The floating Add entry button shows once there is something to add to, for those who can add. */
+    val showsFloatingAddEntry: Boolean get() = canAddEntries && hasAnyEntries
+
     val canAddEntries: Boolean get() = isAdmin && !isLocked
     val isFiltering: Boolean get() = filters.isAnyOn || searchQuery.isNotBlank()
 }

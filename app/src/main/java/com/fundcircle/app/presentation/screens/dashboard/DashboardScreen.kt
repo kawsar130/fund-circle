@@ -61,6 +61,7 @@ import com.fundcircle.app.domain.model.TransactionItem
 import com.fundcircle.app.presentation.common.MoneyText
 import com.fundcircle.app.presentation.common.asText
 import com.fundcircle.app.presentation.common.toEntryRowContent
+import com.fundcircle.app.presentation.components.LoadingPlaceholder
 import com.fundcircle.app.presentation.components.AvatarStack
 import com.fundcircle.app.presentation.components.EmptyState
 import com.fundcircle.app.presentation.components.EntryRow
@@ -115,6 +116,8 @@ fun DashboardRoute(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .windowInsetsPadding(WindowInsets.navigationBars)
+                // Above the floating button, so a "Saved" message never hides it.
+                .padding(bottom = HomeLayout.snackbarLift(state.showsFloatingAddEntry))
         )
     }
 
@@ -179,7 +182,7 @@ fun DashboardScreen(
                             onAction = { onAction(DashboardUiAction.Refresh) }
                         )
                     }
-                    circle == null -> Unit // Quiet while loading (spec 10).
+                    circle == null -> item(key = "loading") { LoadingPlaceholder(Modifier.animateItem()) } // Quiet loading (spec 10).
                     else -> homeContent(state, circle, onAction)
                 }
             }

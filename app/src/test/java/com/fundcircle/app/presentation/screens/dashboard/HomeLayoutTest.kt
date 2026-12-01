@@ -17,4 +17,11 @@ class HomeLayoutTest {
     fun withoutFloatingButton_stillClearsTheNavigationBar() {
         assertThat(HomeLayout.listBottomPadding(navigationBar = 48.dp, showsFloatingButton = false)).isEqualTo(72.dp)
     }
+
+    @Test
+    fun snackbarLift_clearsTheFloatingButton_onlyWhenItShows() {
+        // 24dp gap + 52dp button + 8dp, so a snackbar sits just above the button.
+        assertThat(HomeLayout.snackbarLift(showsFloatingButton = true)).isEqualTo(84.dp)
+        assertThat(HomeLayout.snackbarLift(showsFloatingButton = false)).isEqualTo(0.dp)
+    }
 }

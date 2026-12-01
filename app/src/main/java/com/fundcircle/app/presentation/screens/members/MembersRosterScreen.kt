@@ -93,6 +93,8 @@ fun MembersRosterRoute(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .windowInsetsPadding(WindowInsets.navigationBars)
+                // Above the floating button, so a "Saved" message never hides it.
+                .padding(bottom = HomeLayout.snackbarLift(state.showsAddMember))
         )
     }
 
@@ -114,7 +116,7 @@ fun MembersRosterScreen(
 ) {
     // Back while searching closes the search: one level up (spec 5).
     BackHandler(enabled = state.isSearchActive) { onAction(MembersRosterUiAction.SetSearchActive(false)) }
-    val showsAddMember = state.canAddMembers && state.loadError == null && !state.isLoading
+    val showsAddMember = state.showsAddMember
     Box(
         modifier = modifier
             .fillMaxSize()

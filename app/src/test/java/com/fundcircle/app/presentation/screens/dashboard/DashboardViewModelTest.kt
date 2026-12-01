@@ -135,6 +135,19 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun sessionRefresh_withTheSameUser_doesNotRestartHomesListeners() = runTest {
+        createViewModel()
+        advanceUntilIdle()
+
+        // A new ID token, or Home marking this circle as the active one, refreshes the session.
+        sessionFlow.value = admin.copy(idToken = "token-refreshed", activeCircleId = "another-circle")
+        advanceUntilIdle()
+
+        verify(exactly = 1) { observeRecentTransactionsUseCase(testFundId, 5) }
+        verify(exactly = 1) { observeEntriesChangedSinceUseCase(testFundId, any(), any()) }
+    }
+
+    @Test
     fun member_isNotAdmin() = runTest {
         sessionFlow.value = member
         val viewModel = createViewModel()
