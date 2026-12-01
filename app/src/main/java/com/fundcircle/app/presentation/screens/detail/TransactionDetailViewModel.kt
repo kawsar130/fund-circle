@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.util.Locale
 import java.util.TimeZone
@@ -94,6 +95,10 @@ class TransactionDetailViewModel @Inject constructor(
             is TransactionDetailUiAction.DismissError -> {
                 setState { copy(errorMessage = null) }
             }
+            TransactionDetailUiAction.Retry -> {
+                setState { copy(isLoading = true, loadProblem = null, errorMessage = null) }
+                observeTransactionData()
+            }
         }
     }
 
@@ -153,62 +158,50 @@ class TransactionDetailViewModel @Inject constructor(
         }
     }
 
+    private var entryJob: Job? = null
+
+    private fun problemFor(error: Throwable): EntryLoadProblem = when (error) {
+        is FundCircleError.NotFound -> EntryLoadProblem.NOT_FOUND
+        is FundCircleError.Authorization -> EntryLoadProblem.NOT_ALLOWED
+        else -> EntryLoadProblem.FAILED
+    }
+
+    private fun messageFor(problem: EntryLoadProblem): UiText = UiText.StringResource(
+        when (problem) {
+            EntryLoadProblem.NOT_FOUND -> R.string.entry_error_not_found
+            EntryLoadProblem.NOT_ALLOWED -> R.string.error_not_authorized
+            EntryLoadProblem.FAILED -> R.string.entry_error_loading
+        }
+    )
+
+    /** A failure before the entry was shown fills the screen; one after it is a one-off message. */
+    private fun TransactionDetailUiState.failedWith(problem: EntryLoadProblem): TransactionDetailUiState =
+        copy(isLoading = false, loadProblem = problem, errorMessage = messageFor(problem))
+
     private fun observeTransactionData() {
         if (fundId.isBlank() || txId.isBlank()) {
-            setState {
-                copy(
-                    isLoading = false,
-                    errorMessage = UiText.StringResource(R.string.entry_error_not_found)
-                )
-            }
+            setState { failedWith(EntryLoadProblem.NOT_FOUND) }
             return
         }
 
-        viewModelScope.launch {
+        entryJob?.cancel()
+        entryJob = viewModelScope.launch {
             if (isExpense) {
                 observeExpenseUseCase(fundId, txId)
-                    .catch { error ->
-                        setState {
-                            copy(
-                                isLoading = false,
-                                errorMessage = when (error) {
-                                    is FundCircleError.NotFound -> UiText.StringResource(R.string.entry_error_not_found)
-                                    is FundCircleError.Authorization -> UiText.StringResource(R.string.error_not_authorized)
-                                    else -> UiText.StringResource(R.string.entry_error_loading)
-                                }
-                            )
-                        }
-                    }
+                    .catch { error -> setState { failedWith(problemFor(error)) } }
                     .collectLatest { expense ->
                         setState {
-                            copy(
-                                isLoading = false,
-                                expense = expense,
-                                errorMessage = if (expense == null) UiText.StringResource(R.string.entry_error_not_found) else null
-                            ).withFacts()
+                            if (expense == null) failedWith(EntryLoadProblem.NOT_FOUND)
+                            else copy(isLoading = false, expense = expense, loadProblem = null, errorMessage = null).withFacts()
                         }
                     }
             } else {
                 observeDepositUseCase(fundId, txId)
-                    .catch { error ->
-                        setState {
-                            copy(
-                                isLoading = false,
-                                errorMessage = when (error) {
-                                    is FundCircleError.NotFound -> UiText.StringResource(R.string.entry_error_not_found)
-                                    is FundCircleError.Authorization -> UiText.StringResource(R.string.error_not_authorized)
-                                    else -> UiText.StringResource(R.string.entry_error_loading)
-                                }
-                            )
-                        }
-                    }
+                    .catch { error -> setState { failedWith(problemFor(error)) } }
                     .collectLatest { deposit ->
                         setState {
-                            copy(
-                                isLoading = false,
-                                deposit = deposit,
-                                errorMessage = if (deposit == null) UiText.StringResource(R.string.entry_error_not_found) else null
-                            ).withFacts()
+                            if (deposit == null) failedWith(EntryLoadProblem.NOT_FOUND)
+                            else copy(isLoading = false, deposit = deposit, loadProblem = null, errorMessage = null).withFacts()
                         }
                     }
             }

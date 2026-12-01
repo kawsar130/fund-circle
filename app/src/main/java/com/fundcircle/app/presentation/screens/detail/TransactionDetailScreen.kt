@@ -120,9 +120,18 @@ fun TransactionDetailScreen(
         )
         when {
             facts != null -> EntryContent(state, facts, onAction, Modifier.weight(1f))
-            state.errorMessage != null -> EmptyState(
+            state.loadProblem == EntryLoadProblem.FAILED -> EmptyState(
+                title = stringResource(R.string.entry_error_load_title),
+                message = stringResource(R.string.members_error_message),
+                actionLabel = stringResource(R.string.home_retry),
+                onAction = { onAction(TransactionDetailUiAction.Retry) },
+                modifier = Modifier.padding(top = 48.dp)
+            )
+            state.loadProblem != null -> EmptyState(
                 title = stringResource(R.string.entry_unavailable_title),
-                message = state.errorMessage.asString(),
+                message = stringResource(
+                    if (state.loadProblem == EntryLoadProblem.NOT_ALLOWED) R.string.error_not_authorized else R.string.entry_error_not_found
+                ),
                 modifier = Modifier.padding(top = 48.dp)
             )
             else -> LoadingPlaceholder() // Quiet loading (spec 10).

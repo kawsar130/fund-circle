@@ -214,6 +214,7 @@
     <string name="reverse_reason">Reason</string>
     <string name="reverse_reason_placeholder">Reason, for example entered twice</string>
     <string name="reverse_reason_error">Write a reason of 5 to 250 characters.</string>
+    <string name="entry_error_load_title">Could not load this entry</string>
     <string name="entry_error_not_found">This entry could not be found.</string>
     <string name="entry_error_loading">Could not load this entry. Try again.</string>
     <string name="reverse_error_already_reversed">This entry is already reversed.</string>

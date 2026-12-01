@@ -215,6 +215,31 @@ class TransactionDetailViewModelTest {
     }
 
     @Test
+    fun aFailedLoad_offersRetry_andRetryLoadsAgain() = runTest {
+        every { observeDepositUseCase(fundId, depositId) } returns kotlinx.coroutines.flow.flow { throw java.io.IOException("offline") }
+        val viewModel = createViewModel(isExpense = false)
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.loadProblem).isEqualTo(EntryLoadProblem.FAILED)
+
+        every { observeDepositUseCase(fundId, depositId) } returns flowOf(sampleDeposit)
+        viewModel.onAction(TransactionDetailUiAction.Retry)
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.loadProblem).isNull()
+        assertThat(viewModel.uiState.value.deposit).isEqualTo(sampleDeposit)
+    }
+
+    @Test
+    fun aMissingEntry_isNotFound() = runTest {
+        every { observeDepositUseCase(fundId, "dep-missing") } returns flowOf(null)
+
+        val viewModel = createViewModel(isExpense = false, txId = "dep-missing")
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.loadProblem).isEqualTo(EntryLoadProblem.NOT_FOUND)
+    }
+
+    @Test
     fun init_whenTransactionNotFound_emitsError() = runTest {
         every { observeDepositUseCase(fundId, "dep-missing") } returns flowOf(null)
 
