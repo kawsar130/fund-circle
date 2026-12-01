@@ -98,7 +98,12 @@ class LedgerViewModel @Inject constructor(
             is LedgerUiAction.OpenEntry -> sendEffect(LedgerUiEffect.NavigateToEntry(fundId, action.txId, action.isExpense))
             LedgerUiAction.AddEntry -> if (uiState.value.canAddEntries) sendEffect(LedgerUiEffect.OpenAddEntry(fundId))
             // The month list follows the calendar: a month that began while Activity was open is offered.
-            LedgerUiAction.OpenExport -> setState { copy(now = clock.now(), export = ExportSheetState()).withMonths() }
+            LedgerUiAction.OpenExport -> {
+                setState { copy(now = clock.now(), export = ExportSheetState()).withMonths() }
+                // A listener that failed while entries were on screen has no Retry of its own; opening
+                // Export loads again, so Export is never left off for good.
+                if (uiState.value.loadError != null) retryLoad()
+            }
             LedgerUiAction.DismissExport -> setState { if (export?.isExporting == true) this else copy(export = null) }
             is LedgerUiAction.SelectExportType -> updateExport { copy(type = action.type, error = null) }
             is LedgerUiAction.SelectExportPeriod -> updateExport { copy(period = action.period, isPickingMonth = false, error = null) }
@@ -106,13 +111,16 @@ class LedgerViewModel @Inject constructor(
             LedgerUiAction.StopPickingMonth -> updateExport { copy(isPickingMonth = false) }
             LedgerUiAction.Export -> export()
             LedgerUiAction.ReturnedToActivity -> setState { copy(now = clock.now()).withMonths() }
-            LedgerUiAction.Retry -> {
-                setState { copy(loadError = null) }
-                observeActivity()
-            }
+            LedgerUiAction.Retry -> retryLoad()
             LedgerUiAction.NavigateBack -> sendEffect(LedgerUiEffect.NavigateBack)
             LedgerUiAction.DismissError -> setState { copy(errorMessage = null) }
         }
+    }
+
+    /** Loads the entries again. Loading is recomputed at once, so Export stays off until both lists arrive. */
+    private fun retryLoad() {
+        setState { copy(loadError = null).withMonths() }
+        observeActivity()
     }
 
     private fun updateExport(change: ExportSheetState.() -> ExportSheetState) =

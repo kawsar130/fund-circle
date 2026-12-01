@@ -191,7 +191,9 @@ class TransactionDetailViewModel @Inject constructor(
                     .catch { error -> setState { failedWith(problemFor(error)) } }
                     .collectLatest { expense ->
                         setState {
-                            if (expense == null) failedWith(EntryLoadProblem.NOT_FOUND)
+                            // Gone after being shown (say, an offline save the server refused): drop it, so the
+                            // screen says so and Reverse is no longer offered.
+                            if (expense == null) copy(expense = null).withFacts().failedWith(EntryLoadProblem.NOT_FOUND)
                             else copy(isLoading = false, expense = expense, loadProblem = null, errorMessage = null).withFacts()
                         }
                     }
@@ -200,7 +202,7 @@ class TransactionDetailViewModel @Inject constructor(
                     .catch { error -> setState { failedWith(problemFor(error)) } }
                     .collectLatest { deposit ->
                         setState {
-                            if (deposit == null) failedWith(EntryLoadProblem.NOT_FOUND)
+                            if (deposit == null) copy(deposit = null).withFacts().failedWith(EntryLoadProblem.NOT_FOUND)
                             else copy(isLoading = false, deposit = deposit, loadProblem = null, errorMessage = null).withFacts()
                         }
                     }

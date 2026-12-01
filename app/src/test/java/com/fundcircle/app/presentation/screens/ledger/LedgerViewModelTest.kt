@@ -485,4 +485,39 @@ class LedgerViewModelTest {
 
         assertThat(vm.ids()).containsExactly("e1", "d1", "d2").inOrder()
     }
+
+    @Test
+    fun aListenerFailingWhileEntriesShow_doesNotLeaveExportStuckOff() = runTest {
+        stubFile()
+        // The list loads, then the deposits listener fails: the list stays and Retry's empty state never shows.
+        every { observeDepositsUseCase(fundId) } returns kotlinx.coroutines.flow.flow {
+            emit(listOf(deposit))
+            throw IllegalStateException("listener failed")
+        }
+        val vm = createViewModel()
+        advanceUntilIdle()
+        assertThat(vm.uiState.value.hasAnyEntries).isTrue()
+        assertThat(vm.uiState.value.canExport).isFalse()
+
+        every { observeDepositsUseCase(fundId) } returns flowOf(listOf(deposit))
+        vm.onAction(LedgerUiAction.OpenExport)
+        advanceUntilIdle()
+
+        // Opening Export loads again, so Export comes back without leaving Activity.
+        assertThat(vm.uiState.value.canExport).isTrue()
+    }
+
+    @Test
+    fun retryAfterAFailedFirstLoad_keepsExportOffUntilEntriesArrive() = runTest {
+        stubFile()
+        every { observeDepositsUseCase(fundId) } returns kotlinx.coroutines.flow.flow { throw IllegalStateException("offline") }
+        val vm = createViewModel()
+        advanceUntilIdle()
+
+        every { observeDepositsUseCase(fundId) } returns kotlinx.coroutines.flow.flow { kotlinx.coroutines.awaitCancellation() }
+        vm.onAction(LedgerUiAction.Retry)
+
+        assertThat(vm.uiState.value.isLoading).isTrue()
+        assertThat(vm.uiState.value.canExport).isFalse()
+    }
 }

@@ -230,6 +230,19 @@ class TransactionDetailViewModelTest {
     }
 
     @Test
+    fun anEntryThatDisappearsAfterBeingShown_isNotAvailable_andCannotBeReversed() = runTest {
+        // An offline save the server later refused: Firestore drops it, so the listener sends null.
+        every { observeDepositUseCase(fundId, depositId) } returns flowOf(sampleDeposit, null)
+        val viewModel = createViewModel(isExpense = false)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertThat(state.facts).isNull()
+        assertThat(state.loadProblem).isEqualTo(EntryLoadProblem.NOT_FOUND)
+        assertThat(state.canReverse).isFalse()
+    }
+
+    @Test
     fun aMissingEntry_isNotFound() = runTest {
         every { observeDepositUseCase(fundId, "dep-missing") } returns flowOf(null)
 
