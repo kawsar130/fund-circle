@@ -94,6 +94,7 @@ class LedgerViewModel @Inject constructor(
                 if (isSearchActive) copy(isSearchActive = false, searchQuery = "") else copy(isSearchActive = true)
             }
             is LedgerUiAction.UpdateSearchQuery -> updateList { copy(searchQuery = action.query) }
+            is LedgerUiAction.SetSearchLabels -> updateList { copy(searchLabels = action.labels) }
             is LedgerUiAction.OpenEntry -> sendEffect(LedgerUiEffect.NavigateToEntry(fundId, action.txId, action.isExpense))
             LedgerUiAction.AddEntry -> if (uiState.value.canAddEntries) sendEffect(LedgerUiEffect.OpenAddEntry(fundId))
             // The month list follows the calendar: a month that began while Activity was open is offered.
@@ -125,7 +126,7 @@ class LedgerViewModel @Inject constructor(
         val expenseItems = expenses.orEmpty().map { it.toTransactionItem() }
         val earliest = (depositItems + expenseItems).minOfOrNull { it.timestamp }
         return copy(
-            months = ActivityList.build(depositItems, expenseItems, kind, filters, searchQuery, zone),
+            months = ActivityList.build(depositItems, expenseItems, kind, filters, searchQuery, zone, searchLabels),
             hasAnyEntries = depositItems.isNotEmpty() || expenseItems.isNotEmpty(),
             pickableMonths = ExportChoices.pickableMonths(earliest, now, zone),
             isLoading = loadError == null && (deposits == null || expenses == null)

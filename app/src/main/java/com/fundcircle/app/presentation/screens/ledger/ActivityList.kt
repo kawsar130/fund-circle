@@ -24,6 +24,15 @@ data class ActivityFilters(
 }
 
 /** One month of Activity: its entries, newest first, and totals over the entries that are not reversed. */
+/**
+ * What the screen shows for each payment method and category, so search matches the words people
+ * see ("bank" finds "Bank transfer"). The screen sends them once; the view model has no Context.
+ */
+data class SearchLabels(
+    val methods: Map<PaymentMethod, String> = emptyMap(),
+    val categories: Map<ExpenseCategory, String> = emptyMap()
+)
+
 data class ActivityMonth(
     val year: Int,
     val month: Int,
@@ -48,7 +57,8 @@ object ActivityList {
         kind: ActivityKind,
         filters: ActivityFilters,
         query: String,
-        zone: TimeZone
+        zone: TimeZone,
+        labels: SearchLabels = SearchLabels()
     ): List<ActivityMonth> {
         val includeDeposits = kind != ActivityKind.MONEY_OUT && filters.category == null
         val includeExpenses = kind != ActivityKind.MONEY_IN
@@ -60,7 +70,7 @@ object ActivityList {
         }.filter { entry ->
             (filters.method == null || entry.paymentMethod == filters.method) &&
                 (filters.dateRange == null || filters.dateRange.contains(entry.timestamp, zone)) &&
-                (needle.isEmpty() || entry.matches(needle))
+                (needle.isEmpty() || entry.matches(needle, labels))
         }.sortedWith(newestFirst)
 
         val calendar = Calendar.getInstance(zone)
@@ -81,12 +91,18 @@ object ActivityList {
             }
     }
 
-    private fun TransactionItem.matches(needle: String): Boolean {
+    /**
+     * Matches what the row and Entry show: the title, the payer or member, the note, and the method and
+     * category labels. The stored category name stays as a fallback until the screen sends its labels.
+     */
+    private fun TransactionItem.matches(needle: String, labels: SearchLabels): Boolean {
         fun String?.has() = this?.contains(needle, ignoreCase = true) == true
+        val method = labels.methods[paymentMethod].has()
         return if (isExpense) {
-            title.has() || paidBy.has() || category?.wireValue.has()
+            title.has() || paidBy.has() || method ||
+                category?.let { labels.categories[it] }.has() || category?.wireValue.has()
         } else {
-            title.has() || memberEmail.has() || note.has()
+            title.has() || memberEmail.has() || note.has() || method
         }
     }
 

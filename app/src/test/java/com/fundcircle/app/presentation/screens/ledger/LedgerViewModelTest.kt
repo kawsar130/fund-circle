@@ -473,4 +473,16 @@ class LedgerViewModelTest {
 
         verify(exactly = 1) { generateReportCsvUseCase(any(), any(), any(), any(), any(), any()) }
     }
+
+    @Test
+    fun search_usesTheLabelsTheScreenSends() = runTest {
+        val vm = createViewModel()
+        advanceUntilIdle()
+
+        vm.onAction(LedgerUiAction.SetSearchLabels(SearchLabels(methods = mapOf(PaymentMethod.CASH to "Cash in hand"))))
+        vm.onAction(LedgerUiAction.ToggleSearch)
+        vm.onAction(LedgerUiAction.UpdateSearchQuery("in hand"))
+
+        assertThat(vm.ids()).containsExactly("e1", "d1", "d2").inOrder()
+    }
 }

@@ -44,6 +44,8 @@ data class LedgerUiState(
     val kind: ActivityKind = ActivityKind.ALL,
     val filters: ActivityFilters = ActivityFilters(),
     val searchQuery: String = "",
+    /** The labels search matches against; sent once by the screen. */
+    val searchLabels: SearchLabels = SearchLabels(),
     val isSearchActive: Boolean = false,
     val months: List<ActivityMonth> = emptyList(),
     /** True when the circle has any entry at all, before the chips, filters and search narrow the list. */
@@ -82,6 +84,7 @@ sealed interface LedgerUiAction : UiAction {
     data class FilterByDateRange(val range: LedgerDateRange?) : LedgerUiAction
     data object ToggleSearch : LedgerUiAction
     data class UpdateSearchQuery(val query: String) : LedgerUiAction
+    data class SetSearchLabels(val labels: SearchLabels) : LedgerUiAction
     data class OpenEntry(val txId: String, val isExpense: Boolean) : LedgerUiAction
     data object AddEntry : LedgerUiAction
     data object OpenExport : LedgerUiAction
