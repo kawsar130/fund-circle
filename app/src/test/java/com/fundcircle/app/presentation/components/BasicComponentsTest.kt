@@ -98,11 +98,11 @@ class BasicComponentsTest {
 
     @Test
     fun avatarStack_showsAtMostFour() {
-        show { AvatarStack(listOf("AA", "BB", "CC", "DD", "EE", "FF")) }
+        show { AvatarStack(listOf("AA", "BB", "CC", "DD", "EE", "FF"), modifier = Modifier.testTag("stack")) }
 
-        listOf("AA", "BB", "CC", "DD").forEach { rule.onNodeWithText(it).assertExists() }
-        rule.onAllNodesWithText("EE").assertCountEquals(0)
-        rule.onAllNodesWithText("FF").assertCountEquals(0)
+        // Initials are hidden from screen readers, so the count is read from the width: four
+        // 30dp avatars overlapping by 9dp, the same as a stack of exactly four.
+        rule.onNodeWithTag("stack").assertWidthIsEqualTo(93.dp)
     }
 
     @Test
