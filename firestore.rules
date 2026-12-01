@@ -119,6 +119,12 @@ rules_version = '2';
 //   - details: string
 //   - timestamp: int
 //
+// Collection: /circle_counts/{email}
+// Document ID: the lower-cased Google account email
+// Fields:
+//   - count: int (0..5) - How many circles list this email in memberEmails (five-circle limit)
+//   - lastFundId: string - The circle whose memberEmails change moved the count
+//
 // Collection: /users/{userId}
 // Document ID: userId (Firebase Auth UID)
 // Fields:
@@ -193,6 +199,42 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys();
     }
 
+    // ---------------------------------------------------------------
+    // Five-circle limit
+    // ---------------------------------------------------------------
+    // /circle_counts/{email} holds how many circles an email belongs to, that is, how
+    // many funds list it in memberEmails. People are added by email before they ever
+    // sign in, so the count is keyed by the lower-cased email, not a UID. It moves by
+    // one in the same batch that adds the email to a circle or takes it off one, and
+    // it may never pass five.
+    function countPath(email) {
+      return /databases/$(database)/documents/circle_counts/$(email);
+    }
+
+    function countBefore(email) {
+      return exists(countPath(email)) ? get(countPath(email)).data.count : 0;
+    }
+
+    function countAfter(email) {
+      return existsAfter(countPath(email)) ? getAfter(countPath(email)).data.count : 0;
+    }
+
+    function joinsOneMoreCircle(email) {
+      return countAfter(email) == countBefore(email) + 1 && countAfter(email) <= 5;
+    }
+
+    function leavesOneCircle(email) {
+      return countAfter(email) == countBefore(email) - 1;
+    }
+
+    // The only memberEmails change an admin may make is adding one person, whose count rises with it.
+    function addsOneMember(before, after) {
+      let added = after.removeAll(before);
+      return added.size() == 1
+        && before.removeAll(after).size() == 0
+        && joinsOneMoreCircle(added[0]);
+    }
+
     function isWholeAmount(value) {
       return value is int && value >= 1;
     }
@@ -226,7 +268,8 @@ service cloud.firestore {
         && d.totalDeposits == 0
         && d.totalExpenses == 0
         && d.recordedBalance == 0
-        && d.isLocked == false;
+        && d.isLocked == false
+        && joinsOneMoreCircle(myEmail());
     }
 
     // A member records a deposit: totals rise by exactly the new deposit's amount.
@@ -305,7 +348,8 @@ service cloud.firestore {
         && after.memberEmails is list
         && after.memberCount is int && after.memberCount >= 1
         && after.adminEmail is string
-        && (after.adminEmail in after.memberEmails || after.adminEmail.lower() in after.memberEmails);
+        && (after.adminEmail in after.memberEmails || after.adminEmail.lower() in after.memberEmails)
+        && (!changed().hasAny(['memberEmails']) || addsOneMember(resource.data.memberEmails, after.memberEmails));
     }
 
     // A member who is not the admin leaves: their own email, and nothing else, comes off
@@ -321,7 +365,8 @@ service cloud.firestore {
         && changed().hasOnly(['memberEmails', 'memberCount', 'updatedAt'])
         && after.memberEmails == before.memberEmails.removeAll([myEmail(), request.auth.token.email])
         && (after.memberCount == before.memberCount
-            || (after.memberCount == before.memberCount - 1 && after.memberCount >= 1));
+            || (after.memberCount == before.memberCount - 1 && after.memberCount >= 1))
+        && leavesOneCircle(myEmail());
     }
 
     match /funds/{fundId} {
@@ -528,6 +573,30 @@ service cloud.firestore {
                       && request.resource.data.get('actorEmail', myEmail()).lower() == myEmail();
         allow update, delete: if false;
       }
+    }
+
+    // Circle counts (five-circle limit). Any signed-in user may read one, so an admin can
+    // see before adding someone that they are already in five circles; it holds only a number.
+    // A count moves only with the circle named in lastFundId: up by one when that circle
+    // gains the email, down by one when it loses it.
+    match /circle_counts/{email} {
+      function isCountMove() {
+        let d = request.resource.data;
+        let before = resource == null ? 0 : resource.data.count;
+        let fund = fundPath(d.lastFundId);
+        let wasIn = exists(fund) && email in get(fund).data.memberEmails;
+        let isIn = existsAfter(fund) && email in getAfter(fund).data.memberEmails;
+        return email == email.lower()
+          && d.keys().hasOnly(['count', 'lastFundId'])
+          && d.lastFundId is string
+          && d.count is int
+          && ((!wasIn && isIn && d.count == before + 1 && d.count <= 5)
+              || (wasIn && !isIn && d.count == before - 1 && d.count >= 0));
+      }
+
+      allow read: if isAuthenticated();
+      allow create, update: if isCountMove();
+      allow delete: if false;
     }
 
     // User profile & invitations: owner only

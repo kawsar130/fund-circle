@@ -126,6 +126,20 @@ class AddMemberViewModelTest {
     }
 
     @Test
+    fun personInFiveCircles_showsOnTheGmailRow() = runTest {
+        coEvery { addMemberUseCase(any(), any(), any(), any()) } returns
+            Result.failure(FundCircleError.Business.MemberCircleLimitReached)
+        val viewModel = createViewModel()
+        viewModel.fill()
+
+        viewModel.onAction(AddMemberUiAction.Submit)
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.emailError).isEqualTo(UiText.StringResource(R.string.add_member_error_circle_limit))
+        assertThat(viewModel.uiState.value.generalError).isNull()
+    }
+
+    @Test
     fun unknownFailure_neverShowsRawMessage() = runTest {
         coEvery { addMemberUseCase(any(), any(), any(), any()) } returns Result.failure(RuntimeException("boom"))
         val viewModel = createViewModel()

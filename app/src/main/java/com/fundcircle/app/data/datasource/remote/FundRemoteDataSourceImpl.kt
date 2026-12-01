@@ -71,6 +71,7 @@ class FundRemoteDataSourceImpl @Inject constructor(
         batch.set(fundRef, fundCircle)
         batch.set(memberRef, adminMember)
         batch.set(userRef, mapOf(FIELD_CREATED_CIRCLE_COUNT to FieldValue.increment(1)), SetOptions.merge())
+        CircleCounts.move(firestore, batch, adminMember.email, fundCircle.fundId, change = 1)
 
         batch.commit().awaitSyncOrQueue(networkMonitor)
         Result.success(Unit)

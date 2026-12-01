@@ -54,6 +54,13 @@ class AddMemberUseCase @Inject constructor(
             )
         }
 
+        // Five-circle limit. If the count cannot be read (offline), the security rules still refuse
+        // a sixth circle when the write reaches the server.
+        val circleCount = memberRepository.getCircleCount(trimmedEmail).getOrNull()
+        if (circleCount != null && circleCount >= MAX_CIRCLES) {
+            return Result.failure(FundCircleError.Business.MemberCircleLimitReached)
+        }
+
         val nextMemberId = computeNextMemberId(existingMembers)
 
         return memberRepository.inviteMember(
@@ -66,6 +73,9 @@ class AddMemberUseCase @Inject constructor(
     }
 
     companion object {
+        /** A person can be in at most this many circles; the security rules enforce the same number. */
+        const val MAX_CIRCLES = 5
+
         fun computeNextMemberId(existingMembers: List<CircleMember>): String {
             val maxIndex = existingMembers.mapNotNull { member ->
                 val id = member.memberId.trim()

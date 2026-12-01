@@ -105,6 +105,11 @@ class MemberRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun getCircleCount(email: String): Result<Int> = withContext(ioDispatcher) {
+        memberRemoteDataSource.getCircleCount(email.normalizedEmail())
+            .fold(onSuccess = { Result.success(it) }, onFailure = { e -> Result.failure(e.toDomainError()) })
+    }
+
     override suspend fun toggleMemberStatus(
         fundId: String,
         userId: String,

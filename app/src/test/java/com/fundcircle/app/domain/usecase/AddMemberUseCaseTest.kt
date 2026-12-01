@@ -24,6 +24,40 @@ class AddMemberUseCaseTest {
     @Before
     fun setUp() {
         useCase = AddMemberUseCase(memberRepository)
+        coEvery { memberRepository.getCircleCount(any()) } returns Result.success(0)
+    }
+
+    private suspend fun addRahim() = useCase(fundId = fundId, name = "Rahim Uddin", phone = "01712345678", email = "Rahim@Gmail.com")
+
+    @Test
+    fun invoke_whenThePersonIsAlreadyInFiveCircles_refusesWithoutWriting() = runTest {
+        coEvery { memberRepository.getCircleCount("rahim@gmail.com") } returns Result.success(5)
+
+        val result = addRahim()
+
+        assertThat(result.exceptionOrNull()).isEqualTo(FundCircleError.Business.MemberCircleLimitReached)
+        coVerify(exactly = 0) { memberRepository.inviteMember(any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun invoke_whenThePersonIsInFourCircles_addsThem() = runTest {
+        coEvery { memberRepository.getCircleCount("rahim@gmail.com") } returns Result.success(4)
+        coEvery { memberRepository.inviteMember(any(), any(), any(), any(), any()) } returns Result.success(Unit)
+
+        val result = addRahim()
+
+        assertThat(result.isSuccess).isTrue()
+        coVerify(exactly = 1) { memberRepository.inviteMember(fundId, "Rahim Uddin", "01712345678", "rahim@gmail.com", any()) }
+    }
+
+    @Test
+    fun invoke_whenTheCountCannotBeRead_stillAdds_andLeavesTheLimitToTheServer() = runTest {
+        coEvery { memberRepository.getCircleCount(any()) } returns Result.failure(IllegalStateException("offline"))
+        coEvery { memberRepository.inviteMember(any(), any(), any(), any(), any()) } returns Result.success(Unit)
+
+        val result = addRahim()
+
+        assertThat(result.isSuccess).isTrue()
     }
 
     @Test

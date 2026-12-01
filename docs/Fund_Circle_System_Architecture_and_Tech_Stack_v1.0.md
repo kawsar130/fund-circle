@@ -860,13 +860,13 @@ The deployed rules live in [`firestore.rules`](../firestore.rules) at the reposi
 - Member emails must be stored lower-case. An invite with `Bob@x.com` is rejected.
 
 **`/funds/{fundId}` (aggregate document)**
-- **Create:** the fund ID matches, only known keys are present, the currency is `BDT | USD | EUR`, the caller is `adminId`/`adminEmail`, `memberEmails == [callerEmail]`, `memberCount == 1`, all totals are `0` and `isLocked == false`.
+- **Create:** the fund ID matches, only known keys are present, the currency is `BDT | USD | EUR`, the caller is `adminId`/`adminEmail`, `memberEmails == [callerEmail]`, `memberCount == 1`, all totals are `0` and `isLocked == false`. The creator's circle count rises by one in the same batch and may not pass five (see *Five-circle limit* below).
 - **Update:** caller is a member, and `fundId`, `currency` and `createdAt` never change. The write must also be exactly one of:
   - *Deposit record:* only `totalDeposits`, `recordedBalance`, `updatedAt` and `lastTxId` change, both totals rise by the same delta ≥ 1, the circle is unlocked, and `lastTxId` names a deposit that does not exist before this write, exists after it, and has `amount == delta`.
   - *Expense record (admin):* the same shape on `totalExpenses`, with the balance falling by the delta.
   - *Deposit / expense reversal (admin):* totals move back by exactly the named ledger document's original `amount`, and that document flips from `isVoid == false` to `isVoid == true` in the same write.
-  - *Governance (admin):* only `name`, `description`, `isLocked`, `memberCount`, `memberEmails`, `adminId`, `adminEmail` and `updatedAt` change, and the new `adminEmail` must already be in `memberEmails`.
-  - *Leave (a member who is not the admin):* only `memberEmails`, `memberCount` and `updatedAt` change, and the only email removed is the caller's own. This takes the circle out of Your circles and the five-circle limit, both of which query `memberEmails`. `memberCount` drops by one, or stays the same for a member who was already deactivated and so already off the count.
+  - *Governance (admin):* only `name`, `description`, `isLocked`, `memberCount`, `memberEmails`, `adminId`, `adminEmail` and `updatedAt` change, and the new `adminEmail` must already be in `memberEmails`. The only change allowed to `memberEmails` is adding one email, and that person's circle count must rise by one in the same batch without passing five.
+  - *Leave (a member who is not the admin):* only `memberEmails`, `memberCount` and `updatedAt` change, and the only email removed is the caller's own. This takes the circle out of Your circles and the five-circle limit, both of which query `memberEmails`. `memberCount` drops by one, or stays the same for a member who was already deactivated and so already off the count. The leaver's circle count drops by one in the same batch.
 - **Delete:** never.
 
 **Ledger: `/funds/{fundId}/deposits/{id}` and `/expenses/{id}`**
@@ -881,6 +881,13 @@ These two rules are inseparable by design. The ledger rule checks the parent wit
 - **Update:** the admin may change `role`, `status`, `name`, `phone`, `lastActiveAt` and `updatedAt`, but their own record must stay `ACTIVE` until ownership is transferred. `memberCount` on the fund counts `ACTIVE` and `PENDING` members, so a status change that moves a member into or out of those two moves `memberCount` by one in the same batch (fund *Governance* rule). A member may edit their own `name`/`phone` or leave. Leaving sets their own status to `LEFT` and, in the same batch, takes their email off `memberEmails` (the fund *Leave* rule above); a status change that leaves them in `memberEmails` is rejected. The document stays, so their deposits and totals remain in the record. The admin cannot leave. Rules check each write in a batch against the state before the batch, so the leaver still counts as a member while both writes are checked.
 - **Delete:** never.
 - **KYC** (`.../kyc/identity`): readable and writable by the admin or the member themself. Only the admin may set `verifiedByAdmin = true`.
+
+**Five-circle limit: `/circle_counts/{email}`**
+- One document per lower-cased email: `count` (how many circles list that email in `memberEmails`) and `lastFundId` (the circle whose change moved it). It is keyed by email because people are added by email before they ever sign in, so their UID is unknown.
+- **Read:** any signed-in user. It holds only a number, and Add member reads it to say "This Google account is already in five circles." before trying to save.
+- **Create / update:** only by one, and only together with the circle named in `lastFundId`: up when that circle gains the email in the same batch (creating a circle, adding a member), down when it loses it (leaving). The count may never pass five, so a sixth circle is refused by the server even if the app's own check is skipped or the write was queued offline.
+- **Delete:** never.
+- Circles created before this counter existed have no counts, so those people start at zero. Existing data should be cleared after these rules are deployed.
 
 **Other paths**
 - `/funds/{fundId}/audit_logs/{id}`: members may append entries under their own `actorEmail`. Updates and deletes are denied.
