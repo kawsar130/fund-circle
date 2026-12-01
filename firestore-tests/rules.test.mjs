@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { after, before, describe, test } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import {
-  arrayUnion, collection, deleteDoc, doc, getDoc, getDocs, increment, query,
+  arrayRemove, arrayUnion, collection, deleteDoc, doc, getDoc, getDocs, increment, query,
   setDoc, setLogLevel, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 
@@ -154,6 +154,15 @@ function invite(db, id, email) {
   return b.commit();
 }
 
+// Same shape as MemberRemoteDataSourceImpl.leaveCircle: the member document turns LEFT and stays,
+// and the email comes off memberEmails in the same batch so the circle leaves Your circles.
+function leave(db, memberDoc, email, { status = 'LEFT', fund = { memberEmails: arrayRemove(email), updatedAt: NOW() } } = {}) {
+  const b = writeBatch(db);
+  b.update(doc(db, `funds/${F}/members/${memberDoc}`), { status, lastActiveAt: NOW() });
+  if (fund) b.update(doc(db, 'funds', F), fund);
+  return b.commit();
+}
+
 const kyc = (verifiedByAdmin) => ({
   userId: 'invite-1', nidNumber: '1234567890', nomineeName: 'N', nomineePhone: '01712345678',
   nomineeRelation: 'Spouse', verifiedByAdmin, updatedAt: NOW(),
@@ -204,8 +213,15 @@ describe('app flows that must keep working', () => {
   });
   allow('transferred admin (matched by email) records an expense', () => recordExpense(member(), 'exp-2', 10),
     () => seed({ adminId: 'invite-1', adminEmail: 'member@x.com' }));
-  allow('invited member leaves via their member doc', () =>
-    updateDoc(doc(member(), `funds/${F}/members/invite-1`), { status: 'LEFT', lastActiveAt: NOW() }));
+  allow('invited member leaves: member doc LEFT and email off memberEmails in one batch', () =>
+    leave(member(), 'invite-1', 'member@x.com'));
+  allow('after leaving, Your circles no longer lists the circle', async () => {
+    await leave(member(), 'invite-1', 'member@x.com');
+    const mine = await getDocs(query(collection(member(), 'funds'), where('memberEmails', 'array-contains', 'member@x.com')));
+    if (!mine.empty) throw new Error(`still listed: ${mine.docs.map((d) => d.id)}`);
+  });
+  allow('creator leaves after handing the admin role to an invited member', () => leave(admin(), 'adminUid', 'admin@x.com'),
+    () => seed({ adminId: 'invite-1', adminEmail: 'member@x.com' }));
   allow('admin deactivates a member', () =>
     updateDoc(doc(admin(), `funds/${F}/members/invite-1`), { status: 'INACTIVE', lastActiveAt: NOW() }));
   allow('invited member writes own KYC', () =>
@@ -296,6 +312,18 @@ describe('attacks that must be denied', () => {
       updateDoc(doc(member(), `funds/${F}/members/invite-1`), { role: 'ADMIN' }));
     deny('admin leaves without transferring', () =>
       updateDoc(doc(admin(), `funds/${F}/members/adminUid`), { status: 'LEFT', lastActiveAt: NOW() }));
+    deny('admin leaves without transferring (full leave batch)', () => leave(admin(), 'adminUid', 'admin@x.com'));
+    deny('admin who received the role leaves without transferring', () => leave(member(), 'invite-1', 'member@x.com'),
+      () => seed({ adminId: 'invite-1', adminEmail: 'member@x.com' }));
+    deny('member marks self LEFT but keeps access', () => leave(member(), 'invite-1', 'member@x.com', { fund: null }));
+    deny('member takes another email off memberEmails', () =>
+      updateDoc(doc(member(), 'funds', F), { memberEmails: arrayRemove('admin@x.com'), updatedAt: NOW() }));
+    deny('leaving member also changes memberCount', () => leave(member(), 'invite-1', 'member@x.com',
+      { fund: { memberEmails: arrayRemove('member@x.com'), memberCount: increment(-1), updatedAt: NOW() } }));
+    deny('former member reads the circle after leaving', async () => {
+      await leave(member(), 'invite-1', 'member@x.com');
+      return getDoc(doc(member(), 'funds', F));
+    });
     deny('invite with uppercase email', () => invite(admin(), 'invite-3', 'Bob@x.com'));
     deny('invite with a preloaded deposit count', async () => {
       const db = admin();

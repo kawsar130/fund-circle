@@ -46,4 +46,11 @@ interface MemberRepository {
      * Invariant 4: Zero physical deletes.
      */
     suspend fun toggleMemberStatus(fundId: String, userId: String, status: MemberStatus): Result<Unit>
+    /**
+     * The signed-in member leaves: their member document (keyed by [memberDocId], which for an
+     * invited member is a generated ID, not their Auth UID) is marked LEFT and kept, and [email]
+     * comes off the circle's memberEmails in the same write, so the circle leaves Your circles
+     * and stops counting toward the five-circle limit. Nothing is deleted.
+     */
+    suspend fun leaveCircle(fundId: String, memberDocId: String, email: String): Result<Unit>
 }

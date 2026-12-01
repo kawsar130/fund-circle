@@ -1,13 +1,14 @@
 package com.fundcircle.app.domain.usecase
 
+import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.FundCircle
-import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.repository.MemberRepository
 import javax.inject.Inject
 
 /**
- * UseCase for voluntary stakeholder departure from a circle.
- * Invariant 4: Marks member as LEFT; zero hard deletes. Historical records remain in ledger.
+ * A member leaves a circle: membership ends, history stays.
+ * The member document is marked LEFT and kept, with every deposit (Invariant 4), and the
+ * member's email comes off the circle so it leaves Your circles and the five-circle limit.
  */
 class LeaveCircleUseCase @Inject constructor(
     private val memberRepository: MemberRepository
@@ -15,16 +16,20 @@ class LeaveCircleUseCase @Inject constructor(
 
     suspend operator fun invoke(
         fundId: String,
-        userId: String,
+        member: CircleMember,
         circle: FundCircle
     ): Result<Unit> {
-        if (userId.isBlank()) {
-            return Result.failure(IllegalArgumentException("User ID cannot be blank."))
+        if (member.userId.isBlank()) {
+            return Result.failure(IllegalArgumentException("Member ID cannot be blank."))
         }
-        if (circle.adminId == userId) {
+        // Same test as the rules: the admin is the adminId holder or the adminEmail holder,
+        // whose member document may have a generated ID after a transfer.
+        val isAdmin = circle.adminId == member.userId ||
+            (circle.adminEmail.isNotBlank() && circle.adminEmail.equals(member.email, ignoreCase = true))
+        if (isAdmin) {
             return Result.failure(IllegalStateException("Circle Admin cannot leave without transferring ownership first."))
         }
 
-        return memberRepository.toggleMemberStatus(fundId, userId, MemberStatus.LEFT)
+        return memberRepository.leaveCircle(fundId, member.userId, member.email)
     }
 }

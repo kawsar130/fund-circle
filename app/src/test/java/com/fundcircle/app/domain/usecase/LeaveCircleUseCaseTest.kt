@@ -1,7 +1,9 @@
 package com.fundcircle.app.domain.usecase
 
+import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.FundCircle
+import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.repository.MemberRepository
 import com.google.common.truth.Truth.assertThat
@@ -33,6 +35,26 @@ class LeaveCircleUseCaseTest {
         createdAt = 1700000000000L
     )
 
+    private val adminMember = CircleMember(
+        userId = "user-admin-1",
+        memberId = "FC-001",
+        email = "admin@fundcircle.app",
+        name = "Admin",
+        role = MemberRole.ADMIN,
+        status = MemberStatus.ACTIVE,
+        totalContributed = 0L,
+        joinedAt = 1L,
+        lastActiveAt = 1L
+    )
+
+    private val member = adminMember.copy(
+        userId = "user-member-2",
+        memberId = "FC-002",
+        email = "member@fundcircle.app",
+        name = "Member",
+        role = MemberRole.MEMBER
+    )
+
     @Before
     fun setUp() {
         useCase = LeaveCircleUseCase(memberRepository)
@@ -40,45 +62,48 @@ class LeaveCircleUseCaseTest {
 
     @Test
     fun `active admin cannot leave circle without transferring ownership`() = runTest {
-        val result = useCase(
-            fundId = "fund-101",
-            userId = "user-admin-1", // Active Admin!
-            circle = sampleCircle
-        )
+        val result = useCase(fundId = "fund-101", member = adminMember, circle = sampleCircle)
 
         assertThat(result.isFailure).isTrue()
         assertThat(result.exceptionOrNull()).isInstanceOf(IllegalStateException::class.java)
-        coVerify(exactly = 0) { memberRepository.toggleMemberStatus(any(), any(), any()) }
+        coVerify(exactly = 0) { memberRepository.leaveCircle(any(), any(), any()) }
     }
 
     @Test
-    fun `blank userId fails with IllegalArgumentException`() = runTest {
-        val result = useCase(
-            fundId = "fund-101",
-            userId = "",
-            circle = sampleCircle
-        )
+    fun `admin known by email whose member document has a generated id cannot leave`() = runTest {
+        // The rules treat the adminEmail holder as admin whatever their document ID, so the
+        // use case must stop them too instead of sending a write the server will refuse.
+        val generatedIdAdmin = adminMember.copy(userId = "invite-uuid-7")
+
+        val result = useCase(fundId = "fund-101", member = generatedIdAdmin, circle = sampleCircle)
+
+        assertThat(result.isFailure).isTrue()
+        assertThat(result.exceptionOrNull()).isInstanceOf(IllegalStateException::class.java)
+        coVerify(exactly = 0) { memberRepository.leaveCircle(any(), any(), any()) }
+    }
+
+    @Test
+    fun `blank member id fails with IllegalArgumentException`() = runTest {
+        val result = useCase(fundId = "fund-101", member = member.copy(userId = ""), circle = sampleCircle)
 
         assertThat(result.isFailure).isTrue()
         assertThat(result.exceptionOrNull()).isInstanceOf(IllegalArgumentException::class.java)
-        coVerify(exactly = 0) { memberRepository.toggleMemberStatus(any(), any(), any()) }
+        coVerify(exactly = 0) { memberRepository.leaveCircle(any(), any(), any()) }
     }
 
     @Test
-    fun `stakeholder member successfully marks status as LEFT`() = runTest {
+    fun `member leaves through their member document and email`() = runTest {
         coEvery {
-            memberRepository.toggleMemberStatus("fund-101", "user-member-2", MemberStatus.LEFT)
+            memberRepository.leaveCircle("fund-101", "user-member-2", "member@fundcircle.app")
         } returns Result.success(Unit)
 
-        val result = useCase(
-            fundId = "fund-101",
-            userId = "user-member-2",
-            circle = sampleCircle
-        )
+        val result = useCase(fundId = "fund-101", member = member, circle = sampleCircle)
 
         assertThat(result.isSuccess).isTrue()
         coVerify(exactly = 1) {
-            memberRepository.toggleMemberStatus("fund-101", "user-member-2", MemberStatus.LEFT)
+            memberRepository.leaveCircle("fund-101", "user-member-2", "member@fundcircle.app")
         }
+        // Leaving is not a status toggle any more: it also ends access to the circle.
+        coVerify(exactly = 0) { memberRepository.toggleMemberStatus(any(), any(), any()) }
     }
 }

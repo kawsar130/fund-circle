@@ -3,6 +3,7 @@ package com.fundcircle.app.data.datasource.remote
 import com.fundcircle.app.core.network.NetworkMonitor
 import com.fundcircle.app.data.dto.CircleMemberDto
 import com.fundcircle.app.data.dto.MemberKycDto
+import com.fundcircle.app.domain.model.MemberStatus
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
@@ -166,6 +167,48 @@ class MemberRemoteDataSourceImpl @Inject constructor(
                 FIELD_LAST_ACTIVE_AT to System.currentTimeMillis()
             )
         ).awaitSyncOrQueue(networkMonitor)
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        Result.failure(e)
+    }
+
+    /**
+     * Ends the signed-in member's membership in one batch. Their member document stays, marked
+     * LEFT, so the record keeps their history (Invariant 4); their email comes off `memberEmails`,
+     * which Your circles, the five-circle limit and read access all go by (Invariant 3).
+     * Rules see every write in a batch against the state before it, so the member still has
+     * access while both writes are checked.
+     */
+    override suspend fun leaveCircle(
+        fundId: String,
+        memberDocId: String,
+        email: String
+    ): Result<Unit> = try {
+        val batch = firestore.batch()
+        val fundRef = firestore.collection(COLLECTION_FUNDS).document(fundId)
+        val memberRef = fundRef.collection(COLLECTION_MEMBERS).document(memberDocId)
+        val now = System.currentTimeMillis()
+        // memberEmails holds lower-cased emails; remove the stored form and the given one.
+        val emails = listOf(email.trim().lowercase(), email.trim()).distinct()
+
+        batch.update(
+            memberRef,
+            mapOf(
+                FIELD_STATUS to MemberStatus.LEFT.name,
+                FIELD_LAST_ACTIVE_AT to now
+            )
+        )
+        batch.update(
+            fundRef,
+            mapOf(
+                FIELD_MEMBER_EMAILS to FieldValue.arrayRemove(*emails.toTypedArray()),
+                FIELD_UPDATED_AT to now
+            )
+        )
+
+        batch.commit().awaitSyncOrQueue(networkMonitor)
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e

@@ -122,6 +122,23 @@ class MemberRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun leaveCircle(
+        fundId: String,
+        memberDocId: String,
+        email: String
+    ): Result<Unit> = withContext(ioDispatcher) {
+        try {
+            memberRemoteDataSource.leaveCircle(fundId, memberDocId, email).fold(
+                onSuccess = { Result.success(Unit) },
+                onFailure = { e -> Result.failure(e.toDomainError()) }
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Result.failure(e.toDomainError())
+        }
+    }
+
     private fun Throwable.toDomainError(): Throwable = when (this) {
         is CancellationException -> this
         is FirebaseNetworkException -> FundCircleError.Network.Timeout
