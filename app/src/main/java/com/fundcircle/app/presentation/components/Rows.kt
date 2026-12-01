@@ -268,6 +268,9 @@ fun FieldInputRow(
             .clickable(enabled = enabled, interactionSource = remember { MutableInteractionSource() }, indication = null) {
                 focusRequester.requestFocus()
             }
+            // The live region sits on the row TalkBack already knows, not on the error text: a node that
+            // first appears with a live region is not announced, a known node that gains one is.
+            .semantics { if (error != null) liveRegion = LiveRegionMode.Polite }
             .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = 13.dp)
     ) {
         if (autoFocus && enabled) {
@@ -306,9 +309,7 @@ fun FieldInputRow(
                 style = FundCircleType.rowDetail,
                 color = colors.error,
                 textAlign = TextAlign.End,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .semantics { liveRegion = LiveRegionMode.Polite }
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }

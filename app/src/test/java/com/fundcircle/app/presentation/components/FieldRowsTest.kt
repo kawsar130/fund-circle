@@ -1,6 +1,12 @@
 package com.fundcircle.app.presentation.components
 
+import android.view.View
+import android.view.ViewGroup
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -45,8 +51,7 @@ class FieldRowsTest {
     fun fieldInputRow_error_isAnnounced() {
         rule.setContent { FundCircleTheme { FieldInputRow(label = "Name", value = "", onValueChange = {}, error = "Enter a name") } }
 
-        val config = rule.onNodeWithText("Enter a name", useUnmergedTree = true).fetchSemanticsNode().config
-        assertThat(config[SemanticsProperties.LiveRegion]).isEqualTo(LiveRegionMode.Polite)
+        assertThat(nodeInfo("Name").liveRegion).isEqualTo(View.ACCESSIBILITY_LIVE_REGION_POLITE)
     }
 
     @Test
@@ -67,5 +72,32 @@ class FieldRowsTest {
         rule.waitForIdle()
 
         field("National ID").assertIsFocused()
+    }
+
+    /** What TalkBack receives for the node holding [text]. */
+    private fun nodeInfo(text: String): AccessibilityNodeInfo {
+        val id = rule.onNodeWithText(text).fetchSemanticsNode().id
+        fun find(view: View): View? = when {
+            view.javaClass.simpleName == "AndroidComposeView" -> view
+            view is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { find(view.getChildAt(it)) }
+            else -> null
+        }
+        return find(rule.activity.window.decorView)!!.accessibilityNodeProvider!!.createAccessibilityNodeInfo(id)!!
+    }
+
+    @Test
+    fun fieldInputRow_errorAppearing_turnsTheRowIntoALiveRegion() {
+        var error by mutableStateOf<String?>(null)
+        rule.setContent { FundCircleTheme { FieldInputRow(label = "Name", value = "", onValueChange = {}, error = error) } }
+        val before = nodeInfo("Name")
+        assertThat(before.liveRegion).isEqualTo(View.ACCESSIBILITY_LIVE_REGION_NONE)
+
+        error = "Enter a name"
+        rule.waitForIdle()
+
+        // The same node TalkBack already knows changes, so the new error is read out.
+        val after = nodeInfo("Name")
+        assertThat(after.liveRegion).isEqualTo(View.ACCESSIBILITY_LIVE_REGION_POLITE)
+        assertThat(rule.onNodeWithText("Name").fetchSemanticsNode().id).isEqualTo(rule.onNodeWithText("Enter a name").fetchSemanticsNode().id)
     }
 }
