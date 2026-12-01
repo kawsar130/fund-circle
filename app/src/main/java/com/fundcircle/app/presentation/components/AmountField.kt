@@ -29,6 +29,9 @@ import com.fundcircle.app.presentation.common.GroupedDigitsTransformation
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
 
+/** The amount opens the phone's number pad. */
+internal val AmountFieldKeyboard = KeyboardOptions(keyboardType = KeyboardType.Number)
+
 /**
  * The large amount on the New entry sheet. It holds whole-unit digits only: typed or pasted text
  * goes through [AmountInput.accept], and the number shows with thousands separators. It stays on
@@ -75,7 +78,7 @@ fun AmountField(
                 singleLine = true,
                 cursorBrush = SolidColor(colors.onSurface),
                 visualTransformation = transformation,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                keyboardOptions = AmountFieldKeyboard,
                 // Hug the digits so the symbol and number stay centred together.
                 modifier = Modifier
                     .width(IntrinsicSize.Min)

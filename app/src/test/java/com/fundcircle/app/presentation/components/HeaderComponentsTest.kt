@@ -221,4 +221,10 @@ class HeaderComponentsTest {
         assertThat(rule.onNodeWithText("KA").layout().layoutInput.style.fontSize).isEqualTo(11.sp)
         assertThat(rule.onNodeWithText("NA").layout().layoutInput.style.fontSize).isEqualTo(22.sp)
     }
+
+    @Test
+    fun amountField_opensAPlainNumberPad() {
+        // A password pad hides suggestions and can show dots; an amount is not a secret.
+        assertThat(AmountFieldKeyboard.keyboardType).isEqualTo(androidx.compose.ui.text.input.KeyboardType.Number)
+    }
 }
