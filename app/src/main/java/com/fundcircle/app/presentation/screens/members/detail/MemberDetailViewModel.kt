@@ -157,21 +157,25 @@ class MemberDetailViewModel @Inject constructor(
 
         // The count change depends on where the member is coming from; with no member loaded,
         // the page offers no actions.
-        val from = state.member?.status ?: run {
+        val member = state.member ?: run {
             setState { copy(pendingAction = null) }
             return
         }
 
         setState { copy(isUpdatingStatus = true) }
         viewModelScope.launch {
-            toggleMemberStatusUseCase(state.fundId, state.userId, from, action.target).fold(
+            toggleMemberStatusUseCase(state.fundId, state.userId, member.email, member.status, action.target).fold(
                 onSuccess = {
                     setState { copy(isUpdatingStatus = false, pendingAction = null) }
                     sendEffect(MemberDetailUiEffect.ShowSnackbar(UiText.StringResource(doneMessage(action))))
                 },
                 onFailure = { error ->
                     setState { copy(isUpdatingStatus = false, pendingAction = null) }
-                    val message = if (error is FundCircleError.Business.CircleLocked) R.string.home_locked else R.string.member_error_update
+                    val message = when (error) {
+                        is FundCircleError.Business.CircleLocked -> R.string.home_locked
+                        FundCircleError.Business.MemberCircleLimitReached -> R.string.add_member_error_circle_limit
+                        else -> R.string.member_error_update
+                    }
                     sendEffect(MemberDetailUiEffect.ShowSnackbar(UiText.StringResource(message)))
                 }
             )

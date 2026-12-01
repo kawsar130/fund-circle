@@ -331,6 +331,65 @@ describe('five-circle limit', () => {
   });
 });
 
+// Same shape as MemberRemoteDataSourceImpl.toggleMemberStatus: the status, memberCount and, when the
+// member crosses LEFT, their email on memberEmails and their circle counter all move in one batch.
+function changeStatus(db, status, { countChange = 0, circleChange = 0, email = 'member@x.com', counter = circleChange } = {}) {
+  const b = writeBatch(db);
+  b.update(doc(db, `funds/${F}/members/invite-1`), { status, lastActiveAt: NOW() });
+  const fund = { updatedAt: NOW() };
+  if (countChange) fund.memberCount = increment(countChange);
+  if (circleChange < 0) fund.memberEmails = arrayRemove(email);
+  if (circleChange > 0) fund.memberEmails = arrayUnion(email);
+  b.update(doc(db, 'funds', F), fund);
+  if (counter) countUp(db, b, email, F, counter);
+  return b.commit();
+}
+
+const deactivated = async () => {
+  await seed({ memberCount: 1 });
+  await unsafe(`funds/${F}/members/invite-1`, { status: 'INACTIVE' });
+};
+
+describe('admin marks a member as left, and reactivates them', () => {
+  allow('mark left: email off the circle, member count and their counter drop', () =>
+    changeStatus(admin(), 'LEFT', { countChange: -1, circleChange: -1 }));
+  allow('mark a deactivated member as left: email off, member count unchanged', () =>
+    changeStatus(admin(), 'LEFT', { circleChange: -1 }), deactivated);
+  deny('mark left but keep their email on the circle', () =>
+    changeStatus(admin(), 'LEFT', { countChange: -1 }));
+  deny('mark left and take the email off without lowering their counter', () =>
+    changeStatus(admin(), 'LEFT', { countChange: -1, circleChange: -1, counter: 0 }));
+  deny('admin takes their own email off the circle', () => {
+    const db = admin();
+    const b = writeBatch(db);
+    b.update(doc(db, 'funds', F), { memberEmails: arrayRemove('admin@x.com'), updatedAt: NOW() });
+    countUp(db, b, 'admin@x.com', F, -1);
+    return b.commit();
+  });
+  deny('admin takes two emails off at once', () => {
+    const db = admin();
+    const b = writeBatch(db);
+    b.update(doc(db, 'funds', F), { memberEmails: arrayRemove('member@x.com', 'third@x.com'), updatedAt: NOW() });
+    countUp(db, b, 'member@x.com', F, -1);
+    return b.commit();
+  }, () => seed({ memberEmails: ['admin@x.com', 'member@x.com', 'third@x.com'], memberCount: 3 },
+    { 'admin@x.com': 1, 'member@x.com': 1, 'third@x.com': 1 }));
+
+  allow('reactivate someone who left: email back on, member count and counter rise', () =>
+    changeStatus(admin(), 'ACTIVE', { countChange: 1, circleChange: 1 }), afterSelfLeave());
+  deny('reactivate someone who left without putting their email back', () =>
+    changeStatus(admin(), 'ACTIVE', { countChange: 1 }), afterSelfLeave());
+  deny('reactivate someone who left and is now in five circles', () =>
+    changeStatus(admin(), 'ACTIVE', { countChange: 1, circleChange: 1 }), afterSelfLeave(5));
+  allow('reactivate someone marked left before this fix (email still listed)', () =>
+    changeStatus(admin(), 'ACTIVE', { countChange: 1 }), async () => {
+      await seed({ memberCount: 1 });
+      await unsafe(`funds/${F}/members/invite-1`, { status: 'LEFT' });
+    });
+  allow('deactivate and reactivate leave the email where it is', () =>
+    changeStatus(admin(), 'ACTIVE', { countChange: 1 }), deactivated);
+});
+
 describe('attacks that must be denied', () => {
   describe('fund document', () => {
     deny('member overwrites recordedBalance', () => updateDoc(doc(member(), 'funds', F), { recordedBalance: 999999 }));

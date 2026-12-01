@@ -59,8 +59,8 @@ class AddMemberUseCase @Inject constructor(
             )
         }
 
-        // An admin's "Mark as left" keeps the email on the circle, so that circle already counts
-        // toward the person's five and adding them back changes nothing there.
+        // Someone marked as left by an admin before the fix kept their email on the circle, so that
+        // circle already counts toward their five and adding them back changes nothing there.
         val emailInCircle = existing != null && circleEmails(fundId).any { it.equals(trimmedEmail, ignoreCase = true) }
 
         // Five-circle limit. If the count cannot be read (offline), the security rules still refuse

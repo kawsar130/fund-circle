@@ -227,12 +227,21 @@ service cloud.firestore {
       return countAfter(email) == countBefore(email) - 1;
     }
 
-    // The only memberEmails change an admin may make is adding one person, whose count rises with it.
+    // An admin changes memberEmails one person at a time: adding someone, whose count rises with
+    // it, or marking someone as left, whose count falls. isAdminGovernance keeps the admin's own
+    // email on the list, and the member rule ties the email to the member's status.
     function addsOneMember(before, after) {
       let added = after.removeAll(before);
       return added.size() == 1
         && before.removeAll(after).size() == 0
         && joinsOneMoreCircle(added[0]);
+    }
+
+    function removesOneMember(before, after) {
+      let removed = before.removeAll(after);
+      return removed.size() == 1
+        && after.removeAll(before).size() == 0
+        && leavesOneCircle(removed[0]);
     }
 
     function isWholeAmount(value) {
@@ -349,7 +358,9 @@ service cloud.firestore {
         && after.memberCount is int && after.memberCount >= 1
         && after.adminEmail is string
         && (after.adminEmail in after.memberEmails || after.adminEmail.lower() in after.memberEmails)
-        && (!changed().hasAny(['memberEmails']) || addsOneMember(resource.data.memberEmails, after.memberEmails));
+        && (!changed().hasAny(['memberEmails'])
+            || addsOneMember(resource.data.memberEmails, after.memberEmails)
+            || removesOneMember(resource.data.memberEmails, after.memberEmails));
     }
 
     // A member who is not the admin leaves: their own email, and nothing else, comes off
@@ -420,7 +431,9 @@ service cloud.firestore {
       }
 
       // The admin manages other members; their own record must stay ACTIVE
-      // until ownership has been transferred.
+      // until ownership has been transferred. A status change keeps the email in step with it:
+      // a member marked LEFT comes off memberEmails in the same write, so the circle stops
+      // counting toward their five and they lose access, and any other status puts them on it.
       function isAdminMemberUpdate() {
         let fund = get(fundPath(fundId)).data;
         let after = request.resource.data;
@@ -428,7 +441,10 @@ service cloud.firestore {
           && changed().hasOnly(['role', 'status', 'lastActiveAt', 'updatedAt', 'name', 'phone'])
           && after.role in ['ADMIN', 'MEMBER']
           && after.status in ['PENDING', 'ACTIVE', 'INACTIVE', 'LEFT']
-          && (resource.data.email.lower() != fund.adminEmail.lower() || after.status == 'ACTIVE');
+          && (resource.data.email.lower() != fund.adminEmail.lower() || after.status == 'ACTIVE')
+          && (!changed().hasAny(['status'])
+              || (after.status == 'LEFT')
+                 != (resource.data.email.lower() in getAfter(fundPath(fundId)).data.memberEmails));
       }
 
       // A member may edit their own contact details or leave. Leaving ends membership:
