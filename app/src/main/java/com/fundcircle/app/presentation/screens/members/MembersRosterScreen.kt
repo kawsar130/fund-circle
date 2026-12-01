@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -252,7 +253,7 @@ internal fun MemberRow(row: MemberRowContent, currency: Currency, onClick: () ->
             .fillMaxWidth()
             .topDivider(showDivider, colors.outlineVariant, DesignTokens.RowDividerInsetWithAvatar)
             .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) {}
             .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = DesignTokens.RowPaddingVertical),
         verticalAlignment = Alignment.CenterVertically,

@@ -314,7 +314,10 @@ fun FieldInputRow(
     }
 }
 
-/** One choice of several: its name, an optional quiet detail, and a check mark when chosen. Read out as a radio button. */
+/**
+ * One choice of several: its name, an optional quiet detail, and a check mark when chosen. Read out as a
+ * radio button, or as a plain button when [role] is [Role.Button] (a list of actions).
+ */
 @Composable
 fun CheckRow(
     text: String,
@@ -322,7 +325,8 @@ fun CheckRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     showDivider: Boolean = false,
-    detail: String? = null
+    detail: String? = null,
+    role: Role = Role.RadioButton
 ) {
     val colors = MaterialTheme.colorScheme
     Column(modifier) {
@@ -339,7 +343,10 @@ fun CheckRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
-                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+                .then(
+                    if (role == Role.RadioButton) Modifier.selectable(selected = selected, role = role, onClick = onClick)
+                    else Modifier.clickable(role = role, onClick = onClick)
+                )
                 .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = DesignTokens.RowPaddingVertical),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically

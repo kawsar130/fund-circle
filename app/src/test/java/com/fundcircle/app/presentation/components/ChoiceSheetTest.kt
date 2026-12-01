@@ -15,6 +15,10 @@ import androidx.compose.ui.unit.dp
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -31,7 +35,7 @@ class ChoiceSheetTest {
 
     private val events = mutableListOf<String>()
 
-    private fun show(choices: List<String> = listOf("System", "Light", "Dark"), selected: String? = "Light", detail: ((String) -> String?)? = null, empty: String? = null) {
+    private fun show(choices: List<String> = listOf("System", "Light", "Dark"), selected: String? = "Light", detail: ((String) -> String?)? = null, empty: String? = null, asActions: Boolean = false) {
         rule.setContent {
             FundCircleTheme(darkTheme = false) {
                 ChoiceSheetContent(
@@ -42,7 +46,8 @@ class ChoiceSheetTest {
                     onChoose = { events += "choose:$it" },
                     onDismiss = { events += "dismiss" },
                     detail = detail,
-                    emptyText = empty
+                    emptyText = empty,
+                    asActions = asActions
                 )
             }
         }
@@ -94,5 +99,13 @@ class ChoiceSheetTest {
         val mark = rule.onNodeWithTag("mark", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val text = rule.onNodeWithText("Continue with Google", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertThat(mark.right).isAtMost(text.left)
+    }
+
+    @Test
+    fun actionList_rowsAreButtons_notRadioButtons() {
+        show(choices = listOf("Nasrin Akter", "Karim Mia"), selected = null, asActions = true)
+
+        rule.onNodeWithText("Nasrin Akter").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        rule.onNodeWithText("Nasrin Akter").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
     }
 }

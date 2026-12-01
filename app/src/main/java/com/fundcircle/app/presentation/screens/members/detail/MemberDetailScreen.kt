@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -272,8 +273,15 @@ private fun NidRow(value: String, revealed: Boolean, onToggle: () -> Unit, showD
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(stringResource(R.string.member_fact_nid), style = FundCircleType.fieldText, color = colors.onSurface)
-        Text(value, style = FundCircleType.fieldText, color = colors.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+        // The label and the number are read together; Show stays its own button.
+        Row(
+            modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(stringResource(R.string.member_fact_nid), style = FundCircleType.fieldText, color = colors.onSurface)
+            Text(value, style = FundCircleType.fieldText, color = colors.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+        }
         TopBarTextAction(text = stringResource(if (revealed) R.string.member_hide else R.string.member_show), onClick = onToggle)
     }
 }

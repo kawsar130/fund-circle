@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
@@ -34,7 +35,8 @@ fun <T> ChoiceSheet(
     onChoose: (T) -> Unit,
     onDismiss: () -> Unit,
     detail: ((T) -> String?)? = null,
-    emptyText: String? = null
+    emptyText: String? = null,
+    asActions: Boolean = false
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -43,7 +45,7 @@ fun <T> ChoiceSheet(
         containerColor = MaterialTheme.colorScheme.background,
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false)
     ) {
-        ChoiceSheetContent(title, choices, label, selected, onChoose, onDismiss, detail, emptyText)
+        ChoiceSheetContent(title, choices, label, selected, onChoose, onDismiss, detail, emptyText, asActions)
     }
 }
 
@@ -57,7 +59,8 @@ internal fun <T> ChoiceSheetContent(
     onChoose: (T) -> Unit,
     onDismiss: () -> Unit,
     detail: ((T) -> String?)? = null,
-    emptyText: String? = null
+    emptyText: String? = null,
+    asActions: Boolean = false
 ) {
     BackHandler(onBack = onDismiss)
     Column(
@@ -76,12 +79,14 @@ internal fun <T> ChoiceSheetContent(
                     modifier = Modifier.padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = 14.dp)
                 )
             }
-            Column(Modifier.selectableGroup()) {
+            // A list of actions (such as who to hand the admin role to) is not one choice of several.
+            Column(if (asActions) Modifier else Modifier.selectableGroup()) {
                 choices.forEachIndexed { index, choice ->
                     CheckRow(
                         text = label(choice),
                         detail = detail?.invoke(choice),
-                        selected = choice == selected,
+                        selected = !asActions && choice == selected,
+                        role = if (asActions) Role.Button else Role.RadioButton,
                         showDivider = index > 0,
                         onClick = {
                             onChoose(choice)
