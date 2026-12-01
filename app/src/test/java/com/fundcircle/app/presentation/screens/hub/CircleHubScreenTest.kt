@@ -1,5 +1,7 @@
 package com.fundcircle.app.presentation.screens.hub
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
@@ -116,5 +118,12 @@ class CircleHubScreenTest {
         }
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("You can be in up to five circles."))
         rule.onNodeWithText("Your circles").assertIsDisplayed()
+    }
+
+    @Test
+    fun loading_isQuiet_noSpinner() {
+        // Spec 10: quiet loading, not a spinner in the middle of the screen.
+        show(CircleHubUiState(isLoading = true))
+        rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).assertCountEquals(0)
     }
 }

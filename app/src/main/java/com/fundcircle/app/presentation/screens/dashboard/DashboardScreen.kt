@@ -28,7 +28,6 @@ import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -180,11 +179,7 @@ fun DashboardScreen(
                             onAction = { onAction(DashboardUiAction.Refresh) }
                         )
                     }
-                    circle == null -> item(key = "loading") {
-                        Box(Modifier.animateItem().fillMaxWidth().padding(top = 96.dp), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
+                    circle == null -> Unit // Quiet while loading (spec 10).
                     else -> homeContent(state, circle, onAction)
                 }
             }

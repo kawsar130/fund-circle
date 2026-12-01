@@ -1,5 +1,7 @@
 package com.fundcircle.app.presentation.screens.dashboard
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
@@ -227,5 +229,12 @@ class DashboardScreenTest {
 
         rule.onNodeWithContentDescription("Your circles").assertIsDisplayed()
         rule.onNodeWithText("Uttara land fund").assertIsDisplayed()
+    }
+
+    @Test
+    fun loading_isQuiet_noSpinner() {
+        // Spec 10: quiet loading, not a spinner in the middle of the screen.
+        show(DashboardUiState(isLoading = true, circle = null))
+        rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).assertCountEquals(0)
     }
 }

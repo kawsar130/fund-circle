@@ -1,25 +1,17 @@
 <resources>
     <string name="app_name">Fund Circle</string>
-    <string name="auth_subtitle">Transparent Capital Management</string>
-    <string name="auth_description">Immutable pooled-capital ledgers, real-time stakeholder transparency, and verified fiduciary governance.</string>
-    <string name="auth_btn_continue_google">Continue with Google One-Tap</string>
-    <string name="auth_credential_manager_notice">Zero passwords. Instant cryptographic sign-in via Android Credential Manager.</string>
-    <string name="auth_error_sign_in_failed">Google Sign-In failed. Please try again.</string>
-    <string name="auth_error_cancelled">Sign-in was cancelled.</string>
-    <string name="auth_error_network">Network connection unavailable. Please check your internet connection.</string>
-    <string name="auth_error_session_expired">Your session has expired. Please sign in again.</string>
-    <string name="auth_error_no_accounts">No Google accounts found on this device.</string>
+    <string name="auth_error_sign_in_failed">Could not sign in. Try again.</string>
+    <string name="auth_error_cancelled">Sign-in cancelled.</string>
+    <string name="auth_error_network">No connection. Check your internet and try again.</string>
+    <string name="auth_error_session_expired">Your session ended. Sign in again.</string>
+    <string name="auth_error_no_accounts">No Google account on this phone. Add one in the phone\'s settings and try again.</string>
     <string name="auth_loading_signing_in">Signing in…</string>
-    <string name="auth_logo_content_description">Fund Circle Logo</string>
-    <string name="brand_logo_monogram" translatable="false">FC</string>
     <string name="auth_google_icon_content_description">Google Logo</string>
-    <string name="auth_offline_cache_warning">Viewing Offline Cache</string>
 
     <!-- Circle Hub (Screen 02) -->
     <string name="hub_title">Your circles</string>
     <string name="hub_empty_title">No circles yet</string>
     <string name="hub_limit_reached_toast">You have reached the maximum limit of 5 circles.</string>
-    <string name="hub_offline_warning">Viewing Offline Cache</string>
     <string name="hub_error_loading">Failed to load circles. Please check your connection.</string>
     <string name="hub_sign_out_dialog_title">Sign out?</string>
     <string name="hub_sign_out_dialog_body">You will need to sign in with Google again to open your circles.</string>
@@ -37,28 +29,9 @@
     <string name="hub_sign_out_failed">Could not sign out. Please try again.</string>
 
     <!-- Create Circle (Screen 03) -->
-    <string name="create_circle_title">New Fund Circle</string>
-    <string name="create_circle_subtitle">Set up an isolated ledger for your investment group.</string>
-    <string name="create_circle_name_label">Circle Name *</string>
-    <string name="create_circle_name_placeholder">e.g., Green Valley Property Pool</string>
-    <string name="create_circle_name_error">Circle name must be between 3 and 50 characters.</string>
-    <string name="create_circle_currency_label">Base Currency (Permanent Lock) *</string>
-    <string name="create_circle_currency_lock_warning">⚠️ Currency cannot be changed after creation. All pool ledgers will operate in this currency.</string>
-    <string name="currency_option_bdt">Bangladeshi Taka (BDT - ৳)</string>
-    <string name="currency_option_usd">US Dollar (USD - $)</string>
-    <string name="currency_option_eur">Euro (EUR - €)</string>
-    <string name="create_circle_description_label">Description / Purpose (Optional)</string>
-    <string name="create_circle_description_placeholder">e.g., Joint land acquisition and development pool.</string>
-    <string name="create_circle_description_error">Description cannot exceed 250 characters.</string>
-    <string name="create_circle_btn_submit">Create Fund Circle</string>
-    <string name="create_circle_loading">Creating circle…</string>
-    <string name="create_circle_close_content_description">Close create circle</string>
-    <string name="create_circle_char_count_format">%1$d/%2$d</string>
 
     <!-- Error Messages -->
-    <string name="circle_error_limit_reached">You have reached the maximum limit of 5 active circles.</string>
-    <string name="circle_error_currency_locked">Base currency is permanently locked once transactions exist.</string>
-    <string name="circle_error_generic">Failed to create circle. Please try again.</string>
+    <string name="circle_error_limit_reached">You can be in up to five circles.</string>
     <string name="circle_error_not_found">The requested circle could not be found.</string>
 
     <!-- Payment Methods -->
@@ -78,8 +51,8 @@
 
     <!-- Circle Home Dashboard (Screen 04) -->
     <string name="dashboard_error_loading">Failed to load circle data. Please try again.</string>
-    <string name="notification_channel_transactions_name">Circle Transactions</string>
-    <string name="notification_channel_transactions_desc">Notifications for circle deposits, expenses, and transaction reversals.</string>
+    <string name="notification_channel_transactions_name">Circle activity</string>
+    <string name="notification_channel_transactions_desc">Deposits, expenses and reversals in your circles.</string>
     <string name="error_not_authorized">You do not have permission to access this circle.</string>
 
     <!-- Entry rows -->
@@ -146,121 +119,23 @@
     <!-- Screen 10: Add Stakeholder Modal Bottom Sheet -->
 
     <!-- Screen 11: Edit My Profile / Self-Service KYC -->
-    <string name="profile_edit_title">Edit My Profile</string>
-    <string name="profile_edit_back_cd">Navigate back</string>
-    <string name="profile_edit_save_btn">Save</string>
-    <string name="profile_edit_saving">Saving…</string>
-    <string name="profile_edit_circle_info_format">Circle: %1$s (%2$s)</string>
-    <string name="profile_edit_privacy_notice">Private identity and nominee fields are strictly isolated to this circle.</string>
-    <string name="profile_edit_section_personal">PERSONAL INFORMATION</string>
-    <string name="profile_edit_name_label">Full Name</string>
-    <string name="profile_edit_name_helper">Registered stakeholder name in this circle.</string>
-    <string name="profile_edit_nid_label">National Identity Number (NID) *</string>
-    <string name="profile_edit_nid_placeholder">10, 13, or 17 numeric digits</string>
-    <string name="profile_edit_nid_helper">Enter 10, 13, or 17 numeric digits.</string>
-    <string name="profile_edit_nid_error">NID must be 10, 13, or 17 numeric digits.</string>
-    <string name="profile_edit_masked_nid_label">Current Masked NID: %1$s</string>
-    <string name="profile_edit_section_nominee">BENEFICIARY / NOMINEE INFORMATION</string>
-    <string name="profile_edit_nominee_name_label">Nominee Full Name *</string>
-    <string name="profile_edit_nominee_name_placeholder">e.g. Nasrin Akter</string>
-    <string name="profile_edit_nominee_name_error">Nominee name must be between 3 and 100 characters.</string>
-    <string name="profile_edit_relation_label">Relationship *</string>
-    <string name="profile_edit_relation_placeholder">e.g. Spouse, Child, Parent, Sibling, Other</string>
-    <string name="profile_edit_relation_error">Nominee relationship is required.</string>
-    <string name="profile_edit_nominee_phone_label">Nominee Contact Phone *</string>
-    <string name="profile_edit_nominee_phone_placeholder">e.g. 01812345678</string>
-    <string name="profile_edit_nominee_phone_error">Please enter a valid 11-digit mobile phone number.</string>
-    <string name="profile_edit_save_success">Profile and KYC details saved successfully.</string>
-    <string name="profile_edit_error_loading">Failed to load profile KYC data.</string>
-    <string name="profile_edit_error_general">Failed to save profile. Please check the fields and try again.</string>
 
 
     <!-- Screen 13: Settings & Circle Governance (CUJ-08) -->
-    <string name="settings_title">Circle Settings</string>
-    <string name="settings_switch_circle_card_category">WORKSPACE SWITCHER</string>
-    <string name="settings_switch_circle_title">Switch Fund Circle 🔄</string>
-    <string name="settings_switch_circle_subtitle">Return to Hub to manage other circles</string>
-    <string name="settings_base_currency_title">Base Currency</string>
-    <string name="settings_base_currency_subtitle">Locked permanently to circle</string>
-    <string name="settings_my_profile_title">My Member Profile (%1$s)</string>
-    <string name="settings_my_profile_subtitle">Update Phone, National ID (NID), and Nominee</string>
-    <string name="settings_leave_admin_disabled">Circle Admin cannot leave without transferring ownership first.</string>
-    <string name="settings_governance_title">Circle Governance (Admin Only)</string>
-    <string name="settings_governance_desc">Admin actions require zero active financial liability.</string>
-    <string name="settings_btn_leave_circle">Leave Circle</string>
-    <string name="settings_btn_archive_circle">Archive Circle</string>
-    <string name="settings_btn_transfer_leader">Transfer Leadership 🛡️</string>
-    <string name="settings_membership_title">Circle Membership</string>
-    <string name="settings_membership_subtitle">Voluntary exit retains historical records in the circle ledger.</string>
-    <string name="settings_appearance_title">Appearance</string>
     <string name="settings_appearance_system">System</string>
     <string name="settings_appearance_light">Light</string>
     <string name="settings_appearance_dark">Dark</string>
-    <string name="settings_offline_cache_title">100 MB Persistent Disk Cache</string>
-    <string name="settings_offline_cache_subtitle">100 MB persistent offline cache active</string>
 
     <!-- Settings Dialogs -->
-    <string name="settings_dialog_leave_title">Leave Fund Circle?</string>
-    <string name="settings_dialog_leave_body">You are stepping down from %1$s. Your historical transactions will remain permanently recorded in the ledger.</string>
-    <string name="settings_dialog_leave_confirm">Leave Circle</string>
-    <string name="settings_dialog_transfer_title">Transfer Admin Ownership</string>
-    <string name="settings_dialog_transfer_body">Select an active stakeholder to receive administrative control of %1$s.</string>
-    <string name="settings_dialog_transfer_no_members">No other active members available to transfer leadership to.</string>
-    <string name="settings_dialog_transfer_warning">Warning: You will step down to a Member role once leadership is transferred.</string>
-    <string name="settings_dialog_transfer_confirm">Transfer Admin</string>
-    <string name="settings_dialog_lock_title">Lock Fund Circle?</string>
-    <string name="settings_dialog_lock_body">Locking %1$s will freeze the ledger and prevent any new transactions from being recorded. Historical records remain permanently viewable.</string>
-    <string name="settings_dialog_lock_confirm">Lock Circle</string>
-    <string name="settings_dialog_unlock_title">Unlock Fund Circle?</string>
-    <string name="settings_dialog_unlock_body">Unlocking %1$s will allow members to record new deposits and expenses.</string>
-    <string name="settings_dialog_unlock_confirm">Unlock Circle</string>
-    <string name="settings_dialog_cancel">Cancel</string>
-    <string name="settings_success_admin_transferred">Admin ownership transferred successfully.</string>
-    <string name="settings_success_circle_locked">Fund circle locked successfully.</string>
-    <string name="settings_success_circle_unlocked">Fund circle unlocked successfully.</string>
-    <string name="settings_success_left_circle">You have left the fund circle.</string>
-    <string name="settings_error_transfer_failed">Failed to transfer admin ownership.</string>
-    <string name="settings_error_lock_failed">Failed to update circle lock status.</string>
-    <string name="settings_error_leave_failed">Failed to leave circle.</string>
 
 
     <!-- Atomic Badges & Micro-Components (Phase 1) -->
-    <string name="badge_role_admin">ADMIN 🛡️</string>
-    <string name="badge_role_stakeholder">STAKEHOLDER 👤</string>
-    <string name="badge_status_live">LIVE 🟢</string>
-    <string name="badge_status_offline">OFFLINE ⚪</string>
-    <string name="badge_status_active">ACTIVE ✓</string>
-    <string name="badge_status_inactive">INACTIVE ⏱</string>
-    <string name="badge_status_locked">LOCKED 🔒</string>
-    <string name="badge_status_left">LEFT ✕</string>
-    <string name="badge_status_pending">PENDING ⏳</string>
-    <string name="badge_reversed_pill">REVERSED ↩</string>
-    <string name="badge_currency_locked">%1$s (%2$s) 🔒</string>
 
     <!-- Badge Accessibility Content Descriptions -->
-    <string name="badge_role_admin_cd">Circle role: Administrator</string>
-    <string name="badge_role_stakeholder_cd">Circle role: Stakeholder</string>
-    <string name="badge_status_live_cd">Circle balance is live and synchronized</string>
-    <string name="badge_status_offline_cd">Offline: showing the last synced balance. Changes sync when you reconnect.</string>
-    <string name="badge_status_active_cd">Status: Active</string>
-    <string name="badge_status_inactive_cd">Status: Inactive</string>
-    <string name="badge_status_locked_cd">Status: Locked</string>
-    <string name="badge_status_left_cd">Status: Left circle</string>
-    <string name="badge_status_pending_cd">Status: Pending</string>
-    <string name="badge_reversed_pill_cd">Transaction has been reversed and voided</string>
-    <string name="badge_currency_locked_cd">Base currency %1$s is permanently locked</string>
 
 
     <!-- Phase 5 Visual Fidelity Strings -->
 
-    <string name="profile_edit_phone_label">Mobile Phone Number *</string>
-    <string name="profile_edit_phone_placeholder">01712345678</string>
-    <string name="profile_edit_relation_spouse">Spouse</string>
-    <string name="profile_edit_relation_parent">Parent</string>
-    <string name="profile_edit_relation_sibling">Sibling</string>
-    <string name="profile_edit_relation_child">Child</string>
-    <string name="profile_edit_relation_partner">Business Partner</string>
-    <string name="profile_edit_relation_other">Other</string>
 
 
     <!-- Offline writes and shared errors -->
@@ -349,7 +224,7 @@
     <string name="new_entry_error_future_date">Pick today or an earlier date</string>
     <string name="new_entry_error_member">Choose who paid</string>
     <string name="new_entry_error_what_for_short">Write at least 3 characters</string>
-    <string name="new_entry_error_what_for_long">Keep it under 250 characters</string>
+    <string name="new_entry_error_what_for_long">Use 250 characters or fewer</string>
     <string name="new_entry_error_save">Could not save. Check your connection and try again.</string>
     <string name="new_entry_saved_deposit">Deposit saved.</string>
     <string name="new_entry_saved_expense">Expense saved.</string>
@@ -425,4 +300,73 @@
     <string name="member_dialog_reactivate_title">Reactivate this member?</string>
     <string name="member_dialog_reactivate_body">New deposits can be added for them again.</string>
     <string name="member_dialog_reactivate_button">Reactivate</string>
+    <!-- Sign in (spec 6.1) -->
+    <string name="sign_in_sentence">Keep your group\'s money in one clear record.</string>
+    <string name="sign_in_google">Continue with Google</string>
+    <!-- New circle (spec 6.13) -->
+    <string name="new_circle_title">New circle</string>
+    <string name="new_circle_name">Name</string>
+    <string name="new_circle_currency">Currency</string>
+    <string name="new_circle_what_for">What it is for</string>
+    <string name="new_circle_currency_note">The currency cannot be changed later.</string>
+    <string name="new_circle_create">Create circle</string>
+    <string name="new_circle_creating">Creating circle…</string>
+    <string name="new_circle_error_name">Enter a name of 3 to 50 characters</string>
+    <string name="new_circle_error_description">Use 250 characters or fewer</string>
+    <string name="new_circle_error_create">Could not create the circle. Try again.</string>
+    <string name="currency_bdt">Taka (৳)</string>
+    <string name="currency_usd">US dollar ($)</string>
+    <string name="currency_eur">Euro (€)</string>
+    <!-- My details (spec 6.11) -->
+    <string name="my_details_title">My details</string>
+    <string name="my_details_about_you">About you</string>
+    <string name="my_details_nominee">Nominee</string>
+    <string name="my_details_name">Name</string>
+    <string name="my_details_phone">Phone</string>
+    <string name="my_details_nid">National ID</string>
+    <string name="my_details_relationship">Relationship</string>
+    <string name="my_details_privacy">Only you and the admin of this circle can see these details.</string>
+    <string name="my_details_save">Save</string>
+    <string name="my_details_saving">Saving…</string>
+    <string name="my_details_done">Done</string>
+    <string name="my_details_nid_placeholder">10, 13 or 17 digits</string>
+    <string name="my_details_error_nid">Enter 10, 13 or 17 digits</string>
+    <string name="my_details_error_nominee_name">Enter a name of 3 to 100 characters</string>
+    <string name="my_details_error_nominee_phone">Enter an 11-digit phone number</string>
+    <string name="my_details_error_relationship">Choose a relationship</string>
+    <string name="my_details_error_save">Could not save. Check your connection and try again.</string>
+    <string name="my_details_error_loading">Could not load your details</string>
+    <string name="relation_spouse">Spouse</string>
+    <string name="relation_child">Child</string>
+    <string name="relation_parent">Parent</string>
+    <string name="relation_sibling">Sibling</string>
+    <string name="relation_partner">Business partner</string>
+    <string name="relation_other">Other</string>
+    <!-- Circle settings (spec 6.12) -->
+    <string name="settings_screen_title">Circle settings</string>
+    <string name="settings_my_details">My details</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_currency">Currency</string>
+    <string name="settings_transfer">Transfer admin role</string>
+    <string name="settings_lock">Lock circle</string>
+    <string name="settings_unlock">Unlock circle</string>
+    <string name="settings_leave">Leave circle</string>
+    <string name="settings_transfer_none">No one else can take over yet</string>
+    <string name="settings_leave_admin">Transfer the admin role before you leave.</string>
+    <string name="settings_transferred">%1$s is now the admin.</string>
+    <string name="settings_locked">Circle locked.</string>
+    <string name="settings_unlocked">Circle unlocked.</string>
+    <string name="settings_error_leave">Could not leave the circle. Try again.</string>
+    <string name="settings_error_transfer">Could not transfer the admin role. Try again.</string>
+    <string name="settings_error_lock">Could not change the lock. Try again.</string>
+    <string name="settings_error_loading">Could not load the settings</string>
+    <string name="settings_confirm_transfer_title">Make %1$s the admin?</string>
+    <string name="settings_confirm_transfer_body">You will become a member. Only the admin can add entries and members.</string>
+    <string name="settings_confirm_transfer_button">Make admin</string>
+    <string name="settings_confirm_lock_title">Lock this circle?</string>
+    <string name="settings_confirm_lock_body">No one can add entries or members until it is unlocked.</string>
+    <string name="settings_confirm_unlock_title">Unlock this circle?</string>
+    <string name="settings_confirm_unlock_body">Entries and members can be added again.</string>
+    <string name="settings_confirm_leave_title">Leave this circle?</string>
+    <string name="settings_confirm_leave_body">You will no longer be a member. Everything you paid in stays in the record.</string>
 </resources>

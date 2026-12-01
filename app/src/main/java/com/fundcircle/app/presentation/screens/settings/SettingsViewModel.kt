@@ -7,6 +7,7 @@ import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.core.network.NetworkMonitor
 import com.fundcircle.app.core.theme.ThemePreferenceManager
+import com.fundcircle.app.domain.model.MemberNames
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.repository.AuthRepository
 import com.fundcircle.app.domain.repository.FundRepository
@@ -19,6 +20,7 @@ import com.fundcircle.app.presentation.navigation.ScreenRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -67,13 +69,16 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    private var loadJob: Job? = null
+
     private fun loadSettingsData() {
         if (fundId.isBlank()) {
-            setState { copy(isLoading = false, errorMessage = UiText.StringResource(R.string.circle_error_not_found)) }
+            setState { copy(isLoading = false, loadError = UiText.StringResource(R.string.settings_error_loading)) }
             return
         }
-
-        viewModelScope.launch {
+        setState { copy(isLoading = true, loadError = null) }
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             combine(
                 authRepository.userSession,
                 observeCircleUseCase(fundId),
@@ -81,35 +86,19 @@ class SettingsViewModel @Inject constructor(
             ) { session, circle, members ->
                 val currentUid = session?.uid.orEmpty()
                 val currentEmail = session?.email.orEmpty()
-
-                val isAdmin = (currentUid.isNotBlank() && circle.adminId == currentUid) ||
-                        circle.adminEmail.equals(currentEmail, ignoreCase = true)
-
                 val currentMember = members.firstOrNull { member ->
-                    (currentUid.isNotBlank() && member.userId == currentUid) ||
-                            member.email.equals(currentEmail, ignoreCase = true)
+                    (currentUid.isNotBlank() && member.userId == currentUid) || member.email.equals(currentEmail, ignoreCase = true)
                 }
-
-                val activeMembers = members.filter { member ->
-                    member.status == MemberStatus.ACTIVE && member.userId != currentUid
-                }
-
-                Triple(currentUid, circle, Pair(currentMember, activeMembers))
-            }.catch { error ->
-                setState {
-                    copy(
-                        isLoading = false,
-                        errorMessage = UiText.DynamicString(error.localizedMessage ?: "Failed to load settings")
-                    )
-                }
-            }.collect { (currentUid, circle, memberPair) ->
-                val (currentMember, activeMembers) = memberPair
                 val isAdmin = (currentUid.isNotBlank() && circle.adminId == currentUid) ||
-                        (currentMember?.email?.equals(circle.adminEmail, ignoreCase = true) == true)
-
+                    circle.adminEmail.equals(currentEmail, ignoreCase = true)
+                // Who can take over: active members other than you.
+                val activeMembers = members.filter { member ->
+                    member.status == MemberStatus.ACTIVE && member.userId != currentUid && member.userId != currentMember?.userId
+                }
                 setState {
                     copy(
                         isLoading = false,
+                        loadError = null,
                         circle = circle,
                         currentUserId = currentUid,
                         currentMember = currentMember,
@@ -118,63 +107,38 @@ class SettingsViewModel @Inject constructor(
                         activeMembers = activeMembers
                     )
                 }
-            }
+            }.catch {
+                setState { copy(isLoading = false, loadError = UiText.StringResource(R.string.settings_error_loading)) }
+            }.collect { }
         }
     }
 
     override fun onAction(action: SettingsUiAction) {
         when (action) {
-            is SettingsUiAction.ClickSwitchCircle -> {
-                sendEffect(SettingsUiEffect.NavigateToHub)
-            }
-            is SettingsUiAction.ClickMyProfile -> {
-                sendEffect(SettingsUiEffect.NavigateToProfile(fundId))
-            }
-            is SettingsUiAction.SetAppearance -> {
-                themePreferenceManager.setAppearance(action.mode)
-            }
-            is SettingsUiAction.OpenLeaveDialog -> {
+            SettingsUiAction.NavigateBack -> sendEffect(SettingsUiEffect.NavigateBack)
+            SettingsUiAction.Retry -> loadSettingsData()
+            SettingsUiAction.ClickMyProfile -> sendEffect(SettingsUiEffect.NavigateToProfile(fundId))
+            SettingsUiAction.OpenAppearanceSheet -> setState { copy(showAppearanceSheet = true) }
+            SettingsUiAction.DismissAppearanceSheet -> setState { copy(showAppearanceSheet = false) }
+            is SettingsUiAction.SetAppearance -> themePreferenceManager.setAppearance(action.mode)
+            SettingsUiAction.OpenTransferSheet -> setState { copy(showTransferSheet = true) }
+            is SettingsUiAction.ChooseNewAdmin -> setState { copy(showTransferSheet = false, transferTo = action.member) }
+            // Closing the sheet keeps a member just chosen: the confirmation asks about them next.
+            SettingsUiAction.DismissTransfer -> setState { copy(showTransferSheet = false) }
+            SettingsUiAction.ConfirmTransferAdmin -> executeTransferAdmin()
+            SettingsUiAction.OpenLockDialog -> setState { copy(showLockDialog = true) }
+            SettingsUiAction.ConfirmToggleCircleLock -> executeToggleLock()
+            SettingsUiAction.OpenLeaveDialog -> {
                 if (uiState.value.isAdmin) {
-                    sendEffect(SettingsUiEffect.ShowSnackbar(UiText.StringResource(R.string.settings_leave_admin_disabled)))
+                    // The circle always has an admin: hand the role over first (the rule LeaveCircleUseCase keeps).
+                    sendEffect(SettingsUiEffect.ShowSnackbar(UiText.StringResource(R.string.settings_leave_admin)))
                 } else {
                     setState { copy(showLeaveDialog = true) }
                 }
             }
-            is SettingsUiAction.ConfirmLeaveCircle -> {
-                executeLeaveCircle()
-            }
-            is SettingsUiAction.OpenTransferAdminDialog -> {
-                val firstMemberId = uiState.value.activeMembers.firstOrNull()?.userId
-                setState {
-                    copy(
-                        showTransferAdminDialog = true,
-                        selectedNewAdminUserId = firstMemberId
-                    )
-                }
-            }
-            is SettingsUiAction.SelectNewAdmin -> {
-                setState { copy(selectedNewAdminUserId = action.userId) }
-            }
-            is SettingsUiAction.ConfirmTransferAdmin -> {
-                executeTransferAdmin()
-            }
-            is SettingsUiAction.OpenLockDialog -> {
-                setState { copy(showLockDialog = true) }
-            }
-            is SettingsUiAction.ConfirmToggleCircleLock -> {
-                executeToggleLock()
-            }
-            is SettingsUiAction.DismissDialogs -> {
-                setState {
-                    copy(
-                        showLeaveDialog = false,
-                        showTransferAdminDialog = false,
-                        showLockDialog = false
-                    )
-                }
-            }
-            is SettingsUiAction.DismissError -> {
-                setState { copy(errorMessage = null) }
+            SettingsUiAction.ConfirmLeaveCircle -> executeLeaveCircle()
+            SettingsUiAction.DismissDialogs -> if (!uiState.value.isActionInProgress) {
+                setState { copy(showLeaveDialog = false, showLockDialog = false, transferTo = null) }
             }
         }
     }
@@ -182,26 +146,17 @@ class SettingsViewModel @Inject constructor(
     private fun executeLeaveCircle() {
         val state = uiState.value
         val circle = state.circle ?: return
-
+        if (state.isActionInProgress) return
         setState { copy(isActionInProgress = true) }
         viewModelScope.launch {
             // Invited members' documents are keyed by a generated ID, not their Auth UID.
-            val result = leaveCircleUseCase(
-                fundId = fundId,
-                userId = state.currentMember?.userId ?: state.currentUserId,
-                circle = circle
-            )
+            val result = leaveCircleUseCase(fundId = fundId, userId = state.currentMember?.userId ?: state.currentUserId, circle = circle)
+            setState { copy(isActionInProgress = false, showLeaveDialog = false) }
             if (result.isSuccess) {
-                setState { copy(showLeaveDialog = false, isActionInProgress = false) }
-                sendEffect(SettingsUiEffect.ShowSnackbar(UiText.StringResource(R.string.settings_success_left_circle)))
+                // Straight to Your circles; this screen and its messages go away with the circle.
                 sendEffect(SettingsUiEffect.NavigateToHub)
             } else {
-                setState {
-                    copy(
-                        isActionInProgress = false,
-                        errorMessage = UiText.StringResource(R.string.settings_error_leave_failed)
-                    )
-                }
+                sendEffect(SettingsUiEffect.ShowSnackbar(UiText.StringResource(R.string.settings_error_leave)))
             }
         }
     }
@@ -209,66 +164,41 @@ class SettingsViewModel @Inject constructor(
     private fun executeTransferAdmin() {
         val state = uiState.value
         val circle = state.circle ?: return
-        val newAdminId = state.selectedNewAdminUserId ?: return
-        val newAdminMember = state.activeMembers.firstOrNull { it.userId == newAdminId } ?: return
-
+        val newAdmin = state.transferTo ?: return
+        if (state.isActionInProgress) return
         setState { copy(isActionInProgress = true) }
         viewModelScope.launch {
             val result = transferAdminOwnershipUseCase(
                 fundId = fundId,
                 currentAdminUserId = state.currentUserId,
-                newAdminUserId = newAdminId,
-                newAdminEmail = newAdminMember.email,
+                newAdminUserId = newAdmin.userId,
+                newAdminEmail = newAdmin.email,
                 circle = circle
             )
             if (result.isSuccess) {
-                setState {
-                    copy(
-                        showTransferAdminDialog = false,
-                        isActionInProgress = false,
-                        isAdmin = false
-                    )
-                }
-                sendEffect(SettingsUiEffect.ShowSnackbar(UiText.StringResource(R.string.settings_success_admin_transferred)))
+                setState { copy(isActionInProgress = false, transferTo = null, isAdmin = false) }
+                val name = MemberNames.display(newAdmin.name).ifBlank { newAdmin.email }
+                sendEffect(SettingsUiEffect.ShowSnackbar(UiText.StringResource(R.string.settings_transferred, name)))
             } else {
-                setState {
-                    copy(
-                        isActionInProgress = false,
-                        errorMessage = UiText.StringResource(R.string.settings_error_transfer_failed)
-                    )
-                }
+                setState { copy(isActionInProgress = false, transferTo = null) }
+                sendEffect(SettingsUiEffect.ShowSnackbar(UiText.StringResource(R.string.settings_error_transfer)))
             }
         }
     }
 
     private fun executeToggleLock() {
         val state = uiState.value
-        val newLockState = !state.isCircleLocked
-
+        if (state.isActionInProgress) return
+        val lock = !state.isCircleLocked
         setState { copy(isActionInProgress = true) }
         viewModelScope.launch {
-            val result = fundRepository.toggleCircleLock(fundId, newLockState)
+            val result = fundRepository.toggleCircleLock(fundId, lock)
             if (result.isSuccess) {
-                setState {
-                    copy(
-                        showLockDialog = false,
-                        isActionInProgress = false,
-                        isCircleLocked = newLockState
-                    )
-                }
-                val msgRes = if (newLockState) {
-                    R.string.settings_success_circle_locked
-                } else {
-                    R.string.settings_success_circle_unlocked
-                }
-                sendEffect(SettingsUiEffect.ShowSnackbar(UiText.StringResource(msgRes)))
+                setState { copy(isActionInProgress = false, showLockDialog = false, isCircleLocked = lock) }
+                sendEffect(SettingsUiEffect.ShowSnackbar(UiText.StringResource(if (lock) R.string.settings_locked else R.string.settings_unlocked)))
             } else {
-                setState {
-                    copy(
-                        isActionInProgress = false,
-                        errorMessage = UiText.StringResource(R.string.settings_error_lock_failed)
-                    )
-                }
+                setState { copy(isActionInProgress = false, showLockDialog = false) }
+                sendEffect(SettingsUiEffect.ShowSnackbar(UiText.StringResource(R.string.settings_error_lock)))
             }
         }
     }

@@ -7,6 +7,7 @@ import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.core.security.PrivacyMaskUtils
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.MemberKyc
+import com.fundcircle.app.domain.model.MemberNames
 import com.fundcircle.app.domain.repository.AuthRepository
 import com.fundcircle.app.domain.usecase.GetMemberKycUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
@@ -37,7 +38,7 @@ class ProfileEditViewModel @Inject constructor(
             if (resolvedFundId.isNotBlank()) {
                 loadProfile(resolvedFundId)
             } else {
-                setState { copy(isLoading = false) }
+                setState { copy(isLoading = false, loadError = UiText.StringResource(R.string.my_details_error_loading)) }
             }
         }
     }
@@ -45,56 +46,31 @@ class ProfileEditViewModel @Inject constructor(
     override fun onAction(action: ProfileEditUiAction) {
         when (action) {
             is ProfileEditUiAction.Init -> loadProfile(action.fundId)
-            is ProfileEditUiAction.FullNameChanged -> {
-                setState { copy(fullName = action.name) }
+            ProfileEditUiAction.OpenNidSheet -> setState { copy(showNidSheet = true, nidDraft = "") }
+            is ProfileEditUiAction.NidDraftChanged -> setState { copy(nidDraft = action.nid.filter { it.isDigit() }.take(17)) }
+            ProfileEditUiAction.ConfirmNid -> setState {
+                // An empty draft changes nothing; the stored number stays.
+                if (nidDraft.isBlank()) copy(showNidSheet = false) else copy(nidNumber = nidDraft, nidDraft = "", showNidSheet = false, nidError = null)
             }
-            is ProfileEditUiAction.NidChanged -> {
-                val digitsOnly = action.nid.filter { it.isDigit() }.take(17)
-                setState {
-                    copy(
-                        nidNumber = digitsOnly,
-                        nidError = if (digitsOnly.length in setOf(10, 13, 17)) null else nidError
-                    )
-                }
+            ProfileEditUiAction.DismissNidSheet -> setState { copy(showNidSheet = false, nidDraft = "") }
+            is ProfileEditUiAction.NomineeNameChanged -> setState { copy(nomineeName = action.name, nomineeNameError = null) }
+            is ProfileEditUiAction.NomineePhoneChanged -> setState {
+                copy(nomineePhone = action.phone.filter { it.isDigit() }.take(11), nomineePhoneError = null)
             }
-            is ProfileEditUiAction.NomineeNameChanged -> {
-                setState {
-                    copy(
-                        nomineeName = action.name,
-                        nomineeNameError = if (action.name.trim().length in 3..100) null else nomineeNameError
-                    )
-                }
+            ProfileEditUiAction.OpenRelationSheet -> setState { copy(showRelationSheet = true) }
+            is ProfileEditUiAction.SelectRelation -> setState {
+                copy(nomineeRelation = action.relation, nomineeRelationError = null, showRelationSheet = false)
             }
-            is ProfileEditUiAction.NomineePhoneChanged -> {
-                val digitsOnly = action.phone.filter { it.isDigit() }.take(11)
-                setState {
-                    copy(
-                        nomineePhone = digitsOnly,
-                        nomineePhoneError = if (digitsOnly.length == 11) null else nomineePhoneError
-                    )
-                }
-            }
-            is ProfileEditUiAction.NomineeRelationChanged -> {
-                setState {
-                    copy(
-                        nomineeRelation = action.relation,
-                        nomineeRelationError = if (action.relation.isNotBlank()) null else nomineeRelationError
-                    )
-                }
-            }
-            is ProfileEditUiAction.Save -> saveProfile()
-            is ProfileEditUiAction.DismissError -> {
-                setState { copy(generalError = null) }
-            }
-            is ProfileEditUiAction.NavigateBack -> {
-                sendEffect(ProfileEditUiEffect.NavigateBack)
-            }
+            ProfileEditUiAction.DismissRelationSheet -> setState { copy(showRelationSheet = false) }
+            ProfileEditUiAction.Save -> saveProfile()
+            ProfileEditUiAction.Retry -> uiState.value.fundId.takeIf { it.isNotBlank() }?.let(::loadProfile)
+            ProfileEditUiAction.NavigateBack -> sendEffect(ProfileEditUiEffect.NavigateBack)
         }
     }
 
     private fun loadProfile(fundId: String) {
         if (fundId.isBlank()) return
-        setState { copy(fundId = fundId, isLoading = true, generalError = null) }
+        setState { copy(fundId = fundId, isLoading = true, loadError = null, generalError = null) }
 
         viewModelScope.launch {
             try {
@@ -119,8 +95,17 @@ class ProfileEditViewModel @Inject constructor(
 
                 // Invited members' documents are not keyed by their Auth UID.
                 val memberDocId = member?.userId ?: currentUid
-                val kycResult = getMemberKycUseCase(fundId, memberDocId)
-                val kyc = kycResult.getOrNull()
+                // A missing document comes back empty; a failure is a real error, never "not provided".
+                val kyc = getMemberKycUseCase(fundId, memberDocId).getOrElse {
+                    setState { copy(isLoading = false, loadError = UiText.StringResource(R.string.my_details_error_loading)) }
+                    return@launch
+                }
+                val snapshot = DetailsSnapshot(
+                    nid = kyc?.nidNumber.orEmpty().trim(),
+                    nomineeName = kyc?.nomineeName.orEmpty().trim(),
+                    nomineePhone = kyc?.nomineePhone.orEmpty().trim(),
+                    nomineeRelation = kyc?.nomineeRelation.orEmpty().trim()
+                )
 
                 setState {
                     copy(
@@ -128,129 +113,71 @@ class ProfileEditViewModel @Inject constructor(
                         fundId = fundId,
                         userId = memberDocId,
                         circle = circle,
-                        member = member,
-                        fullName = member?.name ?: session?.displayName.orEmpty(),
-                        nidNumber = kyc?.nidNumber.orEmpty(),
-                        maskedNid = kyc?.maskedNid ?: PrivacyMaskUtils.maskNid(kyc?.nidNumber.orEmpty()),
-                        nomineeName = kyc?.nomineeName.orEmpty(),
-                        nomineePhone = kyc?.nomineePhone.orEmpty(),
-                        nomineeRelation = kyc?.nomineeRelation.orEmpty()
+                        name = member?.name?.let(MemberNames::display)?.ifBlank { null } ?: session?.displayName.orEmpty(),
+                        phone = member?.phone.orEmpty(),
+                        nidNumber = snapshot.nid,
+                        nomineeName = snapshot.nomineeName,
+                        nomineePhone = snapshot.nomineePhone,
+                        nomineeRelation = snapshot.nomineeRelation,
+                        loaded = snapshot
                     )
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                setState {
-                    copy(
-                        isLoading = false,
-                        generalError = UiText.StringResource(R.string.profile_edit_error_loading)
-                    )
-                }
+                setState { copy(isLoading = false, loadError = UiText.StringResource(R.string.my_details_error_loading)) }
             }
         }
     }
 
     private fun saveProfile() {
-        val currentState = uiState.value
-        val trimmedNid = currentState.nidNumber.trim()
-        val trimmedNomineeName = currentState.nomineeName.trim()
-        val trimmedNomineePhone = currentState.nomineePhone.trim()
-        val trimmedNomineeRelation = currentState.nomineeRelation.trim()
+        val current = uiState.value
+        if (!current.canSave) return
+        val nid = current.nidNumber.trim()
+        val nomineeName = current.nomineeName.trim()
+        val nomineePhone = current.nomineePhone.trim()
+        val relation = current.nomineeRelation.trim()
 
-        var hasError = false
-        var nidErr: UiText? = null
-        var nomineeNameErr: UiText? = null
-        var nomineePhoneErr: UiText? = null
-        var nomineeRelationErr: UiText? = null
-
-        val validNidLengths = setOf(10, 13, 17)
-        if (!trimmedNid.all { it.isDigit() } || trimmedNid.length !in validNidLengths) {
-            nidErr = UiText.StringResource(R.string.profile_edit_nid_error)
-            hasError = true
-        }
-
-        if (trimmedNomineeName.length !in 3..100) {
-            nomineeNameErr = UiText.StringResource(R.string.profile_edit_nominee_name_error)
-            hasError = true
-        }
-
-        if (trimmedNomineePhone.length != 11 || !trimmedNomineePhone.all { it.isDigit() }) {
-            nomineePhoneErr = UiText.StringResource(R.string.profile_edit_nominee_phone_error)
-            hasError = true
-        }
-
-        if (trimmedNomineeRelation.isBlank()) {
-            nomineeRelationErr = UiText.StringResource(R.string.profile_edit_relation_error)
-            hasError = true
-        }
-
-        if (hasError) {
-            setState {
-                copy(
-                    nidError = nidErr,
-                    nomineeNameError = nomineeNameErr,
-                    nomineePhoneError = nomineePhoneErr,
-                    nomineeRelationError = nomineeRelationErr
-                )
-            }
+        val nidError = UiText.StringResource(R.string.my_details_error_nid)
+            .takeIf { !nid.all { it.isDigit() } || nid.length !in setOf(10, 13, 17) }
+        val nameError = UiText.StringResource(R.string.my_details_error_nominee_name).takeIf { nomineeName.length !in 3..100 }
+        val phoneError = UiText.StringResource(R.string.my_details_error_nominee_phone)
+            .takeIf { nomineePhone.length != 11 || !nomineePhone.all { it.isDigit() } }
+        val relationError = UiText.StringResource(R.string.my_details_error_relationship).takeIf { relation.isBlank() }
+        if (listOf(nidError, nameError, phoneError, relationError).any { it != null }) {
+            setState { copy(nidError = nidError, nomineeNameError = nameError, nomineePhoneError = phoneError, nomineeRelationError = relationError) }
             return
         }
 
-        setState {
-            copy(
-                isSaving = true,
-                nidError = null,
-                nomineeNameError = null,
-                nomineePhoneError = null,
-                nomineeRelationError = null,
-                generalError = null
-            )
-        }
-
-        val updatedKyc = MemberKyc(
-            userId = currentState.userId,
-            nidNumber = trimmedNid,
-            maskedNid = PrivacyMaskUtils.maskNid(trimmedNid),
-            nomineeName = trimmedNomineeName,
-            nomineePhone = trimmedNomineePhone,
-            nomineeRelation = trimmedNomineeRelation,
+        setState { copy(isSaving = true, generalError = null) }
+        val updated = MemberKyc(
+            userId = current.userId,
+            nidNumber = nid,
+            maskedNid = PrivacyMaskUtils.maskNid(nid),
+            nomineeName = nomineeName,
+            nomineePhone = nomineePhone,
+            nomineeRelation = relation,
             updatedAt = System.currentTimeMillis()
         )
-
         viewModelScope.launch {
-            updateMemberKycUseCase(currentState.fundId, updatedKyc).fold(
+            updateMemberKycUseCase(current.fundId, updated).fold(
                 onSuccess = {
-                    setState {
-                        copy(
-                            isSaving = false,
-                            isSuccess = true,
-                            maskedNid = updatedKyc.maskedNid
-                        )
-                    }
-                    sendEffect(ProfileEditUiEffect.ShowSnackbar(UiText.StringResource(R.string.profile_edit_save_success)))
+                    setState { copy(isSaving = false, loaded = DetailsSnapshot(nid, nomineeName, nomineePhone, relation)) }
+                    // Back at once: the screen closes, so a message here would only delay it.
                     sendEffect(ProfileEditUiEffect.NavigateBack)
                 },
-                onFailure = { error ->
-                    setState {
-                        copy(
-                            isSaving = false,
-                            generalError = mapErrorToUiText(error)
-                        )
-                    }
-                }
+                onFailure = { error -> setState { copy(isSaving = false, generalError = mapErrorToUiText(error)) } }
             )
         }
     }
 
     private fun mapErrorToUiText(error: Throwable): UiText = when (error) {
         is FundCircleError.Authorization -> UiText.StringResource(R.string.error_not_authorized)
-        is FundCircleError.Validation.InvalidNid -> UiText.StringResource(R.string.profile_edit_nid_error)
-        is FundCircleError.Validation.InvalidNomineeName -> UiText.StringResource(R.string.profile_edit_nominee_name_error)
-        is FundCircleError.Validation.InvalidPhone -> UiText.StringResource(R.string.profile_edit_nominee_phone_error)
-        is FundCircleError.Validation.InvalidNomineeRelation -> UiText.StringResource(R.string.profile_edit_relation_error)
-        is FundCircleError.Network -> UiText.StringResource(R.string.dashboard_error_loading)
-        else -> error.message?.takeIf { it.isNotBlank() }?.let { UiText.DynamicString(it) }
-            ?: UiText.StringResource(R.string.profile_edit_error_general)
+        is FundCircleError.Validation.InvalidNid -> UiText.StringResource(R.string.my_details_error_nid)
+        is FundCircleError.Validation.InvalidNomineeName -> UiText.StringResource(R.string.my_details_error_nominee_name)
+        is FundCircleError.Validation.InvalidPhone -> UiText.StringResource(R.string.my_details_error_nominee_phone)
+        is FundCircleError.Validation.InvalidNomineeRelation -> UiText.StringResource(R.string.my_details_error_relationship)
+        else -> UiText.StringResource(R.string.my_details_error_save)
     }
 
     companion object {

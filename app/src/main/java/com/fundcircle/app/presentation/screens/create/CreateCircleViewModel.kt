@@ -29,84 +29,51 @@ class CreateCircleViewModel @Inject constructor(
 
     override fun onAction(action: CreateCircleUiAction) {
         when (action) {
-            is CreateCircleUiAction.NameChanged -> {
-                val trimmed = action.name
-                val nameError = if (trimmed.isNotBlank() && (trimmed.trim().length < 3 || trimmed.trim().length > 50)) {
-                    UiText.StringResource(R.string.create_circle_name_error)
-                } else null
-                setState { copy(name = action.name, nameError = nameError, generalError = null) }
-            }
-
-            is CreateCircleUiAction.CurrencySelected -> {
-                setState { copy(currency = action.currency) }
-            }
-
-            is CreateCircleUiAction.DescriptionChanged -> {
-                val descError = if (action.description.length > 250) {
-                    UiText.StringResource(R.string.create_circle_description_error)
-                } else null
-                setState { copy(description = action.description, descriptionError = descError) }
-            }
-
+            // Typing clears that row's message; a new one appears only on Create circle.
+            is CreateCircleUiAction.NameChanged -> setState { copy(name = action.name, nameError = null, generalError = null) }
+            is CreateCircleUiAction.CurrencySelected -> setState { copy(currency = action.currency) }
+            is CreateCircleUiAction.DescriptionChanged -> setState { copy(description = action.description, descriptionError = null) }
             is CreateCircleUiAction.CreateClicked -> handleCreateClicked()
             is CreateCircleUiAction.DismissError -> setState { copy(generalError = null) }
             is CreateCircleUiAction.BackClicked -> sendEffect(CreateCircleUiEffect.NavigateBack)
+            CreateCircleUiAction.OpenCurrencySheet -> setState { copy(showCurrencySheet = true) }
+            CreateCircleUiAction.DismissCurrencySheet -> setState { copy(showCurrencySheet = false) }
         }
     }
 
     private fun handleCreateClicked() {
         val currentState = uiState.value
+        if (currentState.isLoading) return
         val trimmedName = currentState.name.trim()
 
-        if (trimmedName.length !in 3..50) {
-            setState { copy(nameError = UiText.StringResource(R.string.create_circle_name_error)) }
-            return
-        }
-
-        if (currentState.description.length > 250) {
-            setState { copy(descriptionError = UiText.StringResource(R.string.create_circle_description_error)) }
+        val nameError = UiText.StringResource(R.string.new_circle_error_name).takeIf { trimmedName.length !in 3..50 }
+        val descriptionError = UiText.StringResource(R.string.new_circle_error_description).takeIf { currentState.description.length > 250 }
+        if (nameError != null || descriptionError != null) {
+            setState { copy(nameError = nameError, descriptionError = descriptionError) }
             return
         }
 
         setState { copy(isLoading = true, generalError = null) }
-
         viewModelScope.launch {
-            val result = createCircleUseCase(
+            createCircleUseCase(
                 name = trimmedName,
                 currency = currentState.currency,
                 description = currentState.description.trim().ifBlank { null }
-            )
-
-            result.fold(
+            ).fold(
                 onSuccess = { fundId ->
                     setActiveCircleUseCase(fundId)
                     setState { copy(isLoading = false) }
                     sendEffect(CreateCircleUiEffect.NavigateToDashboard(fundId))
                 },
                 onFailure = { error ->
-                    val errorMessage = when (error) {
-                        is FundCircleError.Business.CircleLimitReached -> {
-                            UiText.StringResource(R.string.circle_error_limit_reached)
-                        }
-                        is FundCircleError.Validation.InvalidName -> {
-                            UiText.StringResource(R.string.create_circle_name_error)
-                        }
-                        is FundCircleError.Validation.DescriptionTooLong -> {
-                            UiText.StringResource(R.string.create_circle_description_error)
-                        }
-                        is FundCircleError.Conflict.CurrencyLocked -> {
-                            UiText.StringResource(R.string.circle_error_currency_locked)
-                        }
-                        is FundCircleError.Network.Timeout -> {
-                            UiText.StringResource(R.string.auth_error_network)
-                        }
-                        else -> {
-                            error.message?.let { UiText.DynamicString(it) }
-                                ?: UiText.StringResource(R.string.circle_error_generic)
-                        }
+                    val message = when (error) {
+                        is FundCircleError.Business.CircleLimitReached -> R.string.circle_error_limit_reached
+                        is FundCircleError.Validation.InvalidName -> R.string.new_circle_error_name
+                        is FundCircleError.Validation.DescriptionTooLong -> R.string.new_circle_error_description
+                        is FundCircleError.Network -> R.string.auth_error_network
+                        else -> R.string.new_circle_error_create
                     }
-                    setState { copy(isLoading = false, generalError = errorMessage) }
-                    sendEffect(CreateCircleUiEffect.ShowSnackbar(errorMessage))
+                    setState { copy(isLoading = false, generalError = UiText.StringResource(message)) }
                 }
             )
         }

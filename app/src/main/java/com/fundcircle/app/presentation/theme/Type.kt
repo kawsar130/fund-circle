@@ -80,32 +80,3 @@ val Typography = Typography(
     labelMedium = TextStyle(fontFamily = AnekBangla, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp),
     labelSmall = TextStyle(fontFamily = AnekBangla, fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 16.sp)
 )
-
-// Styles used by screens not yet rebuilt. Each rebuilt screen moves to FundCircleType.
-
-@Deprecated("Old screens only; removed in PR 5. Use FundCircleType.")
-val TabularNumLarge = style(32.sp, 40.sp, FontWeight.Bold)
-
-@Deprecated("Old screens only; removed in PR 5. Use FundCircleType.")
-val TabularNumMedium = style(20.sp, 26.sp, FontWeight.SemiBold)
-
-@Deprecated("Old screens only; removed in PR 5. Use FundCircleType.")
-val TabularNumSmall = style(14.sp, 20.sp, FontWeight.SemiBold)
-
-@Deprecated("Old screens only; removed in PR 5. Use FundCircleType.")
-val SectionHeaderStyle = TextStyle(
-    fontFamily = AnekBangla,
-    fontWeight = FontWeight.Bold,
-    fontSize = 11.sp,
-    lineHeight = 16.sp,
-    letterSpacing = 0.8.sp
-)
-
-@Deprecated("Old screens only; removed in PR 5. Use FundCircleType.")
-val BadgeTextStyle = TextStyle(
-    fontFamily = AnekBangla,
-    fontWeight = FontWeight.SemiBold,
-    fontSize = 11.sp,
-    lineHeight = 14.sp,
-    letterSpacing = 0.3.sp
-)

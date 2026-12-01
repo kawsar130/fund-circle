@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -142,11 +141,7 @@ fun CircleHubScreen(
                 }
             }
             when {
-                state.isLoading -> item(key = "loading") {
-                    Box(Modifier.animateItem().fillMaxWidth().padding(top = 96.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
+                state.isLoading -> Unit // Quiet while loading (spec 10).
                 state.isEmpty -> item(key = "empty") {
                     EmptyState(
                         modifier = Modifier.animateItem(),

@@ -68,9 +68,6 @@ class MembersRosterViewModel @Inject constructor(
             is MembersRosterUiAction.Refresh -> {
                 loadMembers(uiState.value.fundId)
             }
-            is MembersRosterUiAction.DismissError -> {
-                setState { copy(errorMessage = null) }
-            }
             is MembersRosterUiAction.NavigateBack -> {
                 sendEffect(MembersRosterUiEffect.NavigateBack)
             }
@@ -79,7 +76,7 @@ class MembersRosterViewModel @Inject constructor(
 
     private fun loadMembers(fundId: String) {
         if (fundId.isBlank()) return
-        setState { copy(fundId = fundId, isLoading = true, loadError = null, errorMessage = null) }
+        setState { copy(fundId = fundId, isLoading = true, loadError = null) }
         dataCollectionJob?.cancel()
 
         dataCollectionJob = viewModelScope.launch {
