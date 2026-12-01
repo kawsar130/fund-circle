@@ -81,6 +81,11 @@ class MemberDetailViewModelTest {
         createdAt = 1000L
     )
 
+    private val sampleKyc = com.fundcircle.app.domain.model.MemberKyc(
+        userId = targetUserId, nidNumber = "1234567890", maskedNid = "******7890", nomineeName = "Nasrin Akter",
+        nomineePhone = "01812345678", nomineeRelation = "Spouse"
+    )
+
     private val sampleMember = CircleMember(
         userId = targetUserId,
         memberId = "FC-002",
@@ -351,5 +356,33 @@ class MemberDetailViewModelTest {
 
         coVerify(exactly = 0) { toggleMemberStatusUseCase(any(), any(), any(), any(), any()) }
         assertThat(viewModel.uiState.value.pendingAction).isNull()
+    }
+
+    @Test
+    fun details_loadOnce_forTheSameMember() = runTest {
+        // A member document update (say lastActiveAt) re-emits the same member; details don't reload.
+        every { observeMemberUseCase(any(), any()) } returns flowOf(sampleMember, sampleMember.copy(lastActiveAt = 9_000L))
+        coEvery { getMemberKycUseCase(any(), any()) } returns Result.success(sampleKyc)
+        createViewModel()
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { getMemberKycUseCase(fundId, targetUserId) }
+    }
+
+    @Test
+    fun details_thatFailToLoad_sayTheyFailed_andRetryLoadsAgain() = runTest {
+        coEvery { getMemberKycUseCase(any(), any()) } returns Result.failure(IllegalStateException("offline"))
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.kycFailed).isTrue()
+        assertThat(viewModel.uiState.value.page?.detailsFailed).isTrue()
+
+        coEvery { getMemberKycUseCase(any(), any()) } returns Result.success(sampleKyc)
+        viewModel.onAction(MemberDetailUiAction.RetryDetails)
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.kycFailed).isFalse()
+        assertThat(viewModel.uiState.value.kyc).isEqualTo(sampleKyc)
+        coVerify(exactly = 2) { getMemberKycUseCase(fundId, targetUserId) }
     }
 }

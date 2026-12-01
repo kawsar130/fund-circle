@@ -39,6 +39,8 @@ class MemberDetailViewModel @Inject constructor(
     private var dataCollectionJob: Job? = null
     private var depositsJob: Job? = null
     private var kycJob: Job? = null
+    /** The member whose details are loaded, so an update to the same member doesn't fetch them again. */
+    private var kycLoadedFor: String? = null
 
     init {
         val fundId: String? = savedStateHandle[KEY_FUND_ID]
@@ -59,6 +61,7 @@ class MemberDetailViewModel @Inject constructor(
                 MemberDetailUiEffect.NavigateToTransactionDetail(uiState.value.fundId, action.txId, isExpense = false)
             )
             MemberDetailUiAction.ToggleRevealNid -> setState { copy(isNidRevealed = !isNidRevealed).withPage() }
+            MemberDetailUiAction.RetryDetails -> uiState.value.member?.let { loadKyc(uiState.value.fundId, it.userId, force = true) }
             MemberDetailUiAction.NavigateToProfileEdit -> sendEffect(MemberDetailUiEffect.NavigateToProfileEdit(uiState.value.fundId))
             is MemberDetailUiAction.RequestStatusChange -> setState { copy(pendingAction = action.action) }
             MemberDetailUiAction.DismissStatusChangeDialog -> if (!uiState.value.isUpdatingStatus) setState { copy(pendingAction = null) }
@@ -71,6 +74,7 @@ class MemberDetailViewModel @Inject constructor(
     private fun loadMember(fundId: String, userId: String) {
         if (fundId.isBlank() || userId.isBlank()) return
         setState { copy(fundId = fundId, userId = userId, isLoading = true, loadError = null) }
+        kycLoadedFor = null
         dataCollectionJob?.cancel()
         depositsJob?.cancel()
         kycJob?.cancel()
@@ -110,12 +114,22 @@ class MemberDetailViewModel @Inject constructor(
         }
     }
 
-    private fun loadKyc(fundId: String, memberUserId: String) {
+    private fun loadKyc(fundId: String, memberUserId: String, force: Boolean = false) {
         if (kycJob?.isActive == true) return
+        if (!force && kycLoadedFor == memberUserId) return
         kycJob = viewModelScope.launch {
             getMemberKycUseCase(fundId, memberUserId).fold(
-                onSuccess = { kyc -> setState { copy(kyc = kyc).withPage() } },
-                onFailure = { setState { copy(kyc = null).withPage() } }
+                onSuccess = { kyc ->
+                    kycLoadedFor = memberUserId
+                    setState { copy(kyc = kyc, kycFailed = false).withPage() }
+                },
+                onFailure = { error ->
+                    // No details document just means none given yet; anything else is a failed load,
+                    // which the panel says instead of reading "Not provided yet".
+                    val nothingGiven = error is FundCircleError.NotFound
+                    if (nothingGiven) kycLoadedFor = memberUserId
+                    setState { copy(kyc = null, kycFailed = !nothingGiven).withPage() }
+                }
             )
         }
     }
@@ -135,7 +149,7 @@ class MemberDetailViewModel @Inject constructor(
         return copy(
             page = MemberPage.build(
                 member, circle, deposits, kyc, isNidRevealed, isAdmin, isSelf, selfEmail, now,
-                TimeZone.getDefault(), Locale.getDefault()
+                TimeZone.getDefault(), Locale.getDefault(), kycFailed
             )
         )
     }

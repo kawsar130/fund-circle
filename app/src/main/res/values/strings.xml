@@ -283,6 +283,7 @@
     <string name="member_fact_relationship">Relationship</string>
     <string name="member_fact_nominee_phone">Nominee phone</string>
     <string name="member_fact_number">Member number</string>
+    <string name="member_details_failed">Could not load these details. Try again.</string>
     <string name="member_not_provided">Not provided yet</string>
     <string name="member_show">Show</string>
     <string name="member_hide">Hide</string>

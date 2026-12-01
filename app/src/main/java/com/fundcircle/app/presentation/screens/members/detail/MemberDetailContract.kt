@@ -18,6 +18,8 @@ data class MemberDetailUiState(
     val member: CircleMember? = null,
     val deposits: List<Deposit> = emptyList(),
     val kyc: MemberKyc? = null,
+    /** The National ID and nominee details could not be loaded (not the same as none given). */
+    val kycFailed: Boolean = false,
     val isNidRevealed: Boolean = false,
     val isAdmin: Boolean = false,
     val isSelf: Boolean = false,
@@ -34,6 +36,7 @@ sealed interface MemberDetailUiAction : UiAction {
     data class Init(val fundId: String, val userId: String) : MemberDetailUiAction
     data class ClickDeposit(val txId: String) : MemberDetailUiAction
     data object ToggleRevealNid : MemberDetailUiAction
+    data object RetryDetails : MemberDetailUiAction
     data object NavigateToProfileEdit : MemberDetailUiAction
     data class RequestStatusChange(val action: MemberAction) : MemberDetailUiAction
     data object ConfirmStatusChange : MemberDetailUiAction

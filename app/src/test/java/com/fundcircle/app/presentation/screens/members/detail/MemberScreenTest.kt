@@ -177,4 +177,17 @@ class MemberScreenTest {
         rule.onNodeWithText("******7890").assert(hasText(text(R.string.member_fact_nid)))
         rule.onNodeWithText(text(R.string.member_show)).assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
     }
+
+    @Test
+    fun detailsThatFailedToLoad_sayTryAgain_notNotProvided() {
+        val page = MemberPage.build(member, circle, listOf(deposit), null, false, true, false, "admin@x.com",
+            1_796_000_000_000L, TimeZone.getDefault(), Locale.UK, kycFailed = true)
+        show(MemberDetailUiState(isLoading = false, fundId = "f1", userId = "u2", circle = circle, member = member,
+            isAdmin = true, page = page, kycFailed = true))
+        scrollTo(text(R.string.member_details_failed))
+
+        rule.onNodeWithText(text(R.string.member_details_failed)).performClick()
+        rule.onAllNodesWithText(text(R.string.member_not_provided)).assertCountEquals(0)
+        assertThat(actions).contains(MemberDetailUiAction.RetryDetails)
+    }
 }
