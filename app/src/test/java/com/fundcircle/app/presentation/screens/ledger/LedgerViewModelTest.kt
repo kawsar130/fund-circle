@@ -66,7 +66,8 @@ class LedgerViewModelTest {
     private fun at(month: Int, day: Int): Long =
         Calendar.getInstance().apply { clear(); set(2026, month - 1, day, 12, 0) }.timeInMillis
 
-    private val now = at(11, 30)
+    // A var so a test can move the calendar on while Activity is open.
+    private var now = at(11, 30)
     private val clock = Clock { now }
 
     private val admin = UserSession(uid = "admin-1", email = "admin@x.com", displayName = "Admin", photoUrl = null, idToken = "t", activeCircleId = fundId)
@@ -127,6 +128,28 @@ class LedgerViewModelTest {
     )
 
     private fun LedgerViewModel.ids() = uiState.value.months.flatMap { m -> m.entries.map { it.id } }
+
+    @Test
+    fun openingExport_inANewMonth_offersThatMonth() = runTest(testDispatcher) {
+        val vm = createViewModel()
+        advanceUntilIdle()
+
+        now = Calendar.getInstance().apply { clear(); set(2026, 11, 1, 9, 0) }.timeInMillis // 1 Dec 2026
+        vm.onAction(LedgerUiAction.OpenExport)
+
+        assertThat(vm.uiState.value.pickableMonths.first()).isEqualTo(YearMonth.of(2026, 12))
+    }
+
+    @Test
+    fun returningToActivity_inANewMonth_refreshesTheExportMonths() = runTest(testDispatcher) {
+        val vm = createViewModel()
+        advanceUntilIdle()
+
+        now = Calendar.getInstance().apply { clear(); set(2026, 11, 1, 9, 0) }.timeInMillis
+        vm.onAction(LedgerUiAction.ReturnedToActivity)
+
+        assertThat(vm.uiState.value.pickableMonths.first()).isEqualTo(YearMonth.of(2026, 12))
+    }
 
     @Test
     fun loads_mergedMonths_andCurrencyFromTheCircle() = runTest {

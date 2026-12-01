@@ -96,14 +96,15 @@ class LedgerViewModel @Inject constructor(
             is LedgerUiAction.UpdateSearchQuery -> updateList { copy(searchQuery = action.query) }
             is LedgerUiAction.OpenEntry -> sendEffect(LedgerUiEffect.NavigateToEntry(fundId, action.txId, action.isExpense))
             LedgerUiAction.AddEntry -> if (uiState.value.canAddEntries) sendEffect(LedgerUiEffect.OpenAddEntry(fundId))
-            LedgerUiAction.OpenExport -> setState { copy(export = ExportSheetState()) }
+            // The month list follows the calendar: a month that began while Activity was open is offered.
+            LedgerUiAction.OpenExport -> setState { copy(now = clock.now(), export = ExportSheetState()).withMonths() }
             LedgerUiAction.DismissExport -> setState { if (export?.isExporting == true) this else copy(export = null) }
             is LedgerUiAction.SelectExportType -> updateExport { copy(type = action.type, error = null) }
             is LedgerUiAction.SelectExportPeriod -> updateExport { copy(period = action.period, isPickingMonth = false, error = null) }
             LedgerUiAction.StartPickingMonth -> updateExport { copy(isPickingMonth = true) }
             LedgerUiAction.StopPickingMonth -> updateExport { copy(isPickingMonth = false) }
             LedgerUiAction.Export -> export()
-            LedgerUiAction.ReturnedToActivity -> setState { copy(now = clock.now()) }
+            LedgerUiAction.ReturnedToActivity -> setState { copy(now = clock.now()).withMonths() }
             LedgerUiAction.Retry -> {
                 setState { copy(loadError = null) }
                 observeActivity()
