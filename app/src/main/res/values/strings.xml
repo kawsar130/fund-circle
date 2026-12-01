@@ -387,4 +387,9 @@
     <string name="write_rejected_member_status">A change to a member wasn\'t saved.</string>
     <string name="write_rejected_leave">Leaving the circle wasn\'t saved.</string>
     <string name="write_rejected_ok">OK</string>
+    <!-- Shown under a text field only once 20 or fewer characters remain -->
+    <plurals name="characters_left">
+        <item quantity="one">%d left</item>
+        <item quantity="other">%d left</item>
+    </plurals>
 </resources>

@@ -155,14 +155,14 @@ class RecordTransactionViewModel @Inject constructor(
                 }
             }
             is RecordTransactionUiAction.UpdateNote -> {
-                val limited = if (action.note.length <= 250) action.note else action.note.take(250)
+                val limited = action.note.take(NewEntry.MAX_TEXT)
                 setState { copy(note = limited) }
             }
             is RecordTransactionUiAction.SelectCategory -> {
                 setState { copy(category = action.category) }
             }
             is RecordTransactionUiAction.UpdateDescription -> {
-                val limited = if (action.description.length <= 250) action.description else action.description.take(250)
+                val limited = action.description.take(NewEntry.MAX_TEXT)
                 setState {
                     copy(
                         description = limited,
@@ -171,7 +171,7 @@ class RecordTransactionViewModel @Inject constructor(
                 }
             }
             is RecordTransactionUiAction.UpdatePaidBy -> {
-                val limited = if (action.paidBy.length <= 100) action.paidBy else action.paidBy.take(100)
+                val limited = action.paidBy.take(NewEntry.MAX_PAID_BY)
                 setState { copy(paidBy = limited) }
             }
             is RecordTransactionUiAction.Submit -> {
@@ -229,7 +229,7 @@ class RecordTransactionViewModel @Inject constructor(
                 if (trimmedDesc.length < 3) {
                     descErr = UiText.StringResource(R.string.new_entry_error_what_for_short)
                     hasError = true
-                } else if (trimmedDesc.length > 250) {
+                } else if (trimmedDesc.length > NewEntry.MAX_TEXT) {
                     descErr = UiText.StringResource(R.string.new_entry_error_what_for_long)
                     hasError = true
                 }

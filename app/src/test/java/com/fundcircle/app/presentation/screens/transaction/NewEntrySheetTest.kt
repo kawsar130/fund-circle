@@ -229,4 +229,26 @@ class NewEntrySheetTest {
         assertThat(cancels).isEqualTo(0)
         rule.onNodeWithText(text(R.string.new_entry_save_deposit)).assertExists()
     }
+
+    @Test
+    fun lockedCircle_saysSo_andSaveIsOff() {
+        show(depositState.copy(isCircleLocked = true))
+
+        rule.onNodeWithText(text(R.string.home_locked)).assertExists()
+        rule.onNodeWithText(text(R.string.new_entry_save_deposit)).assertIsNotEnabled()
+    }
+
+    @Test
+    fun aNoteNearItsLimit_showsHowManyCharactersAreLeft() {
+        show(depositState.copy(note = "x".repeat(240)))
+
+        rule.onNodeWithText(rule.activity.resources.getQuantityString(R.plurals.characters_left, 10, 10)).assertExists()
+    }
+
+    @Test
+    fun aShortNote_showsNoCounter() {
+        show(depositState.copy(note = "Paid at the meeting"))
+
+        rule.onNodeWithText(rule.activity.resources.getQuantityString(R.plurals.characters_left, 231, 231)).assertDoesNotExist()
+    }
 }
