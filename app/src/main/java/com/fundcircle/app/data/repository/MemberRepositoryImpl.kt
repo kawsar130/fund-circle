@@ -108,10 +108,11 @@ class MemberRepositoryImpl @Inject constructor(
     override suspend fun toggleMemberStatus(
         fundId: String,
         userId: String,
-        status: MemberStatus
+        status: MemberStatus,
+        memberCountChange: Int
     ): Result<Unit> = withContext(ioDispatcher) {
         try {
-            memberRemoteDataSource.toggleMemberStatus(fundId, userId, status.name).fold(
+            memberRemoteDataSource.toggleMemberStatus(fundId, userId, status.name, memberCountChange).fold(
                 onSuccess = { Result.success(Unit) },
                 onFailure = { e -> Result.failure(e.toDomainError()) }
             )
@@ -125,10 +126,11 @@ class MemberRepositoryImpl @Inject constructor(
     override suspend fun leaveCircle(
         fundId: String,
         memberDocId: String,
-        email: String
+        email: String,
+        memberCountChange: Int
     ): Result<Unit> = withContext(ioDispatcher) {
         try {
-            memberRemoteDataSource.leaveCircle(fundId, memberDocId, email).fold(
+            memberRemoteDataSource.leaveCircle(fundId, memberDocId, email, memberCountChange).fold(
                 onSuccess = { Result.success(Unit) },
                 onFailure = { e -> Result.failure(e.toDomainError()) }
             )

@@ -30,6 +30,7 @@ class MemberRemoteDataSourceImplTest {
     private val memberDoc: DocumentReference = mockk(relaxed = true)
     private val networkMonitor: NetworkMonitor = mockk()
     private val arrayRemoved = mutableListOf<List<Any?>>()
+    private val incremented = mutableListOf<Long>()
 
     private lateinit var dataSource: MemberRemoteDataSourceImpl
 
@@ -45,6 +46,10 @@ class MemberRemoteDataSourceImplTest {
             val values = (args[0] as Array<Any?>).toList()
             arrayRemoved += values
             mockk(name = "arrayRemove($values)")
+        }
+        every { FieldValue.increment(any<Long>()) } answers {
+            incremented += firstArg<Long>()
+            mockk(name = "increment(${firstArg<Long>()})")
         }
         every { firestore.batch() } returns batch
         every { firestore.collection("funds") } returns fundsCollection
@@ -69,14 +74,16 @@ class MemberRemoteDataSourceImplTest {
         every { batch.update(memberDoc, capture(memberUpdate)) } returns batch
         every { batch.update(fundDoc, capture(fundUpdate)) } returns batch
 
-        val result = dataSource.leaveCircle(fundId, memberDocId, "member@example.com")
+        val result = dataSource.leaveCircle(fundId, memberDocId, "member@example.com", memberCountChange = -1)
 
         assertThat(result.isSuccess).isTrue()
         // The member document stays, marked LEFT, so the record keeps their history.
         assertThat(memberUpdate.captured["status"]).isEqualTo("LEFT")
         assertThat(memberUpdate.captured.keys).containsExactly("status", "lastActiveAt")
-        // Your circles and the five-circle limit query memberEmails, so the email comes off it.
-        assertThat(fundUpdate.captured.keys).containsExactly("memberEmails", "updatedAt")
+        // Your circles and the five-circle limit query memberEmails, so the email comes off it,
+        // and Your circles' "2 members" comes from memberCount, so that drops by one.
+        assertThat(fundUpdate.captured.keys).containsExactly("memberEmails", "memberCount", "updatedAt")
+        assertThat(incremented).containsExactly(-1L)
         assertThat(arrayRemoved).containsExactly(listOf("member@example.com"))
         verify(exactly = 1) { batch.commit() }
         verify(exactly = 0) { memberDoc.update(any<Map<String, Any>>()) }
@@ -84,8 +91,18 @@ class MemberRemoteDataSourceImplTest {
     }
 
     @Test
+    fun leaveCircle_whenAlreadyOffTheCount_leavesMemberCountAlone() = runTest {
+        val fundUpdate = slot<Map<String, Any>>()
+        every { batch.update(fundDoc, capture(fundUpdate)) } returns batch
+
+        dataSource.leaveCircle(fundId, memberDocId, "member@example.com", memberCountChange = 0)
+
+        assertThat(fundUpdate.captured.keys).containsExactly("memberEmails", "updatedAt")
+    }
+
+    @Test
     fun leaveCircle_removesTheStoredLowerCaseEmail() = runTest {
-        dataSource.leaveCircle(fundId, memberDocId, "Member@Example.com")
+        dataSource.leaveCircle(fundId, memberDocId, "Member@Example.com", memberCountChange = -1)
 
         assertThat(arrayRemoved.single()).contains("member@example.com")
     }
@@ -94,8 +111,36 @@ class MemberRemoteDataSourceImplTest {
     fun leaveCircle_reportsAFailedCommit() = runTest {
         every { batch.commit() } returns Tasks.forException(IllegalStateException("denied"))
 
-        val result = dataSource.leaveCircle(fundId, memberDocId, "member@example.com")
+        val result = dataSource.leaveCircle(fundId, memberDocId, "member@example.com", memberCountChange = -1)
 
         assertThat(result.isFailure).isTrue()
+    }
+
+    @Test
+    fun toggleMemberStatus_movesStatusAndMemberCount_inOneBatch() = runTest {
+        val memberUpdate = slot<Map<String, Any>>()
+        val fundUpdate = slot<Map<String, Any>>()
+        every { batch.update(memberDoc, capture(memberUpdate)) } returns batch
+        every { batch.update(fundDoc, capture(fundUpdate)) } returns batch
+
+        val result = dataSource.toggleMemberStatus(fundId, memberDocId, "INACTIVE", memberCountChange = -1)
+
+        assertThat(result.isSuccess).isTrue()
+        assertThat(memberUpdate.captured["status"]).isEqualTo("INACTIVE")
+        assertThat(fundUpdate.captured.keys).containsExactly("memberCount", "updatedAt")
+        assertThat(incremented).containsExactly(-1L)
+        verify(exactly = 1) { batch.commit() }
+        verify(exactly = 0) { memberDoc.update(any<Map<String, Any>>()) }
+    }
+
+    @Test
+    fun toggleMemberStatus_withNoCountChange_writesOnlyTheMember() = runTest {
+        every { batch.update(memberDoc, any<Map<String, Any>>()) } returns batch
+
+        dataSource.toggleMemberStatus(fundId, memberDocId, "ACTIVE", memberCountChange = 0)
+
+        verify(exactly = 1) { batch.update(memberDoc, any<Map<String, Any>>()) }
+        verify(exactly = 0) { batch.update(fundDoc, any<Map<String, Any>>()) }
+        verify(exactly = 1) { batch.commit() }
     }
 }

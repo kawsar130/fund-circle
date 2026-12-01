@@ -2,6 +2,7 @@ package com.fundcircle.app.domain.usecase
 
 import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.FundCircle
+import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.repository.MemberRepository
 import javax.inject.Inject
 
@@ -30,6 +31,11 @@ class LeaveCircleUseCase @Inject constructor(
             return Result.failure(IllegalStateException("Circle Admin cannot leave without transferring ownership first."))
         }
 
-        return memberRepository.leaveCircle(fundId, member.userId, member.email)
+        return memberRepository.leaveCircle(
+            fundId,
+            member.userId,
+            member.email,
+            MemberStatus.memberCountChange(member.status, MemberStatus.LEFT)
+        )
     }
 }

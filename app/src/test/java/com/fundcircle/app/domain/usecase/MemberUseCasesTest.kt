@@ -7,6 +7,7 @@ import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.repository.MemberRepository
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.first
@@ -88,11 +89,30 @@ class MemberUseCasesTest {
     }
 
     @Test
-    fun toggleMemberStatusUseCase_delegatesToRepository() = runTest {
-        coEvery { memberRepository.toggleMemberStatus(fundId, userId, MemberStatus.INACTIVE) } returns Result.success(Unit)
+    fun toggleMemberStatusUseCase_deactivating_takesOneOffTheMemberCount() = runTest {
+        coEvery { memberRepository.toggleMemberStatus(fundId, userId, MemberStatus.INACTIVE, -1) } returns Result.success(Unit)
 
-        val result = toggleMemberStatusUseCase(fundId, userId, MemberStatus.INACTIVE)
+        val result = toggleMemberStatusUseCase(fundId, userId, from = MemberStatus.ACTIVE, to = MemberStatus.INACTIVE)
 
         assertThat(result.isSuccess).isTrue()
+        coVerify(exactly = 1) { memberRepository.toggleMemberStatus(fundId, userId, MemberStatus.INACTIVE, -1) }
+    }
+
+    @Test
+    fun toggleMemberStatusUseCase_reactivating_addsOneBack() = runTest {
+        coEvery { memberRepository.toggleMemberStatus(fundId, userId, MemberStatus.ACTIVE, 1) } returns Result.success(Unit)
+
+        toggleMemberStatusUseCase(fundId, userId, from = MemberStatus.LEFT, to = MemberStatus.ACTIVE)
+
+        coVerify(exactly = 1) { memberRepository.toggleMemberStatus(fundId, userId, MemberStatus.ACTIVE, 1) }
+    }
+
+    @Test
+    fun toggleMemberStatusUseCase_invitedToActive_leavesTheCountAlone() = runTest {
+        coEvery { memberRepository.toggleMemberStatus(fundId, userId, MemberStatus.ACTIVE, 0) } returns Result.success(Unit)
+
+        toggleMemberStatusUseCase(fundId, userId, from = MemberStatus.PENDING, to = MemberStatus.ACTIVE)
+
+        coVerify(exactly = 1) { memberRepository.toggleMemberStatus(fundId, userId, MemberStatus.ACTIVE, 0) }
     }
 }

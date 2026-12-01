@@ -866,7 +866,7 @@ The deployed rules live in [`firestore.rules`](../firestore.rules) at the reposi
   - *Expense record (admin):* the same shape on `totalExpenses`, with the balance falling by the delta.
   - *Deposit / expense reversal (admin):* totals move back by exactly the named ledger document's original `amount`, and that document flips from `isVoid == false` to `isVoid == true` in the same write.
   - *Governance (admin):* only `name`, `description`, `isLocked`, `memberCount`, `memberEmails`, `adminId`, `adminEmail` and `updatedAt` change, and the new `adminEmail` must already be in `memberEmails`.
-  - *Leave (a member who is not the admin):* only `memberEmails` and `updatedAt` change, and the only email removed is the caller's own. This takes the circle out of Your circles and the five-circle limit, both of which query `memberEmails`.
+  - *Leave (a member who is not the admin):* only `memberEmails`, `memberCount` and `updatedAt` change, and the only email removed is the caller's own. This takes the circle out of Your circles and the five-circle limit, both of which query `memberEmails`. `memberCount` drops by one, or stays the same for a member who was already deactivated and so already off the count.
 - **Delete:** never.
 
 **Ledger: `/funds/{fundId}/deposits/{id}` and `/expenses/{id}`**
@@ -878,7 +878,7 @@ These two rules are inseparable by design. The ledger rule checks the parent wit
 
 **Members: `/funds/{fundId}/members/{memberDocId}`**
 - **Create:** either the creator's own `ADMIN` document, written in the same batch as a new fund, or an admin invite of a `MEMBER` whose email is added to `memberEmails` in the same batch. `totalContributed` must be `0` and the email must be lower-case.
-- **Update:** the admin may change `role`, `status`, `name`, `phone`, `lastActiveAt` and `updatedAt`, but their own record must stay `ACTIVE` until ownership is transferred. A member may edit their own `name`/`phone` or leave. Leaving sets their own status to `LEFT` and, in the same batch, takes their email off `memberEmails` (the fund *Leave* rule above); a status change that leaves them in `memberEmails` is rejected. The document stays, so their deposits and totals remain in the record. The admin cannot leave. Rules check each write in a batch against the state before the batch, so the leaver still counts as a member while both writes are checked.
+- **Update:** the admin may change `role`, `status`, `name`, `phone`, `lastActiveAt` and `updatedAt`, but their own record must stay `ACTIVE` until ownership is transferred. `memberCount` on the fund counts `ACTIVE` and `PENDING` members, so a status change that moves a member into or out of those two moves `memberCount` by one in the same batch (fund *Governance* rule). A member may edit their own `name`/`phone` or leave. Leaving sets their own status to `LEFT` and, in the same batch, takes their email off `memberEmails` (the fund *Leave* rule above); a status change that leaves them in `memberEmails` is rejected. The document stays, so their deposits and totals remain in the record. The admin cannot leave. Rules check each write in a batch against the state before the batch, so the leaver still counts as a member while both writes are checked.
 - **Delete:** never.
 - **KYC** (`.../kyc/identity`): readable and writable by the admin or the member themself. Only the admin may set `verifiedByAdmin = true`.
 

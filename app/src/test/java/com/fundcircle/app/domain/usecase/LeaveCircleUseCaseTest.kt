@@ -66,7 +66,7 @@ class LeaveCircleUseCaseTest {
 
         assertThat(result.isFailure).isTrue()
         assertThat(result.exceptionOrNull()).isInstanceOf(IllegalStateException::class.java)
-        coVerify(exactly = 0) { memberRepository.leaveCircle(any(), any(), any()) }
+        coVerify(exactly = 0) { memberRepository.leaveCircle(any(), any(), any(), any()) }
     }
 
     @Test
@@ -79,7 +79,7 @@ class LeaveCircleUseCaseTest {
 
         assertThat(result.isFailure).isTrue()
         assertThat(result.exceptionOrNull()).isInstanceOf(IllegalStateException::class.java)
-        coVerify(exactly = 0) { memberRepository.leaveCircle(any(), any(), any()) }
+        coVerify(exactly = 0) { memberRepository.leaveCircle(any(), any(), any(), any()) }
     }
 
     @Test
@@ -88,22 +88,31 @@ class LeaveCircleUseCaseTest {
 
         assertThat(result.isFailure).isTrue()
         assertThat(result.exceptionOrNull()).isInstanceOf(IllegalArgumentException::class.java)
-        coVerify(exactly = 0) { memberRepository.leaveCircle(any(), any(), any()) }
+        coVerify(exactly = 0) { memberRepository.leaveCircle(any(), any(), any(), any()) }
     }
 
     @Test
-    fun `member leaves through their member document and email`() = runTest {
+    fun `member leaves through their member document and email, one off the member count`() = runTest {
         coEvery {
-            memberRepository.leaveCircle("fund-101", "user-member-2", "member@fundcircle.app")
+            memberRepository.leaveCircle("fund-101", "user-member-2", "member@fundcircle.app", -1)
         } returns Result.success(Unit)
 
         val result = useCase(fundId = "fund-101", member = member, circle = sampleCircle)
 
         assertThat(result.isSuccess).isTrue()
         coVerify(exactly = 1) {
-            memberRepository.leaveCircle("fund-101", "user-member-2", "member@fundcircle.app")
+            memberRepository.leaveCircle("fund-101", "user-member-2", "member@fundcircle.app", -1)
         }
         // Leaving is not a status toggle any more: it also ends access to the circle.
-        coVerify(exactly = 0) { memberRepository.toggleMemberStatus(any(), any(), any()) }
+        coVerify(exactly = 0) { memberRepository.toggleMemberStatus(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `a deactivated member who leaves was already off the count`() = runTest {
+        useCase(fundId = "fund-101", member = member.copy(status = MemberStatus.INACTIVE), circle = sampleCircle)
+
+        coVerify(exactly = 1) {
+            memberRepository.leaveCircle("fund-101", "user-member-2", "member@fundcircle.app", 0)
+        }
     }
 }

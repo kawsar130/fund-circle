@@ -214,31 +214,31 @@ class MemberRepositoryImplTest {
     }
 
     @Test
-    fun toggleMemberStatus_delegatesToDataSource() = runTest(testDispatcher) {
-        io.mockk.coEvery { remoteDataSource.toggleMemberStatus(fundId, "user-2", "INACTIVE") } returns Result.success(Unit)
+    fun toggleMemberStatus_delegatesToDataSource_withTheCountChange() = runTest(testDispatcher) {
+        io.mockk.coEvery { remoteDataSource.toggleMemberStatus(fundId, "user-2", "INACTIVE", -1) } returns Result.success(Unit)
 
-        val result = repository.toggleMemberStatus(fundId, "user-2", MemberStatus.INACTIVE)
+        val result = repository.toggleMemberStatus(fundId, "user-2", MemberStatus.INACTIVE, -1)
 
         assertThat(result.isSuccess).isTrue()
-        io.mockk.coVerify { remoteDataSource.toggleMemberStatus(fundId, "user-2", "INACTIVE") }
+        io.mockk.coVerify { remoteDataSource.toggleMemberStatus(fundId, "user-2", "INACTIVE", -1) }
     }
 
     @Test
     fun leaveCircle_delegatesToDataSource() = runTest(testDispatcher) {
-        io.mockk.coEvery { remoteDataSource.leaveCircle(fundId, "invite-9", "bob@example.com") } returns Result.success(Unit)
+        io.mockk.coEvery { remoteDataSource.leaveCircle(fundId, "invite-9", "bob@example.com", -1) } returns Result.success(Unit)
 
-        val result = repository.leaveCircle(fundId, "invite-9", "bob@example.com")
+        val result = repository.leaveCircle(fundId, "invite-9", "bob@example.com", -1)
 
         assertThat(result.isSuccess).isTrue()
-        io.mockk.coVerify(exactly = 1) { remoteDataSource.leaveCircle(fundId, "invite-9", "bob@example.com") }
+        io.mockk.coVerify(exactly = 1) { remoteDataSource.leaveCircle(fundId, "invite-9", "bob@example.com", -1) }
     }
 
     @Test
     fun leaveCircle_permissionDenied_mapsToNotAuthorized() = runTest(testDispatcher) {
         val denied = FirebaseFirestoreException("denied", FirebaseFirestoreException.Code.PERMISSION_DENIED)
-        io.mockk.coEvery { remoteDataSource.leaveCircle(any(), any(), any()) } returns Result.failure(denied)
+        io.mockk.coEvery { remoteDataSource.leaveCircle(any(), any(), any(), any()) } returns Result.failure(denied)
 
-        val result = repository.leaveCircle(fundId, "invite-9", "bob@example.com")
+        val result = repository.leaveCircle(fundId, "invite-9", "bob@example.com", -1)
 
         assertThat(result.exceptionOrNull()).isEqualTo(FundCircleError.Authorization.NotAuthorized)
     }

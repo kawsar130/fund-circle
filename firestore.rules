@@ -309,16 +309,19 @@ service cloud.firestore {
     }
 
     // A member who is not the admin leaves: their own email, and nothing else, comes off
-    // memberEmails, so the circle leaves Your circles and the five-circle limit. The member
-    // rule requires their document to turn LEFT in the same write (isSelfMemberUpdate).
-    // Rules check each write in a batch against the state before it, so the leaver still
-    // passes isMemberOf for both writes.
+    // memberEmails, so the circle leaves Your circles and the five-circle limit. memberCount
+    // drops by one, or stays put for a member who was already deactivated and so already off
+    // the count. The member rule requires their document to turn LEFT in the same write
+    // (isSelfMemberUpdate). Rules check each write in a batch against the state before it,
+    // so the leaver still passes isMemberOf for both writes.
     function isSelfLeave() {
       let before = resource.data;
       let after = request.resource.data;
       return !isAdminOf(before)
-        && changed().hasOnly(['memberEmails', 'updatedAt'])
-        && after.memberEmails == before.memberEmails.removeAll([myEmail(), request.auth.token.email]);
+        && changed().hasOnly(['memberEmails', 'memberCount', 'updatedAt'])
+        && after.memberEmails == before.memberEmails.removeAll([myEmail(), request.auth.token.email])
+        && (after.memberCount == before.memberCount
+            || (after.memberCount == before.memberCount - 1 && after.memberCount >= 1));
     }
 
     match /funds/{fundId} {
