@@ -197,4 +197,36 @@ class MemberRemoteDataSourceImplTest {
 
         assertThat(dataSource.getCircleCount("member@example.com").getOrThrow()).isEqualTo(0)
     }
+
+    @Test
+    fun rejoinMember_reactivatesTheirRecord_putsTheEmailBack_andMovesBothCounts() = runTest {
+        val memberUpdate = slot<Map<String, Any>>()
+        val fundUpdate = slot<Map<String, Any>>()
+        every { batch.update(memberDoc, capture(memberUpdate)) } returns batch
+        every { batch.update(fundDoc, capture(fundUpdate)) } returns batch
+        every { batch.set(countDoc, any<Map<String, Any>>(), SetOptions.merge()) } returns batch
+        every { FieldValue.arrayUnion(*anyVararg()) } returns mockk(name = "arrayUnion")
+
+        val result = dataSource.rejoinMember(fundId, memberDocId, "member@example.com", "QA Member", "01700000001", emailInCircle = false)
+
+        assertThat(result.isSuccess).isTrue()
+        assertThat(memberUpdate.captured["status"]).isEqualTo("ACTIVE")
+        assertThat(memberUpdate.captured["name"]).isEqualTo("QA Member")
+        assertThat(memberUpdate.captured["phone"]).isEqualTo("01700000001")
+        assertThat(fundUpdate.captured.keys).containsExactly("memberCount", "memberEmails", "updatedAt")
+        assertThat(incremented).containsExactly(1L, 1L) // memberCount and the circle count
+        verify(exactly = 1) { batch.set(countDoc, any<Map<String, Any>>(), SetOptions.merge()) }
+        verify(exactly = 1) { batch.commit() }
+    }
+
+    @Test
+    fun rejoinMember_whenTheEmailIsStillOnTheCircle_leavesItAndTheCircleCountAlone() = runTest {
+        val fundUpdate = slot<Map<String, Any>>()
+        every { batch.update(fundDoc, capture(fundUpdate)) } returns batch
+
+        dataSource.rejoinMember(fundId, memberDocId, "member@example.com", "QA Member", "01700000001", emailInCircle = true)
+
+        assertThat(fundUpdate.captured.keys).containsExactly("memberCount", "updatedAt")
+        verify(exactly = 0) { batch.set(countDoc, any<Map<String, Any>>(), any<SetOptions>()) }
+    }
 }

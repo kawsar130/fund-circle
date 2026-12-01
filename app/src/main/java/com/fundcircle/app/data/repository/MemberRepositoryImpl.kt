@@ -105,6 +105,18 @@ class MemberRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun rejoinMember(
+        fundId: String,
+        memberDocId: String,
+        email: String,
+        name: String,
+        phone: String,
+        emailInCircle: Boolean
+    ): Result<Unit> = withContext(ioDispatcher) {
+        memberRemoteDataSource.rejoinMember(fundId, memberDocId, email.normalizedEmail(), name, phone, emailInCircle)
+            .fold(onSuccess = { Result.success(Unit) }, onFailure = { e -> Result.failure(e.toDomainError()) })
+    }
+
     override suspend fun getCircleCount(email: String): Result<Int> = withContext(ioDispatcher) {
         memberRemoteDataSource.getCircleCount(email.normalizedEmail())
             .fold(onSuccess = { Result.success(it) }, onFailure = { e -> Result.failure(e.toDomainError()) })

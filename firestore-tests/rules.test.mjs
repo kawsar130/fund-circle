@@ -274,6 +274,24 @@ function createCircle(db, id, { count = true, by = 1 } = {}) {
   return b.commit();
 }
 
+// Same shape as MemberRemoteDataSourceImpl.rejoinMember: the left member's own record turns ACTIVE,
+// memberCount rises and, unless their email is still listed, it goes back on with their counter.
+function rejoin(db, emailInCircle) {
+  const b = writeBatch(db);
+  b.update(doc(db, `funds/${F}/members/invite-1`), { status: 'ACTIVE', name: 'Member', phone: '01700000000', lastActiveAt: NOW() });
+  b.update(doc(db, 'funds', F), emailInCircle
+    ? { memberCount: increment(1), updatedAt: NOW() }
+    : { memberCount: increment(1), memberEmails: arrayUnion('member@x.com'), updatedAt: NOW() });
+  if (!emailInCircle) countUp(db, b, 'member@x.com');
+  return b.commit();
+}
+
+// The member left on their own: record LEFT, email off the circle, counter back down.
+const afterSelfLeave = (memberCount = 0) => async () => {
+  await seed({ memberEmails: ['admin@x.com'], memberCount: 1 }, { 'admin@x.com': 1, 'member@x.com': memberCount });
+  await unsafe(`funds/${F}/members/invite-1`, { status: 'LEFT' });
+};
+
 const atLimit = (email) => () => seed({}, { 'admin@x.com': 1, 'member@x.com': 1, [email]: 5 });
 
 describe('five-circle limit', () => {
@@ -304,6 +322,13 @@ describe('five-circle limit', () => {
   deny('reset a counter to zero', () =>
     setDoc(doc(member(), 'circle_counts', 'member@x.com'), { count: 0, lastFundId: F }));
   deny('delete a counter', () => deleteDoc(doc(member(), 'circle_counts', 'member@x.com')));
+
+  allow('admin adds back someone who left, on their own record', () => rejoin(admin(), false), afterSelfLeave());
+  deny('admin adds back someone who left and is now in five circles', () => rejoin(admin(), false), afterSelfLeave(5));
+  allow('admin adds back someone they marked as left (email still listed)', () => rejoin(admin(), true), async () => {
+    await seed({ memberCount: 1 });
+    await unsafe(`funds/${F}/members/invite-1`, { status: 'LEFT' });
+  });
 });
 
 describe('attacks that must be denied', () => {

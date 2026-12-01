@@ -30,6 +30,21 @@ interface MemberRepository {
      */
     suspend fun updateMemberKyc(fundId: String, kyc: MemberKyc): Result<Unit>
 
+    /**
+     * Adds back someone who left, on their own member record ([memberDocId]), so they keep their
+     * member number and history: the record turns ACTIVE with the [name] and [phone] given, the
+     * circle's member count rises by one and, unless [emailInCircle], their email goes back on the
+     * circle and their circle count rises by one, all in one write.
+     */
+    suspend fun rejoinMember(
+        fundId: String,
+        memberDocId: String,
+        email: String,
+        name: String,
+        phone: String,
+        emailInCircle: Boolean
+    ): Result<Unit>
+
     /** How many circles [email] belongs to, for the five-circle limit. */
     suspend fun getCircleCount(email: String): Result<Int>
 
