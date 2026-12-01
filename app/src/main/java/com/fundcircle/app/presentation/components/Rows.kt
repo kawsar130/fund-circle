@@ -26,6 +26,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
@@ -211,7 +214,13 @@ fun FieldRow(
             .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
             .topDivider(showDivider, colors.outlineVariant, DesignTokens.RowPaddingHorizontal)
             .rowClick(onClick)
-            .semantics(mergeDescendants = true) {}
+            .semantics(mergeDescendants = true) {
+                // A new error is read out after Save, not only when the row is reached.
+                if (error != null) {
+                    error(error)
+                    liveRegion = LiveRegionMode.Polite
+                }
+            }
             .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = 13.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -244,7 +253,9 @@ fun FieldInputRow(
     error: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     showDivider: Boolean = false,
-    singleLine: Boolean = false
+    singleLine: Boolean = false,
+    enabled: Boolean = true,
+    autoFocus: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
     val focusRequester = remember { FocusRequester() }
@@ -254,11 +265,14 @@ fun FieldInputRow(
             .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
             .topDivider(showDivider, colors.outlineVariant, DesignTokens.RowPaddingHorizontal)
             // The whole row is the touch target, not just the one-line field (Invariant 7).
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+            .clickable(enabled = enabled, interactionSource = remember { MutableInteractionSource() }, indication = null) {
                 focusRequester.requestFocus()
             }
             .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = 13.dp)
     ) {
+        if (autoFocus && enabled) {
+            LaunchedEffect(Unit) { focusRequester.requestFocus() }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(text = label, style = FundCircleType.fieldText, color = colors.onSurface)
             BasicTextField(
@@ -268,6 +282,7 @@ fun FieldInputRow(
                 cursorBrush = SolidColor(colors.onSurface),
                 keyboardOptions = keyboardOptions,
                 singleLine = singleLine,
+                enabled = enabled,
                 modifier = Modifier
                     .weight(1f)
                     .focusRequester(focusRequester)
@@ -291,7 +306,9 @@ fun FieldInputRow(
                 style = FundCircleType.rowDetail,
                 color = colors.error,
                 textAlign = TextAlign.End,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { liveRegion = LiveRegionMode.Polite }
             )
         }
     }
