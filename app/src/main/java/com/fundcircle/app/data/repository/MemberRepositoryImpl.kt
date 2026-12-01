@@ -125,11 +125,15 @@ class MemberRepositoryImpl @Inject constructor(
     override suspend fun toggleMemberStatus(
         fundId: String,
         userId: String,
+        email: String,
         status: MemberStatus,
-        memberCountChange: Int
+        memberCountChange: Int,
+        circleChange: Int
     ): Result<Unit> = withContext(ioDispatcher) {
         try {
-            memberRemoteDataSource.toggleMemberStatus(fundId, userId, status.name, memberCountChange).fold(
+            memberRemoteDataSource.toggleMemberStatus(
+                fundId, userId, email.normalizedEmail(), status.name, memberCountChange, circleChange
+            ).fold(
                 onSuccess = { Result.success(Unit) },
                 onFailure = { e -> Result.failure(e.toDomainError()) }
             )

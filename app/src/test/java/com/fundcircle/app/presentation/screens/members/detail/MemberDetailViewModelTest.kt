@@ -208,7 +208,7 @@ class MemberDetailViewModelTest {
     fun statusChange_success_saysWhatHappened() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
-        coEvery { toggleMemberStatusUseCase(fundId, targetUserId, MemberStatus.ACTIVE, MemberStatus.INACTIVE) } returns Result.success(Unit)
+        coEvery { toggleMemberStatusUseCase(fundId, targetUserId, "rahim@example.com", MemberStatus.ACTIVE, MemberStatus.INACTIVE) } returns Result.success(Unit)
 
         viewModel.onAction(MemberDetailUiAction.RequestStatusChange(MemberAction.DEACTIVATE))
         assertThat(viewModel.uiState.value.pendingAction).isEqualTo(MemberAction.DEACTIVATE)
@@ -220,7 +220,7 @@ class MemberDetailViewModelTest {
                 MemberDetailUiEffect.ShowSnackbar(UiText.StringResource(R.string.member_done_deactivated))
             )
         }
-        coVerify(exactly = 1) { toggleMemberStatusUseCase(fundId, targetUserId, MemberStatus.ACTIVE, MemberStatus.INACTIVE) }
+        coVerify(exactly = 1) { toggleMemberStatusUseCase(fundId, targetUserId, "rahim@example.com", MemberStatus.ACTIVE, MemberStatus.INACTIVE) }
         assertThat(viewModel.uiState.value.pendingAction).isNull()
         assertThat(viewModel.uiState.value.isUpdatingStatus).isFalse()
     }
@@ -229,7 +229,7 @@ class MemberDetailViewModelTest {
     fun statusChange_markLeftAndReactivate_sayWhatHappened() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
-        coEvery { toggleMemberStatusUseCase(any(), any(), any(), any()) } returns Result.success(Unit)
+        coEvery { toggleMemberStatusUseCase(any(), any(), any(), any(), any()) } returns Result.success(Unit)
 
         viewModel.uiEffect.test {
             viewModel.onAction(MemberDetailUiAction.RequestStatusChange(MemberAction.MARK_LEFT))
@@ -242,15 +242,32 @@ class MemberDetailViewModelTest {
             advanceUntilIdle()
             assertThat(awaitItem()).isEqualTo(MemberDetailUiEffect.ShowSnackbar(UiText.StringResource(R.string.member_done_reactivated)))
         }
-        coVerify { toggleMemberStatusUseCase(fundId, targetUserId, MemberStatus.ACTIVE, MemberStatus.LEFT) }
-        coVerify { toggleMemberStatusUseCase(fundId, targetUserId, any(), MemberStatus.ACTIVE) }
+        coVerify { toggleMemberStatusUseCase(fundId, targetUserId, "rahim@example.com", MemberStatus.ACTIVE, MemberStatus.LEFT) }
+        coVerify { toggleMemberStatusUseCase(fundId, targetUserId, "rahim@example.com", any(), MemberStatus.ACTIVE) }
+    }
+
+    @Test
+    fun statusChange_whenThePersonIsInFiveCircles_saysSo() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        coEvery { toggleMemberStatusUseCase(any(), any(), any(), any(), any()) } returns
+            Result.failure(FundCircleError.Business.MemberCircleLimitReached)
+
+        viewModel.onAction(MemberDetailUiAction.RequestStatusChange(MemberAction.REACTIVATE))
+        viewModel.uiEffect.test {
+            viewModel.onAction(MemberDetailUiAction.ConfirmStatusChange)
+            advanceUntilIdle()
+            assertThat(awaitItem()).isEqualTo(
+                MemberDetailUiEffect.ShowSnackbar(UiText.StringResource(R.string.add_member_error_circle_limit))
+            )
+        }
     }
 
     @Test
     fun statusChange_failure_neverShowsRawMessage() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
-        coEvery { toggleMemberStatusUseCase(any(), any(), any(), any()) } returns Result.failure(RuntimeException("PERMISSION_DENIED"))
+        coEvery { toggleMemberStatusUseCase(any(), any(), any(), any(), any()) } returns Result.failure(RuntimeException("PERMISSION_DENIED"))
 
         viewModel.onAction(MemberDetailUiAction.RequestStatusChange(MemberAction.DEACTIVATE))
         viewModel.uiEffect.test {
@@ -332,7 +349,7 @@ class MemberDetailViewModelTest {
         viewModel.onAction(MemberDetailUiAction.ConfirmStatusChange)
         advanceUntilIdle()
 
-        coVerify(exactly = 0) { toggleMemberStatusUseCase(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { toggleMemberStatusUseCase(any(), any(), any(), any(), any()) }
         assertThat(viewModel.uiState.value.pendingAction).isNull()
     }
 }

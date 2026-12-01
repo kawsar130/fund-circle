@@ -61,14 +61,17 @@ interface MemberRepository {
 
     /**
      * Updates a member's lifecycle status (e.g. ACTIVE, INACTIVE, LEFT) and moves the circle's
-     * stored member count by [memberCountChange] in the same write.
+     * stored member count by [memberCountChange] in the same write. A [circleChange] of -1 takes
+     * [email] off the circle (no access, no longer counted toward their five); +1 puts it back.
      * Invariant 4: Zero physical deletes.
      */
     suspend fun toggleMemberStatus(
         fundId: String,
         userId: String,
+        email: String,
         status: MemberStatus,
-        memberCountChange: Int
+        memberCountChange: Int,
+        circleChange: Int
     ): Result<Unit>
     /**
      * The signed-in member leaves: their member document (keyed by [memberDocId], which for an

@@ -130,12 +130,15 @@ class MemberRemoteDataSourceImplTest {
         every { batch.update(memberDoc, capture(memberUpdate)) } returns batch
         every { batch.update(fundDoc, capture(fundUpdate)) } returns batch
 
-        val result = dataSource.toggleMemberStatus(fundId, memberDocId, "INACTIVE", memberCountChange = -1)
+        val result = dataSource.toggleMemberStatus(
+            fundId, memberDocId, "member@example.com", "INACTIVE", memberCountChange = -1, circleChange = 0
+        )
 
         assertThat(result.isSuccess).isTrue()
         assertThat(memberUpdate.captured["status"]).isEqualTo("INACTIVE")
         assertThat(fundUpdate.captured.keys).containsExactly("memberCount", "updatedAt")
         assertThat(incremented).containsExactly(-1L)
+        verify(exactly = 0) { batch.set(countDoc, any<Map<String, Any>>(), any<SetOptions>()) }
         verify(exactly = 1) { batch.commit() }
         verify(exactly = 0) { memberDoc.update(any<Map<String, Any>>()) }
     }
@@ -144,11 +147,45 @@ class MemberRemoteDataSourceImplTest {
     fun toggleMemberStatus_withNoCountChange_writesOnlyTheMember() = runTest {
         every { batch.update(memberDoc, any<Map<String, Any>>()) } returns batch
 
-        dataSource.toggleMemberStatus(fundId, memberDocId, "ACTIVE", memberCountChange = 0)
+        dataSource.toggleMemberStatus(fundId, memberDocId, "member@example.com", "ACTIVE", memberCountChange = 0, circleChange = 0)
 
         verify(exactly = 1) { batch.update(memberDoc, any<Map<String, Any>>()) }
         verify(exactly = 0) { batch.update(fundDoc, any<Map<String, Any>>()) }
         verify(exactly = 1) { batch.commit() }
+    }
+
+    @Test
+    fun toggleMemberStatus_markingLeft_takesTheEmailOffAndLowersTheirCircleCount_inOneBatch() = runTest {
+        val fundUpdate = slot<Map<String, Any>>()
+        val countUpdate = slot<Map<String, Any>>()
+        every { batch.update(fundDoc, capture(fundUpdate)) } returns batch
+        every { batch.set(countDoc, capture(countUpdate), SetOptions.merge()) } returns batch
+
+        val result = dataSource.toggleMemberStatus(
+            fundId, memberDocId, "Member@Example.com", "LEFT", memberCountChange = -1, circleChange = -1
+        )
+
+        assertThat(result.isSuccess).isTrue()
+        assertThat(fundUpdate.captured.keys).containsExactly("memberCount", "memberEmails", "updatedAt")
+        assertThat(arrayRemoved.single()).contains("member@example.com")
+        assertThat(countUpdate.captured["lastFundId"]).isEqualTo(fundId)
+        assertThat(incremented).containsExactly(-1L, -1L) // memberCount and the circle count
+        verify(exactly = 1) { batch.commit() }
+    }
+
+    @Test
+    fun toggleMemberStatus_reactivatingSomeoneWhoLeft_putsTheEmailBackAndRaisesTheirCircleCount() = runTest {
+        val fundUpdate = slot<Map<String, Any>>()
+        every { batch.update(fundDoc, capture(fundUpdate)) } returns batch
+        every { batch.set(countDoc, any<Map<String, Any>>(), SetOptions.merge()) } returns batch
+        every { FieldValue.arrayUnion(*anyVararg()) } returns mockk(name = "arrayUnion")
+
+        dataSource.toggleMemberStatus(fundId, memberDocId, "member@example.com", "ACTIVE", memberCountChange = 1, circleChange = 1)
+
+        assertThat(fundUpdate.captured.keys).containsExactly("memberCount", "memberEmails", "updatedAt")
+        assertThat(incremented).containsExactly(1L, 1L)
+        verify(exactly = 1) { FieldValue.arrayUnion("member@example.com") }
+        verify(exactly = 1) { batch.set(countDoc, any<Map<String, Any>>(), SetOptions.merge()) }
     }
 
     @Test

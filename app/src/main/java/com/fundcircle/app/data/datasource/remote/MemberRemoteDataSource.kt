@@ -27,8 +27,19 @@ interface MemberRemoteDataSource {
     ): Result<Unit>
     /** How many circles [email] belongs to (the five-circle limit); 0 when it has no count yet. */
     suspend fun getCircleCount(email: String): Result<Int>
-    /** Sets the member's status and moves the circle's memberCount by [memberCountChange], in one batch. */
-    suspend fun toggleMemberStatus(fundId: String, userId: String, status: String, memberCountChange: Int): Result<Unit>
+    /**
+     * Sets the member's status and moves the circle's memberCount by [memberCountChange], in one
+     * batch. A [circleChange] of -1 takes [email] off memberEmails and lowers its circle count;
+     * +1 puts it back and raises the count; 0 leaves both alone.
+     */
+    suspend fun toggleMemberStatus(
+        fundId: String,
+        userId: String,
+        email: String,
+        status: String,
+        memberCountChange: Int,
+        circleChange: Int
+    ): Result<Unit>
     /**
      * Marks the member LEFT, takes [email] off the circle's memberEmails and moves memberCount by
      * [memberCountChange], in one batch.

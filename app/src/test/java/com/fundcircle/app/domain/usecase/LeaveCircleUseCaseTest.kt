@@ -104,7 +104,7 @@ class LeaveCircleUseCaseTest {
             memberRepository.leaveCircle("fund-101", "user-member-2", "member@fundcircle.app", -1)
         }
         // Leaving is not a status toggle any more: it also ends access to the circle.
-        coVerify(exactly = 0) { memberRepository.toggleMemberStatus(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { memberRepository.toggleMemberStatus(any(), any(), any(), any(), any(), any()) }
     }
 
     @Test

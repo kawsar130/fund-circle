@@ -214,13 +214,15 @@ class MemberRepositoryImplTest {
     }
 
     @Test
-    fun toggleMemberStatus_delegatesToDataSource_withTheCountChange() = runTest(testDispatcher) {
-        io.mockk.coEvery { remoteDataSource.toggleMemberStatus(fundId, "user-2", "INACTIVE", -1) } returns Result.success(Unit)
+    fun toggleMemberStatus_delegatesToDataSource_withTheCountAndCircleChanges() = runTest(testDispatcher) {
+        io.mockk.coEvery {
+            remoteDataSource.toggleMemberStatus(fundId, "user-2", "bob@example.com", "LEFT", -1, -1)
+        } returns Result.success(Unit)
 
-        val result = repository.toggleMemberStatus(fundId, "user-2", MemberStatus.INACTIVE, -1)
+        val result = repository.toggleMemberStatus(fundId, "user-2", " Bob@Example.com ", MemberStatus.LEFT, -1, -1)
 
         assertThat(result.isSuccess).isTrue()
-        io.mockk.coVerify { remoteDataSource.toggleMemberStatus(fundId, "user-2", "INACTIVE", -1) }
+        io.mockk.coVerify { remoteDataSource.toggleMemberStatus(fundId, "user-2", "bob@example.com", "LEFT", -1, -1) }
     }
 
     @Test

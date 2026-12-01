@@ -203,13 +203,16 @@ class MemberRemoteDataSourceImpl @Inject constructor(
     override suspend fun toggleMemberStatus(
         fundId: String,
         userId: String,
+        email: String,
         status: String,
-        memberCountChange: Int
+        memberCountChange: Int,
+        circleChange: Int
     ): Result<Unit> = try {
         val batch = firestore.batch()
         val fundRef = firestore.collection(COLLECTION_FUNDS).document(fundId)
         val memberRef = fundRef.collection(COLLECTION_MEMBERS).document(userId)
         val now = System.currentTimeMillis()
+        val storedEmail = email.trim().lowercase()
 
         batch.update(
             memberRef,
@@ -218,16 +221,18 @@ class MemberRemoteDataSourceImpl @Inject constructor(
                 FIELD_LAST_ACTIVE_AT to now
             )
         )
-        // Your circles shows memberCount, so it moves with the status in the same write.
-        if (memberCountChange != 0) {
-            batch.update(
-                fundRef,
-                mapOf(
-                    FIELD_MEMBER_COUNT to FieldValue.increment(memberCountChange.toLong()),
-                    FIELD_UPDATED_AT to now
-                )
-            )
+        // Your circles shows memberCount, and memberEmails decides who can open the circle and
+        // whose five it counts toward, so both move with the status in the same write.
+        if (memberCountChange != 0 || circleChange != 0) {
+            val fundUpdate = buildMap<String, Any> {
+                if (memberCountChange != 0) put(FIELD_MEMBER_COUNT, FieldValue.increment(memberCountChange.toLong()))
+                if (circleChange < 0) put(FIELD_MEMBER_EMAILS, FieldValue.arrayRemove(storedEmail))
+                if (circleChange > 0) put(FIELD_MEMBER_EMAILS, FieldValue.arrayUnion(storedEmail))
+                put(FIELD_UPDATED_AT, now)
+            }
+            batch.update(fundRef, fundUpdate)
         }
+        if (circleChange != 0) CircleCounts.move(firestore, batch, storedEmail, fundId, change = circleChange.toLong())
 
         batch.commit().awaitSyncOrQueue(networkMonitor)
         Result.success(Unit)
