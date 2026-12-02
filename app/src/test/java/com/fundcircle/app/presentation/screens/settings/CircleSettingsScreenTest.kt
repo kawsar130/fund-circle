@@ -121,7 +121,7 @@ class CircleSettingsScreenTest {
 
     @Test
     fun dialog_busy_disablesButtons() {
-        show(state().copy(showLockDialog = true, isActionInProgress = true))
+        show(state().copy(lockDialog = LockDialog.LOCK, isActionInProgress = true))
         rule.onNode(hasText(text(R.string.settings_lock)) and hasAnyAncestor(isDialog())).assertIsNotEnabled()
         rule.onNode(hasText(text(R.string.common_cancel)) and hasAnyAncestor(isDialog())).assertIsNotEnabled()
     }
@@ -138,5 +138,13 @@ class CircleSettingsScreenTest {
         show(state())
         rule.onNodeWithContentDescription(text(R.string.common_back)).performClick()
         assertThat(actions).contains(SettingsUiAction.NavigateBack)
+    }
+
+    @Test
+    fun lockDialog_keepsItsTitle_whenTheCircleLocksWhileItSaves() {
+        // Opened to lock; the circle's own snapshot already says locked while the write is in flight.
+        show(state(locked = true).copy(lockDialog = LockDialog.LOCK, isActionInProgress = true))
+
+        rule.onNode(hasText(rule.activity.getString(R.string.settings_confirm_lock_title)) and hasAnyAncestor(isDialog())).assertExists()
     }
 }

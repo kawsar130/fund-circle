@@ -102,6 +102,6 @@ class SettingsScreenshotTest {
         CircleSettingsScreen(state = settings.copy(showTransferSheet = true), onAction = {})
     }
     @Test fun settings_lock_dialog_light() = captureWindow("settings_lock_dialog_light", false) {
-        CircleSettingsScreen(state = settings.copy(showLockDialog = true), onAction = {})
+        CircleSettingsScreen(state = settings.copy(lockDialog = com.fundcircle.app.presentation.screens.settings.LockDialog.LOCK), onAction = {})
     }
 }
