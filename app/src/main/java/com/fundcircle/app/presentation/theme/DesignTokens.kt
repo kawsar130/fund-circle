@@ -21,6 +21,11 @@ object DesignTokens {
     val PanelLabelStart = 28.dp
     val RowPaddingHorizontal = 14.dp
     val RowPaddingVertical = 10.dp
+
+    // Loading placeholder lines (spec 10: quiet loading)
+    val PlaceholderLineHeight = 18.dp
+    val PlaceholderLineRadius = 4.dp
+    val PlaceholderLinePadding = 15.dp
     val RowGap = 12.dp
     val RowDividerInsetWithAvatar = 58.dp
     val AvatarSize = 32.dp
