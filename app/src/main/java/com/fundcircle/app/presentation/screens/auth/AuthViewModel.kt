@@ -66,7 +66,6 @@ class AuthViewModel @Inject constructor(
         if (uiState.value.isOffline) {
             val error = UiText.StringResource(R.string.auth_error_network)
             setState { copy(errorMessage = error) }
-            sendEffect(AuthUiEffect.ShowSnackbar(error))
             return
         }
 
@@ -80,7 +79,6 @@ class AuthViewModel @Inject constructor(
 
     private fun handleGoogleSignInFailed(error: UiText) {
         setState { copy(isLoading = false, errorMessage = error) }
-        sendEffect(AuthUiEffect.ShowSnackbar(error))
     }
 
     private fun handleGoogleTokenReceived(idToken: String) {
@@ -100,11 +98,9 @@ class AuthViewModel @Inject constructor(
                     val uiText = when (throwable) {
                         is FundCircleError.Network -> UiText.StringResource(R.string.auth_error_network)
                         is FundCircleError.Authorization.SessionExpired -> UiText.StringResource(R.string.auth_error_session_expired)
-                        is FundCircleError.Authorization.SignInCancelled -> UiText.StringResource(R.string.auth_error_cancelled)
                         else -> UiText.StringResource(R.string.auth_error_sign_in_failed)
                     }
                     setState { copy(isLoading = false, errorMessage = uiText) }
-                    sendEffect(AuthUiEffect.ShowSnackbar(uiText))
                 }
         }
     }

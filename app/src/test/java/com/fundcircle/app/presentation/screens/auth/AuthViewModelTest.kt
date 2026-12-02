@@ -93,14 +93,11 @@ class AuthViewModelTest {
 
         viewModel.uiEffect.test {
             viewModel.onAction(AuthUiAction.SignInClicked)
-
-            val effect = awaitItem()
-            assertThat(effect).isInstanceOf(AuthUiEffect.ShowSnackbar::class.java)
-            val showSnackbar = effect as AuthUiEffect.ShowSnackbar
-            assertThat(showSnackbar.message).isEqualTo(UiText.StringResource(R.string.auth_error_network))
+            // The error shows under the button; nothing is launched.
             expectNoEvents()
         }
 
+        assertThat(viewModel.uiState.value.errorMessage).isEqualTo(UiText.StringResource(R.string.auth_error_network))
         assertThat(viewModel.uiState.value.isLoading).isFalse()
     }
 
@@ -128,17 +125,12 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun googleSignInFailed_updatesErrorMessageAndEmitsSnackbar() = runTest {
+    fun googleSignInFailed_showsTheErrorUnderTheButton() = runTest {
         val errorText = UiText.DynamicString("No account selected")
 
-        viewModel.uiEffect.test {
-            viewModel.onAction(AuthUiAction.GoogleSignInFailed(errorText))
+        viewModel.onAction(AuthUiAction.GoogleSignInFailed(errorText))
 
-            val effect = awaitItem()
-            assertThat(effect).isEqualTo(AuthUiEffect.ShowSnackbar(errorText))
-            expectNoEvents()
-        }
-
+        assertThat(viewModel.uiState.value.errorMessage).isEqualTo(errorText)
         assertThat(viewModel.uiState.value.isLoading).isFalse()
         assertThat(viewModel.uiState.value.errorMessage).isEqualTo(errorText)
     }
@@ -179,19 +171,11 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun googleTokenReceived_failure_mapsErrorAndEmitsSnackbar() = runTest {
+    fun googleTokenReceived_failure_mapsTheError() = runTest {
         coEvery { signInWithGoogleUseCase(any()) } returns Result.failure(FundCircleError.Network.Timeout)
 
-        viewModel.uiEffect.test {
-            viewModel.onAction(AuthUiAction.GoogleTokenReceived("token-xyz"))
-            testDispatcher.scheduler.advanceUntilIdle()
-
-            val effect = awaitItem()
-            assertThat(effect).isInstanceOf(AuthUiEffect.ShowSnackbar::class.java)
-            val snackbarEffect = effect as AuthUiEffect.ShowSnackbar
-            assertThat(snackbarEffect.message).isEqualTo(UiText.StringResource(R.string.auth_error_network))
-            expectNoEvents()
-        }
+        viewModel.onAction(AuthUiAction.GoogleTokenReceived("token-xyz"))
+        testDispatcher.scheduler.advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.isLoading).isFalse()
         assertThat(viewModel.uiState.value.errorMessage).isEqualTo(UiText.StringResource(R.string.auth_error_network))

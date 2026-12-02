@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -82,8 +82,6 @@ fun AuthScreen(
                 is AuthUiEffect.NavigateToDashboard -> {
                     onNavigateToDashboard(effect.fundId)
                 }
-                // Errors show under the button (state.errorMessage), not in a snackbar.
-                is AuthUiEffect.ShowSnackbar -> Unit
             }
         }
     }
@@ -138,7 +136,8 @@ fun SignInContent(
                 enabled = !state.isLoading,
                 leading = if (state.isLoading) null else ({ GoogleIcon(size = 20.dp) })
             )
-            Box(Modifier.fillMaxWidth().height(48.dp).padding(top = 12.dp), contentAlignment = Alignment.TopCenter) {
+            // At least 48dp so the layout doesn't jump when an error appears; taller when the text needs it.
+            Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 12.dp), contentAlignment = Alignment.TopCenter) {
                 state.errorMessage?.let { error ->
                     Text(
                         text = error.asString(),

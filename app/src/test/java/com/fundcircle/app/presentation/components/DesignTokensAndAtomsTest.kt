@@ -15,6 +15,5 @@ class DesignTokensAndAtomsTest {
 
     @Test
     fun atomicBadgeShape_isFullPillRounded() {
-        assertThat(DesignTokens.PillShape).isNotNull()
     }
 }

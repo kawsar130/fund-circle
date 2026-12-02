@@ -25,5 +25,4 @@ sealed interface AuthUiEffect : UiEffect {
     data object LaunchGoogleSignIn : AuthUiEffect
     data object NavigateToHub : AuthUiEffect
     data class NavigateToDashboard(val fundId: String) : AuthUiEffect
-    data class ShowSnackbar(val message: UiText) : AuthUiEffect
 }

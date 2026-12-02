@@ -12,6 +12,8 @@ import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.google.common.truth.Truth.assertThat
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -74,5 +76,16 @@ class SignInScreenTest {
         val button = rule.onNodeWithText(text(R.string.sign_in_google)).fetchSemanticsNode().boundsInRoot
         val error = rule.onNodeWithText(text(R.string.auth_error_network)).fetchSemanticsNode().boundsInRoot
         assertThat(error.top).isAtLeast(button.bottom)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi", fontScale = 2.0f)
+    fun aLongError_atLargeText_isShownInFull() {
+        val long = "Couldn't reach the server. Check your connection and try again in a moment."
+        show(AuthUiState(errorMessage = UiText.DynamicString(long)))
+
+        val results = mutableListOf<TextLayoutResult>()
+        rule.onNodeWithText(long).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(results)
+        assertThat(results.single().didOverflowHeight).isFalse()
     }
 }
