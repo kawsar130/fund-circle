@@ -123,7 +123,8 @@ fun NewCircleScreen(
                     error = state.nameError?.asString(),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
                     singleLine = true,
-                    enabled = editable
+                    enabled = editable,
+                    maxLength = CreateCircleViewModel.MAX_NAME
                 )
                 CharactersLeft(length = state.name.length, max = CreateCircleViewModel.MAX_NAME)
                 FieldRow(
@@ -142,7 +143,8 @@ fun NewCircleScreen(
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                     singleLine = true,
                     showDivider = true,
-                    enabled = editable
+                    enabled = editable,
+                    maxLength = CreateCircleViewModel.MAX_DESCRIPTION
                 )
                 CharactersLeft(length = state.description.length, max = CreateCircleViewModel.MAX_DESCRIPTION)
             }

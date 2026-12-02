@@ -1,5 +1,7 @@
 package com.fundcircle.app.presentation.screens.detail
 
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -143,5 +145,17 @@ class ReverseEntrySheetTest {
         reason().performTextInput("X")
 
         reason().assertTextEquals(full)
+    }
+
+    @Test
+    @OptIn(ExperimentalTestApi::class)
+    fun aRefusedKeystroke_leavesTheCursorWhereItWas() {
+        show()
+        reason().performTextInput("a".repeat(250))
+        reason().performTextInputSelection(TextRange(3))
+
+        reason().performTextInput("XYZ")
+
+        reason().assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(3)))
     }
 }

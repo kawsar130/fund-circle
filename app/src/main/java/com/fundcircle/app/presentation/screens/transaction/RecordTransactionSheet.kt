@@ -305,7 +305,8 @@ private fun Form(
                     onValueChange = { onAction(RecordTransactionUiAction.UpdateNote(it)) },
                     placeholder = optional,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    showDivider = true
+                    showDivider = true,
+                    maxLength = NewEntry.MAX_TEXT
                 )
                 CharactersLeft(length = state.note.length, max = NewEntry.MAX_TEXT)
             }
@@ -316,7 +317,8 @@ private fun Form(
                     onValueChange = { onAction(RecordTransactionUiAction.UpdateDescription(it)) },
                     error = state.descriptionError?.asString(),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                    singleLine = true
+                    singleLine = true,
+                    maxLength = NewEntry.MAX_TEXT
                 )
                 CharactersLeft(length = state.description.length, max = NewEntry.MAX_TEXT)
                 FieldRow(
@@ -333,7 +335,8 @@ private fun Form(
                     placeholder = optional,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
                     showDivider = true,
-                    singleLine = true
+                    singleLine = true,
+                    maxLength = NewEntry.MAX_PAID_BY
                 )
                 CharactersLeft(length = state.paidBy.length, max = NewEntry.MAX_PAID_BY)
             }

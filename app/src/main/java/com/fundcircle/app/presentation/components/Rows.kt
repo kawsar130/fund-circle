@@ -50,6 +50,8 @@ import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,6 +59,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.fundcircle.app.R
 import com.fundcircle.app.presentation.common.MoneyDirection
+import com.fundcircle.app.presentation.common.limitedEdit
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.fundcircle.app.presentation.theme.FundCircleType
@@ -267,10 +270,15 @@ fun FieldInputRow(
     showDivider: Boolean = false,
     singleLine: Boolean = false,
     enabled: Boolean = true,
-    autoFocus: Boolean = false
+    autoFocus: Boolean = false,
+    maxLength: Int = Int.MAX_VALUE
 ) {
     val colors = MaterialTheme.colorScheme
     val focusRequester = remember { FocusRequester() }
+    // The field keeps its own cursor, so a keystroke refused at [maxLength] leaves it where it was.
+    // Text set from outside (a reset, say) still wins, as with a plain String field.
+    var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    val shown = if (field.text == value) field else field.copy(text = value)
     val keyboard = LocalSoftwareKeyboardController.current
     // Focus once each time the row appears (again after rotation); turning it off and on doesn't refocus.
     var focusedOnce by remember { mutableStateOf(false) }
@@ -301,8 +309,12 @@ fun FieldInputRow(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(text = label, style = FundCircleType.fieldText, color = textColor)
             BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
+                value = shown,
+                onValueChange = { proposed ->
+                    val limited = limitedEdit(shown, proposed, maxLength)
+                    field = limited
+                    if (limited.text != shown.text) onValueChange(limited.text)
+                },
                 textStyle = FundCircleType.fieldText.copy(color = textColor, textAlign = TextAlign.End),
                 cursorBrush = SolidColor(colors.onSurface),
                 keyboardOptions = keyboardOptions,

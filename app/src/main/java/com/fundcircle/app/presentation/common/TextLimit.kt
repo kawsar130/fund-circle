@@ -1,5 +1,7 @@
 package com.fundcircle.app.presentation.common
 
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import java.text.BreakIterator
 
 /**
@@ -23,6 +25,22 @@ fun limitedEdit(previous: String, proposed: String, max: Int): String {
     val added = proposed.substring(prefix, proposed.length - suffix)
     val room = (max - prefix - suffix).coerceAtLeast(0)
     return proposed.take(prefix) + added.cutAt(room) + proposed.takeLast(suffix)
+}
+
+/**
+ * [limitedEdit] for a whole field value, so the cursor behaves: a refused keystroke leaves the field,
+ * cursor included, as it was, and a cut paste puts the cursor just after what was kept.
+ */
+fun limitedEdit(previous: TextFieldValue, proposed: TextFieldValue, max: Int): TextFieldValue {
+    val text = limitedEdit(previous.text, proposed.text, max)
+    return when (text) {
+        proposed.text -> proposed
+        previous.text -> previous
+        else -> {
+            val afterCursor = proposed.text.length - proposed.selection.end
+            TextFieldValue(text, TextRange((text.length - afterCursor).coerceIn(0, text.length)))
+        }
+    }
 }
 
 /** The first [length] characters, or fewer so a character (an emoji, say) is never split. */

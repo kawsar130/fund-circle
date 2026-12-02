@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
@@ -89,7 +90,7 @@ internal fun ReverseEntryContent(
     onConfirm: (String) -> Unit,
     onCancel: () -> Unit
 ) {
-    var reason by rememberSaveable { mutableStateOf("") }
+    var reason by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
     val colors = MaterialTheme.colorScheme
     val reasonName = stringResource(R.string.reverse_reason)
     val errorText = error?.asString()
@@ -115,12 +116,12 @@ internal fun ReverseEntryContent(
         )
         Panel {
             Box(Modifier.padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = 12.dp)) {
-                if (reason.isEmpty()) {
+                if (reason.text.isEmpty()) {
                     Text(stringResource(R.string.reverse_reason_placeholder), style = FundCircleType.fieldText, color = colors.outline)
                 }
                 BasicTextField(
                     value = reason,
-                    // A longer paste keeps its first 250 characters; typing into a full reason is refused.
+                    // A long paste keeps what fits; typing into a full reason is refused, cursor and all.
                     onValueChange = { reason = limitedEdit(reason, it, MAX_REASON) },
                     textStyle = FundCircleType.fieldText.copy(color = colors.onSurface),
                     cursorBrush = SolidColor(colors.onSurface),
@@ -147,8 +148,8 @@ internal fun ReverseEntryContent(
         }
         PrimaryButton(
             text = stringResource(R.string.reverse_entry),
-            onClick = { onConfirm(reason.trim()) },
-            enabled = reason.trim().length >= MIN_REASON && !isReversing,
+            onClick = { onConfirm(reason.text.trim()) },
+            enabled = reason.text.trim().length >= MIN_REASON && !isReversing,
             tone = ButtonTone.Danger,
             modifier = Modifier.padding(start = DesignTokens.ScreenEdge, end = DesignTokens.ScreenEdge, top = 24.dp)
         )
