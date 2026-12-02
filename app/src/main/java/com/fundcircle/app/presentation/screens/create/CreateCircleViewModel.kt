@@ -8,6 +8,7 @@ import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.usecase.CreateCircleUseCase
 import com.fundcircle.app.domain.usecase.SetActiveCircleUseCase
 import com.fundcircle.app.presentation.common.BaseViewModel
+import com.fundcircle.app.presentation.common.limitedEdit
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -30,9 +31,9 @@ class CreateCircleViewModel @Inject constructor(
     override fun onAction(action: CreateCircleUiAction) {
         when (action) {
             // Typing clears that row's message; a new one appears only on Create circle.
-            is CreateCircleUiAction.NameChanged -> setState { copy(name = action.name.take(MAX_NAME), nameError = null, generalError = null) }
+            is CreateCircleUiAction.NameChanged -> setState { copy(name = limitedEdit(name, action.name, MAX_NAME), nameError = null, generalError = null) }
             is CreateCircleUiAction.CurrencySelected -> setState { copy(currency = action.currency) }
-            is CreateCircleUiAction.DescriptionChanged -> setState { copy(description = action.description.take(MAX_DESCRIPTION), descriptionError = null) }
+            is CreateCircleUiAction.DescriptionChanged -> setState { copy(description = limitedEdit(description, action.description, MAX_DESCRIPTION), descriptionError = null) }
             is CreateCircleUiAction.CreateClicked -> handleCreateClicked()
             is CreateCircleUiAction.BackClicked -> sendEffect(CreateCircleUiEffect.NavigateBack)
             CreateCircleUiAction.OpenCurrencySheet -> setState { copy(showCurrencySheet = true) }

@@ -31,6 +31,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
+import com.fundcircle.app.presentation.common.limitedEdit
 import com.fundcircle.app.presentation.components.ButtonTone
 import com.fundcircle.app.presentation.components.Panel
 import com.fundcircle.app.presentation.components.PrimaryButton
@@ -119,8 +120,8 @@ internal fun ReverseEntryContent(
                 }
                 BasicTextField(
                     value = reason,
-                    // A longer paste keeps its first 250 characters instead of being refused.
-                    onValueChange = { reason = it.take(MAX_REASON) },
+                    // A longer paste keeps its first 250 characters; typing into a full reason is refused.
+                    onValueChange = { reason = limitedEdit(reason, it, MAX_REASON) },
                     textStyle = FundCircleType.fieldText.copy(color = colors.onSurface),
                     cursorBrush = SolidColor(colors.onSurface),
                     minLines = 3,

@@ -461,4 +461,24 @@ class RecordTransactionViewModelTest {
 
         assertThat(viewModel.uiState.value.generalError).isEqualTo(UiText.StringResource(R.string.new_entry_error_save))
     }
+
+    @Test
+    fun typingIntoAFullTextField_isRefused_andKeepsItsLastCharacter() = runTest {
+        advanceUntilIdle()
+        val fullText = "a".repeat(NewEntry.MAX_TEXT - 1) + "z"
+        val fullPaidBy = "a".repeat(NewEntry.MAX_PAID_BY - 1) + "z"
+        viewModel.onAction(RecordTransactionUiAction.UpdateNote(fullText))
+        viewModel.onAction(RecordTransactionUiAction.UpdateDescription(fullText))
+        viewModel.onAction(RecordTransactionUiAction.UpdatePaidBy(fullPaidBy))
+
+        // A keystroke in the middle of each full field.
+        viewModel.onAction(RecordTransactionUiAction.UpdateNote("X$fullText"))
+        viewModel.onAction(RecordTransactionUiAction.UpdateDescription("X$fullText"))
+        viewModel.onAction(RecordTransactionUiAction.UpdatePaidBy("X$fullPaidBy"))
+
+        val state = viewModel.uiState.value
+        assertThat(state.note).isEqualTo(fullText)
+        assertThat(state.description).isEqualTo(fullText)
+        assertThat(state.paidBy).isEqualTo(fullPaidBy)
+    }
 }
