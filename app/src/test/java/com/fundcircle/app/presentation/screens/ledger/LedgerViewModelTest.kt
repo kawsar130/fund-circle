@@ -113,8 +113,8 @@ class LedgerViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel() = LedgerViewModel(
-        savedStateHandle = SavedStateHandle(mapOf(LedgerViewModel.KEY_FUND_ID to fundId)),
+    private fun createViewModel(circleId: String = fundId) = LedgerViewModel(
+        savedStateHandle = SavedStateHandle(mapOf(LedgerViewModel.KEY_FUND_ID to circleId)),
         observeDepositsUseCase = observeDepositsUseCase,
         observeExpensesUseCase = observeExpensesUseCase,
         observeCircleUseCase = observeCircleUseCase,
@@ -128,6 +128,20 @@ class LedgerViewModelTest {
     )
 
     private fun LedgerViewModel.ids() = uiState.value.months.flatMap { m -> m.entries.map { it.id } }
+
+    @Test
+    fun blankCircleId_showsNotFound_neverLoading() = runTest(testDispatcher) {
+        val vm = createViewModel(circleId = "")
+        advanceUntilIdle()
+
+        vm.onAction(LedgerUiAction.ReturnedToActivity)
+        vm.onAction(LedgerUiAction.OpenExport)
+        advanceUntilIdle()
+
+        assertThat(vm.uiState.value.isLoading).isFalse()
+        assertThat(vm.uiState.value.loadError).isEqualTo(UiText.StringResource(R.string.circle_error_not_found))
+        verify(exactly = 0) { observeDepositsUseCase(any()) }
+    }
 
     @Test
     fun openingExport_inANewMonth_offersThatMonth() = runTest(testDispatcher) {

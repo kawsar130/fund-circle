@@ -174,9 +174,20 @@ class TransactionDetailViewModel @Inject constructor(
         }
     )
 
-    /** A failure before the entry was shown fills the screen; one after it is a one-off message. */
+    /** A failure before the entry was shown fills the screen. */
     private fun TransactionDetailUiState.failedWith(problem: EntryLoadProblem): TransactionDetailUiState =
         copy(isLoading = false, loadProblem = problem, errorMessage = messageFor(problem))
+
+    /** A failure after the entry was shown leaves it on screen and says so once, with Try again. */
+    private fun loadFailed(error: Throwable) {
+        val problem = problemFor(error)
+        if (uiState.value.facts == null) {
+            setState { failedWith(problem) }
+            return
+        }
+        setState { copy(isLoading = false, loadProblem = problem) }
+        sendEffect(TransactionDetailUiEffect.ShowSnackbar(messageFor(problem), retry = problem == EntryLoadProblem.FAILED))
+    }
 
     private fun observeTransactionData() {
         if (fundId.isBlank() || txId.isBlank()) {
@@ -188,7 +199,7 @@ class TransactionDetailViewModel @Inject constructor(
         entryJob = viewModelScope.launch {
             if (isExpense) {
                 observeExpenseUseCase(fundId, txId)
-                    .catch { error -> setState { failedWith(problemFor(error)) } }
+                    .catch { error -> loadFailed(error) }
                     .collectLatest { expense ->
                         setState {
                             // Gone after being shown (say, an offline save the server refused): drop it, so the
@@ -199,7 +210,7 @@ class TransactionDetailViewModel @Inject constructor(
                     }
             } else {
                 observeDepositUseCase(fundId, txId)
-                    .catch { error -> setState { failedWith(problemFor(error)) } }
+                    .catch { error -> loadFailed(error) }
                     .collectLatest { deposit ->
                         setState {
                             if (deposit == null) copy(deposit = null).withFacts().failedWith(EntryLoadProblem.NOT_FOUND)

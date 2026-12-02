@@ -230,6 +230,23 @@ class TransactionDetailViewModelTest {
     }
 
     @Test
+    fun aFailureAfterTheEntryShows_keepsIt_andOffersTryAgainInASnackbar() = runTest {
+        every { observeDepositUseCase(fundId, depositId) } returns kotlinx.coroutines.flow.flow {
+            emit(sampleDeposit)
+            throw java.io.IOException("offline")
+        }
+        val viewModel = createViewModel(isExpense = false)
+
+        viewModel.uiEffect.test {
+            advanceUntilIdle()
+            assertThat(awaitItem()).isEqualTo(
+                TransactionDetailUiEffect.ShowSnackbar(UiText.StringResource(R.string.entry_error_loading), retry = true)
+            )
+        }
+        assertThat(viewModel.uiState.value.facts).isNotNull()
+    }
+
+    @Test
     fun anEntryThatDisappearsAfterBeingShown_isNotAvailable_andCannotBeReversed() = runTest {
         // An offline save the server later refused: Firestore drops it, so the listener sends null.
         every { observeDepositUseCase(fundId, depositId) } returns flowOf(sampleDeposit, null)

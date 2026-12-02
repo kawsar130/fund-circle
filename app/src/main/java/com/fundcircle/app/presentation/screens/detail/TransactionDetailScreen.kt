@@ -27,6 +27,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -71,16 +72,14 @@ fun TransactionDetailRoute(
         viewModel.uiEffect.collect { effect ->
             when (effect) {
                 TransactionDetailUiEffect.NavigateBack -> onNavigateBack()
-                is TransactionDetailUiEffect.ShowSnackbar -> snackbarHostState.showSnackbar(effect.message.asString(context))
+                is TransactionDetailUiEffect.ShowSnackbar -> {
+                    val result = snackbarHostState.showSnackbar(
+                        message = effect.message.asString(context),
+                        actionLabel = if (effect.retry) context.getString(R.string.home_retry) else null
+                    )
+                    if (result == SnackbarResult.ActionPerformed) viewModel.onAction(TransactionDetailUiAction.Retry)
+                }
             }
-        }
-    }
-    // A load failure while the entry is already on screen: say so once.
-    LaunchedEffect(state.errorMessage, state.facts != null) {
-        val message = state.errorMessage
-        if (message != null && state.facts != null) {
-            snackbarHostState.showSnackbar(message.asString(context))
-            viewModel.onAction(TransactionDetailUiAction.DismissError)
         }
     }
 
