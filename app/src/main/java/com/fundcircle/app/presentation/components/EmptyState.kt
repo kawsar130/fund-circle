@@ -19,7 +19,7 @@ import com.fundcircle.app.presentation.theme.FundCircleType
 @Composable
 fun EmptyState(
     title: String,
-    message: String,
+    message: String?,
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null
@@ -36,13 +36,15 @@ fun EmptyState(
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center
         )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = message,
-            style = FundCircleType.rowDetail,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
+        if (message != null) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = message,
+                style = FundCircleType.rowDetail,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
         if (actionLabel != null && onAction != null) {
             Spacer(Modifier.height(20.dp))
             PrimaryButton(text = actionLabel, onClick = onAction)

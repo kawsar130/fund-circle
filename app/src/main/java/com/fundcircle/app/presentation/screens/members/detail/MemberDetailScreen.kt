@@ -119,6 +119,11 @@ fun MemberDetailScreen(
             }
         )
         when {
+            state.isMemberMissing -> EmptyState(
+                title = stringResource(R.string.member_error_not_found),
+                message = null,
+                modifier = Modifier.padding(top = 48.dp)
+            )
             error != null -> EmptyState(
                 title = error.asString(),
                 message = stringResource(R.string.members_error_message),
@@ -225,15 +230,29 @@ private fun MemberContent(
             PanelLabel(text = stringResource(R.string.member_details), modifier = Modifier.padding(top = 12.dp))
             Panel {
                 val notProvided = stringResource(R.string.member_not_provided)
-                details.forEachIndexed { index, fact ->
+                // A failed load is not the same as nothing given: say so and offer Try again.
+                if (page.detailsFailed) {
+                    LinkRow(
+                        text = stringResource(R.string.member_details_failed),
+                        onClick = { onAction(MemberDetailUiAction.RetryDetails) }
+                    )
+                }
+                // The member number and phone come from the member record, so they still show.
+                val shown = if (page.detailsFailed) {
+                    details.filter { it.label == R.string.member_fact_number || it.label == R.string.member_fact_phone }
+                } else {
+                    details
+                }
+                shown.forEachIndexed { index, fact ->
+                    val divider = page.detailsFailed || index > 0
                     if (fact.label == R.string.member_fact_nid && fact.value != null) {
-                        NidRow(value = fact.value.asString(), revealed = state.isNidRevealed, onToggle = { onAction(MemberDetailUiAction.ToggleRevealNid) }, showDivider = index > 0)
+                        NidRow(value = fact.value.asString(), revealed = state.isNidRevealed, onToggle = { onAction(MemberDetailUiAction.ToggleRevealNid) }, showDivider = divider)
                     } else {
                         FieldRow(
                             label = stringResource(fact.label),
                             value = fact.value?.asString(),
                             placeholder = notProvided,
-                            showDivider = index > 0
+                            showDivider = divider
                         )
                     }
                 }

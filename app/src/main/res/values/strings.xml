@@ -282,6 +282,8 @@
     <string name="member_fact_nominee">Nominee</string>
     <string name="member_fact_relationship">Relationship</string>
     <string name="member_fact_nominee_phone">Nominee phone</string>
+    <string name="member_fact_number">Member number</string>
+    <string name="member_details_failed">Could not load these details. Try again.</string>
     <string name="member_not_provided">Not provided yet</string>
     <string name="member_show">Show</string>
     <string name="member_hide">Hide</string>
@@ -385,4 +387,9 @@
     <string name="write_rejected_member_status">A change to a member wasn\'t saved.</string>
     <string name="write_rejected_leave">Leaving the circle wasn\'t saved.</string>
     <string name="write_rejected_ok">OK</string>
+    <!-- Shown under a text field only once 20 or fewer characters remain -->
+    <plurals name="characters_left">
+        <item quantity="one">%d left</item>
+        <item quantity="other">%d left</item>
+    </plurals>
 </resources>

@@ -2,6 +2,8 @@ package com.fundcircle.app.presentation.screens.transaction
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -44,6 +46,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fundcircle.app.R
+import androidx.compose.material.icons.outlined.Lock
+import com.fundcircle.app.presentation.components.StatusLine
+import com.fundcircle.app.presentation.components.CharactersLeft
 import com.fundcircle.app.core.common.DateUtils
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.CircleMember
@@ -72,6 +77,12 @@ import java.util.UUID
 internal enum class NewEntryPage { FORM, FROM, METHOD, CATEGORY }
 
 internal object NewEntry {
+    /** What for and Note hold at most this many characters. */
+    const val MAX_TEXT = 250
+
+    /** Paid by holds at most this many characters. */
+    const val MAX_PAID_BY = 100
+
     /** The sheet stays while an entry is being saved, so the save is never cut short or hidden. */
     fun canDismiss(state: RecordTransactionUiState): Boolean = !state.isSubmitting
 
@@ -268,6 +279,12 @@ private fun Form(
         modifier = Modifier.padding(top = 20.dp, bottom = 4.dp)
     )
     state.amountError?.let { ErrorLine(it, Modifier.padding(bottom = 8.dp), centered = true) }
+    // The circle was locked while the sheet was open: say so before Save, which is now off.
+    if (state.isCircleLocked) {
+        Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
+            StatusLine(icon = Icons.Outlined.Lock, text = stringResource(R.string.home_locked))
+        }
+    }
 
     Panel(modifier = Modifier.padding(top = 16.dp)) {
         val optional = stringResource(R.string.new_entry_optional)
@@ -290,6 +307,7 @@ private fun Form(
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     showDivider = true
                 )
+                CharactersLeft(length = state.note.length, max = NewEntry.MAX_TEXT)
             }
             RecordTransactionMode.EXPENSE -> {
                 FieldInputRow(
@@ -300,6 +318,7 @@ private fun Form(
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                     singleLine = true
                 )
+                CharactersLeft(length = state.description.length, max = NewEntry.MAX_TEXT)
                 FieldRow(
                     label = stringResource(R.string.entry_fact_category),
                     value = state.category.asUiText().asString(),
@@ -316,6 +335,7 @@ private fun Form(
                     showDivider = true,
                     singleLine = true
                 )
+                CharactersLeft(length = state.paidBy.length, max = NewEntry.MAX_PAID_BY)
             }
         }
     }
@@ -330,7 +350,7 @@ private fun Form(
     PrimaryButton(
         text = stringResource(state.saveLabel),
         onClick = { onAction(RecordTransactionUiAction.Submit) },
-        enabled = !state.isSubmitting,
+        enabled = !state.isSubmitting && !state.isCircleLocked,
         modifier = Modifier.padding(start = DesignTokens.ScreenEdge, end = DesignTokens.ScreenEdge, top = 24.dp)
     )
 

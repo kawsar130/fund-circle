@@ -1,5 +1,6 @@
 package com.fundcircle.app.presentation.screens.members.detail
 
+import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Deposit
@@ -18,6 +19,8 @@ data class MemberDetailUiState(
     val member: CircleMember? = null,
     val deposits: List<Deposit> = emptyList(),
     val kyc: MemberKyc? = null,
+    /** The National ID and nominee details could not be loaded (not the same as none given). */
+    val kycFailed: Boolean = false,
     val isNidRevealed: Boolean = false,
     val isAdmin: Boolean = false,
     val isSelf: Boolean = false,
@@ -28,12 +31,16 @@ data class MemberDetailUiState(
     val pendingAction: MemberAction? = null,
     val isUpdatingStatus: Boolean = false,
     val loadError: UiText? = null
-) : UiState
+) : UiState {
+    /** The member isn't in this circle: no connection advice and nothing to retry. */
+    val isMemberMissing: Boolean get() = loadError == UiText.StringResource(R.string.member_error_not_found)
+}
 
 sealed interface MemberDetailUiAction : UiAction {
     data class Init(val fundId: String, val userId: String) : MemberDetailUiAction
     data class ClickDeposit(val txId: String) : MemberDetailUiAction
     data object ToggleRevealNid : MemberDetailUiAction
+    data object RetryDetails : MemberDetailUiAction
     data object NavigateToProfileEdit : MemberDetailUiAction
     data class RequestStatusChange(val action: MemberAction) : MemberDetailUiAction
     data object ConfirmStatusChange : MemberDetailUiAction

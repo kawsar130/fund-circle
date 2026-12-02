@@ -26,6 +26,7 @@ import com.fundcircle.app.domain.model.PaymentMethod
 import com.fundcircle.app.presentation.common.asUiText
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.google.common.truth.Truth.assertThat
+import androidx.compose.ui.test.onRoot
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -228,5 +229,36 @@ class NewEntrySheetTest {
         rule.waitForIdle()
         assertThat(cancels).isEqualTo(0)
         rule.onNodeWithText(text(R.string.new_entry_save_deposit)).assertExists()
+    }
+
+    @Test
+    fun lockedCircle_saysSo_andSaveIsOff() {
+        show(depositState.copy(isCircleLocked = true))
+
+        rule.onNodeWithText(text(R.string.home_locked)).assertExists()
+        rule.onNodeWithText(text(R.string.new_entry_save_deposit)).assertIsNotEnabled()
+    }
+
+    @Test
+    fun aNoteNearItsLimit_showsHowManyCharactersAreLeft() {
+        show(depositState.copy(note = "x".repeat(240)))
+
+        rule.onNodeWithText(rule.activity.resources.getQuantityString(R.plurals.characters_left, 10, 10)).assertExists()
+    }
+
+    @Test
+    fun aShortNote_showsNoCounter() {
+        show(depositState.copy(note = "Paid at the meeting"))
+
+        rule.onNodeWithText(rule.activity.resources.getQuantityString(R.plurals.characters_left, 231, 231)).assertDoesNotExist()
+    }
+
+    @Test
+    fun theLockedNotice_isCentred_likeTheAmount() {
+        show(depositState.copy(isCircleLocked = true))
+
+        val notice = rule.onNodeWithText(text(R.string.home_locked), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val width = rule.onRoot().fetchSemanticsNode().boundsInRoot.width
+        assertThat(kotlin.math.abs(notice.center.x - width / 2)).isLessThan(width * 0.1f)
     }
 }

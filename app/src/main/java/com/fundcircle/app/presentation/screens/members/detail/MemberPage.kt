@@ -42,6 +42,8 @@ data class MemberPageContent(
     val depositCount: Long,
     val deposits: List<MemberDeposit>,
     val details: List<MemberDetailFact>?,
+    /** The details failed to load: the panel offers Try again instead of reading "Not provided yet". */
+    val detailsFailed: Boolean = false,
     val actions: List<MemberAction>
 )
 
@@ -58,7 +60,8 @@ object MemberPage {
         selfEmail: String?,
         now: Long,
         zone: TimeZone,
-        locale: Locale
+        locale: Locale,
+        kycFailed: Boolean = false
     ): MemberPageContent {
         val name = MemberNames.display(member.name).ifBlank { member.email }
         val isCircleAdmin = member.role == MemberRole.ADMIN || member.userId == circle.adminId
@@ -72,7 +75,9 @@ object MemberPage {
             deposits = deposits.map { deposit ->
                 MemberDeposit(deposit.id, deposit.toTransactionItem().toEntryRowContent(circle.currency, selfEmail, now, zone, locale))
             },
-            details = if (isAdmin) details(member, kyc, isNidRevealed) else null,
+            // Your own page links to My details instead; the panel is for the admin looking at others.
+            details = if (isAdmin && !isSelf) details(member, kyc, isNidRevealed) else null,
+            detailsFailed = isAdmin && !isSelf && kycFailed,
             actions = if (isAdmin && !isSelf && member.userId != circle.adminId && !circle.isLocked) actionsFor(member.status) else emptyList()
         )
     }
@@ -94,6 +99,7 @@ object MemberPage {
         // A mask over nothing would hide that no ID was given: with no number there is nothing to show.
         val nid = kyc?.nidNumber?.takeIf { it.isNotBlank() }?.let { number -> if (isNidRevealed) number else kyc.maskedNid }
         return listOf(
+            MemberDetailFact(R.string.member_fact_number, text(member.memberId)),
             MemberDetailFact(R.string.member_fact_phone, text(member.phone)),
             MemberDetailFact(R.string.member_fact_nid, text(nid)),
             MemberDetailFact(R.string.member_fact_nominee, text(kyc?.nomineeName)),
