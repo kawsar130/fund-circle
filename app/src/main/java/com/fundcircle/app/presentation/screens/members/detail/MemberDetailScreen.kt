@@ -328,6 +328,7 @@ private fun DetailsRetryRow(loading: Boolean, onRetry: () -> Unit) {
             .then(if (loading) Modifier else Modifier.clickable(role = Role.Button, onClick = onRetry))
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
             .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = 13.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(

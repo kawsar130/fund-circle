@@ -18,6 +18,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
@@ -34,6 +35,7 @@ import com.fundcircle.app.domain.model.MemberKyc
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.model.PaymentMethod
+import com.fundcircle.app.presentation.components.CHEVRON_TEST_TAG
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
@@ -259,6 +261,18 @@ class MemberScreenTest {
         assertThat(info.liveRegion).isEqualTo(View.ACCESSIBILITY_LIVE_REGION_POLITE)
         assertThat(info.isClickable).isFalse()
         rule.onNodeWithTag(DETAILS_RETRY_TAG).assertTextEquals(text(R.string.member_details_loading))
+    }
+
+    @Test
+    fun theDetailsRow_keepsAGapBeforeItsChevron_likeOtherLinkRows() {
+        show(failedDetails())
+        rule.onNodeWithTag(DETAILS_RETRY_TAG).performScrollTo()
+
+        val words = rule.onNodeWithText(text(R.string.member_details_failed), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val chevron = rule.onAllNodesWithTag(CHEVRON_TEST_TAG, useUnmergedTree = true).fetchSemanticsNodes()
+            .map { it.boundsInRoot }.first { it.center.y in words.top..words.bottom }
+        val gap = with(rule.density) { (chevron.left - words.right).toDp() }
+        assertThat(gap.value).isAtLeast(8f)
     }
 }
 
