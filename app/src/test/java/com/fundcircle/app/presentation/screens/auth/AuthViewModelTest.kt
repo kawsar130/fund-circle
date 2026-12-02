@@ -132,7 +132,6 @@ class AuthViewModelTest {
 
         assertThat(viewModel.uiState.value.errorMessage).isEqualTo(errorText)
         assertThat(viewModel.uiState.value.isLoading).isFalse()
-        assertThat(viewModel.uiState.value.errorMessage).isEqualTo(errorText)
     }
 
     @Test

@@ -8,10 +8,10 @@ import com.fundcircle.app.presentation.common.UiAction
 import com.fundcircle.app.presentation.common.UiEffect
 import com.fundcircle.app.presentation.common.UiState
 
-/** Circle settings (spec 6.12): you, the circle, and for the admin the role and the lock. */
 /** Which way the Lock dialog will turn the lock. */
 enum class LockDialog { LOCK, UNLOCK }
 
+/** Circle settings (spec 6.12): you, the circle, and for the admin the role and the lock. */
 data class SettingsUiState(
     val isLoading: Boolean = true,
     val fundId: String = "",

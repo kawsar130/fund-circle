@@ -12,8 +12,4 @@ class DesignTokensAndAtomsTest {
         assertThat(DesignTokens.MinTouchTarget).isEqualTo(48.dp)
         assertThat(DesignTokens.CompactTouchTarget).isEqualTo(40.dp)
     }
-
-    @Test
-    fun atomicBadgeShape_isFullPillRounded() {
-    }
 }
