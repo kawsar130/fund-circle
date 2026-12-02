@@ -39,4 +39,25 @@ class TextLimitTest {
     fun anEmojiThatFitsExactly_isKept() {
         assertThat(limitedEdit("abc", "abc😀x", 5)).isEqualTo("abc😀")
     }
+
+    @Test
+    fun aPasteInTheMiddle_trimsWhatWasPasted_neverTheTextAfterIt() {
+        assertThat(limitedEdit("abcd", "abXYZcd", 5)).isEqualTo("abXcd")
+    }
+
+    @Test
+    fun replacingASelectionWithALongerPaste_keepsTheTextAroundIt() {
+        // "bc" selected and replaced with "WXYZ".
+        assertThat(limitedEdit("abcd", "aWXYZd", 5)).isEqualTo("aWXYd")
+    }
+
+    @Test
+    fun aPasteInTheMiddle_neverSplitsAnEmoji() {
+        assertThat(limitedEdit("abcd", "ab😀cd", 5)).isEqualTo("abcd")
+    }
+
+    @Test
+    fun aPasteNextToAnEmoji_keepsTheEmojiWhole() {
+        assertThat(limitedEdit("a😀", "a😀xyz", 5)).isEqualTo("a😀xy")
+    }
 }
