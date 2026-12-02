@@ -1,5 +1,10 @@
 package com.fundcircle.app.presentation.screens.detail
 
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.performTextInputSelection
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
@@ -127,5 +132,30 @@ class ReverseEntrySheetTest {
         reason().performTextInput("x".repeat(300))
 
         reason().assert(hasText("x".repeat(250)))
+    }
+
+    @Test
+    @OptIn(ExperimentalTestApi::class)
+    fun typingAtTheStartOfAFullReason_isRefused_andKeepsItsLastCharacter() {
+        show()
+        val full = "a".repeat(249) + "z"
+        reason().performTextInput(full)
+
+        reason().performTextInputSelection(TextRange(0))
+        reason().performTextInput("X")
+
+        reason().assertTextEquals(full)
+    }
+
+    @Test
+    @OptIn(ExperimentalTestApi::class)
+    fun aRefusedKeystroke_leavesTheCursorWhereItWas() {
+        show()
+        reason().performTextInput("a".repeat(250))
+        reason().performTextInputSelection(TextRange(3))
+
+        reason().performTextInput("XYZ")
+
+        reason().assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(3)))
     }
 }

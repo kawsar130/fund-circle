@@ -17,6 +17,7 @@ import com.fundcircle.app.domain.usecase.RecordDepositUseCase
 import com.fundcircle.app.domain.usecase.RecordExpenseUseCase
 import com.fundcircle.app.presentation.common.AmountInput
 import com.fundcircle.app.presentation.common.BaseViewModel
+import com.fundcircle.app.presentation.common.limitedEdit
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
@@ -155,14 +156,14 @@ class RecordTransactionViewModel @Inject constructor(
                 }
             }
             is RecordTransactionUiAction.UpdateNote -> {
-                val limited = action.note.take(NewEntry.MAX_TEXT)
+                val limited = limitedEdit(uiState.value.note, action.note, NewEntry.MAX_TEXT)
                 setState { copy(note = limited) }
             }
             is RecordTransactionUiAction.SelectCategory -> {
                 setState { copy(category = action.category) }
             }
             is RecordTransactionUiAction.UpdateDescription -> {
-                val limited = action.description.take(NewEntry.MAX_TEXT)
+                val limited = limitedEdit(uiState.value.description, action.description, NewEntry.MAX_TEXT)
                 setState {
                     copy(
                         description = limited,
@@ -171,7 +172,7 @@ class RecordTransactionViewModel @Inject constructor(
                 }
             }
             is RecordTransactionUiAction.UpdatePaidBy -> {
-                val limited = action.paidBy.take(NewEntry.MAX_PAID_BY)
+                val limited = limitedEdit(uiState.value.paidBy, action.paidBy, NewEntry.MAX_PAID_BY)
                 setState { copy(paidBy = limited) }
             }
             is RecordTransactionUiAction.Submit -> {

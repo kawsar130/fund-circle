@@ -36,7 +36,10 @@ data class TransactionDetailUiState(
     /** Why the last reversal failed, shown inside the Reverse entry sheet. */
     val reverseError: UiText? = null,
     val errorMessage: UiText? = null,
-    /** Why the entry could not be shown when it first loaded; null while loading or once shown. */
+    /**
+     * Why loading the entry failed. While the entry is on screen, a later failure leaves it showing,
+     * and Retry is offered in a snackbar.
+     */
     val loadProblem: EntryLoadProblem? = null
 ) : UiState {
     val canReverse: Boolean
@@ -66,5 +69,6 @@ sealed interface TransactionDetailUiAction : UiAction {
 
 sealed interface TransactionDetailUiEffect : UiEffect {
     data object NavigateBack : TransactionDetailUiEffect
-    data class ShowSnackbar(val message: UiText) : TransactionDetailUiEffect
+    /** [retry] adds Try again, for a load that failed while the entry was on screen. */
+    data class ShowSnackbar(val message: UiText, val retry: Boolean = false) : TransactionDetailUiEffect
 }

@@ -178,4 +178,18 @@ class CreateCircleViewModelTest {
         assertThat(viewModel.uiState.value.name.length).isEqualTo(CreateCircleViewModel.MAX_NAME)
         assertThat(viewModel.uiState.value.description.length).isEqualTo(CreateCircleViewModel.MAX_DESCRIPTION)
     }
+
+    @Test
+    fun typingIntoAFullField_isRefused_andKeepsItsLastCharacter() = runTest {
+        val fullName = "a".repeat(CreateCircleViewModel.MAX_NAME - 1) + "z"
+        val fullDescription = "b".repeat(CreateCircleViewModel.MAX_DESCRIPTION - 1) + "z"
+        viewModel.onAction(CreateCircleUiAction.NameChanged(fullName))
+        viewModel.onAction(CreateCircleUiAction.DescriptionChanged(fullDescription))
+
+        viewModel.onAction(CreateCircleUiAction.NameChanged("X$fullName"))
+        viewModel.onAction(CreateCircleUiAction.DescriptionChanged("X$fullDescription"))
+
+        assertThat(viewModel.uiState.value.name).isEqualTo(fullName)
+        assertThat(viewModel.uiState.value.description).isEqualTo(fullDescription)
+    }
 }

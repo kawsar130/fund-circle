@@ -176,6 +176,7 @@
     <string name="export_period_all_time">All time</string>
     <string name="export_month">Month</string>
     <string name="export_button">Export CSV</string>
+    <string name="export_waiting">Export is ready once every entry has loaded.</string>
     <!-- Activity: filters sheet (spec 6.4) -->
     <string name="filters_title">Filters</string>
     <string name="filters_done">Done</string>

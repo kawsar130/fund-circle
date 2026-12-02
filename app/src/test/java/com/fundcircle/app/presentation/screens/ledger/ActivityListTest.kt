@@ -203,4 +203,17 @@ class ActivityListTest {
 
         assertThat(ids(months)).containsExactly("e1")
     }
+
+    @Test
+    fun search_withALabel_doesNotMatchTheStoredName() {
+        val months = build(
+            deposits = emptyList(),
+            expenses = listOf(expense("e1", 900L, at(11, 4))),
+            query = "legal",
+            labels = SearchLabels(categories = mapOf(ExpenseCategory.LEGAL_AND_DOCUMENTATION to "Paperwork"))
+        )
+
+        // The row shows "Paperwork"; the stored "Legal & Documentation" is never on screen.
+        assertThat(ids(months)).isEmpty()
+    }
 }

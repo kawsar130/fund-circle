@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
@@ -27,7 +28,11 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextInputSelection
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.fundcircle.app.presentation.theme.LightColorScheme
 import com.google.common.truth.Truth.assertThat
@@ -182,4 +187,30 @@ class FieldRowsTest {
 
         field("National ID").assertIsFocused()
     }
+
+    @Test
+    @OptIn(ExperimentalTestApi::class)
+    fun fieldInputRow_atItsLimit_refusesTyping_andKeepsTheCursor() {
+        var note by mutableStateOf("a".repeat(9) + "z")
+        rule.setContent { FundCircleTheme { FieldInputRow(label = "Note", value = note, onValueChange = { note = it }, maxLength = 10) } }
+        field("Note").performClick()
+        field("Note").performTextInputSelection(TextRange(3))
+
+        field("Note").performTextInput("XYZ")
+
+        assertThat(note).isEqualTo("a".repeat(9) + "z")
+        field("Note").assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(3)))
+    }
+
+    @Test
+    fun fieldInputRow_textSetFromOutside_isShown() {
+        var note by mutableStateOf("Half of March")
+        rule.setContent { FundCircleTheme { FieldInputRow(label = "Note", value = note, onValueChange = { note = it }, maxLength = 250) } }
+
+        note = ""
+        rule.waitForIdle()
+
+        field("Note").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
+    }
 }
+
