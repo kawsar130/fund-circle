@@ -71,6 +71,7 @@ import com.fundcircle.app.presentation.components.SegmentPosition
 import com.fundcircle.app.presentation.components.StatusLine
 import com.fundcircle.app.presentation.components.TopBar
 import com.fundcircle.app.presentation.screens.dashboard.HomeLayout
+import com.fundcircle.app.presentation.screens.dashboard.animatedSnackbarLift
 import com.fundcircle.app.presentation.screens.transaction.RecordTransactionSheet
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -138,7 +139,7 @@ fun TransactionsLedgerRoute(
                 .align(Alignment.BottomCenter)
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 // Above the floating button, so a "Saved" message never hides it.
-                .padding(bottom = HomeLayout.snackbarLift(state.showsFloatingAddEntry))
+                .padding(bottom = animatedSnackbarLift(state.showsFloatingAddEntry))
         )
     }
 

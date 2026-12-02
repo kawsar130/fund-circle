@@ -59,6 +59,7 @@ import com.fundcircle.app.presentation.components.StatusLine
 import com.fundcircle.app.presentation.components.TopBar
 import com.fundcircle.app.presentation.components.topDivider
 import com.fundcircle.app.presentation.screens.dashboard.HomeLayout
+import com.fundcircle.app.presentation.screens.dashboard.animatedSnackbarLift
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
 import kotlinx.coroutines.launch
@@ -94,7 +95,7 @@ fun MembersRosterRoute(
                 .align(Alignment.BottomCenter)
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 // Above the floating button, so a "Saved" message never hides it.
-                .padding(bottom = HomeLayout.snackbarLift(state.showsAddMember))
+                .padding(bottom = animatedSnackbarLift(state.showsAddMember))
         )
     }
 

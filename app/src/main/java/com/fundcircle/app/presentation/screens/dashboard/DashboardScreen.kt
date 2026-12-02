@@ -117,7 +117,7 @@ fun DashboardRoute(
                 .align(Alignment.BottomCenter)
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 // Above the floating button, so a "Saved" message never hides it.
-                .padding(bottom = HomeLayout.snackbarLift(state.showsFloatingAddEntry))
+                .padding(bottom = animatedSnackbarLift(state.showsFloatingAddEntry))
         )
     }
 

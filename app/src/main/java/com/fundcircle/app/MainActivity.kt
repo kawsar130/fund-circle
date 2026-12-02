@@ -2,6 +2,7 @@ package com.fundcircle.app
 
 import android.content.res.Configuration
 import android.graphics.drawable.ColorDrawable
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -21,6 +22,8 @@ import com.fundcircle.app.presentation.common.WriteRejectionViewModel
 import com.fundcircle.app.presentation.components.WriteRejectionNotice
 import com.fundcircle.app.presentation.navigation.FundCircleNavHost
 import com.fundcircle.app.presentation.theme.DarkColorScheme
+import com.fundcircle.app.presentation.theme.DarkNavigationScrim
+import com.fundcircle.app.presentation.theme.LightNavigationScrim
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.fundcircle.app.presentation.theme.LightColorScheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -69,7 +72,14 @@ class MainActivity : ComponentActivity() {
         } else {
             SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
         }
-        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+        // Below Android 10 the navigation bar keeps Android's own scrim, so rows don't show through it.
+        // From Android 10 the system handles contrast, and a scrim here would draw a band behind the bar.
+        val navigationBars = when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> bars
+            dark -> SystemBarStyle.dark(DarkNavigationScrim)
+            else -> SystemBarStyle.light(LightNavigationScrim, DarkNavigationScrim)
+        }
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = navigationBars)
         window.setBackgroundDrawable(ColorDrawable(background))
     }
 }
