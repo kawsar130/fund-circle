@@ -359,4 +359,15 @@ class DashboardViewModelTest {
         const val LAST_VISIT = 1_000L
         const val NOW = 9_000L
     }
+
+    @Test
+    fun membersLine_countsTheStoredTotal_notTheLoadedList() = runTest {
+        // The circle says 7 members (as Your circles shows); only 2 member documents have arrived.
+        circleFlow.value = circle.copy(memberCount = 7)
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.membersLine?.count).isEqualTo(7)
+    }
 }
+
