@@ -55,6 +55,7 @@ import com.fundcircle.app.presentation.components.PanelLabel
 import com.fundcircle.app.presentation.components.RoundIconButton
 import com.fundcircle.app.presentation.components.ScreenTitle
 import com.fundcircle.app.presentation.components.SheetBar
+import com.fundcircle.app.presentation.components.SheetBarsFollowTheme
 import com.fundcircle.app.presentation.components.TopBar
 import com.fundcircle.app.presentation.components.TopBarTextAction
 import com.fundcircle.app.presentation.theme.DesignTokens
@@ -235,6 +236,7 @@ private fun NidSheet(state: ProfileEditUiState, onAction: (ProfileEditUiAction) 
         // The sheet's own Back hides it without asking; the content's BackHandler closes it instead.
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false)
     ) {
+        SheetBarsFollowTheme()
         BackHandler { onAction(ProfileEditUiAction.DismissNidSheet) }
         Column(Modifier.fillMaxWidth().imePadding().padding(bottom = 24.dp)) {
             SheetBar(

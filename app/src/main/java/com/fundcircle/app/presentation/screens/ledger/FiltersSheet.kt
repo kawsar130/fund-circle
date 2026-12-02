@@ -30,6 +30,7 @@ import com.fundcircle.app.presentation.components.LinkRow
 import com.fundcircle.app.presentation.components.Panel
 import com.fundcircle.app.presentation.components.PanelLabel
 import com.fundcircle.app.presentation.components.SheetBar
+import com.fundcircle.app.presentation.components.SheetBarsFollowTheme
 import com.fundcircle.app.presentation.components.TopBarTextAction
 import com.fundcircle.app.presentation.theme.DesignTokens
 
@@ -47,6 +48,7 @@ fun FiltersSheet(filters: ActivityFilters, onAction: (LedgerUiAction) -> Unit) {
         shape = DesignTokens.SheetShape,
         containerColor = MaterialTheme.colorScheme.background
     ) {
+        SheetBarsFollowTheme()
         FiltersContent(filters = filters, onAction = onAction, onPickDates = { showDatePicker = true })
     }
     if (showDatePicker) {

@@ -41,6 +41,7 @@ import com.fundcircle.app.presentation.components.FieldInputRow
 import com.fundcircle.app.presentation.components.Panel
 import com.fundcircle.app.presentation.components.PrimaryButton
 import com.fundcircle.app.presentation.components.SheetBar
+import com.fundcircle.app.presentation.components.SheetBarsFollowTheme
 import com.fundcircle.app.presentation.components.TopBarTextAction
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
@@ -82,6 +83,7 @@ fun AddMemberSheet(
         // sheet behind while a member is being added. The content's BackHandler decides instead.
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false)
     ) {
+        SheetBarsFollowTheme()
         AddMemberContent(state = state, onAction = viewModel::onAction, onCancel = { if (!adding) onDismiss() })
     }
 }

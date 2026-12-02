@@ -67,6 +67,7 @@ import com.fundcircle.app.presentation.components.Panel
 import com.fundcircle.app.presentation.components.PrimaryButton
 import com.fundcircle.app.presentation.components.RoundIconButton
 import com.fundcircle.app.presentation.components.SheetBar
+import com.fundcircle.app.presentation.components.SheetBarsFollowTheme
 import com.fundcircle.app.presentation.components.StatusLine
 import com.fundcircle.app.presentation.components.TopBarTextAction
 import com.fundcircle.app.presentation.theme.DesignTokens
@@ -170,6 +171,7 @@ fun RecordTransactionSheet(
         // move it, but the form then no longer fits above the keyboard and Save is cut off, so it stays.
         modifier = modifier
     ) {
+        SheetBarsFollowTheme()
         NewEntryContent(
             state = state,
             page = page,

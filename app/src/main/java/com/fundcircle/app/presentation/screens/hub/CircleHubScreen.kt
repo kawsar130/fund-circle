@@ -52,6 +52,7 @@ import com.fundcircle.app.presentation.components.EmptyState
 import com.fundcircle.app.presentation.components.LinkRow
 import com.fundcircle.app.presentation.components.LoadingPlaceholder
 import com.fundcircle.app.presentation.components.Panel
+import com.fundcircle.app.presentation.components.SheetBarsFollowTheme
 import com.fundcircle.app.presentation.components.StatusLine
 import com.fundcircle.app.presentation.components.TopBar
 import com.fundcircle.app.presentation.theme.DesignTokens
@@ -188,6 +189,7 @@ fun CircleHubScreen(
             shape = DesignTokens.SheetShape,
             containerColor = MaterialTheme.colorScheme.background
         ) {
+            SheetBarsFollowTheme()
             Column(Modifier.padding(bottom = 24.dp)) {
                 Text(
                     text = state.accountEmail,

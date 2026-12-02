@@ -44,6 +44,7 @@ fun <T> ChoiceSheet(
         containerColor = MaterialTheme.colorScheme.background,
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false)
     ) {
+        SheetBarsFollowTheme()
         ChoiceSheetContent(title, choices, label, selected, onChoose, onDismiss, detail, emptyText, asActions)
     }
 }

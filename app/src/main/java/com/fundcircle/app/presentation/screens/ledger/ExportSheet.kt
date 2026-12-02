@@ -38,6 +38,7 @@ import com.fundcircle.app.presentation.components.PanelLabel
 import com.fundcircle.app.presentation.components.PrimaryButton
 import com.fundcircle.app.presentation.components.RoundIconButton
 import com.fundcircle.app.presentation.components.SheetBar
+import com.fundcircle.app.presentation.components.SheetBarsFollowTheme
 import com.fundcircle.app.presentation.components.TopBarTextAction
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
@@ -100,6 +101,7 @@ fun ExportSheet(
         // sheet behind mid-export and close the month page outright. The content's BackHandler decides instead.
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false)
     ) {
+        SheetBarsFollowTheme()
         ExportSheetContent(state = state, pickableMonths = pickableMonths, onAction = onAction, canExport = canExport, loadFailed = loadFailed)
     }
 }
