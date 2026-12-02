@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -119,7 +120,7 @@ fun MemberDetailScreen(
             }
         )
         when {
-            state.isMemberMissing -> EmptyState(
+            state.memberMissing -> EmptyState(
                 title = stringResource(R.string.member_error_not_found),
                 message = null,
                 modifier = Modifier.padding(top = 48.dp)
@@ -232,10 +233,24 @@ private fun MemberContent(
                 val notProvided = stringResource(R.string.member_not_provided)
                 // A failed load is not the same as nothing given: say so and offer Try again.
                 if (page.detailsFailed) {
-                    LinkRow(
-                        text = stringResource(R.string.member_details_failed),
-                        onClick = { onAction(MemberDetailUiAction.RetryDetails) }
-                    )
+                    if (state.kycLoading) {
+                        // Try again is running: say so, and don't take another tap.
+                        Text(
+                            text = stringResource(R.string.member_details_loading),
+                            style = FundCircleType.rowTitle,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
+                                .wrapContentHeight(Alignment.CenterVertically)
+                                .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = 13.dp)
+                        )
+                    } else {
+                        LinkRow(
+                            text = stringResource(R.string.member_details_failed),
+                            onClick = { onAction(MemberDetailUiAction.RetryDetails) }
+                        )
+                    }
                 }
                 // The member number and phone come from the member record, so they still show.
                 val shown = if (page.detailsFailed) {

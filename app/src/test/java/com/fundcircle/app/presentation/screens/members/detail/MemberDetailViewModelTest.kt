@@ -10,6 +10,7 @@ import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.Deposit
 import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.FundCircleError
+import com.fundcircle.app.domain.model.MemberKyc
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.model.PaymentMethod
@@ -25,6 +26,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -396,4 +398,59 @@ class MemberDetailViewModelTest {
 
         coVerify(exactly = 0) { getMemberKycUseCase(any(), any()) }
     }
+
+    @Test
+    fun retryDetails_showsLoadingUntilItEnds() = runTest {
+        coEvery { getMemberKycUseCase(any(), any()) } returns Result.failure(IllegalStateException("offline"))
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        val answer = CompletableDeferred<Result<MemberKyc>>()
+        coEvery { getMemberKycUseCase(any(), any()) } coAnswers { answer.await() }
+
+        viewModel.onAction(MemberDetailUiAction.RetryDetails)
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.kycLoading).isTrue()
+
+        answer.complete(Result.success(sampleKyc))
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.kycLoading).isFalse()
+        assertThat(viewModel.uiState.value.kyc).isEqualTo(sampleKyc)
+    }
+
+    @Test
+    fun switchingMember_clearsTheOldDetails() = runTest {
+        coEvery { getMemberKycUseCase(any(), any()) } returns Result.success(sampleKyc)
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.kyc).isEqualTo(sampleKyc)
+        val other = sampleMember.copy(userId = "user-other", email = "other@example.com", name = "Other Person")
+        every { observeMemberUseCase(fundId, "user-other") } returns flowOf(other)
+        coEvery { getMemberKycUseCase(fundId, "user-other") } coAnswers { CompletableDeferred<Result<MemberKyc>>().await() }
+
+        viewModel.onAction(MemberDetailUiAction.Init(fundId, "user-other"))
+        advanceUntilIdle()
+
+        // Rahim's National ID must never show on someone else's page while theirs loads.
+        assertThat(viewModel.uiState.value.kyc).isNull()
+        assertThat(viewModel.uiState.value.kycFailed).isFalse()
+    }
+
+    @Test
+    fun aNullMember_setsMemberMissing() = runTest {
+        every { observeMemberUseCase(any(), any()) } returns flowOf(null)
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.memberMissing).isTrue()
+    }
+
+    @Test
+    fun noDetailsGiven_isNotAFailure() = runTest {
+        // setUp answers NotFound: nothing given yet, which reads "Not provided yet", not "Could not load".
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.kycFailed).isFalse()
+    }
 }
+
