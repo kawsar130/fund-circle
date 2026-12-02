@@ -119,7 +119,7 @@ class DashboardViewModel @Inject constructor(
                 sessionAndEntries,
                 observeCircleMembersUseCase(fundId)
             ) { circle, (session, entries), members ->
-                HomeData(circle, session, entries, MembersLine.build(members, session.email))
+                HomeData(circle, session, entries, MembersLine.build(members, session.email, circle.memberCount))
             }.catch { error ->
                 setState { copy(isLoading = false, errorMessage = error.toUiText()) }
             }.collectLatest { data ->
