@@ -1,6 +1,7 @@
 package com.fundcircle.app.presentation.screens.members.detail
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -29,8 +29,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -41,6 +45,7 @@ import com.fundcircle.app.core.common.AmountFormatter
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.presentation.common.asText
 import com.fundcircle.app.presentation.components.Avatar
+import com.fundcircle.app.presentation.components.Chevron
 import com.fundcircle.app.presentation.components.ConfirmDialog
 import com.fundcircle.app.presentation.components.EmptyState
 import com.fundcircle.app.presentation.components.EntryRow
@@ -96,6 +101,9 @@ fun MemberDetailRoute(
 }
 
 /** Member (spec 6.9): who they are, what they have paid in, their deposits, and the admin's tools. */
+/** The test tag of the row that says the details failed, or that they are loading again. */
+internal const val DETAILS_RETRY_TAG = "detailsRetry"
+
 @Composable
 fun MemberDetailScreen(
     state: MemberDetailUiState,
@@ -233,24 +241,7 @@ private fun MemberContent(
                 val notProvided = stringResource(R.string.member_not_provided)
                 // A failed load is not the same as nothing given: say so and offer Try again.
                 if (page.detailsFailed) {
-                    if (state.kycLoading) {
-                        // Try again is running: say so, and don't take another tap.
-                        Text(
-                            text = stringResource(R.string.member_details_loading),
-                            style = FundCircleType.rowTitle,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
-                                .wrapContentHeight(Alignment.CenterVertically)
-                                .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = 13.dp)
-                        )
-                    } else {
-                        LinkRow(
-                            text = stringResource(R.string.member_details_failed),
-                            onClick = { onAction(MemberDetailUiAction.RetryDetails) }
-                        )
-                    }
+                    DetailsRetryRow(loading = state.kycLoading, onRetry = { onAction(MemberDetailUiAction.RetryDetails) })
                 }
                 // The member number and phone come from the member record, so they still show.
                 val shown = if (page.detailsFailed) {
@@ -320,3 +311,32 @@ private fun NidRow(value: String, revealed: Boolean, onToggle: () -> Unit, showD
         TopBarTextAction(text = stringResource(if (revealed) R.string.member_hide else R.string.member_show), onClick = onToggle)
     }
 }
+
+/**
+ * "Could not load these details. Try again." as a button, or "Loading these details…" with no click
+ * while it loads. One node throughout, a polite live region, so TalkBack's focus stays on it and each
+ * change is read out.
+ */
+@Composable
+private fun DetailsRetryRow(loading: Boolean, onRetry: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
+            .testTag(DETAILS_RETRY_TAG)
+            .then(if (loading) Modifier else Modifier.clickable(role = Role.Button, onClick = onRetry))
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+            .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = stringResource(if (loading) R.string.member_details_loading else R.string.member_details_failed),
+            style = FundCircleType.rowTitle,
+            color = if (loading) colors.onSurfaceVariant else colors.onSurface,
+            modifier = Modifier.weight(1f)
+        )
+        if (!loading) Chevron()
+    }
+}
+

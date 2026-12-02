@@ -85,7 +85,7 @@ private fun Modifier.rowClick(onClick: (() -> Unit)?): Modifier =
     if (onClick == null) this else clickable(role = Role.Button, onClick = onClick)
 
 @Composable
-private fun Chevron() {
+internal fun Chevron() {
     Icon(
         imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
         contentDescription = null,
