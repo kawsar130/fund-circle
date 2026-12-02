@@ -493,7 +493,7 @@ class LedgerViewModelTest {
         val vm = createViewModel()
         advanceUntilIdle()
 
-        vm.onAction(LedgerUiAction.SetSearchLabels(SearchLabels(methods = mapOf(PaymentMethod.CASH to "Cash in hand"))))
+        vm.onAction(LedgerUiAction.SetSearchLabels(SearchLabels(methods = mapOf(PaymentMethod.CASH to listOf("Cash in hand")))))
         vm.onAction(LedgerUiAction.ToggleSearch)
         vm.onAction(LedgerUiAction.UpdateSearchQuery("in hand"))
 

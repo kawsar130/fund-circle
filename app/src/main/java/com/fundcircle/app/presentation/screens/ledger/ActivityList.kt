@@ -8,6 +8,7 @@ import com.fundcircle.app.domain.model.TransactionItem
 import com.fundcircle.app.presentation.common.MoneyDirection
 import com.fundcircle.app.presentation.common.MoneyText
 import com.fundcircle.app.presentation.common.asUiText
+import com.fundcircle.app.presentation.common.rowUiText
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -31,13 +32,14 @@ data class ActivityFilters(
  * see ("bank" finds "Bank transfer"). The screen sends them once; the view model has no Context.
  */
 data class SearchLabels(
-    val methods: Map<PaymentMethod, String> = emptyMap(),
+    /** Each method's words as Entry shows them and as a row's detail line says them. */
+    val methods: Map<PaymentMethod, List<String>> = emptyMap(),
     val categories: Map<ExpenseCategory, String> = emptyMap()
 )
 
 /** The words shown for every payment method and category, as [text] renders them. */
 fun searchLabels(text: (UiText) -> String): SearchLabels = SearchLabels(
-    methods = PaymentMethod.entries.associateWith { text(it.asUiText()) },
+    methods = PaymentMethod.entries.associateWith { listOf(text(it.asUiText()), text(it.rowUiText())).distinct() },
     categories = ExpenseCategory.entries.associateWith { text(it.asUiText()) }
 )
 
@@ -105,7 +107,7 @@ object ActivityList {
      */
     private fun TransactionItem.matches(needle: String, labels: SearchLabels): Boolean {
         fun String?.has() = this?.contains(needle, ignoreCase = true) == true
-        val method = labels.methods[paymentMethod].has()
+        val method = labels.methods[paymentMethod].orEmpty().any { it.has() }
         return if (isExpense) {
             // The stored name only stands in until the screen sends the label people see.
             val shownCategory = category?.let { labels.categories[it] ?: it.wireValue }
