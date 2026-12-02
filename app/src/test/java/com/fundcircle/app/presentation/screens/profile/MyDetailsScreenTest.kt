@@ -16,6 +16,10 @@ import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.core.security.PrivacyMaskUtils
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.google.common.truth.Truth.assertThat
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -129,5 +133,27 @@ class MyDetailsScreenTest {
         val relation = rule.onNodeWithText(text(R.string.my_details_relationship)).fetchSemanticsNode().boundsInRoot.top
         val phone = rule.onNodeWithText("01812345678").fetchSemanticsNode().boundsInRoot.top
         assertThat(listOf(name, relation, phone)).isInOrder()
+    }
+
+    private fun input(label: String) = rule.onNode(hasSetTextAction() and hasContentDescription(label))
+
+    @Test
+    fun openingRelationship_takesFocusOffTheNomineeName_soTheKeyboardDoesNotReturn() {
+        show()
+        input(text(R.string.my_details_name)).performClick()
+        input(text(R.string.my_details_name)).assertIsFocused()
+
+        rule.onNodeWithText(text(R.string.my_details_relationship)).performClick()
+
+        input(text(R.string.my_details_name)).assertIsNotFocused()
+        assertThat(actions).contains(ProfileEditUiAction.OpenRelationSheet)
+    }
+
+    @Test
+    fun theNationalIdSheet_focusesItsField() {
+        show(state.copy(showNidSheet = true))
+        rule.waitForIdle()
+
+        input(text(R.string.my_details_nid)).assertIsFocused()
     }
 }
