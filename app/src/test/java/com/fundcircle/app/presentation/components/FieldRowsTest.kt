@@ -21,6 +21,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.google.common.truth.Truth.assertThat
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.SoftwareKeyboardController
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.text.TextLayoutResult
+import com.fundcircle.app.presentation.theme.LightColorScheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -99,5 +107,62 @@ class FieldRowsTest {
         val after = nodeInfo("Name")
         assertThat(after.liveRegion).isEqualTo(View.ACCESSIBILITY_LIVE_REGION_POLITE)
         assertThat(rule.onNodeWithText("Name").fetchSemanticsNode().id).isEqualTo(rule.onNodeWithText("Enter a name").fetchSemanticsNode().id)
+    }
+
+    @Test
+    fun fieldRow_error_isReadOnce() {
+        rule.setContent { FundCircleTheme { FieldRow(label = "Relationship", value = null, error = "Choose one") } }
+
+        // The row's own node carries the error; TalkBack builds the spoken label from its child
+        // nodes, so the visible error text must not be one of them, or it is read twice.
+        assertThat(nodeInfo("Relationship").error?.toString()).isEqualTo("Choose one")
+        rule.onNodeWithText("Choose one", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun fieldInputRow_disabled_looksDisabled() {
+        rule.setContent { FundCircleTheme(darkTheme = false) { FieldInputRow(label = "Name", value = "Land fund", onValueChange = {}, enabled = false) } }
+
+        val results = mutableListOf<TextLayoutResult>()
+        rule.onNode(hasContentDescription("Name") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Disabled))
+            .fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(results)
+        assertThat(results.single().layoutInput.style.color).isEqualTo(LightColorScheme.onSurfaceVariant)
+    }
+
+    @Test
+    fun fieldInputRow_autoFocus_doesNotRefocusAfterReEnabling() {
+        var enabled by mutableStateOf(true)
+        lateinit var focus: FocusManager
+        rule.setContent {
+            focus = LocalFocusManager.current
+            FundCircleTheme { FieldInputRow(label = "National ID", value = "", onValueChange = {}, autoFocus = true, enabled = enabled) }
+        }
+        rule.waitForIdle()
+        rule.runOnIdle { focus.clearFocus() }
+
+        enabled = false
+        rule.waitForIdle()
+        enabled = true
+        rule.waitForIdle()
+
+        field("National ID").assertIsNotFocused()
+    }
+
+    @Test
+    fun fieldInputRow_autoFocus_opensTheKeyboard() {
+        var shown = 0
+        val keyboard = object : SoftwareKeyboardController {
+            override fun show() { shown++ }
+            override fun hide() {}
+        }
+        rule.setContent {
+            CompositionLocalProvider(LocalSoftwareKeyboardController provides keyboard) {
+                FundCircleTheme { FieldInputRow(label = "National ID", value = "", onValueChange = {}, autoFocus = true) }
+            }
+        }
+        rule.waitForIdle()
+
+        // On Android 8–10 focusing alone may not bring the keyboard up.
+        assertThat(shown).isEqualTo(1)
     }
 }

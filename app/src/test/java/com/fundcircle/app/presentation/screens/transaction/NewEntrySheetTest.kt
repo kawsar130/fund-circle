@@ -27,6 +27,8 @@ import com.fundcircle.app.presentation.common.asUiText
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.google.common.truth.Truth.assertThat
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -115,7 +117,8 @@ class NewEntrySheetTest {
             )
         )
         rule.onNodeWithText(text(R.string.new_entry_error_amount)).assertExists()
-        rule.onNodeWithText(text(R.string.new_entry_error_member)).assertExists()
+        // A FieldRow's error lives on the row (read once by TalkBack), not as a separate text node.
+        rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Error, text(R.string.new_entry_error_member))).assertExists()
     }
 
     @Test

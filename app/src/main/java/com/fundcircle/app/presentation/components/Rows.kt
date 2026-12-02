@@ -26,6 +26,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.runtime.LaunchedEffect
@@ -236,7 +242,10 @@ fun FieldRow(
             style = FundCircleType.fieldText,
             color = color,
             textAlign = TextAlign.End,
-            modifier = Modifier.weight(1f)
+            // The row's error property already says it; the visible text would make TalkBack read it twice.
+            modifier = Modifier
+                .weight(1f)
+                .then(if (error != null) Modifier.clearAndSetSemantics {} else Modifier)
         )
         if (onClick != null) Chevron()
     }
@@ -259,6 +268,9 @@ fun FieldInputRow(
 ) {
     val colors = MaterialTheme.colorScheme
     val focusRequester = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    // Focus once, when the row first appears; turning it off and on again doesn't steal focus back.
+    var focusedOnce by rememberSaveable { mutableStateOf(false) }
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -273,15 +285,22 @@ fun FieldInputRow(
             .semantics { if (error != null) liveRegion = LiveRegionMode.Polite }
             .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = 13.dp)
     ) {
-        if (autoFocus && enabled) {
-            LaunchedEffect(Unit) { focusRequester.requestFocus() }
+        if (autoFocus && enabled && !focusedOnce) {
+            LaunchedEffect(Unit) {
+                focusedOnce = true
+                focusRequester.requestFocus()
+                // Focus alone may not open the keyboard on Android 8–10.
+                keyboard?.show()
+            }
         }
+        // A field that can't be edited reads in the quieter Ink 2.
+        val textColor = if (enabled) colors.onSurface else colors.onSurfaceVariant
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(text = label, style = FundCircleType.fieldText, color = colors.onSurface)
+            Text(text = label, style = FundCircleType.fieldText, color = textColor)
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
-                textStyle = FundCircleType.fieldText.copy(color = colors.onSurface, textAlign = TextAlign.End),
+                textStyle = FundCircleType.fieldText.copy(color = textColor, textAlign = TextAlign.End),
                 cursorBrush = SolidColor(colors.onSurface),
                 keyboardOptions = keyboardOptions,
                 singleLine = singleLine,
