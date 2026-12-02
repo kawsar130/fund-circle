@@ -4,9 +4,15 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -14,12 +20,16 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.TextLayoutResult
 import com.fundcircle.app.presentation.theme.FundCircleTheme
+import com.fundcircle.app.presentation.theme.LightColorScheme
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -99,5 +109,77 @@ class FieldRowsTest {
         val after = nodeInfo("Name")
         assertThat(after.liveRegion).isEqualTo(View.ACCESSIBILITY_LIVE_REGION_POLITE)
         assertThat(rule.onNodeWithText("Name").fetchSemanticsNode().id).isEqualTo(rule.onNodeWithText("Enter a name").fetchSemanticsNode().id)
+    }
+
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Test
+    fun fieldRow_error_isReadOnce() {
+        rule.setContent { FundCircleTheme { FieldRow(label = "Relationship", value = null, error = "Choose one") } }
+
+        // The row's own node carries the error; TalkBack builds the spoken label from its child
+        // nodes, so the visible error text must not be one of them, or it is read twice.
+        assertThat(nodeInfo("Relationship").error?.toString()).isEqualTo("Choose one")
+        rule.onNodeWithText("Choose one", useUnmergedTree = true)
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.InvisibleToUser))
+    }
+
+    @Test
+    fun fieldInputRow_disabled_looksDisabled() {
+        rule.setContent { FundCircleTheme(darkTheme = false) { FieldInputRow(label = "Name", value = "Land fund", onValueChange = {}, enabled = false) } }
+
+        val results = mutableListOf<TextLayoutResult>()
+        rule.onNode(hasContentDescription("Name") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Disabled))
+            .fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(results)
+        assertThat(results.single().layoutInput.style.color).isEqualTo(LightColorScheme.onSurfaceVariant)
+    }
+
+    @Test
+    fun fieldInputRow_autoFocus_doesNotRefocusAfterReEnabling() {
+        var enabled by mutableStateOf(true)
+        lateinit var focus: FocusManager
+        rule.setContent {
+            focus = LocalFocusManager.current
+            FundCircleTheme { FieldInputRow(label = "National ID", value = "", onValueChange = {}, autoFocus = true, enabled = enabled) }
+        }
+        rule.waitForIdle()
+        rule.runOnIdle { focus.clearFocus() }
+
+        enabled = false
+        rule.waitForIdle()
+        enabled = true
+        rule.waitForIdle()
+
+        field("National ID").assertIsNotFocused()
+    }
+
+    @Test
+    fun fieldInputRow_autoFocus_opensTheKeyboard() {
+        var shown = 0
+        val keyboard = object : SoftwareKeyboardController {
+            override fun show() { shown++ }
+            override fun hide() {}
+        }
+        rule.setContent {
+            CompositionLocalProvider(LocalSoftwareKeyboardController provides keyboard) {
+                FundCircleTheme { FieldInputRow(label = "National ID", value = "", onValueChange = {}, autoFocus = true) }
+            }
+        }
+        rule.waitForIdle()
+
+        // On Android 8–10 focusing alone may not bring the keyboard up.
+        assertThat(shown).isEqualTo(1)
+    }
+
+    @Test
+    fun fieldInputRow_autoFocus_focusesAgainAfterTheScreenIsRecreated() {
+        val restore = StateRestorationTester(rule)
+        restore.setContent { FundCircleTheme { FieldInputRow(label = "National ID", value = "", onValueChange = {}, autoFocus = true) } }
+        rule.waitForIdle()
+
+        // Rotating the phone rebuilds the screen; the sheet comes back and its field should be ready again.
+        restore.emulateSavedInstanceStateRestore()
+        rule.waitForIdle()
+
+        field("National ID").assertIsFocused()
     }
 }

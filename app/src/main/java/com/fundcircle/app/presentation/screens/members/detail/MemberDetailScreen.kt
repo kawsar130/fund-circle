@@ -27,10 +27,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -39,7 +39,6 @@ import com.fundcircle.app.R
 import com.fundcircle.app.core.common.AmountFormatter
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.presentation.common.asText
-import com.fundcircle.app.presentation.components.LoadingPlaceholder
 import com.fundcircle.app.presentation.components.Avatar
 import com.fundcircle.app.presentation.components.ConfirmDialog
 import com.fundcircle.app.presentation.components.EmptyState
@@ -47,6 +46,7 @@ import com.fundcircle.app.presentation.components.EntryRow
 import com.fundcircle.app.presentation.components.FieldRow
 import com.fundcircle.app.presentation.components.HeroAmount
 import com.fundcircle.app.presentation.components.LinkRow
+import com.fundcircle.app.presentation.components.LoadingPlaceholder
 import com.fundcircle.app.presentation.components.Panel
 import com.fundcircle.app.presentation.components.PanelLabel
 import com.fundcircle.app.presentation.components.RoundIconButton

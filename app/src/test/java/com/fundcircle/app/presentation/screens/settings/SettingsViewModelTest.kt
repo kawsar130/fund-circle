@@ -1,9 +1,9 @@
 package com.fundcircle.app.presentation.screens.settings
 
-import com.fundcircle.app.core.common.UiText
-import com.fundcircle.app.R
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
+import com.fundcircle.app.R
+import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.core.network.NetworkMonitor
 import com.fundcircle.app.core.theme.AppearanceMode
 import com.fundcircle.app.core.theme.ThemePreferenceManager

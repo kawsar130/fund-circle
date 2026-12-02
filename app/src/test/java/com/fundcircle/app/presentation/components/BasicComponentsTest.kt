@@ -5,20 +5,20 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsEqualTo
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
@@ -103,6 +103,9 @@ class BasicComponentsTest {
         // Initials are hidden from screen readers, so the count is read from the width: four
         // 30dp avatars overlapping by 9dp, the same as a stack of exactly four.
         rule.onNodeWithTag("stack").assertWidthIsEqualTo(93.dp)
+        // Hidden from TalkBack but still drawn: the first four, in order, and not the rest.
+        listOf("AA", "BB", "CC", "DD").forEach { rule.onNodeWithText(it, useUnmergedTree = true).assertExists() }
+        listOf("EE", "FF").forEach { rule.onNodeWithText(it, useUnmergedTree = true).assertDoesNotExist() }
     }
 
     @Test

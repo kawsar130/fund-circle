@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -42,6 +44,22 @@ class SharedRowsTest {
         rule.onNodeWithText("Cash", useUnmergedTree = false)
             .assertIsSelected()
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+    }
+
+    @Test
+    fun checkRow_asAnAction_isAButton_withNoSelection() {
+        show { CheckRow(text = "Nasrin Akter", selected = false, onClick = {}, asAction = true) }
+        rule.onNodeWithText("Nasrin Akter")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
+    }
+
+    @Test
+    fun fieldRow_disabled_keepsItsChevron_butCantBeTapped() {
+        var clicks = 0
+        show { FieldRow(label = "Currency", value = "Taka", onClick = { clicks++ }, enabled = false) }
+        rule.onNodeWithTag(CHEVRON_TEST_TAG, useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Currency").assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
     }
 
     @Test

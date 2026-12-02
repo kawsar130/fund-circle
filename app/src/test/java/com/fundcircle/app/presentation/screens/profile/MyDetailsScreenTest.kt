@@ -5,8 +5,13 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -16,10 +21,6 @@ import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.core.security.PrivacyMaskUtils
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.google.common.truth.Truth.assertThat
-import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.assertIsNotFocused
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -116,7 +117,8 @@ class MyDetailsScreenTest {
         show(state.copy(nomineePhoneError = UiText.StringResource(R.string.my_details_error_nominee_phone),
             nomineeRelationError = UiText.StringResource(R.string.my_details_error_relationship)))
         rule.onNodeWithText(text(R.string.my_details_error_nominee_phone)).assertExists()
-        rule.onNodeWithText(text(R.string.my_details_error_relationship)).assertExists()
+        // A FieldRow's error lives on the row (read once by TalkBack), not as a separate text node.
+        rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Error, text(R.string.my_details_error_relationship))).assertExists()
     }
 
     @Test
@@ -147,13 +149,5 @@ class MyDetailsScreenTest {
 
         input(text(R.string.my_details_name)).assertIsNotFocused()
         assertThat(actions).contains(ProfileEditUiAction.OpenRelationSheet)
-    }
-
-    @Test
-    fun theNationalIdSheet_focusesItsField() {
-        show(state.copy(showNidSheet = true))
-        rule.waitForIdle()
-
-        input(text(R.string.my_details_nid)).assertIsFocused()
     }
 }

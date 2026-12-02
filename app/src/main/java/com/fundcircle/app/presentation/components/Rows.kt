@@ -23,12 +23,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
@@ -37,11 +39,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.invisibleToUser
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -197,6 +203,7 @@ fun LinkRow(
  * A label with its value on the right. Rows that open a picker get a chevron. An [error] takes the
  * value's place, in Danger.
  */
+@OptIn(ExperimentalComposeUiApi::class) // invisibleToUser: drawn, but left out of what TalkBack reads
 @Composable
 fun FieldRow(
     label: String,
@@ -205,7 +212,8 @@ fun FieldRow(
     placeholder: String? = null,
     error: String? = null,
     onClick: (() -> Unit)? = null,
-    showDivider: Boolean = false
+    showDivider: Boolean = false,
+    enabled: Boolean = true
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
@@ -213,7 +221,7 @@ fun FieldRow(
             .fillMaxWidth()
             .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
             .topDivider(showDivider, colors.outlineVariant, DesignTokens.RowPaddingHorizontal)
-            .rowClick(onClick)
+            .rowClick(onClick.takeIf { enabled })
             .semantics(mergeDescendants = true) {
                 // A new error is read out after Save, not only when the row is reached.
                 if (error != null) {
@@ -225,7 +233,8 @@ fun FieldRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = label, style = FundCircleType.fieldText, color = colors.onSurface)
+        // Shown but not tappable (say, while a circle is being created): the chevron stays, the label quietens.
+        Text(text = label, style = FundCircleType.fieldText, color = if (enabled) colors.onSurface else colors.onSurfaceVariant)
         val (shown, color) = when {
             error != null -> error to colors.error
             value != null -> value to colors.onSurfaceVariant
@@ -236,7 +245,10 @@ fun FieldRow(
             style = FundCircleType.fieldText,
             color = color,
             textAlign = TextAlign.End,
-            modifier = Modifier.weight(1f)
+            // The row's error property already says it; the visible text would make TalkBack read it twice.
+            modifier = Modifier
+                .weight(1f)
+                .then(if (error != null) Modifier.semantics { invisibleToUser() } else Modifier)
         )
         if (onClick != null) Chevron()
     }
@@ -259,6 +271,9 @@ fun FieldInputRow(
 ) {
     val colors = MaterialTheme.colorScheme
     val focusRequester = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    // Focus once each time the row appears (again after rotation); turning it off and on doesn't refocus.
+    var focusedOnce by remember { mutableStateOf(false) }
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -273,15 +288,22 @@ fun FieldInputRow(
             .semantics { if (error != null) liveRegion = LiveRegionMode.Polite }
             .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = 13.dp)
     ) {
-        if (autoFocus && enabled) {
-            LaunchedEffect(Unit) { focusRequester.requestFocus() }
+        if (autoFocus && enabled && !focusedOnce) {
+            LaunchedEffect(Unit) {
+                focusedOnce = true
+                focusRequester.requestFocus()
+                // Focus alone may not open the keyboard on Android 8–10.
+                keyboard?.show()
+            }
         }
+        // A field that can't be edited reads in the quieter Ink 2.
+        val textColor = if (enabled) colors.onSurface else colors.onSurfaceVariant
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(text = label, style = FundCircleType.fieldText, color = colors.onSurface)
+            Text(text = label, style = FundCircleType.fieldText, color = textColor)
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
-                textStyle = FundCircleType.fieldText.copy(color = colors.onSurface, textAlign = TextAlign.End),
+                textStyle = FundCircleType.fieldText.copy(color = textColor, textAlign = TextAlign.End),
                 cursorBrush = SolidColor(colors.onSurface),
                 keyboardOptions = keyboardOptions,
                 singleLine = singleLine,
@@ -317,7 +339,7 @@ fun FieldInputRow(
 
 /**
  * One choice of several: its name, an optional quiet detail, and a check mark when chosen. Read out as a
- * radio button, or as a plain button when [role] is [Role.Button] (a list of actions).
+ * radio button, or as a plain button when [asAction] is true (a list of actions).
  */
 @Composable
 fun CheckRow(
@@ -327,7 +349,7 @@ fun CheckRow(
     modifier: Modifier = Modifier,
     showDivider: Boolean = false,
     detail: String? = null,
-    role: Role = Role.RadioButton
+    asAction: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
     Column(modifier) {
@@ -345,8 +367,8 @@ fun CheckRow(
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
                 .then(
-                    if (role == Role.RadioButton) Modifier.selectable(selected = selected, role = role, onClick = onClick)
-                    else Modifier.clickable(role = role, onClick = onClick)
+                    if (asAction) Modifier.clickable(role = Role.Button, onClick = onClick)
+                    else Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
                 )
                 .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = DesignTokens.RowPaddingVertical),
             horizontalArrangement = Arrangement.SpaceBetween,

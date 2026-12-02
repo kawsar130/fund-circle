@@ -1,5 +1,6 @@
 package com.fundcircle.app.presentation.screens.detail
 
+import android.content.Context
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertWidthIsAtLeast
@@ -11,6 +12,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import com.fundcircle.app.R
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.Deposit
 import com.fundcircle.app.domain.model.Expense
@@ -19,9 +22,6 @@ import com.fundcircle.app.domain.model.PaymentMethod
 import com.fundcircle.app.domain.model.VoidMetadata
 import com.fundcircle.app.presentation.components.CHEVRON_TEST_TAG
 import com.fundcircle.app.presentation.theme.FundCircleTheme
-import android.content.Context
-import androidx.test.core.app.ApplicationProvider
-import com.fundcircle.app.R
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
