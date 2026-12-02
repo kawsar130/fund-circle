@@ -292,7 +292,8 @@ private fun Form(
             .fillMaxWidth()
             .defaultMinSize(minHeight = 1.dp)
             .testTag(LOCKED_NOTICE_TAG)
-            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            // Merged only when it has the sentence: an empty merged node would be a silent TalkBack stop.
+            .semantics(mergeDescendants = state.isCircleLocked) { liveRegion = LiveRegionMode.Polite },
         contentAlignment = Alignment.Center
     ) {
         if (state.isCircleLocked) {

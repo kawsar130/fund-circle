@@ -76,7 +76,7 @@ class MemberDetailViewModel @Inject constructor(
         // Another member's details must never show while this one's load.
         val sameMember = userId == uiState.value.userId
         setState {
-            val fresh = copy(fundId = fundId, userId = userId, isLoading = true, loadError = null)
+            val fresh = copy(fundId = fundId, userId = userId, isLoading = true, loadError = null, memberMissing = false)
             if (sameMember) fresh else fresh.copy(kyc = null, kycFailed = false, kycLoading = false, isNidRevealed = false).withPage()
         }
         kycLoadedFor = null
@@ -90,7 +90,7 @@ class MemberDetailViewModel @Inject constructor(
                 authRepository.userSession
             ) { circle, member, session -> Triple(circle, member, session) }
                 .catch {
-                    setState { copy(isLoading = false, loadError = UiText.StringResource(R.string.member_error_loading)) }
+                    setState { copy(isLoading = false, memberMissing = false, loadError = UiText.StringResource(R.string.member_error_loading)) }
                 }
                 .collect { (circle, member, session) ->
                     val currentUid = session?.uid.orEmpty()

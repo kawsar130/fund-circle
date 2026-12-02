@@ -284,7 +284,9 @@ class NewEntrySheetTest {
         val provider = find(rule.activity.window.decorView)!!.accessibilityNodeProvider!!
         // Already in what TalkBack receives before the lock, so gaining the sentence is an announced change.
         val before = rule.onNodeWithTag(LOCKED_NOTICE_TAG).fetchSemanticsNode().id
-        assertThat(provider.createAccessibilityNodeInfo(before)).isNotNull()
+        val empty = provider.createAccessibilityNodeInfo(before)!!
+        // Empty, it is no stop for TalkBack's swipe.
+        assertThat(empty.isScreenReaderFocusable).isFalse()
 
         state = depositState.copy(isCircleLocked = true)
         rule.waitForIdle()

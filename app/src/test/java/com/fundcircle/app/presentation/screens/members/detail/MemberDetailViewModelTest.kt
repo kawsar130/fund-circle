@@ -452,5 +452,18 @@ class MemberDetailViewModelTest {
 
         assertThat(viewModel.uiState.value.kycFailed).isFalse()
     }
+
+    @Test
+    fun aLoadErrorAfterTheMemberWentMissing_offersTryAgain_notNotInTheCircle() = runTest {
+        every { observeMemberUseCase(any(), any()) } returns kotlinx.coroutines.flow.flow {
+            emit(null)
+            throw java.io.IOException("offline")
+        }
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.memberMissing).isFalse()
+        assertThat(viewModel.uiState.value.loadError).isEqualTo(UiText.StringResource(R.string.member_error_loading))
+    }
 }
 

@@ -521,5 +521,27 @@ class RecordTransactionViewModelTest {
 
         assertThat(viewModel.uiState.value.generalError).isEqualTo(other)
     }
+
+    @Test
+    fun aSaveRefusedAsLocked_afterTheLockArrived_saysItOnce() = runTest {
+        advanceUntilIdle()
+        // The usual order: the circle's listener reports the lock while the save is still in flight.
+        val answer = CompletableDeferred<Result<WriteStatus>>()
+        coEvery { recordDepositUseCase(any(), any(), any()) } coAnswers { answer.await() }
+        coEvery { recordDepositUseCase(any(), any()) } coAnswers { answer.await() }
+        viewModel.onAction(RecordTransactionUiAction.UpdateAmount("500"))
+        viewModel.onAction(RecordTransactionUiAction.Submit)
+        advanceUntilIdle()
+
+        circleFlow.value = sampleCircle.copy(isLocked = true)
+        advanceUntilIdle()
+        answer.complete(Result.failure(FundCircleError.Business.CircleLocked))
+        advanceUntilIdle()
+
+        // The locked line already says it; the error line doesn't repeat it.
+        assertThat(viewModel.uiState.value.isCircleLocked).isTrue()
+        assertThat(viewModel.uiState.value.generalError).isNull()
+        assertThat(viewModel.uiState.value.isSubmitting).isFalse()
+    }
 }
 

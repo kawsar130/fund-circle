@@ -284,14 +284,7 @@ class RecordTransactionViewModel @Inject constructor(
                             sendEffect(RecordTransactionUiEffect.ShowSnackbar(savedMessage(status, R.string.new_entry_saved_deposit)))
                             sendEffect(RecordTransactionUiEffect.TransactionSaved)
                         },
-                        onFailure = { error ->
-                            setState {
-                                copy(
-                                    isSubmitting = false,
-                                    generalError = mapErrorToUiText(error)
-                                )
-                            }
-                        }
+                        onFailure = { error -> setState { copy(isSubmitting = false, generalError = saveError(error)) } }
                     )
                 }
                 RecordTransactionMode.EXPENSE -> {
@@ -315,14 +308,7 @@ class RecordTransactionViewModel @Inject constructor(
                             sendEffect(RecordTransactionUiEffect.ShowSnackbar(savedMessage(status, R.string.new_entry_saved_expense)))
                             sendEffect(RecordTransactionUiEffect.TransactionSaved)
                         },
-                        onFailure = { error ->
-                            setState {
-                                copy(
-                                    isSubmitting = false,
-                                    generalError = mapErrorToUiText(error)
-                                )
-                            }
-                        }
+                        onFailure = { error -> setState { copy(isSubmitting = false, generalError = saveError(error)) } }
                     )
                 }
             }
@@ -333,6 +319,10 @@ class RecordTransactionViewModel @Inject constructor(
         WriteStatus.SYNCED -> UiText.StringResource(syncedMessage)
         WriteStatus.PENDING_SYNC -> UiText.StringResource(R.string.new_entry_saved_pending)
     }
+
+    /** Why a save failed; nothing when it was refused as locked and the locked line already says so. */
+    private fun RecordTransactionUiState.saveError(error: Throwable): UiText? =
+        if (error is FundCircleError.Business.CircleLocked && isCircleLocked) null else mapErrorToUiText(error)
 
     private fun mapErrorToUiText(error: Throwable): UiText = when (error) {
         is FundCircleError.Authorization -> UiText.StringResource(R.string.error_not_authorized)
