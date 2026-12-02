@@ -1,6 +1,5 @@
 package com.fundcircle.app.presentation.screens.detail
 
-import com.fundcircle.app.domain.model.WriteStatus
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.fundcircle.app.R
@@ -17,6 +16,7 @@ import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.PaymentMethod
 import com.fundcircle.app.domain.model.UserSession
 import com.fundcircle.app.domain.model.VoidMetadata
+import com.fundcircle.app.domain.model.WriteStatus
 import com.fundcircle.app.domain.repository.AuthRepository
 import com.fundcircle.app.domain.usecase.ObserveCircleMembersUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase

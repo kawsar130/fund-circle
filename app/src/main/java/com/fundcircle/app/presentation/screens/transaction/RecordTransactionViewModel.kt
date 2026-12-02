@@ -8,8 +8,8 @@ import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.Deposit
 import com.fundcircle.app.domain.model.Expense
 import com.fundcircle.app.domain.model.FundCircleError
-import com.fundcircle.app.domain.model.WriteStatus
 import com.fundcircle.app.domain.model.MemberStatus
+import com.fundcircle.app.domain.model.WriteStatus
 import com.fundcircle.app.domain.repository.AuthRepository
 import com.fundcircle.app.domain.usecase.ObserveCircleMembersUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase

@@ -27,9 +27,9 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,11 +46,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fundcircle.app.R
 import com.fundcircle.app.presentation.common.extractInitials
-import com.fundcircle.app.presentation.components.LoadingPlaceholder
-import com.fundcircle.app.presentation.components.ConfirmDialog
 import com.fundcircle.app.presentation.components.Avatar
+import com.fundcircle.app.presentation.components.ConfirmDialog
 import com.fundcircle.app.presentation.components.EmptyState
 import com.fundcircle.app.presentation.components.LinkRow
+import com.fundcircle.app.presentation.components.LoadingPlaceholder
 import com.fundcircle.app.presentation.components.Panel
 import com.fundcircle.app.presentation.components.StatusLine
 import com.fundcircle.app.presentation.components.TopBar

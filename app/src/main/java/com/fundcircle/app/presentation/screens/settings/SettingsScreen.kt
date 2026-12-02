@@ -22,7 +22,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -46,6 +45,7 @@ import com.fundcircle.app.presentation.components.StatusLine
 import com.fundcircle.app.presentation.components.TopBar
 import com.fundcircle.app.presentation.screens.create.labelRes
 import com.fundcircle.app.presentation.theme.DesignTokens
+import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsRoute(

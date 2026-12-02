@@ -1,7 +1,6 @@
 package com.fundcircle.app.presentation.screens.ledger
 
 import android.content.Intent
-import androidx.compose.foundation.layout.imePadding
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -15,6 +14,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -31,15 +31,14 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import kotlinx.coroutines.launch
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -51,28 +50,29 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fundcircle.app.R
-import com.fundcircle.app.presentation.common.asUiText
 import com.fundcircle.app.domain.model.ExpenseCategory
 import com.fundcircle.app.domain.model.PaymentMethod
 import com.fundcircle.app.presentation.common.asText
+import com.fundcircle.app.presentation.common.asUiText
 import com.fundcircle.app.presentation.common.toEntryRowContent
-import com.fundcircle.app.presentation.components.LoadingPlaceholder
-import com.fundcircle.app.presentation.components.SearchField
 import com.fundcircle.app.presentation.components.Chip
 import com.fundcircle.app.presentation.components.ChipRow
 import com.fundcircle.app.presentation.components.EmptyState
 import com.fundcircle.app.presentation.components.EntryRow
 import com.fundcircle.app.presentation.components.FloatingPrimaryButton
+import com.fundcircle.app.presentation.components.LoadingPlaceholder
 import com.fundcircle.app.presentation.components.Panel
-import com.fundcircle.app.presentation.components.SegmentPosition
-import com.fundcircle.app.presentation.components.PanelSegment
 import com.fundcircle.app.presentation.components.PanelLabel
+import com.fundcircle.app.presentation.components.PanelSegment
 import com.fundcircle.app.presentation.components.RoundIconButton
 import com.fundcircle.app.presentation.components.ScreenTitle
+import com.fundcircle.app.presentation.components.SearchField
+import com.fundcircle.app.presentation.components.SegmentPosition
 import com.fundcircle.app.presentation.components.StatusLine
 import com.fundcircle.app.presentation.components.TopBar
 import com.fundcircle.app.presentation.screens.dashboard.HomeLayout
 import com.fundcircle.app.presentation.screens.transaction.RecordTransactionSheet
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 @Composable

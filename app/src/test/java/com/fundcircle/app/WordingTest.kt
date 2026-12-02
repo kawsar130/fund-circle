@@ -36,7 +36,7 @@ class WordingTest {
         for (bad in listOf("⏰ Reminder", "▶ Play", "⭐ Saved", "• Item", "Go ⬆", "Fund Circle™", "1⃣")) {
             assertWithMessage("decorative: $bad").that(bad.codePoints().anyMatch(::isDecorative)).isTrue()
         }
-        assertWithMessage("plain text with ৳, – and €").that("৳500 – €20…".codePoints().anyMatch(::isDecorative)).isFalse()
+        assertWithMessage("plain text with ৳, –, −, ’ and €").that("৳500 – €20… −৳8,500 isn’t".codePoints().anyMatch(::isDecorative)).isFalse()
         for (name in listOf("Fund Circle", "fund circle", "FUND CIRCLE")) {
             assertWithMessage("app name: $name").that(namesTheApp(name)).isTrue()
         }

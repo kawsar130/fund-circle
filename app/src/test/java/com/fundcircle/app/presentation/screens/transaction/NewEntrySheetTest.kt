@@ -1,19 +1,22 @@
 package com.fundcircle.app.presentation.screens.transaction
 
-import androidx.compose.ui.test.assertIsNotFocused
-import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.fundcircle.app.R
@@ -26,9 +29,6 @@ import com.fundcircle.app.domain.model.PaymentMethod
 import com.fundcircle.app.presentation.common.asUiText
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.google.common.truth.Truth.assertThat
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

@@ -1,7 +1,7 @@
 package com.fundcircle.app.presentation.screens.settings
 
-import com.fundcircle.app.core.theme.AppearanceMode
 import com.fundcircle.app.core.common.UiText
+import com.fundcircle.app.core.theme.AppearanceMode
 import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.presentation.common.UiAction

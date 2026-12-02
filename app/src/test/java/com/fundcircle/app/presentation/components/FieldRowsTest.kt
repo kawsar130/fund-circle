@@ -4,9 +4,15 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -14,21 +20,16 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.fundcircle.app.presentation.theme.FundCircleTheme
-import com.google.common.truth.Truth.assertThat
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.focus.FocusManager
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.platform.SoftwareKeyboardController
-import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.text.TextLayoutResult
+import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.fundcircle.app.presentation.theme.LightColorScheme
+import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -109,6 +110,7 @@ class FieldRowsTest {
         assertThat(rule.onNodeWithText("Name").fetchSemanticsNode().id).isEqualTo(rule.onNodeWithText("Enter a name").fetchSemanticsNode().id)
     }
 
+    @OptIn(ExperimentalComposeUiApi::class)
     @Test
     fun fieldRow_error_isReadOnce() {
         rule.setContent { FundCircleTheme { FieldRow(label = "Relationship", value = null, error = "Choose one") } }
@@ -116,7 +118,8 @@ class FieldRowsTest {
         // The row's own node carries the error; TalkBack builds the spoken label from its child
         // nodes, so the visible error text must not be one of them, or it is read twice.
         assertThat(nodeInfo("Relationship").error?.toString()).isEqualTo("Choose one")
-        rule.onNodeWithText("Choose one", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithText("Choose one", useUnmergedTree = true)
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.InvisibleToUser))
     }
 
     @Test

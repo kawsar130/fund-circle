@@ -10,29 +10,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.fundcircle.app.presentation.common.MoneyDirection
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.google.common.truth.Truth.assertThat
-import com.fundcircle.app.presentation.common.MoneyDirection
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.assertCountEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -215,6 +215,16 @@ class HeaderComponentsTest {
         // The initials are hidden from screen readers, so their style is checked directly.
         assertThat(avatarInitialsStyle(32.dp).fontSize).isEqualTo(11.sp)
         assertThat(avatarInitialsStyle(64.dp).fontSize).isEqualTo(22.sp)
+
+        // And as drawn: the text nodes are still in the unmerged tree.
+        show {
+            androidx.compose.foundation.layout.Column {
+                Avatar(initials = "KA")
+                Avatar(initials = "NA", size = 64.dp)
+            }
+        }
+        assertThat(rule.onNodeWithText("KA", useUnmergedTree = true).layout().layoutInput.style.fontSize).isEqualTo(11.sp)
+        assertThat(rule.onNodeWithText("NA", useUnmergedTree = true).layout().layoutInput.style.fontSize).isEqualTo(22.sp)
     }
 
     @Test

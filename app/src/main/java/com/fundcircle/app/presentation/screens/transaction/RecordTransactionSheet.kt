@@ -1,9 +1,8 @@
 package com.fundcircle.app.presentation.screens.transaction
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Column
-import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -12,6 +11,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalFocusManager
@@ -46,9 +47,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fundcircle.app.R
-import androidx.compose.material.icons.outlined.Lock
-import com.fundcircle.app.presentation.components.StatusLine
-import com.fundcircle.app.presentation.components.CharactersLeft
 import com.fundcircle.app.core.common.DateUtils
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.CircleMember
@@ -58,6 +56,7 @@ import com.fundcircle.app.domain.model.PaymentMethod
 import com.fundcircle.app.presentation.common.RelativeDate
 import com.fundcircle.app.presentation.common.asUiText
 import com.fundcircle.app.presentation.components.AmountField
+import com.fundcircle.app.presentation.components.CharactersLeft
 import com.fundcircle.app.presentation.components.CheckRow
 import com.fundcircle.app.presentation.components.ChipRow
 import com.fundcircle.app.presentation.components.FieldInputRow
@@ -66,6 +65,7 @@ import com.fundcircle.app.presentation.components.Panel
 import com.fundcircle.app.presentation.components.PrimaryButton
 import com.fundcircle.app.presentation.components.RoundIconButton
 import com.fundcircle.app.presentation.components.SheetBar
+import com.fundcircle.app.presentation.components.StatusLine
 import com.fundcircle.app.presentation.components.TopBarTextAction
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType

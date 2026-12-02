@@ -2,13 +2,13 @@ package com.fundcircle.app.presentation.components
 
 import android.view.View
 import android.view.ViewGroup
-import com.fundcircle.app.R
-import com.google.common.truth.Truth.assertThat
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import com.fundcircle.app.R
 import com.fundcircle.app.presentation.theme.FundCircleTheme
+import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
