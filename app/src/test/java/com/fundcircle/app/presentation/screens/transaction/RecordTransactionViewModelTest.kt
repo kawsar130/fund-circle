@@ -481,4 +481,45 @@ class RecordTransactionViewModelTest {
         assertThat(state.description).isEqualTo(fullText)
         assertThat(state.paidBy).isEqualTo(fullPaidBy)
     }
+
+    @Test
+    fun lockChange_clearsTheLockedError() = runTest {
+        advanceUntilIdle()
+        // Saved while this device still thought the circle was open; the server refused it.
+        coEvery { recordDepositUseCase(any(), any(), any()) } returns Result.failure(FundCircleError.Business.CircleLocked)
+        coEvery { recordDepositUseCase(any(), any()) } returns Result.failure(FundCircleError.Business.CircleLocked)
+        viewModel.onAction(RecordTransactionUiAction.UpdateAmount("500"))
+        viewModel.onAction(RecordTransactionUiAction.Submit)
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.generalError).isEqualTo(UiText.StringResource(R.string.home_locked))
+
+        // The lock arrives: the locked line says it, so the error doesn't say it again.
+        circleFlow.value = sampleCircle.copy(isLocked = true)
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.generalError).isNull()
+
+        // Unlocked: nothing stale is left, and Save is on.
+        circleFlow.value = sampleCircle.copy(isLocked = false)
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.generalError).isNull()
+        assertThat(viewModel.uiState.value.isCircleLocked).isFalse()
+    }
+
+    @Test
+    fun lockChange_keepsAnErrorAboutSomethingElse() = runTest {
+        advanceUntilIdle()
+        coEvery { recordDepositUseCase(any(), any(), any()) } returns Result.failure(RuntimeException("boom"))
+        coEvery { recordDepositUseCase(any(), any()) } returns Result.failure(RuntimeException("boom"))
+        viewModel.onAction(RecordTransactionUiAction.UpdateAmount("500"))
+        viewModel.onAction(RecordTransactionUiAction.Submit)
+        advanceUntilIdle()
+        val other = viewModel.uiState.value.generalError
+        assertThat(other).isNotNull()
+
+        circleFlow.value = sampleCircle.copy(isLocked = true)
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.generalError).isEqualTo(other)
+    }
 }
+

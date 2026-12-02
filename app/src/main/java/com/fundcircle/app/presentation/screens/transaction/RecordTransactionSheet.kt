@@ -3,6 +3,7 @@ package com.fundcircle.app.presentation.screens.transaction
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -36,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -75,6 +77,9 @@ import java.util.UUID
 
 /** The form, or one of the lists a form row opens. */
 internal enum class NewEntryPage { FORM, FROM, METHOD, CATEGORY }
+
+/** The test tag of the node that says the circle is locked; it is there, empty, before the lock. */
+internal const val LOCKED_NOTICE_TAG = "lockedNotice"
 
 internal object NewEntry {
     /** What for and Note hold at most this many characters. */
@@ -279,10 +284,21 @@ private fun Form(
         modifier = Modifier.padding(top = 20.dp, bottom = 4.dp)
     )
     state.amountError?.let { ErrorLine(it, Modifier.padding(bottom = 8.dp), centered = true) }
-    // The circle was locked while the sheet was open: say so before Save, which is now off.
-    if (state.isCircleLocked) {
-        Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
-            StatusLine(icon = Icons.Outlined.Lock, text = stringResource(R.string.home_locked))
+    // The circle was locked while the sheet was open: say so before Save, which is now off. The node is
+    // there from the start, empty, at 1dp (zero-size nodes are left out of what TalkBack gets), so the
+    // sentence arriving is a change to a known live region, and is announced.
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 1.dp)
+            .testTag(LOCKED_NOTICE_TAG)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        contentAlignment = Alignment.Center
+    ) {
+        if (state.isCircleLocked) {
+            Box(Modifier.padding(top = 8.dp)) {
+                StatusLine(icon = Icons.Outlined.Lock, text = stringResource(R.string.home_locked))
+            }
         }
     }
 

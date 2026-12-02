@@ -59,9 +59,14 @@ class RecordTransactionViewModel @Inject constructor(
                 .catch { /* Handled in collector */ }
                 .collectLatest { circle ->
                     setState {
+                        // A save refused as locked is said by the locked line once the lock arrives, and is
+                        // stale once it lifts; either way the error line stops repeating it.
+                        val lockChanged = circle.isLocked != isCircleLocked
+                        val staleLockError = lockChanged && generalError == UiText.StringResource(R.string.home_locked)
                         copy(
                             currency = circle.currency,
-                            isCircleLocked = circle.isLocked
+                            isCircleLocked = circle.isLocked,
+                            generalError = if (staleLockError) null else generalError
                         )
                     }
                 }
