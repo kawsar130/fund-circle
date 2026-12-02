@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
@@ -16,8 +17,12 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w411dp-h891dp-xxhdpi")
 class FundCircleThemeTest {
 
     @get:Rule
@@ -32,7 +37,12 @@ class FundCircleThemeTest {
         rule.waitForIdle()
         assertThat(windowBackground()).isEqualTo(DarkColorScheme.background.toArgb())
 
-        dark = false
+        // Written on the UI thread and applied at once, so Compose sees it without depending on when
+        // the global snapshot's apply notifications happen to run in a long test run.
+        rule.runOnUiThread {
+            dark = false
+            Snapshot.sendApplyNotifications()
+        }
         rule.waitForIdle()
 
         assertThat(windowBackground()).isEqualTo(LightColorScheme.background.toArgb())

@@ -152,8 +152,14 @@ fun FundCircleTheme(
             insetsController.isAppearanceLightNavigationBars = !darkTheme
             // The activity no longer restarts on a light/dark change (configChanges="uiMode"), so the
             // window behind Compose follows the theme here, and so does the older bars' scrim.
-            window.setBackgroundDrawable(ColorDrawable(colorScheme.background.toArgb()))
-            navigationBarScrim(darkTheme, Build.VERSION.SDK_INT)?.let { window.navigationBarColor = it }
+            // Only on a real change: setting a new drawable on every composition re-lays out the window.
+            val background = colorScheme.background.toArgb()
+            if ((window.decorView.background as? ColorDrawable)?.color != background) {
+                window.setBackgroundDrawable(ColorDrawable(background))
+            }
+            navigationBarScrim(darkTheme, Build.VERSION.SDK_INT)?.let { scrim ->
+                if (window.navigationBarColor != scrim) window.navigationBarColor = scrim
+            }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 window.isNavigationBarContrastEnforced = false
