@@ -15,7 +15,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
@@ -86,7 +85,7 @@ internal fun <T> ChoiceSheetContent(
                         text = label(choice),
                         detail = detail?.invoke(choice),
                         selected = !asActions && choice == selected,
-                        role = if (asActions) Role.Button else Role.RadioButton,
+                        asAction = asActions,
                         showDivider = index > 0,
                         onClick = {
                             onChoose(choice)

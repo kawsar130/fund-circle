@@ -211,7 +211,8 @@ fun FieldRow(
     placeholder: String? = null,
     error: String? = null,
     onClick: (() -> Unit)? = null,
-    showDivider: Boolean = false
+    showDivider: Boolean = false,
+    enabled: Boolean = true
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
@@ -219,7 +220,7 @@ fun FieldRow(
             .fillMaxWidth()
             .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
             .topDivider(showDivider, colors.outlineVariant, DesignTokens.RowPaddingHorizontal)
-            .rowClick(onClick)
+            .rowClick(onClick.takeIf { enabled })
             .semantics(mergeDescendants = true) {
                 // A new error is read out after Save, not only when the row is reached.
                 if (error != null) {
@@ -231,7 +232,8 @@ fun FieldRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = label, style = FundCircleType.fieldText, color = colors.onSurface)
+        // Shown but not tappable (say, while a circle is being created): the chevron stays, the label quietens.
+        Text(text = label, style = FundCircleType.fieldText, color = if (enabled) colors.onSurface else colors.onSurfaceVariant)
         val (shown, color) = when {
             error != null -> error to colors.error
             value != null -> value to colors.onSurfaceVariant
@@ -336,7 +338,7 @@ fun FieldInputRow(
 
 /**
  * One choice of several: its name, an optional quiet detail, and a check mark when chosen. Read out as a
- * radio button, or as a plain button when [role] is [Role.Button] (a list of actions).
+ * radio button, or as a plain button when [asAction] is true (a list of actions).
  */
 @Composable
 fun CheckRow(
@@ -346,7 +348,7 @@ fun CheckRow(
     modifier: Modifier = Modifier,
     showDivider: Boolean = false,
     detail: String? = null,
-    role: Role = Role.RadioButton
+    asAction: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
     Column(modifier) {
@@ -364,8 +366,8 @@ fun CheckRow(
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
                 .then(
-                    if (role == Role.RadioButton) Modifier.selectable(selected = selected, role = role, onClick = onClick)
-                    else Modifier.clickable(role = role, onClick = onClick)
+                    if (asAction) Modifier.clickable(role = Role.Button, onClick = onClick)
+                    else Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
                 )
                 .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = DesignTokens.RowPaddingVertical),
             horizontalArrangement = Arrangement.SpaceBetween,

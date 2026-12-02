@@ -129,8 +129,9 @@ fun NewCircleScreen(
                 FieldRow(
                     label = stringResource(R.string.new_circle_currency),
                     value = stringResource(state.currency.labelRes()),
-                    onClick = if (editable) ({ onAction(CreateCircleUiAction.OpenCurrencySheet) }) else null,
-                    showDivider = true
+                    onClick = { onAction(CreateCircleUiAction.OpenCurrencySheet) },
+                    showDivider = true,
+                    enabled = editable
                 )
                 FieldInputRow(
                     label = stringResource(R.string.new_circle_what_for),

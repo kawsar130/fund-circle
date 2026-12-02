@@ -17,6 +17,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.google.common.truth.Truth.assertThat
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.onNodeWithTag
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,6 +44,22 @@ class SharedRowsTest {
         rule.onNodeWithText("Cash", useUnmergedTree = false)
             .assertIsSelected()
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+    }
+
+    @Test
+    fun checkRow_asAnAction_isAButton_withNoSelection() {
+        show { CheckRow(text = "Nasrin Akter", selected = false, onClick = {}, asAction = true) }
+        rule.onNodeWithText("Nasrin Akter")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
+    }
+
+    @Test
+    fun fieldRow_disabled_keepsItsChevron_butCantBeTapped() {
+        var clicks = 0
+        show { FieldRow(label = "Currency", value = "Taka", onClick = { clicks++ }, enabled = false) }
+        rule.onNodeWithTag(CHEVRON_TEST_TAG, useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Currency").assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
     }
 
     @Test
