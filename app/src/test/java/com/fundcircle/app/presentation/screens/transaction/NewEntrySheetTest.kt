@@ -1,5 +1,7 @@
 package com.fundcircle.app.presentation.screens.transaction
 
+import android.view.View
+import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,6 +17,7 @@ import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -263,5 +266,55 @@ class NewEntrySheetTest {
         val notice = rule.onNodeWithText(text(R.string.home_locked), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val width = rule.onRoot().fetchSemanticsNode().boundsInRoot.width
         assertThat(kotlin.math.abs(notice.center.x - width / 2)).isLessThan(width * 0.1f)
+    }
+
+    @Test
+    fun theLockedNotice_isAnnouncedWhenTheCircleLocks() {
+        var state by mutableStateOf(depositState)
+        rule.setContent {
+            FundCircleTheme(darkTheme = false) {
+                NewEntryContent(state = state, page = NewEntryPage.FORM, onPage = {}, onAction = {}, onCancel = {})
+            }
+        }
+        fun find(view: View): View? = when {
+            view.javaClass.simpleName == "AndroidComposeView" -> view
+            view is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { find(view.getChildAt(it)) }
+            else -> null
+        }
+        val provider = find(rule.activity.window.decorView)!!.accessibilityNodeProvider!!
+        // Already in what TalkBack receives before the lock, so gaining the sentence is an announced change.
+        val before = rule.onNodeWithTag(LOCKED_NOTICE_TAG).fetchSemanticsNode().id
+        val empty = provider.createAccessibilityNodeInfo(before)!!
+        // Empty, it is no stop for TalkBack's swipe.
+        assertThat(empty.isScreenReaderFocusable).isFalse()
+
+        state = depositState.copy(isCircleLocked = true)
+        rule.waitForIdle()
+
+        // The same live-region node TalkBack already knows gains the sentence as its child, which
+        // TalkBack reads it from.
+        val id = rule.onNodeWithTag(LOCKED_NOTICE_TAG).fetchSemanticsNode().id
+        assertThat(id).isEqualTo(before)
+        val info = provider.createAccessibilityNodeInfo(id)!!
+        assertThat(info.liveRegion).isEqualTo(View.ACCESSIBILITY_LIVE_REGION_POLITE)
+        assertThat(info.childCount).isEqualTo(1)
+        val sentence = rule.onNodeWithText(text(R.string.home_locked), useUnmergedTree = true).fetchSemanticsNode()
+        assertThat(generateSequence(sentence.parent) { it.parent }.map { it.id }.toList()).contains(id)
+        assertThat(provider.createAccessibilityNodeInfo(sentence.id)!!.text?.toString()).isEqualTo(text(R.string.home_locked))
+    }
+
+    @Test
+    fun aWhatForNearItsLimit_showsHowManyCharactersAreLeft() {
+        show(expenseState.copy(description = "x".repeat(NewEntry.MAX_TEXT - 12)))
+
+        rule.onNodeWithText(rule.activity.resources.getQuantityString(R.plurals.characters_left, 12, 12)).assertExists()
+    }
+
+    @Test
+    fun aPaidByNearItsLimitOf100_showsHowManyCharactersAreLeft() {
+        assertThat(NewEntry.MAX_PAID_BY).isEqualTo(100)
+        show(expenseState.copy(paidBy = "x".repeat(95)))
+
+        rule.onNodeWithText(rule.activity.resources.getQuantityString(R.plurals.characters_left, 5, 5)).assertExists()
     }
 }

@@ -157,8 +157,11 @@ fun CircleSettingsScreen(
                 if (state.isAdmin) {
                     Panel(modifier = Modifier.padding(top = 24.dp)) {
                         LinkRow(text = stringResource(R.string.settings_transfer), onClick = { onAction(SettingsUiAction.OpenTransferSheet) })
+                        // While the dialog is open the row matches it, even once the circle's own
+                        // snapshot flips mid-save; otherwise it follows the circle.
+                        val unlocks = state.lockDialog?.let { it == LockDialog.UNLOCK } ?: state.isCircleLocked
                         LinkRow(
-                            text = stringResource(if (state.isCircleLocked) R.string.settings_unlock else R.string.settings_lock),
+                            text = stringResource(if (unlocks) R.string.settings_unlock else R.string.settings_lock),
                             onClick = { onAction(SettingsUiAction.OpenLockDialog) },
                             showDivider = true
                         )

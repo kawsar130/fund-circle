@@ -21,6 +21,8 @@ data class MemberDetailUiState(
     val kyc: MemberKyc? = null,
     /** The National ID and nominee details could not be loaded (not the same as none given). */
     val kycFailed: Boolean = false,
+    /** Try again on the details is running. */
+    val kycLoading: Boolean = false,
     val isNidRevealed: Boolean = false,
     val isAdmin: Boolean = false,
     val isSelf: Boolean = false,
@@ -30,11 +32,10 @@ data class MemberDetailUiState(
     val page: MemberPageContent? = null,
     val pendingAction: MemberAction? = null,
     val isUpdatingStatus: Boolean = false,
-    val loadError: UiText? = null
-) : UiState {
+    val loadError: UiText? = null,
     /** The member isn't in this circle: no connection advice and nothing to retry. */
-    val isMemberMissing: Boolean get() = loadError == UiText.StringResource(R.string.member_error_not_found)
-}
+    val memberMissing: Boolean = false
+) : UiState
 
 sealed interface MemberDetailUiAction : UiAction {
     data class Init(val fundId: String, val userId: String) : MemberDetailUiAction

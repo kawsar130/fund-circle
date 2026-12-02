@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
@@ -193,10 +194,38 @@ class MemberScreenTest {
 
     @Test
     fun aMemberNotInTheCircle_isNotBlamedOnTheConnection() {
-        show(MemberDetailUiState(isLoading = false, loadError = UiText.StringResource(R.string.member_error_not_found)))
+        show(MemberDetailUiState(isLoading = false, memberMissing = true, loadError = UiText.StringResource(R.string.member_error_not_found)))
 
         rule.onNodeWithText(text(R.string.member_error_not_found)).assertExists()
         rule.onNodeWithText(text(R.string.members_error_message)).assertDoesNotExist()
         rule.onNodeWithText(text(R.string.home_retry)).assertDoesNotExist()
     }
+
+    private fun failedDetails(retrying: Boolean = false): MemberDetailUiState {
+        val page = MemberPage.build(member, circle, listOf(deposit), null, false, true, false, "admin@x.com",
+            1_796_000_000_000L, TimeZone.getDefault(), Locale.UK, kycFailed = true)
+        return MemberDetailUiState(isLoading = false, fundId = "f1", userId = "u2", circle = circle, member = member,
+            isAdmin = true, page = page, kycFailed = true, kycLoading = retrying)
+    }
+
+    @Test
+    fun retryingDetails_saysLoading_andCannotBeTappedAgain() {
+        show(failedDetails(retrying = true))
+        scrollTo(text(R.string.member_details_loading))
+
+        rule.onNodeWithText(text(R.string.member_details_loading)).assertHasNoClickAction()
+        rule.onAllNodesWithText(text(R.string.member_details_failed)).assertCountEquals(0)
+    }
+
+    @Test
+    fun failedDetails_keepTheNumberAndPhone_andHideTheNationalIdAndNominee() {
+        show(failedDetails())
+        scrollTo(text(R.string.member_fact_phone))
+
+        rule.onNodeWithText(text(R.string.member_fact_number)).assertExists()
+        rule.onNodeWithText(text(R.string.member_fact_phone)).assertExists()
+        listOf(R.string.member_fact_nid, R.string.member_fact_nominee, R.string.member_fact_relationship, R.string.member_fact_nominee_phone)
+            .forEach { rule.onAllNodesWithText(text(it)).assertCountEquals(0) }
+    }
 }
+
