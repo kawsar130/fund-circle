@@ -26,7 +26,6 @@ sealed interface CreateCircleUiAction : UiAction {
     data class CurrencySelected(val currency: Currency) : CreateCircleUiAction
     data class DescriptionChanged(val description: String) : CreateCircleUiAction
     data object CreateClicked : CreateCircleUiAction
-    data object DismissError : CreateCircleUiAction
     data object OpenCurrencySheet : CreateCircleUiAction
     data object DismissCurrencySheet : CreateCircleUiAction
     data object BackClicked : CreateCircleUiAction

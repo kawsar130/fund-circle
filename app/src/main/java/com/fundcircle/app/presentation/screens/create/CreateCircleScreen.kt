@@ -31,6 +31,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fundcircle.app.R
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.outlined.CloudOff
+import com.fundcircle.app.presentation.components.StatusLine
+import com.fundcircle.app.presentation.components.CharactersLeft
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.presentation.components.ChoiceSheet
 import com.fundcircle.app.presentation.components.FieldInputRow
@@ -103,6 +108,13 @@ fun NewCircleScreen(
                 .padding(bottom = 24.dp)
         ) {
             ScreenTitle(text = stringResource(R.string.new_circle_title))
+            if (state.isOffline) {
+                Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), contentAlignment = Alignment.Center) {
+                    StatusLine(icon = Icons.Outlined.CloudOff, text = stringResource(R.string.home_offline))
+                }
+            }
+            // Nothing can change while the circle is being created.
+            val editable = !state.isLoading
             Panel(modifier = Modifier.padding(top = 8.dp)) {
                 FieldInputRow(
                     label = stringResource(R.string.new_circle_name),
@@ -110,12 +122,14 @@ fun NewCircleScreen(
                     onValueChange = { onAction(CreateCircleUiAction.NameChanged(it)) },
                     error = state.nameError?.asString(),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
-                    singleLine = true
+                    singleLine = true,
+                    enabled = editable
                 )
+                CharactersLeft(length = state.name.length, max = CreateCircleViewModel.MAX_NAME)
                 FieldRow(
                     label = stringResource(R.string.new_circle_currency),
                     value = stringResource(state.currency.labelRes()),
-                    onClick = { onAction(CreateCircleUiAction.OpenCurrencySheet) },
+                    onClick = if (editable) ({ onAction(CreateCircleUiAction.OpenCurrencySheet) }) else null,
                     showDivider = true
                 )
                 FieldInputRow(
@@ -126,8 +140,10 @@ fun NewCircleScreen(
                     error = state.descriptionError?.asString(),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                     singleLine = true,
-                    showDivider = true
+                    showDivider = true,
+                    enabled = editable
                 )
+                CharactersLeft(length = state.description.length, max = CreateCircleViewModel.MAX_DESCRIPTION)
             }
             Note(stringResource(R.string.new_circle_currency_note), colors.onSurfaceVariant)
             state.generalError?.let { error ->

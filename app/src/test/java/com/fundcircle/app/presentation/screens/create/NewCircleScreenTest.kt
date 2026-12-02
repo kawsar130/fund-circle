@@ -12,6 +12,11 @@ import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.google.common.truth.Truth.assertThat
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasContentDescription
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -70,5 +75,28 @@ class NewCircleScreenTest {
             nameError = UiText.StringResource(R.string.new_circle_error_name)))
         rule.onNodeWithText(text(R.string.new_circle_error_create)).assertExists()
         rule.onNodeWithText(text(R.string.new_circle_error_name)).assertExists()
+    }
+
+    @Test
+    fun whileCreating_theFieldsAndCurrencyCantChange() {
+        show(CreateCircleUiState(name = "Land fund", isLoading = true))
+
+        rule.onNode(hasContentDescription(text(R.string.new_circle_name)) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Disabled))
+            .assertIsNotEnabled()
+        rule.onNodeWithText(text(R.string.new_circle_currency)).assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
+    }
+
+    @Test
+    fun offline_showsTheOfflineLine() {
+        show(CreateCircleUiState(isOffline = true))
+
+        rule.onNodeWithText(text(R.string.home_offline)).assertExists()
+    }
+
+    @Test
+    fun aLongName_showsCharactersLeft() {
+        show(CreateCircleUiState(name = "x".repeat(40)))
+
+        rule.onNodeWithText(rule.activity.resources.getQuantityString(R.plurals.characters_left, 10, 10)).assertExists()
     }
 }

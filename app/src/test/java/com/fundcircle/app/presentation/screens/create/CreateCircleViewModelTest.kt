@@ -80,14 +80,18 @@ class CreateCircleViewModelTest {
     }
 
     @Test
-    fun longDescription_showsErrorOnlyOnCreate() = runTest {
+    fun longDescription_isCutTo250_soItCanStillBeCreated() = runTest {
+        coEvery { createCircleUseCase(any(), any(), any()) } returns Result.success("fund-1")
+        coEvery { setActiveCircleUseCase(any()) } returns Result.success(Unit)
         viewModel.onAction(CreateCircleUiAction.NameChanged("Land fund"))
         viewModel.onAction(CreateCircleUiAction.DescriptionChanged("X".repeat(251)))
-        assertThat(viewModel.uiState.value.descriptionError).isNull()
 
         viewModel.onAction(CreateCircleUiAction.CreateClicked)
-        assertThat(viewModel.uiState.value.descriptionError).isEqualTo(UiText.StringResource(R.string.new_circle_error_description))
-        coVerify(exactly = 0) { createCircleUseCase(any(), any(), any()) }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        // The field stops at 250, as New entry's do, so the "too long" error can no longer arise.
+        assertThat(viewModel.uiState.value.descriptionError).isNull()
+        coVerify(exactly = 1) { createCircleUseCase(any(), any(), "X".repeat(250)) }
     }
 
     @Test
@@ -163,5 +167,15 @@ class CreateCircleViewModelTest {
             val effect = awaitItem()
             assertThat(effect).isEqualTo(CreateCircleUiEffect.NavigateBack)
         }
+    }
+
+    @Test
+    fun typingPastTheLimit_keepsTheFirst50And250Characters() = runTest {
+        viewModel.onAction(CreateCircleUiAction.NameChanged("x".repeat(60)))
+        viewModel.onAction(CreateCircleUiAction.DescriptionChanged("y".repeat(300)))
+
+        // Like New entry: the counter reaches "0 left" and stops there, instead of vanishing.
+        assertThat(viewModel.uiState.value.name.length).isEqualTo(CreateCircleViewModel.MAX_NAME)
+        assertThat(viewModel.uiState.value.description.length).isEqualTo(CreateCircleViewModel.MAX_DESCRIPTION)
     }
 }
