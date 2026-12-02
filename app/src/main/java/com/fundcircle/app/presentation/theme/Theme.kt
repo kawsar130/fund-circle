@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.os.Build
+import androidx.compose.ui.graphics.toArgb
+import android.graphics.drawable.ColorDrawable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -121,6 +123,17 @@ object FundCircleTheme {
 /** Exposes the active Fund Circle dark/light theme flag to screens that read resolved dark-mode styling. */
 val LocalFundCircleDarkTheme = staticCompositionLocalOf { false }
 
+/**
+ * Android's own navigation bar scrims (90% white, 50% near-black), used below Android 10, where the
+ * bar has no contrast handling of its own, so rows don't show through the 3-button bar.
+ */
+const val LightNavigationScrim: Int = 0xE6FFFFFF.toInt()
+const val DarkNavigationScrim: Int = 0x801B1B1B.toInt()
+
+/** The navigation bar colour to set for [dark] on Android [sdkInt]; null where the system handles it. */
+fun navigationBarScrim(dark: Boolean, sdkInt: Int): Int? =
+    if (sdkInt < Build.VERSION_CODES.Q) (if (dark) DarkNavigationScrim else LightNavigationScrim) else null
+
 @Composable
 fun FundCircleTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -137,6 +150,10 @@ fun FundCircleTheme(
 
             insetsController.isAppearanceLightStatusBars = !darkTheme
             insetsController.isAppearanceLightNavigationBars = !darkTheme
+            // The activity no longer restarts on a light/dark change (configChanges="uiMode"), so the
+            // window behind Compose follows the theme here, and so does the older bars' scrim.
+            window.setBackgroundDrawable(ColorDrawable(colorScheme.background.toArgb()))
+            navigationBarScrim(darkTheme, Build.VERSION.SDK_INT)?.let { window.navigationBarColor = it }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 window.isNavigationBarContrastEnforced = false
