@@ -223,7 +223,13 @@ fun TransactionsLedgerScreen(
         FiltersSheet(filters = state.filters, onAction = onAction)
     }
     state.export?.let { export ->
-        ExportSheet(state = export, pickableMonths = state.pickableMonths, onAction = onAction, canExport = state.canExport)
+        ExportSheet(
+            state = export,
+            pickableMonths = state.pickableMonths,
+            onAction = onAction,
+            canExport = state.canExport,
+            loadFailed = state.loadError != null
+        )
     }
 }
 

@@ -1,5 +1,8 @@
 package com.fundcircle.app.presentation.screens.ledger
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -13,6 +16,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -46,8 +50,12 @@ class ActivitySheetsTest {
         rule.setContent { FundCircleTheme(darkTheme = false) { FiltersSheet(filters = filters, onAction = { actions += it }) } }
     }
 
-    private fun showExport(state: ExportSheetState = ExportSheetState(), canExport: Boolean = true) {
-        rule.setContent { FundCircleTheme(darkTheme = false) { ExportSheet(state = state, pickableMonths = months, onAction = { actions += it }, canExport = canExport) } }
+    private fun showExport(state: ExportSheetState = ExportSheetState(), canExport: Boolean = true, loadFailed: Boolean = false) {
+        rule.setContent {
+            FundCircleTheme(darkTheme = false) {
+                ExportSheet(state = state, pickableMonths = months, onAction = { actions += it }, canExport = canExport, loadFailed = loadFailed)
+            }
+        }
     }
 
     @Test
@@ -239,4 +247,39 @@ class ActivitySheetsTest {
 
         rule.onAllNodesWithText(rule.activity.getString(R.string.export_waiting)).assertCountEquals(0)
     }
+
+    @Test
+    fun exportSheet_afterALoadFailure_offersTryAgain() {
+        showExport(canExport = false, loadFailed = true)
+
+        rule.onNodeWithText(rule.activity.getString(R.string.export_load_failed)).performScrollTo().assertIsDisplayed()
+        rule.onAllNodesWithText(rule.activity.getString(R.string.export_waiting)).assertCountEquals(0)
+        rule.onNodeWithText(rule.activity.getString(R.string.home_retry)).performScrollTo().performClick()
+        assertThat(actions).contains(LedgerUiAction.Retry)
+    }
+
+    @Test
+    fun exportSheet_line_isAKnownLiveRegion() {
+        var canExport by mutableStateOf(true)
+        rule.setContent {
+            FundCircleTheme(darkTheme = false) {
+                ExportSheet(state = ExportSheetState(), pickableMonths = months, onAction = { actions += it }, canExport = canExport, loadFailed = !canExport)
+            }
+        }
+        rule.waitForIdle()
+        // The sheet draws in its own window, so this checks what makes a node known to TalkBack: it is
+        // there before the change, and not zero-size (zero-size nodes are left out).
+        val node = rule.onNodeWithTag(EXPORT_LINE_TAG).fetchSemanticsNode()
+        assertThat(node.size.height).isGreaterThan(0)
+        val before = node.id
+
+        canExport = false
+        rule.waitForIdle()
+
+        // The same node, already known, gains the words, so they are read out.
+        val id = rule.onNodeWithTag(EXPORT_LINE_TAG).fetchSemanticsNode().id
+        assertThat(id).isEqualTo(before)
+        rule.onNodeWithTag(EXPORT_LINE_TAG).assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+    }
 }
+
