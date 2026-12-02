@@ -50,10 +50,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fundcircle.app.R
-import com.fundcircle.app.domain.model.ExpenseCategory
-import com.fundcircle.app.domain.model.PaymentMethod
 import com.fundcircle.app.presentation.common.asText
-import com.fundcircle.app.presentation.common.asUiText
 import com.fundcircle.app.presentation.common.toEntryRowContent
 import com.fundcircle.app.presentation.components.Chip
 import com.fundcircle.app.presentation.components.ChipRow
@@ -94,12 +91,7 @@ fun TransactionsLedgerRoute(
     // Search matches the method and category names as shown, in the app's language.
     LaunchedEffect(Unit) {
         viewModel.onAction(
-            LedgerUiAction.SetSearchLabels(
-                SearchLabels(
-                    methods = PaymentMethod.entries.associateWith { it.asUiText().asString(context) },
-                    categories = ExpenseCategory.entries.associateWith { it.asUiText().asString(context) }
-                )
-            )
+            LedgerUiAction.SetSearchLabels(searchLabels { it.asString(context) })
         )
     }
 

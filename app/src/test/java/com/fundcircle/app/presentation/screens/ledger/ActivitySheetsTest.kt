@@ -1,5 +1,10 @@
 package com.fundcircle.app.presentation.screens.ledger
 
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
@@ -216,5 +221,22 @@ class ActivitySheetsTest {
         showExport(canExport = false)
 
         rule.onNodeWithText(rule.activity.getString(R.string.export_button)).assertIsNotEnabled()
+    }
+
+    @Test
+    fun exportSheet_whenOff_saysWhy() {
+        showExport(canExport = false)
+
+        rule.onNodeWithText(rule.activity.getString(R.string.export_waiting))
+            .performScrollTo()
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+    }
+
+    @Test
+    fun exportSheet_whenOn_saysNothingExtra() {
+        showExport(canExport = true)
+
+        rule.onAllNodesWithText(rule.activity.getString(R.string.export_waiting)).assertCountEquals(0)
     }
 }

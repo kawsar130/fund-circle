@@ -1,11 +1,13 @@
 package com.fundcircle.app.presentation.screens.ledger
 
+import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.ExpenseCategory
 import com.fundcircle.app.domain.model.PaymentMethod
 import com.fundcircle.app.domain.model.TransactionItem
 import com.fundcircle.app.presentation.common.MoneyDirection
 import com.fundcircle.app.presentation.common.MoneyText
+import com.fundcircle.app.presentation.common.asUiText
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -31,6 +33,12 @@ data class ActivityFilters(
 data class SearchLabels(
     val methods: Map<PaymentMethod, String> = emptyMap(),
     val categories: Map<ExpenseCategory, String> = emptyMap()
+)
+
+/** The words shown for every payment method and category, as [text] renders them. */
+fun searchLabels(text: (UiText) -> String): SearchLabels = SearchLabels(
+    methods = PaymentMethod.entries.associateWith { text(it.asUiText()) },
+    categories = ExpenseCategory.entries.associateWith { text(it.asUiText()) }
 )
 
 data class ActivityMonth(
@@ -93,14 +101,15 @@ object ActivityList {
 
     /**
      * Matches what the row and Entry show: the title, the payer or member, the note, and the method and
-     * category labels. The stored category name stays as a fallback until the screen sends its labels.
+     * category labels. A category without a label (before the screen sends them) matches its stored name.
      */
     private fun TransactionItem.matches(needle: String, labels: SearchLabels): Boolean {
         fun String?.has() = this?.contains(needle, ignoreCase = true) == true
         val method = labels.methods[paymentMethod].has()
         return if (isExpense) {
-            title.has() || paidBy.has() || method ||
-                category?.let { labels.categories[it] }.has() || category?.wireValue.has()
+            // The stored name only stands in until the screen sends the label people see.
+            val shownCategory = category?.let { labels.categories[it] ?: it.wireValue }
+            title.has() || paidBy.has() || method || shownCategory.has()
         } else {
             title.has() || memberEmail.has() || note.has() || method
         }

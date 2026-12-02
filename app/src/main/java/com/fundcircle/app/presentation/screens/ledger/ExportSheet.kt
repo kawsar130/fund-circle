@@ -181,6 +181,17 @@ private fun ExportChoicesContent(state: ExportSheetState, pickableMonths: List<Y
         enabled = canExport && !state.isExporting,
         modifier = Modifier.padding(start = DesignTokens.ScreenEdge, end = DesignTokens.ScreenEdge, top = 24.dp)
     )
+    // Why the button is off, so it never sits disabled without a reason.
+    if (!canExport) {
+        Text(
+            text = stringResource(R.string.export_waiting),
+            style = FundCircleType.rowDetail,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .padding(start = DesignTokens.PanelLabelStart, end = DesignTokens.ScreenEdge, top = 12.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite }
+        )
+    }
 }
 
 @Composable
