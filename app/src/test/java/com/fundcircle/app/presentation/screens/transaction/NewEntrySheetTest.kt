@@ -300,5 +300,19 @@ class NewEntrySheetTest {
         assertThat(generateSequence(sentence.parent) { it.parent }.map { it.id }.toList()).contains(id)
         assertThat(provider.createAccessibilityNodeInfo(sentence.id)!!.text?.toString()).isEqualTo(text(R.string.home_locked))
     }
-}
 
+    @Test
+    fun aWhatForNearItsLimit_showsHowManyCharactersAreLeft() {
+        show(expenseState.copy(description = "x".repeat(NewEntry.MAX_TEXT - 12)))
+
+        rule.onNodeWithText(rule.activity.resources.getQuantityString(R.plurals.characters_left, 12, 12)).assertExists()
+    }
+
+    @Test
+    fun aPaidByNearItsLimitOf100_showsHowManyCharactersAreLeft() {
+        assertThat(NewEntry.MAX_PAID_BY).isEqualTo(100)
+        show(expenseState.copy(paidBy = "x".repeat(95)))
+
+        rule.onNodeWithText(rule.activity.resources.getQuantityString(R.plurals.characters_left, 5, 5)).assertExists()
+    }
+}

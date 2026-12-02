@@ -3,6 +3,7 @@ package com.fundcircle.app.presentation.screens.settings
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
@@ -146,5 +147,23 @@ class CircleSettingsScreenTest {
         show(state(locked = true).copy(lockDialog = LockDialog.LOCK, isActionInProgress = true))
 
         rule.onNode(hasText(rule.activity.getString(R.string.settings_confirm_lock_title)) and hasAnyAncestor(isDialog())).assertExists()
+    }
+
+    @Test
+    fun lockRow_keepsItsLabel_whileTheDialogIsOpen() {
+        // Opened to lock; the circle's snapshot already says locked while the write is in flight.
+        show(state(locked = true).copy(lockDialog = LockDialog.LOCK, isActionInProgress = true))
+
+        val behindTheDialog = hasAnyAncestor(isDialog()).not()
+        rule.onNode(hasText(text(R.string.settings_lock)) and behindTheDialog).assertExists()
+        rule.onAllNodes(hasText(text(R.string.settings_unlock)) and behindTheDialog).assertCountEquals(0)
+    }
+
+    @Test
+    fun unlockRow_keepsItsLabel_whileTheUnlockDialogIsOpen() {
+        show(state(locked = false).copy(lockDialog = LockDialog.UNLOCK, isActionInProgress = true))
+
+        val behindTheDialog = hasAnyAncestor(isDialog()).not()
+        rule.onNode(hasText(text(R.string.settings_unlock)) and behindTheDialog).assertExists()
     }
 }

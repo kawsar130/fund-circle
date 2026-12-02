@@ -5,9 +5,11 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -98,5 +100,25 @@ class NewCircleScreenTest {
         show(CreateCircleUiState(name = "x".repeat(40)))
 
         rule.onNodeWithText(rule.activity.resources.getQuantityString(R.plurals.characters_left, 10, 10)).assertExists()
+    }
+
+    @Test
+    fun whileCreating_bothTextFieldsAreOff() {
+        show(CreateCircleUiState(name = "Land fund", description = "For the plot", isLoading = true))
+
+        // A disabled text field drops its SetText action, so it is found by its label and Disabled.
+        listOf(R.string.new_circle_name, R.string.new_circle_what_for).forEach { label ->
+            rule.onNode(hasContentDescription(text(label)) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Disabled))
+                .assertIsNotEnabled()
+        }
+    }
+
+    @Test
+    fun beforeCreating_bothTextFieldsCanBeEdited() {
+        show(CreateCircleUiState(name = "Land fund"))
+
+        listOf(R.string.new_circle_name, R.string.new_circle_what_for).forEach { label ->
+            rule.onNode(hasContentDescription(text(label)) and hasSetTextAction()).assertIsEnabled()
+        }
     }
 }
