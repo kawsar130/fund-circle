@@ -49,19 +49,22 @@ class LoadingPlaceholderTest {
     fun thePlaceholder_isAnnouncedWhenItAppears() {
         rule.mainClock.autoAdvance = false
         rule.setContent { FundCircleTheme { LoadingPlaceholder() } }
-        rule.mainClock.advanceTimeBy(100)
-        val before = rule.onNodeWithTag(LOADING_PLACEHOLDER_TAG).fetchSemanticsNode().id
-        rule.mainClock.advanceTimeBy(500)
-
-        val id = rule.onNodeWithTag(LOADING_PLACEHOLDER_TAG).fetchSemanticsNode().id
-        // The same node TalkBack already knows changes, so the change is announced.
-        assertThat(id).isEqualTo(before)
         fun find(view: View): View? = when {
             view.javaClass.simpleName == "AndroidComposeView" -> view
             view is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { find(view.getChildAt(it)) }
             else -> null
         }
-        val info = find(rule.activity.window.decorView)!!.accessibilityNodeProvider!!.createAccessibilityNodeInfo(id)!!
+        val provider = find(rule.activity.window.decorView)!!.accessibilityNodeProvider!!
+        rule.mainClock.advanceTimeBy(100)
+        val before = rule.onNodeWithTag(LOADING_PLACEHOLDER_TAG).fetchSemanticsNode().id
+        // Already in what TalkBack receives (a zero-size node would be left out), so gaining
+        // "Loading" is a change to a known node, which the live region announces.
+        assertThat(provider.createAccessibilityNodeInfo(before)).isNotNull()
+        rule.mainClock.advanceTimeBy(500)
+
+        val id = rule.onNodeWithTag(LOADING_PLACEHOLDER_TAG).fetchSemanticsNode().id
+        assertThat(id).isEqualTo(before)
+        val info = provider.createAccessibilityNodeInfo(id)!!
         assertThat(info.liveRegion).isEqualTo(View.ACCESSIBILITY_LIVE_REGION_POLITE)
         assertThat(info.contentDescription?.toString()).isEqualTo(rule.activity.getString(R.string.common_loading))
     }

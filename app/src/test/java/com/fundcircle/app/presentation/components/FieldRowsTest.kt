@@ -23,6 +23,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -167,5 +168,18 @@ class FieldRowsTest {
 
         // On Android 8–10 focusing alone may not bring the keyboard up.
         assertThat(shown).isEqualTo(1)
+    }
+
+    @Test
+    fun fieldInputRow_autoFocus_focusesAgainAfterTheScreenIsRecreated() {
+        val restore = StateRestorationTester(rule)
+        restore.setContent { FundCircleTheme { FieldInputRow(label = "National ID", value = "", onValueChange = {}, autoFocus = true) } }
+        rule.waitForIdle()
+
+        // Rotating the phone rebuilds the screen; the sheet comes back and its field should be ready again.
+        restore.emulateSavedInstanceStateRestore()
+        rule.waitForIdle()
+
+        field("National ID").assertIsFocused()
     }
 }

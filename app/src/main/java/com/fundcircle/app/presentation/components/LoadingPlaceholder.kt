@@ -2,6 +2,7 @@ package com.fundcircle.app.presentation.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -44,12 +45,13 @@ fun LoadingPlaceholder(modifier: Modifier = Modifier, rows: Int = 3) {
 
     val loading = stringResource(R.string.common_loading)
     val line = FundCircleTheme.colors.avatar.copy(alpha = 0.6f)
-    // The node is there from the start, empty and silent; gaining "Loading" after the delay is a change
-    // to a node TalkBack already knows, so the live region announces it. (A node that first appears with
-    // a live region is not announced.)
-    Panel(
+    // The node is there from the start, silent, and given a 1dp height so it is in what TalkBack
+    // receives (zero-size nodes are left out). Gaining "Loading" after the delay is then a change to a
+    // node TalkBack already knows, which the live region announces. Nothing is drawn until then.
+    Box(
         modifier = modifier
-            .padding(top = 8.dp)
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 1.dp)
             .testTag(LOADING_PLACEHOLDER_TAG)
             .semantics {
                 liveRegion = LiveRegionMode.Polite
@@ -57,14 +59,16 @@ fun LoadingPlaceholder(modifier: Modifier = Modifier, rows: Int = 3) {
             }
     ) {
         if (shown) {
-            repeat(rows) { index ->
-                Box(
-                    Modifier
-                        .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = DesignTokens.PlaceholderLinePadding)
-                        .fillMaxWidth(if (index % 2 == 0) 0.7f else 0.5f)
-                        .height(DesignTokens.PlaceholderLineHeight)
-                        .background(line, RoundedCornerShape(DesignTokens.PlaceholderLineRadius))
-                )
+            Panel(modifier = Modifier.padding(top = 8.dp)) {
+                repeat(rows) { index ->
+                    Box(
+                        Modifier
+                            .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = DesignTokens.PlaceholderLinePadding)
+                            .fillMaxWidth(if (index % 2 == 0) 0.7f else 0.5f)
+                            .height(DesignTokens.PlaceholderLineHeight)
+                            .background(line, RoundedCornerShape(DesignTokens.PlaceholderLineRadius))
+                    )
+                }
             }
         }
     }

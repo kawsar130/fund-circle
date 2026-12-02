@@ -27,7 +27,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -273,8 +272,8 @@ fun FieldInputRow(
     val colors = MaterialTheme.colorScheme
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    // Focus once, when the row first appears; turning it off and on again doesn't steal focus back.
-    var focusedOnce by rememberSaveable { mutableStateOf(false) }
+    // Focus once each time the row appears (again after rotation); turning it off and on doesn't refocus.
+    var focusedOnce by remember { mutableStateOf(false) }
     Column(
         modifier = modifier
             .fillMaxWidth()
