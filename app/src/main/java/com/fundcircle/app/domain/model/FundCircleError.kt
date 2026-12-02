@@ -27,7 +27,6 @@ sealed class FundCircleError(override val message: String) : Exception(message) 
         data object AdminPrivilegeRequired : Authorization("This operation requires Circle Administrator privileges.")
         data object SessionExpired : Authorization("Your session has expired. Please sign in again.")
         data class AuthenticationFailed(val detail: String = "Authentication failed. Please try again.") : Authorization(detail)
-        data object SignInCancelled : Authorization("Google Sign-In was cancelled.")
         data object NotAuthorized : Authorization("You do not have administrative permission for this action.")
     }
 

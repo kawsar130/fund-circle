@@ -32,6 +32,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -102,6 +103,7 @@ fun MyDetailsScreen(
     onAction: (ProfileEditUiAction) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val focusManager = LocalFocusManager.current
     val colors = MaterialTheme.colorScheme
     val notProvided = stringResource(R.string.member_not_provided)
     Column(
@@ -179,7 +181,12 @@ fun MyDetailsScreen(
                         value = state.nomineeRelation.ifBlank { null },
                         placeholder = notProvided,
                         error = state.nomineeRelationError?.asString(),
-                        onClick = { onAction(ProfileEditUiAction.OpenRelationSheet) },
+                        // Take focus off the nominee name first, or the keyboard comes back on it when
+                        // the Relationship list closes.
+                        onClick = {
+                            focusManager.clearFocus()
+                            onAction(ProfileEditUiAction.OpenRelationSheet)
+                        },
                         showDivider = true
                     )
                     FieldInputRow(
@@ -242,7 +249,8 @@ private fun NidSheet(state: ProfileEditUiState, onAction: (ProfileEditUiAction) 
                     onValueChange = { onAction(ProfileEditUiAction.NidDraftChanged(it)) },
                     placeholder = stringResource(R.string.my_details_nid_placeholder),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
-                    singleLine = true
+                    singleLine = true,
+                    autoFocus = true
                 )
             }
         }

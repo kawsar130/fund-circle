@@ -209,8 +209,9 @@ private fun SettingsSheetsAndDialogs(state: SettingsUiState, onAction: (Settings
             isBusy = state.isActionInProgress
         )
     }
-    if (state.showLockDialog) {
-        val unlocking = state.isCircleLocked
+    if (state.lockDialog != null) {
+        // Fixed when the dialog opens, so its title doesn't flip while the lock saves.
+        val unlocking = state.lockDialog == LockDialog.UNLOCK
         ConfirmDialog(
             title = stringResource(if (unlocking) R.string.settings_confirm_unlock_title else R.string.settings_confirm_lock_title),
             message = stringResource(if (unlocking) R.string.settings_confirm_unlock_body else R.string.settings_confirm_lock_body),

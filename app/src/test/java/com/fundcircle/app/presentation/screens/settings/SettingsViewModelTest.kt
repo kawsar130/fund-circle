@@ -383,7 +383,7 @@ class SettingsViewModelTest {
             advanceUntilIdle()
             assertThat(awaitItem()).isEqualTo(SettingsUiEffect.ShowSnackbar(UiText.StringResource(R.string.settings_error_transfer)))
         }
-        assertThat(viewModel.uiState.value.showLockDialog).isFalse()
+        assertThat(viewModel.uiState.value.lockDialog).isNull()
         assertThat(viewModel.uiState.value.transferTo).isNull()
     }
 
@@ -409,7 +409,7 @@ class SettingsViewModelTest {
         advanceUntilIdle()
 
         viewModel.onAction(SettingsUiAction.OpenLockDialog)
-        assertThat(viewModel.uiState.value.showLockDialog).isTrue()
+        assertThat(viewModel.uiState.value.lockDialog).isEqualTo(LockDialog.LOCK)
 
         viewModel.uiEffect.test {
             viewModel.onAction(SettingsUiAction.ConfirmToggleCircleLock)
@@ -417,7 +417,7 @@ class SettingsViewModelTest {
 
             assertThat(awaitItem()).isEqualTo(SettingsUiEffect.ShowSnackbar(UiText.StringResource(R.string.settings_locked)))
             assertThat(viewModel.uiState.value.isCircleLocked).isTrue()
-            assertThat(viewModel.uiState.value.showLockDialog).isFalse()
+            assertThat(viewModel.uiState.value.lockDialog).isNull()
         }
 
         coVerify(exactly = 1) { fundRepository.toggleCircleLock(testFundId, true) }
@@ -456,5 +456,37 @@ class SettingsViewModelTest {
         isOnlineFlow.value = true
         advanceUntilIdle()
         assertThat(viewModel.uiState.value.isOffline).isFalse()
+    }
+
+    @Test
+    fun lockDialog_keepsItsAction_whenTheCircleChangesWhileItIsOpen() = runTest {
+        val circleFlow = MutableStateFlow(sampleCircle.copy(isLocked = false))
+        every { observeCircleUseCase(testFundId) } returns circleFlow
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onAction(SettingsUiAction.OpenLockDialog)
+        // The local write (or another device) flips the circle before the dialog closes.
+        circleFlow.value = sampleCircle.copy(isLocked = true)
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.lockDialog).isEqualTo(LockDialog.LOCK)
+    }
+
+    @Test
+    fun confirmingLock_locks_evenIfTheCircleFlippedFirst() = runTest {
+        val circleFlow = MutableStateFlow(sampleCircle.copy(isLocked = false))
+        every { observeCircleUseCase(testFundId) } returns circleFlow
+        coEvery { fundRepository.toggleCircleLock(any(), any()) } returns Result.success(Unit)
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onAction(SettingsUiAction.OpenLockDialog)
+        circleFlow.value = sampleCircle.copy(isLocked = true)
+        advanceUntilIdle()
+        viewModel.onAction(SettingsUiAction.ConfirmToggleCircleLock)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { fundRepository.toggleCircleLock(testFundId, true) }
     }
 }

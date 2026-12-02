@@ -30,11 +30,10 @@ class CreateCircleViewModel @Inject constructor(
     override fun onAction(action: CreateCircleUiAction) {
         when (action) {
             // Typing clears that row's message; a new one appears only on Create circle.
-            is CreateCircleUiAction.NameChanged -> setState { copy(name = action.name, nameError = null, generalError = null) }
+            is CreateCircleUiAction.NameChanged -> setState { copy(name = action.name.take(MAX_NAME), nameError = null, generalError = null) }
             is CreateCircleUiAction.CurrencySelected -> setState { copy(currency = action.currency) }
-            is CreateCircleUiAction.DescriptionChanged -> setState { copy(description = action.description, descriptionError = null) }
+            is CreateCircleUiAction.DescriptionChanged -> setState { copy(description = action.description.take(MAX_DESCRIPTION), descriptionError = null) }
             is CreateCircleUiAction.CreateClicked -> handleCreateClicked()
-            is CreateCircleUiAction.DismissError -> setState { copy(generalError = null) }
             is CreateCircleUiAction.BackClicked -> sendEffect(CreateCircleUiEffect.NavigateBack)
             CreateCircleUiAction.OpenCurrencySheet -> setState { copy(showCurrencySheet = true) }
             CreateCircleUiAction.DismissCurrencySheet -> setState { copy(showCurrencySheet = false) }
@@ -46,8 +45,8 @@ class CreateCircleViewModel @Inject constructor(
         if (currentState.isLoading) return
         val trimmedName = currentState.name.trim()
 
-        val nameError = UiText.StringResource(R.string.new_circle_error_name).takeIf { trimmedName.length !in 3..50 }
-        val descriptionError = UiText.StringResource(R.string.new_circle_error_description).takeIf { currentState.description.length > 250 }
+        val nameError = UiText.StringResource(R.string.new_circle_error_name).takeIf { trimmedName.length !in MIN_NAME..MAX_NAME }
+        val descriptionError = UiText.StringResource(R.string.new_circle_error_description).takeIf { currentState.description.length > MAX_DESCRIPTION }
         if (nameError != null || descriptionError != null) {
             setState { copy(nameError = nameError, descriptionError = descriptionError) }
             return
@@ -77,5 +76,11 @@ class CreateCircleViewModel @Inject constructor(
                 }
             )
         }
+    }
+
+    companion object {
+        const val MIN_NAME = 3
+        const val MAX_NAME = 50
+        const val MAX_DESCRIPTION = 250
     }
 }

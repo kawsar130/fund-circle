@@ -8,6 +8,9 @@ import com.fundcircle.app.presentation.common.UiAction
 import com.fundcircle.app.presentation.common.UiEffect
 import com.fundcircle.app.presentation.common.UiState
 
+/** Which way the Lock dialog will turn the lock. */
+enum class LockDialog { LOCK, UNLOCK }
+
 /** Circle settings (spec 6.12): you, the circle, and for the admin the role and the lock. */
 data class SettingsUiState(
     val isLoading: Boolean = true,
@@ -23,7 +26,8 @@ data class SettingsUiState(
     val showTransferSheet: Boolean = false,
     val transferTo: CircleMember? = null,
     val showLeaveDialog: Boolean = false,
-    val showLockDialog: Boolean = false,
+    /** The Lock dialog, with the action it opened with, so it doesn't flip while the lock saves. */
+    val lockDialog: LockDialog? = null,
     val isActionInProgress: Boolean = false,
     val appearance: AppearanceMode = AppearanceMode.SYSTEM,
     val loadError: UiText? = null

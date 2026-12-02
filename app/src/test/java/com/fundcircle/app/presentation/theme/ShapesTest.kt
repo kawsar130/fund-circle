@@ -10,7 +10,7 @@ class ShapesTest {
     /**
      * Material dialogs, date pickers and bottom sheets take their corners from `extraLarge`.
      * A pill-sized radius there turns dialogs into blobs and clips the date picker's title
-     * and buttons. Pills use [DesignTokens.PillShape] instead.
+     * and buttons. Pills use CircleShape instead.
      */
     @Test
     fun extraLarge_isTheDialogCornerRadius_notAPill() {

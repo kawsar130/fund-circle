@@ -10,6 +10,6 @@ val Shapes = Shapes(
     large = RoundedCornerShape(24.dp),
     // Material dialogs, date pickers and bottom sheets read this slot. Keep it at the Material
     // dialog radius: a pill-sized value here clips their titles and buttons. For pills use
-    // DesignTokens.PillShape.
+    // CircleShape.
     extraLarge = RoundedCornerShape(28.dp)
 )

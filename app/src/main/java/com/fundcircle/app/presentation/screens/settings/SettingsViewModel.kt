@@ -126,7 +126,7 @@ class SettingsViewModel @Inject constructor(
             // Closing the sheet keeps a member just chosen: the confirmation asks about them next.
             SettingsUiAction.DismissTransfer -> setState { copy(showTransferSheet = false) }
             SettingsUiAction.ConfirmTransferAdmin -> executeTransferAdmin()
-            SettingsUiAction.OpenLockDialog -> setState { copy(showLockDialog = true) }
+            SettingsUiAction.OpenLockDialog -> setState { copy(lockDialog = if (isCircleLocked) LockDialog.UNLOCK else LockDialog.LOCK) }
             SettingsUiAction.ConfirmToggleCircleLock -> executeToggleLock()
             SettingsUiAction.OpenLeaveDialog -> {
                 if (uiState.value.isAdmin) {
@@ -138,7 +138,7 @@ class SettingsViewModel @Inject constructor(
             }
             SettingsUiAction.ConfirmLeaveCircle -> executeLeaveCircle()
             SettingsUiAction.DismissDialogs -> if (!uiState.value.isActionInProgress) {
-                setState { copy(showLeaveDialog = false, showLockDialog = false, transferTo = null) }
+                setState { copy(showLeaveDialog = false, lockDialog = null, transferTo = null) }
             }
         }
     }
@@ -197,15 +197,16 @@ class SettingsViewModel @Inject constructor(
     private fun executeToggleLock() {
         val state = uiState.value
         if (state.isActionInProgress) return
-        val lock = !state.isCircleLocked
+        // The action the dialog opened with, not the live lock state, which can flip while it is open.
+        val lock = (state.lockDialog ?: return) == LockDialog.LOCK
         setState { copy(isActionInProgress = true) }
         viewModelScope.launch {
             val result = fundRepository.toggleCircleLock(fundId, lock)
             if (result.isSuccess) {
-                setState { copy(isActionInProgress = false, showLockDialog = false, isCircleLocked = lock) }
+                setState { copy(isActionInProgress = false, lockDialog = null, isCircleLocked = lock) }
                 sendEffect(SettingsUiEffect.ShowSnackbar(UiText.StringResource(if (lock) R.string.settings_locked else R.string.settings_unlocked)))
             } else {
-                setState { copy(isActionInProgress = false, showLockDialog = false) }
+                setState { copy(isActionInProgress = false, lockDialog = null) }
                 sendEffect(SettingsUiEffect.ShowSnackbar(UiText.StringResource(R.string.settings_error_lock)))
             }
         }

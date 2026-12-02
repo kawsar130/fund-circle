@@ -26,9 +26,21 @@ class WordingTest {
 
     @Test
     fun noEmojiOrDecorativeSymbols() {
-        fun decorative(cp: Int) = cp in 0x2190..0x21FF || cp in 0x2600..0x27BF || cp in 0x1F000..0x1FAFF || cp == 0xFE0F
-        val bad = failing { _, value -> value.codePoints().anyMatch(::decorative) }
+        val bad = failing { _, value -> value.codePoints().anyMatch(::isDecorative) }
         assertWithMessage("Strings with emoji or decorative symbols").that(bad).isEmpty()
+    }
+
+    @Test
+    fun theWordingChecksCatchWhatTheyShould() {
+        // The rules themselves are tested on samples, since strings.xml happens to pass today.
+        for (bad in listOf("⏰ Reminder", "▶ Play", "⭐ Saved", "• Item", "Go ⬆", "Fund Circle™", "1⃣")) {
+            assertWithMessage("decorative: $bad").that(bad.codePoints().anyMatch(::isDecorative)).isTrue()
+        }
+        assertWithMessage("plain text with ৳, – and €").that("৳500 – €20…".codePoints().anyMatch(::isDecorative)).isFalse()
+        for (name in listOf("Fund Circle", "fund circle", "FUND CIRCLE")) {
+            assertWithMessage("app name: $name").that(namesTheApp(name)).isTrue()
+        }
+        assertWithMessage("ordinary wording").that(namesTheApp("Your circles")).isFalse()
     }
 
     @Test
@@ -37,7 +49,7 @@ class WordingTest {
         // "Bank & transaction charges" names a kind of expense in the bank's own words.
         val allowed = setOf("expense_category_bank_and_transaction_charges")
         val bad = failing { name, value ->
-            name !in allowed && (retired.containsMatchIn(value) || (name != "app_name" && value.contains("Fund Circle")))
+            name !in allowed && (retired.containsMatchIn(value) || (name != "app_name" && namesTheApp(value)))
         }
         assertWithMessage("Strings with words the redesign retired").that(bad).isEmpty()
     }
@@ -56,3 +68,17 @@ class WordingTest {
         assertWithMessage("Strings naming the admin transfer differently").that(bad).isEmpty()
     }
 }
+
+/** Emoji and decorative symbols the app's wording never uses (spec 7). */
+private fun isDecorative(cp: Int): Boolean =
+    cp in 0x2190..0x21FF || // arrows
+        cp in 0x2300..0x23FF || // technical symbols (⏰ ⏳)
+        cp in 0x25A0..0x25FF || // geometric shapes (▶ ●)
+        cp in 0x2600..0x27BF || // symbols and dingbats
+        cp in 0x2B00..0x2BFF || // more arrows and stars (⬆ ⭐)
+        cp in 0x1F000..0x1FAFF || // emoji
+        cp == 0x2022 || cp == 0x2122 || cp == 0x2139 || // • ™ ℹ
+        cp == 0x20E3 || cp == 0x200D || cp == 0xFE0F // keycap, emoji joiner, emoji style
+
+/** "Fund Circle" as a thing in the app is "circle" (spec 7); only app_name may say it. */
+private fun namesTheApp(value: String): Boolean = value.contains("fund circle", ignoreCase = true)

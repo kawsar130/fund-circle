@@ -134,6 +134,17 @@ android {
     }
 }
 
+// Release builds run the same code as debug; the debug unit tests (CI and verify.sh) are the gate.
+// The Compose tests need the ui-test manifest, which only the debug variant has, so no release
+// unit-test variant is created.
+androidComponents {
+    beforeVariants(selector().withBuildType("release")) { variant ->
+        (variant as com.android.build.api.variant.HasHostTestsBuilder)
+            .hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]
+            ?.enable = false
+    }
+}
+
 // -----------------------------------------------------------------------------
 // Robolectric runtime: Gradle downloads the Android runtime jar as a normal dependency (cached
 // and retried like any other), and the tests run Robolectric offline against it. Left to itself,

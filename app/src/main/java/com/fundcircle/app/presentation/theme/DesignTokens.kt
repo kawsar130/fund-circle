@@ -13,9 +13,6 @@ object DesignTokens {
     val Spacing16 = 16.dp
     val Spacing24 = 24.dp
 
-    // Shape Foundations
-    val PillShape = RoundedCornerShape(9999.dp)
-
     // Direction C layout (docs/Design_Tokens.md, section 3)
     val ScreenEdge = 20.dp
     val PanelInset = 12.dp
