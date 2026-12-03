@@ -3,6 +3,8 @@ package com.fundcircle.app.presentation.screens.ledger
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -19,7 +21,9 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -34,10 +38,15 @@ import com.fundcircle.app.presentation.components.PanelLabel
 import com.fundcircle.app.presentation.components.PrimaryButton
 import com.fundcircle.app.presentation.components.RoundIconButton
 import com.fundcircle.app.presentation.components.SheetBar
+import com.fundcircle.app.presentation.components.SheetBarsFollowTheme
+import com.fundcircle.app.presentation.components.TopBarTextAction
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
 import java.time.YearMonth
 import java.util.Locale
+
+/** The test tag of the line under Export that says why it is off; it is there, empty, while Export is on. */
+internal const val EXPORT_LINE_TAG = "exportLine"
 
 internal object Export {
     enum class HideRequest { BackToChoices, Close, Stay }
@@ -59,7 +68,13 @@ internal object Export {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ExportSheet(state: ExportSheetState, pickableMonths: List<YearMonth>, onAction: (LedgerUiAction) -> Unit, canExport: Boolean = true) {
+fun ExportSheet(
+    state: ExportSheetState,
+    pickableMonths: List<YearMonth>,
+    onAction: (LedgerUiAction) -> Unit,
+    canExport: Boolean = true,
+    loadFailed: Boolean = false
+) {
     val currentState by rememberUpdatedState(state)
     val currentOnAction by rememberUpdatedState(onAction)
     ModalBottomSheet(
@@ -86,13 +101,20 @@ fun ExportSheet(state: ExportSheetState, pickableMonths: List<YearMonth>, onActi
         // sheet behind mid-export and close the month page outright. The content's BackHandler decides instead.
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false)
     ) {
-        ExportSheetContent(state = state, pickableMonths = pickableMonths, onAction = onAction, canExport = canExport)
+        SheetBarsFollowTheme()
+        ExportSheetContent(state = state, pickableMonths = pickableMonths, onAction = onAction, canExport = canExport, loadFailed = loadFailed)
     }
 }
 
 /** The sheet's content: the choices, or the month page. Back follows [Export.onHideRequest]. */
 @Composable
-internal fun ExportSheetContent(state: ExportSheetState, pickableMonths: List<YearMonth>, onAction: (LedgerUiAction) -> Unit, canExport: Boolean = true) {
+internal fun ExportSheetContent(
+    state: ExportSheetState,
+    pickableMonths: List<YearMonth>,
+    onAction: (LedgerUiAction) -> Unit,
+    canExport: Boolean = true,
+    loadFailed: Boolean = false
+) {
     BackHandler {
         when (Export.onHideRequest(state)) {
             Export.HideRequest.BackToChoices -> onAction(LedgerUiAction.StopPickingMonth)
@@ -109,13 +131,19 @@ internal fun ExportSheetContent(state: ExportSheetState, pickableMonths: List<Ye
         if (state.isPickingMonth) {
             MonthPicker(state = state, months = pickableMonths, onAction = onAction)
         } else {
-            ExportChoicesContent(state = state, pickableMonths = pickableMonths, onAction = onAction, canExport = canExport)
+            ExportChoicesContent(state = state, pickableMonths = pickableMonths, onAction = onAction, canExport = canExport, loadFailed = loadFailed)
         }
     }
 }
 
 @Composable
-private fun ExportChoicesContent(state: ExportSheetState, pickableMonths: List<YearMonth>, onAction: (LedgerUiAction) -> Unit, canExport: Boolean) {
+private fun ExportChoicesContent(
+    state: ExportSheetState,
+    pickableMonths: List<YearMonth>,
+    onAction: (LedgerUiAction) -> Unit,
+    canExport: Boolean,
+    loadFailed: Boolean
+) {
     SheetBar(title = stringResource(R.string.export_title))
     PanelLabel(text = stringResource(R.string.export_what))
     Panel {
@@ -181,16 +209,32 @@ private fun ExportChoicesContent(state: ExportSheetState, pickableMonths: List<Y
         enabled = canExport && !state.isExporting,
         modifier = Modifier.padding(start = DesignTokens.ScreenEdge, end = DesignTokens.ScreenEdge, top = 24.dp)
     )
-    // Why the button is off, so it never sits disabled without a reason.
-    if (!canExport) {
-        Text(
-            text = stringResource(R.string.export_waiting),
-            style = FundCircleType.rowDetail,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .padding(start = DesignTokens.PanelLabelStart, end = DesignTokens.ScreenEdge, top = 12.dp)
-                .semantics { liveRegion = LiveRegionMode.Polite }
-        )
+    // Why the button is off, so it never sits disabled without a reason or a way forward. The node is
+    // there, empty, at 1dp while Export is on, so the words arriving are read out.
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 1.dp)
+            .testTag(EXPORT_LINE_TAG)
+            .semantics(mergeDescendants = !canExport) { liveRegion = LiveRegionMode.Polite }
+            .padding(start = DesignTokens.PanelLabelStart, end = DesignTokens.ScreenEdge),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (!canExport) {
+            Text(
+                text = stringResource(if (loadFailed) R.string.export_load_failed else R.string.export_waiting),
+                style = FundCircleType.rowDetail,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f).padding(top = 12.dp)
+            )
+            if (loadFailed) {
+                TopBarTextAction(
+                    text = stringResource(R.string.home_retry),
+                    onClick = { onAction(LedgerUiAction.Retry) },
+                    modifier = Modifier.padding(top = 12.dp)
+                )
+            }
+        }
     }
 }
 

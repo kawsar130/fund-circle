@@ -212,5 +212,19 @@ class FieldRowsTest {
 
         field("Note").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
     }
+
+    @Test
+    fun fieldRow_disabled_isDisabledForTalkBack() {
+        rule.setContent { FundCircleTheme { FieldRow(label = "Currency", value = "Taka", onClick = {}, enabled = false) } }
+
+        assertThat(nodeInfo("Currency").isEnabled).isFalse()
+    }
+
+    @Test
+    fun fieldRow_enabled_isEnabledForTalkBack() {
+        rule.setContent { FundCircleTheme { FieldRow(label = "Currency", value = "Taka", onClick = {}) } }
+
+        assertThat(nodeInfo("Currency").isEnabled).isTrue()
+    }
 }
 

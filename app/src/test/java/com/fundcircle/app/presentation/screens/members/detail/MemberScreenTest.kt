@@ -1,6 +1,11 @@
 package com.fundcircle.app.presentation.screens.members.detail
 
+import android.view.View
+import android.view.ViewGroup
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -8,12 +13,15 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -27,6 +35,7 @@ import com.fundcircle.app.domain.model.MemberKyc
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.model.PaymentMethod
+import com.fundcircle.app.presentation.components.CHEVRON_TEST_TAG
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
@@ -226,6 +235,44 @@ class MemberScreenTest {
         rule.onNodeWithText(text(R.string.member_fact_phone)).assertExists()
         listOf(R.string.member_fact_nid, R.string.member_fact_nominee, R.string.member_fact_relationship, R.string.member_fact_nominee_phone)
             .forEach { rule.onAllNodesWithText(text(it)).assertCountEquals(0) }
+    }
+
+    @Test
+    fun theDetailsRow_staysTheSameNode_andIsALiveRegion() {
+        var retrying by mutableStateOf(false)
+        rule.setContent { FundCircleTheme(darkTheme = false) { MemberDetailScreen(state = failedDetails(retrying), onAction = { actions += it }) } }
+        rule.onNodeWithTag(DETAILS_RETRY_TAG).performScrollTo()
+        fun find(view: View): View? = when {
+            view.javaClass.simpleName == "AndroidComposeView" -> view
+            view is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { find(view.getChildAt(it)) }
+            else -> null
+        }
+        val provider = find(rule.activity.window.decorView)!!.accessibilityNodeProvider!!
+        val before = rule.onNodeWithTag(DETAILS_RETRY_TAG).fetchSemanticsNode().id
+        assertThat(provider.createAccessibilityNodeInfo(before)!!.isClickable).isTrue()
+
+        retrying = true
+        rule.waitForIdle()
+
+        // The same node, so TalkBack's focus stays on it and the new words are read out.
+        val id = rule.onNodeWithTag(DETAILS_RETRY_TAG).fetchSemanticsNode().id
+        assertThat(id).isEqualTo(before)
+        val info = provider.createAccessibilityNodeInfo(id)!!
+        assertThat(info.liveRegion).isEqualTo(View.ACCESSIBILITY_LIVE_REGION_POLITE)
+        assertThat(info.isClickable).isFalse()
+        rule.onNodeWithTag(DETAILS_RETRY_TAG).assertTextEquals(text(R.string.member_details_loading))
+    }
+
+    @Test
+    fun theDetailsRow_keepsAGapBeforeItsChevron_likeOtherLinkRows() {
+        show(failedDetails())
+        rule.onNodeWithTag(DETAILS_RETRY_TAG).performScrollTo()
+
+        val words = rule.onNodeWithText(text(R.string.member_details_failed), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val chevron = rule.onAllNodesWithTag(CHEVRON_TEST_TAG, useUnmergedTree = true).fetchSemanticsNodes()
+            .map { it.boundsInRoot }.first { it.center.y in words.top..words.bottom }
+        val gap = with(rule.density) { (chevron.left - words.right).toDp() }
+        assertThat(gap.value).isAtLeast(8f)
     }
 }
 

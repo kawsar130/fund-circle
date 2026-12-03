@@ -4,6 +4,7 @@ import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.ExpenseCategory
 import com.fundcircle.app.domain.model.PaymentMethod
 import com.fundcircle.app.presentation.common.asUiText
+import com.fundcircle.app.presentation.common.rowUiText
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
@@ -23,7 +24,18 @@ class SearchLabelsTest {
     fun searchLabels_useTheWordsEachOneShows() {
         val labels = searchLabels(::shown)
 
-        PaymentMethod.entries.forEach { assertThat(labels.methods[it]).isEqualTo(shown(it.asUiText())) }
+        PaymentMethod.entries.forEach { assertThat(labels.methods[it]).contains(shown(it.asUiText())) }
         ExpenseCategory.entries.forEach { assertThat(labels.categories[it]).isEqualTo(shown(it.asUiText())) }
     }
+
+    @Test
+    fun searchLabels_holdTheRowAndEntryWordsForEachMethod() {
+        val labels = searchLabels(::shown)
+
+        // Entry shows "Bank transfer"; the row's detail line says "bank transfer" from its own strings.
+        PaymentMethod.entries.forEach { method ->
+            assertThat(labels.methods[method]).containsAtLeast(shown(method.asUiText()), shown(method.rowUiText()))
+        }
+    }
 }
+

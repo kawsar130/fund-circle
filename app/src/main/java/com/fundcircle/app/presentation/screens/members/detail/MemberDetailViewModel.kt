@@ -125,7 +125,8 @@ class MemberDetailViewModel @Inject constructor(
     private fun loadKyc(fundId: String, memberUserId: String, retry: Boolean = false) {
         if (kycJob?.isActive == true) return
         if (!retry && kycLoadedFor == memberUserId) return
-        if (retry) setState { copy(kycLoading = true) }
+        // Loading again after a failure, by Try again or on its own, says so on the row.
+        if (retry || uiState.value.kycFailed) setState { copy(kycLoading = true) }
         kycJob = viewModelScope.launch {
             getMemberKycUseCase(fundId, memberUserId).fold(
                 onSuccess = { kyc ->

@@ -465,5 +465,26 @@ class MemberDetailViewModelTest {
         assertThat(viewModel.uiState.value.memberMissing).isFalse()
         assertThat(viewModel.uiState.value.loadError).isEqualTo(UiText.StringResource(R.string.member_error_loading))
     }
+
+    @Test
+    fun anAutomaticReload_afterAFailure_showsLoading() = runTest {
+        val memberFlow = MutableStateFlow<CircleMember?>(sampleMember)
+        every { observeMemberUseCase(any(), any()) } returns memberFlow
+        coEvery { getMemberKycUseCase(any(), any()) } returns Result.failure(IllegalStateException("offline"))
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.kycFailed).isTrue()
+        val answer = CompletableDeferred<Result<MemberKyc>>()
+        coEvery { getMemberKycUseCase(any(), any()) } coAnswers { answer.await() }
+
+        // Any update to the member loads the failed details again, without a tap.
+        memberFlow.value = sampleMember.copy(lastActiveAt = 9_000L)
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.kycLoading).isTrue()
+
+        answer.complete(Result.success(sampleKyc))
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.kycLoading).isFalse()
+    }
 }
 

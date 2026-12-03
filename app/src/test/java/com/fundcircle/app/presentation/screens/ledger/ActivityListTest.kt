@@ -179,7 +179,7 @@ class ActivityListTest {
             deposits = listOf(deposit("d1", 500L, at(11, 2), method = PaymentMethod.BANK_TRANSFER), deposit("d2", 300L, at(11, 3))),
             expenses = emptyList(),
             query = "bank",
-            labels = SearchLabels(methods = mapOf(PaymentMethod.BANK_TRANSFER to "Bank transfer", PaymentMethod.CASH to "Cash"))
+            labels = SearchLabels(methods = mapOf(PaymentMethod.BANK_TRANSFER to listOf("Bank transfer"), PaymentMethod.CASH to listOf("Cash")))
         )
 
         assertThat(ids(months)).containsExactly("d1")
@@ -216,4 +216,18 @@ class ActivityListTest {
         // The row shows "Paperwork"; the stored "Legal & Documentation" is never on screen.
         assertThat(ids(months)).isEmpty()
     }
+
+    @Test
+    fun search_findsAnEntryByItsRowWord() {
+        // The row says "Today, by bank" in a translation where Entry says "Bank transfer".
+        val months = build(
+            deposits = listOf(deposit("d1", 5_000, at(11, 4), method = PaymentMethod.BANK_TRANSFER), deposit("d2", 5_000, at(11, 3))),
+            expenses = emptyList(),
+            query = "by bank",
+            labels = SearchLabels(methods = mapOf(PaymentMethod.BANK_TRANSFER to listOf("Bank transfer", "by bank"), PaymentMethod.CASH to listOf("Cash", "cash")))
+        )
+
+        assertThat(ids(months)).containsExactly("d1")
+    }
 }
+

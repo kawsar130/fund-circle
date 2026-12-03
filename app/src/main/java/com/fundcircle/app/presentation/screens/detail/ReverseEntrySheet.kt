@@ -37,6 +37,7 @@ import com.fundcircle.app.presentation.components.ButtonTone
 import com.fundcircle.app.presentation.components.Panel
 import com.fundcircle.app.presentation.components.PrimaryButton
 import com.fundcircle.app.presentation.components.SheetBar
+import com.fundcircle.app.presentation.components.SheetBarsFollowTheme
 import com.fundcircle.app.presentation.components.TopBarTextAction
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
@@ -73,6 +74,7 @@ fun ReverseEntrySheet(
         // sheet behind while reversing. The content's BackHandler decides instead.
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false)
     ) {
+        SheetBarsFollowTheme()
         ReverseEntryContent(
             isReversing = isReversing,
             error = error,

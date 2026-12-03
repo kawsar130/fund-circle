@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.invisibleToUser
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
@@ -85,7 +86,7 @@ private fun Modifier.rowClick(onClick: (() -> Unit)?): Modifier =
     if (onClick == null) this else clickable(role = Role.Button, onClick = onClick)
 
 @Composable
-private fun Chevron() {
+internal fun Chevron() {
     Icon(
         imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
         contentDescription = null,
@@ -226,6 +227,8 @@ fun FieldRow(
             .topDivider(showDivider, colors.outlineVariant, DesignTokens.RowPaddingHorizontal)
             .rowClick(onClick.takeIf { enabled })
             .semantics(mergeDescendants = true) {
+                // Shown but off (the Currency row while a circle is being created): TalkBack says so.
+                if (!enabled) disabled()
                 // A new error is read out after Save, not only when the row is reached.
                 if (error != null) {
                     error(error)

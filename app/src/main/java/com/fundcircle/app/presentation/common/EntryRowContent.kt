@@ -75,11 +75,7 @@ fun TransactionItem.toEntryRowContent(
 }
 
 @Composable
-private fun PaymentMethod.lowercaseLabel(): String = when (this) {
-    PaymentMethod.CASH -> stringResource(R.string.entry_method_cash)
-    PaymentMethod.BANK_TRANSFER -> stringResource(R.string.entry_method_bank_transfer)
-    PaymentMethod.MOBILE_BANKING -> stringResource(R.string.entry_method_mobile_banking)
-}
+private fun PaymentMethod.lowercaseLabel(): String = rowUiText().asString()
 
 /** The detail line as display text. */
 @Composable
