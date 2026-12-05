@@ -654,3 +654,43 @@ describe('account deletion: leaving, erasing, counts', () => {
   deny("delete someone else's circle_counts",
     () => deleteDoc(doc(member(), 'circle_counts', 'admin@x.com')), () => seed({}, { 'admin@x.com': 0, 'member@x.com': 0 }));
 });
+
+describe('account deletion: review findings', () => {
+  // Finding 1: an only-ever-yours circle is deleted, never left orphaned with its entries.
+  deny('last-one leave of a circle that only ever had you', () => lastOneLeave(admin()), () => seedOnlyMine());
+  // Finding 2: deleting the circle must lower your count in the same write, or it can never reach 0.
+  deny('deleting an only-ever-yours circle without lowering the count', async () => {
+    const db = admin();
+    const children = writeBatch(db);
+    for (const path of [`deposits/dep-old`, `expenses/exp-old`, `audit_logs/log-1`, `members/adminUid/kyc/identity`, `members/adminUid`]) {
+      children.delete(doc(db, `funds/${F}/${path}`));
+    }
+    await children.commit();
+    return deleteDoc(doc(db, 'funds', F));
+  }, () => seedOnlyMine());
+  // Finding 3: an active member left in a circle with no admin can still leave it.
+  allow('a member leaves a circle whose admin left as the last one', () => leave(member(), 'invite-1', 'member@x.com'),
+    async () => {
+      await seed({ memberEmails: ['member@x.com'], memberCount: 1, isLocked: true, adminId: '', adminEmail: '' },
+        { 'admin@x.com': 0, 'member@x.com': 1 });
+    });
+  deny('a member still cannot take memberCount to 0 while the circle has an admin',
+    () => leave(member(), 'invite-1', 'member@x.com'), () => seed({ memberCount: 1 }));
+  // Finding 4: pin each condition on its own.
+  deny('any update setting a missing hadOtherMembers to false',
+    () => updateDoc(doc(admin(), 'funds', F), { hadOtherMembers: false, updatedAt: NOW() }));
+  deny('delete by a non-admin who is the only email on the circle', () => deleteDoc(doc(member(), `funds/${F}/deposits/dep-old`)),
+    () => seed({ memberEmails: ['member@x.com'], memberCount: 1, hadOtherMembers: false }));
+  deny('last-one leave that keeps adminId', () => lastOneLeave(admin(), { fund: { adminId: 'adminUid' } }), seedLastOne);
+  deny('last-one leave that leaves memberCount alone', () => lastOneLeave(admin(), { fund: { memberCount: 1 } }), seedLastOne);
+  deny('last-one leave without lowering the circle count', () => {
+    const db = admin();
+    const b = writeBatch(db);
+    b.update(doc(db, 'funds', F), {
+      memberEmails: arrayRemove('admin@x.com'), memberCount: increment(-1), isLocked: true, adminId: '', adminEmail: '', updatedAt: NOW(),
+    });
+    b.update(doc(db, `funds/${F}/members/adminUid`), { status: 'LEFT', lastActiveAt: NOW() });
+    return b.commit();
+  }, seedLastOne);
+  deny('last-one leave that removes nothing', () => lastOneLeave(admin(), { fund: { memberEmails: ['admin@x.com', 'member@x.com'] } }), seedLastOne);
+});

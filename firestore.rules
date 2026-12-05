@@ -391,7 +391,9 @@ service cloud.firestore {
         && changed().hasOnly(['memberEmails', 'memberCount', 'updatedAt'])
         && after.memberEmails == before.memberEmails.removeAll([myEmail(), request.auth.token.email])
         && (after.memberCount == before.memberCount
-            || (after.memberCount == before.memberCount - 1 && after.memberCount >= 1))
+            || (after.memberCount == before.memberCount - 1
+                // A circle whose admin left as the last one may empty out: no one is left to keep it.
+                && (after.memberCount >= 1 || before.adminEmail == '')))
         && leavesOneCircle(myEmail());
     }
 
@@ -402,6 +404,8 @@ service cloud.firestore {
       let before = resource.data;
       let after = request.resource.data;
       return isAdminOf(before)
+        // Only a shared circle: one that only ever had you is deleted, never left orphaned.
+        && before.get('hadOtherMembers', true) == true
         && changed().hasOnly(['memberEmails', 'memberCount', 'isLocked', 'adminId', 'adminEmail', 'updatedAt'])
         && after.memberEmails == before.memberEmails.removeAll([myEmail(), request.auth.token.email])
         && after.memberEmails.size() == before.memberEmails.size() - 1
@@ -425,7 +429,9 @@ service cloud.firestore {
                         || isAdminGovernance()
                         || isSelfLeave()
                         || isLastAdminLeave());
-      allow delete: if isOnlyEverMine(resource.data); // Zero hard deletes (Invariant 4), one exception
+      // Zero hard deletes (Invariant 4), one exception; the count must fall in the same write, or it
+      // could never reach zero once the circle is gone.
+      allow delete: if isOnlyEverMine(resource.data) && leavesOneCircle(myEmail());
 
       // -------------------------------------------------------------
       // Members subcollection
