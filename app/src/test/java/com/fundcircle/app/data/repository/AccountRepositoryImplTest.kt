@@ -39,6 +39,11 @@ class AccountRepositoryImplTest {
         coEvery { remote.deleteProfile(any()) } throws boom
         coEvery { remote.deleteCircleCount(any()) } throws boom
         coEvery { remote.deleteSignInAccount() } throws boom
+        coEvery { remote.loadMyCircles(any()) } throws boom
+        coEvery { remote.loadMembers(any()) } throws boom
+        coEvery { remote.handOver(any(), any(), any(), any()) } throws boom
+        coEvery { remote.leaveCircle(any(), any(), any(), any()) } throws boom
+        coEvery { remote.cancelInvite(any(), any(), any()) } throws boom
 
         val results = listOf(
             repository.reauthenticate("token"),
@@ -48,7 +53,12 @@ class AccountRepositoryImplTest {
             repository.findMyMemberRecords("me@x.com"),
             repository.deleteProfile("uid"),
             repository.deleteCircleCount("me@x.com"),
-            repository.deleteSignInAccount()
+            repository.deleteSignInAccount(),
+            repository.loadMyCircles("me@x.com"),
+            repository.loadMembers("f1"),
+            repository.handOver("f1", "me", "n", "n@x.com"),
+            repository.leaveCircle("f1", "me", "me@x.com", -1),
+            repository.cancelInvite("f1", "inv", "inv@x.com")
         )
 
         results.forEach { assertThat(it.exceptionOrNull()).isEqualTo(boom) }

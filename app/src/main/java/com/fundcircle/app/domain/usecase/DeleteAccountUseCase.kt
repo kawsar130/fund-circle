@@ -21,9 +21,6 @@ import kotlin.coroutines.cancellation.CancellationException
 class DeleteAccountUseCase @Inject constructor(
     private val accountRepository: AccountRepository,
     private val loadDeletionPlan: LoadDeletionPlanUseCase,
-    private val transferAdminOwnership: TransferAdminOwnershipUseCase,
-    private val toggleMemberStatus: ToggleMemberStatusUseCase,
-    private val leaveCircle: LeaveCircleUseCase,
     private val authRepository: AuthRepository,
     private val networkMonitor: NetworkMonitor
 ) {
@@ -35,8 +32,9 @@ class DeleteAccountUseCase @Inject constructor(
         val session = authRepository.userSession.first() ?: throw FundCircleError.Authorization.SessionExpired
 
         val plan = loadDeletionPlan().getOrThrow()
-        check(plan.none { it.case == DeletionCase.HAND_OVER && newAdmins[it.circle.id] == null }) {
-            "Choose who becomes admin of every circle you hand over."
+        // The chosen admin must still be active on the server, not just when the screen loaded.
+        check(plan.none { it.case == DeletionCase.HAND_OVER && chosenAdmin(it, newAdmins) == null }) {
+            "Choose who becomes admin of every circle you hand over, from its active members."
         }
 
         plan.forEach { handle(it, newAdmins, session.email) }
@@ -48,31 +46,46 @@ class DeleteAccountUseCase @Inject constructor(
         accountRepository.deleteProfile(session.uid).getOrThrow()
         accountRepository.deleteCircleCount(session.email).getOrThrow()
         accountRepository.deleteSignInAccount().getOrThrow()
-        authRepository.signOut().getOrThrow()
+        // The account is gone; clearing the local session is best-effort and can't undo that.
+        authRepository.signOut()
+    }
+
+    private fun chosenAdmin(item: CircleInDeletion, newAdmins: Map<String, CircleMember>): CircleMember? {
+        val chosen = newAdmins[item.circle.id] ?: return null
+        return item.candidates.firstOrNull { it.userId == chosen.userId }
     }
 
     private suspend fun handle(item: CircleInDeletion, newAdmins: Map<String, CircleMember>, email: String) {
         val circle = item.circle
+        // A circle only ever yours needs no record of yours: a run that stopped part-way may already
+        // have deleted it, with the circle's other documents, before the circle itself.
+        if (item.case == DeletionCase.ONLY_YOURS) {
+            accountRepository.deleteOnlyYoursCircle(circle.id, email).getOrThrow()
+            return
+        }
         val self = item.self ?: throw IllegalStateException("No member record of yours in ${circle.id}.")
         when (item.case) {
-            DeletionCase.ONLY_YOURS -> accountRepository.deleteOnlyYoursCircle(circle.id, email).getOrThrow()
+            DeletionCase.ONLY_YOURS -> Unit
             DeletionCase.HAND_OVER -> {
-                val next = newAdmins.getValue(circle.id)
-                transferAdminOwnership(circle.id, self.userId, next.userId, next.email, circle).getOrThrow()
+                val next = checkNotNull(chosenAdmin(item, newAdmins))
+                accountRepository.handOver(circle.id, self.userId, next.userId, next.email).getOrThrow()
                 // You're a member now: leave as members do.
-                leaveCircle(circle.id, self, circle.copy(adminId = next.userId, adminEmail = next.email)).getOrThrow()
+                leave(circle.id, self, email)
             }
             DeletionCase.LAST_ONE -> {
                 item.pendingInvites.forEach { invite ->
-                    toggleMemberStatus(circle.id, invite.userId, invite.email, invite.status, MemberStatus.LEFT).getOrThrow()
+                    accountRepository.cancelInvite(circle.id, invite.userId, invite.email).getOrThrow()
                 }
                 accountRepository.leaveAsLastAdmin(
                     circle.id, self.userId, email, MemberStatus.memberCountChange(self.status, MemberStatus.LEFT)
                 ).getOrThrow()
             }
-            DeletionCase.LEAVE -> leaveCircle(circle.id, self, circle).getOrThrow()
+            DeletionCase.LEAVE -> leave(circle.id, self, email)
         }
     }
+
+    private suspend fun leave(fundId: String, self: CircleMember, email: String) =
+        accountRepository.leaveCircle(fundId, self.userId, email, MemberStatus.memberCountChange(self.status, MemberStatus.LEFT)).getOrThrow()
 }
 
 /** runCatching that lets cancellation through. */

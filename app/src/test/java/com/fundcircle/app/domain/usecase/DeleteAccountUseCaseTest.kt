@@ -10,9 +10,7 @@ import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.model.UserSession
 import com.fundcircle.app.domain.repository.AccountRepository
 import com.fundcircle.app.domain.repository.AuthRepository
-import com.fundcircle.app.domain.repository.FundRepository
 import com.fundcircle.app.domain.repository.MemberRecordRef
-import com.fundcircle.app.domain.repository.MemberRepository
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import io.mockk.coEvery
@@ -24,15 +22,15 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 /**
- * Runs DeleteAccountUseCase against an in-memory copy of the person's circles, with the real
- * hand-over, status and leave use cases on top. A step that fails throws before it changes anything.
+ * Runs DeleteAccountUseCase against an in-memory copy of the server: the circles, their members and
+ * the person's count, all read and written through a fake AccountRepository. A step that fails
+ * throws before it changes anything, except where a test says it fails part-way.
  */
 class DeleteAccountUseCaseTest {
 
     private val me = "me@x.com"
     private val uid = "me-uid"
 
-    /** The circles, their members, and what has happened so far. */
     private inner class World {
         val circles = linkedMapOf<String, FundCircle>()
         val members = mutableMapOf<String, MutableList<CircleMember>>()
@@ -42,6 +40,7 @@ class DeleteAccountUseCaseTest {
         var countDeleted = false
         var accountDeleted = false
         var signedOut = false
+        var signOutFails = false
         val failOnce = mutableSetOf<String>()
         val steps = mutableListOf<String>()
 
@@ -75,6 +74,7 @@ class DeleteAccountUseCaseTest {
         CircleMember(userId, "FC-$userId", email, userId, role = role, status = status, totalContributed = 0L, joinedAt = 1L, lastActiveAt = 1L)
 
     private val nasrin = member("nasrin", "nasrin@x.com")
+    private val rahim = member("rahim", "rahim@x.com")
     private val invited = member("inv", "inv@x.com", MemberStatus.PENDING)
 
     /** One circle of each case, plus a circle left earlier where my record still has my details. */
@@ -92,78 +92,75 @@ class DeleteAccountUseCaseTest {
         myCount = 4
     }
 
-    private fun useCase(world: World, online: Boolean = true): DeleteAccountUseCase {
-        val fundRepository: FundRepository = mockk()
-        every { fundRepository.observeUserCircles() } answers { flowOf(world.myCircles()) }
-        every { fundRepository.observeCircle(any()) } answers { flowOf(world.circles.getValue(firstArg())) }
-        coEvery { fundRepository.transferAdminRole(any(), any(), any(), any()) } answers {
-            world.step("transfer")
-            val fundId = firstArg<String>()
-            world.circles[fundId] = world.circles.getValue(fundId).copy(adminId = thirdArg(), adminEmail = arg(3))
-            Result.success(Unit)
-        }
+    private inner class FakeAccount(private val world: World) : AccountRepository {
+        /** Fails the first delete of an only-yours circle after its children went, before the circle did. */
+        var failPartWayOnce = false
 
-        val memberRepository: MemberRepository = mockk()
-        every { memberRepository.observeMembers(any()) } answers { flowOf(world.members.getValue(firstArg()).toList()) }
-        coEvery { memberRepository.toggleMemberStatus(any(), any(), any(), any(), any(), any()) } answers {
-            world.step("cancelInvite")
-            val fundId = firstArg<String>()
-            world.setStatus(fundId, secondArg(), arg(3))
-            if (arg<MemberStatus>(3) == MemberStatus.LEFT) world.removeEmail(fundId, thirdArg())
-            Result.success(Unit)
-        }
-        coEvery { memberRepository.leaveCircle(any(), any(), any(), any()) } answers {
-            world.step("leave")
-            world.setStatus(firstArg(), secondArg(), MemberStatus.LEFT)
-            world.removeEmail(firstArg(), thirdArg())
+        override suspend fun reauthenticate(idToken: String) = does("reauth") { check(idToken == "token") }
+        override suspend fun loadMyCircles(email: String) = act("load") { world.myCircles() }
+        override suspend fun loadMembers(fundId: String) = act("load") { world.members[fundId].orEmpty().toList() }
+        override suspend fun handOver(fundId: String, currentAdminDocId: String, newAdminDocId: String, newAdminEmail: String) =
+            does("transfer") {
+                world.circles[fundId] = world.circles.getValue(fundId).copy(adminId = newAdminDocId, adminEmail = newAdminEmail)
+            }
+        override suspend fun leaveCircle(fundId: String, memberDocId: String, email: String, memberCountChange: Int) = does("leave") {
+            check(world.circles.getValue(fundId).adminEmail != email) { "the admin can't leave this way" }
+            world.setStatus(fundId, memberDocId, MemberStatus.LEFT)
+            world.removeEmail(fundId, email)
             world.myCount--
-            Result.success(Unit)
         }
-
-        val account = object : AccountRepository {
-            override suspend fun reauthenticate(idToken: String) = act("reauth") { check(idToken == "token") }
-            override suspend fun deleteOnlyYoursCircle(fundId: String, email: String) = act("deleteOnlyYours") {
-                if (world.circles.remove(fundId) != null) world.myCount--
-            }
-            override suspend fun eraseMyDetails(record: MemberRecordRef) = act("erase") { world.erased += record }
-            override suspend fun leaveAsLastAdmin(fundId: String, memberDocId: String, email: String, memberCountChange: Int) =
-                act("leaveAsLastAdmin") {
-                    world.setStatus(fundId, memberDocId, MemberStatus.LEFT)
-                    world.removeEmail(fundId, email)
-                    world.circles[fundId] = world.circles.getValue(fundId).copy(isLocked = true, adminId = "", adminEmail = "")
-                    world.myCount--
-                    Unit
-                }
-            override suspend fun findMyMemberRecords(email: String) = act("findRecords") {
-                world.members.flatMap { (fundId, list) ->
-                    list.filter { it.email == email && fundId in world.circles }.map { MemberRecordRef(fundId, it.userId) }
-                }
-            }
-            override suspend fun deleteProfile(uid: String) = act("deleteProfile") { world.profileDeleted = true }
-            override suspend fun deleteCircleCount(email: String) = act("deleteCount") {
-                check(world.myCount == 0) { "count is ${world.myCount}" }
-                world.countDeleted = true
-            }
-            override suspend fun deleteSignInAccount() = act("deleteAccount") { world.accountDeleted = true }
-
-            private fun <T> act(name: String, block: () -> T): Result<T> =
-                runCatching { world.step(name); block() }
+        override suspend fun cancelInvite(fundId: String, memberDocId: String, email: String) = does("cancelInvite") {
+            world.setStatus(fundId, memberDocId, MemberStatus.LEFT)
+            world.removeEmail(fundId, email)
         }
+        override suspend fun deleteOnlyYoursCircle(fundId: String, email: String) = does("deleteOnlyYours") {
+            if (fundId !in world.circles) return@does
+            world.members.remove(fundId) // The children go first...
+            if (failPartWayOnce) {
+                failPartWayOnce = false
+                throw IllegalStateException("connection lost before the circle itself")
+            }
+            world.circles.remove(fundId) // ...then the circle, with the count.
+            world.myCount--
+        }
+        override suspend fun eraseMyDetails(record: MemberRecordRef) = does("erase") { world.erased += record }
+        override suspend fun leaveAsLastAdmin(fundId: String, memberDocId: String, email: String, memberCountChange: Int) =
+            does("leaveAsLastAdmin") {
+                world.setStatus(fundId, memberDocId, MemberStatus.LEFT)
+                world.removeEmail(fundId, email)
+                world.circles[fundId] = world.circles.getValue(fundId).copy(isLocked = true, adminId = "", adminEmail = "")
+                world.myCount--
+            }
+        override suspend fun findMyMemberRecords(email: String) = act("findRecords") {
+            world.members.flatMap { (fundId, list) -> list.filter { it.email == email }.map { MemberRecordRef(fundId, it.userId) } }
+        }
+        override suspend fun deleteProfile(uid: String) = does("deleteProfile") { world.profileDeleted = true }
+        override suspend fun deleteCircleCount(email: String) = does("deleteCount") {
+            check(world.myCount == 0) { "count is ${world.myCount}" }
+            world.countDeleted = true
+        }
+        override suspend fun deleteSignInAccount() = does("deleteAccount") { world.accountDeleted = true }
 
+        private suspend fun does(name: String, block: suspend () -> Unit): Result<Unit> =
+            runCatching { world.step(name); block() }
+
+        private suspend fun <T> act(name: String, block: suspend () -> T): Result<T> =
+            runCatching { world.step(name); block() }
+    }
+
+    private fun useCase(world: World, account: AccountRepository = FakeAccount(world), online: Boolean = true): DeleteAccountUseCase {
         val auth: AuthRepository = mockk()
         every { auth.userSession } returns flowOf(UserSession(uid, me, "Me", null, "id"))
-        coEvery { auth.signOut() } answers { world.signedOut = true; Result.success(Unit) }
+        coEvery { auth.signOut() } answers {
+            if (world.signOutFails) {
+                Result.failure(IllegalStateException("credential state"))
+            } else {
+                world.signedOut = true
+                Result.success(Unit)
+            }
+        }
         val network: NetworkMonitor = mockk { every { isOnline } returns MutableStateFlow(online) }
-
-        return DeleteAccountUseCase(
-            accountRepository = account,
-            loadDeletionPlan = LoadDeletionPlanUseCase(fundRepository, memberRepository, auth),
-            transferAdminOwnership = TransferAdminOwnershipUseCase(fundRepository),
-            toggleMemberStatus = ToggleMemberStatusUseCase(memberRepository, fundRepository),
-            leaveCircle = LeaveCircleUseCase(memberRepository),
-            authRepository = auth,
-            networkMonitor = network
-        )
+        return DeleteAccountUseCase(account, LoadDeletionPlanUseCase(account, auth), auth, network)
     }
 
     private val newAdmins = mapOf("shared" to nasrin)
@@ -178,8 +175,10 @@ class DeleteAccountUseCaseTest {
             MemberRecordRef("shared", uid), MemberRecordRef("quiet", uid), MemberRecordRef("theirs", "inv-me"), MemberRecordRef("old", "old-me")
         )
         assertThat(myCount).isEqualTo(0)
-        assertThat(listOf(profileDeleted, countDeleted, accountDeleted, signedOut)).containsExactly(true, true, true, true)
+        assertThat(listOf(profileDeleted, countDeleted, accountDeleted)).containsExactly(true, true, true)
     }
+
+    private fun World.writes() = steps.filterNot { it == "reauth" || it == "load" }
 
     @Test
     fun steps_runInTheSpecOrder() = runTest {
@@ -189,7 +188,8 @@ class DeleteAccountUseCaseTest {
 
         assertThat(result.isSuccess).isTrue()
         world.assertFullyDeleted()
-        val firsts = listOf("reauth", "deleteOnlyYours", "transfer", "leaveAsLastAdmin", "findRecords", "deleteProfile", "deleteCount", "deleteAccount")
+        assertThat(world.signedOut).isTrue()
+        val firsts = listOf("reauth", "load", "deleteOnlyYours", "transfer", "leaveAsLastAdmin", "findRecords", "deleteProfile", "deleteCount", "deleteAccount")
             .map { world.steps.indexOf(it) }
         assertThat(firsts).isInOrder()
         assertThat(world.steps.indexOf("cancelInvite")).isLessThan(world.steps.indexOf("leaveAsLastAdmin"))
@@ -224,7 +224,21 @@ class DeleteAccountUseCaseTest {
         val result = useCase(world)("token", emptyMap())
 
         assertThat(result.isFailure).isTrue()
-        assertThat(world.steps).containsExactly("reauth")
+        assertThat(world.writes()).isEmpty()
+    }
+
+    @Test
+    fun aChosenAdminNoLongerActive_changesNothing() = runTest {
+        // Picked on the screen while active; deactivated on the server before Delete was pressed.
+        val world = world().apply {
+            circles["shared"] = circle("shared", emails = listOf(me, "nasrin@x.com", "rahim@x.com"))
+            members["shared"] = mutableListOf(member(uid, me, role = MemberRole.ADMIN), nasrin, rahim.copy(status = MemberStatus.INACTIVE))
+        }
+
+        val result = useCase(world)("token", mapOf("shared" to rahim))
+
+        assertThat(result.isFailure).isTrue()
+        assertThat(world.writes()).isEmpty()
     }
 
     @Test
@@ -257,9 +271,34 @@ class DeleteAccountUseCaseTest {
     }
 
     @Test
+    fun aPartlyDeletedCircleOnlyEverYours_isFinishedOnTheNextRun() = runTest {
+        // Its entries and your member record went, then the connection dropped before the circle did.
+        val world = world()
+        val account = FakeAccount(world).apply { failPartWayOnce = true }
+        val useCase = useCase(world, account)
+
+        val first = useCase("token", newAdmins)
+        val second = useCase("token", newAdmins)
+
+        assertThat(first.isFailure).isTrue()
+        assertWithMessage("${second.exceptionOrNull()}").that(second.isSuccess).isTrue()
+        world.assertFullyDeleted()
+    }
+
+    @Test
+    fun aFailedSignOut_afterTheAccountIsGone_stillSucceeds() = runTest {
+        val world = world().apply { signOutFails = true }
+
+        val result = useCase(world)("token", newAdmins)
+
+        assertThat(result.isSuccess).isTrue()
+        world.assertFullyDeleted()
+    }
+
+    @Test
     fun resumesAfterAFailureAtEachStep() = runTest {
         val steps = listOf(
-            "reauth", "deleteOnlyYours", "transfer", "cancelInvite", "leaveAsLastAdmin", "leave", "findRecords", "erase",
+            "reauth", "load", "deleteOnlyYours", "transfer", "cancelInvite", "leaveAsLastAdmin", "leave", "findRecords", "erase",
             "deleteProfile", "deleteCount", "deleteAccount"
         )
         for (failing in steps) {
