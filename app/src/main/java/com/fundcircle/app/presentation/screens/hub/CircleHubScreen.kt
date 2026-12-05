@@ -64,6 +64,7 @@ fun CircleHubRoute(
     onNavigateToCreateCircle: () -> Unit,
     modifier: Modifier = Modifier,
     onNavigateToAuth: () -> Unit = {},
+    onNavigateToDeleteAccount: () -> Unit = {},
     viewModel: CircleHubViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -76,6 +77,7 @@ fun CircleHubRoute(
                 is CircleHubUiEffect.NavigateToDashboard -> onNavigateToDashboard(effect.fundId)
                 is CircleHubUiEffect.NavigateToCreateCircle -> onNavigateToCreateCircle()
                 is CircleHubUiEffect.NavigateToAuth -> onNavigateToAuth()
+                CircleHubUiEffect.NavigateToDeleteAccount -> onNavigateToDeleteAccount()
                 is CircleHubUiEffect.ShowSnackbar -> snackbarHostState.showSnackbar(effect.message.asString(context))
             }
         }
@@ -202,6 +204,12 @@ fun CircleHubScreen(
                         text = stringResource(R.string.hub_sign_out),
                         onClick = { onAction(CircleHubUiAction.SignOutClicked) },
                         isDanger = true
+                    )
+                    LinkRow(
+                        text = stringResource(R.string.hub_delete_account),
+                        onClick = { onAction(CircleHubUiAction.DeleteAccountClicked) },
+                        isDanger = true,
+                        showDivider = true
                     )
                 }
             }

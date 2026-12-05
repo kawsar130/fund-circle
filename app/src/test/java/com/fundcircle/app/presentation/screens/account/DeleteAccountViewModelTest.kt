@@ -11,6 +11,7 @@ import com.fundcircle.app.domain.model.DeletionCase
 import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
+import com.fundcircle.app.domain.repository.LocalDataEraser
 import com.fundcircle.app.domain.usecase.DeleteAccountUseCase
 import com.fundcircle.app.domain.usecase.LoadDeletionPlanUseCase
 import com.google.common.truth.Truth.assertThat
@@ -37,6 +38,7 @@ class DeleteAccountViewModelTest {
     private val loadPlan: LoadDeletionPlanUseCase = mockk()
     private val deleteAccount: DeleteAccountUseCase = mockk()
     private val online = MutableStateFlow(true)
+    private val eraser: LocalDataEraser = mockk(relaxed = true)
     private val network: NetworkMonitor = mockk { every { isOnline } returns online }
 
     private fun circle(id: String) = FundCircle(id, id, null, Currency.BDT, "me", "me@x.com", listOf("me@x.com"), 1, 0L, 0L, 0L, false, 1L)
@@ -56,7 +58,7 @@ class DeleteAccountViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = DeleteAccountViewModel(loadPlan, deleteAccount, network)
+    private fun viewModel() = DeleteAccountViewModel(loadPlan, deleteAccount, eraser, network)
 
     @Test
     fun button_isOff_untilEveryNewAdminIsChosen() = runTest(dispatcher) {
@@ -161,5 +163,31 @@ class DeleteAccountViewModelTest {
 
         assertThat(vm.uiState.value.loadError).isNull()
         assertThat(vm.uiState.value.circles).isEqualTo(plan)
+    }
+
+    @Test
+    fun success_erasesTheDevicesSavedData_beforeSayingItIsDone() = runTest(dispatcher) {
+        coEvery { deleteAccount(any(), any()) } returns Result.success(Unit)
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.uiEffect.test {
+            vm.onAction(DeleteAccountUiAction.SignedIn("token"))
+            advanceUntilIdle()
+            coVerify(exactly = 1) { eraser.eraseCachedData() }
+            assertThat(awaitItem()).isEqualTo(DeleteAccountUiEffect.AccountDeleted)
+        }
+    }
+
+    @Test
+    fun aFailedDeletion_keepsTheDevicesData() = runTest(dispatcher) {
+        coEvery { deleteAccount(any(), any()) } returns Result.failure(IllegalStateException("no"))
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onAction(DeleteAccountUiAction.SignedIn("token"))
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { eraser.eraseCachedData() }
     }
 }

@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.core.network.NetworkMonitor
+import com.fundcircle.app.domain.repository.LocalDataEraser
 import com.fundcircle.app.domain.usecase.DeleteAccountUseCase
 import com.fundcircle.app.domain.usecase.LoadDeletionPlanUseCase
 import com.fundcircle.app.presentation.common.BaseViewModel
@@ -15,6 +16,7 @@ import javax.inject.Inject
 class DeleteAccountViewModel @Inject constructor(
     private val loadDeletionPlan: LoadDeletionPlanUseCase,
     private val deleteAccount: DeleteAccountUseCase,
+    private val localDataEraser: LocalDataEraser,
     networkMonitor: NetworkMonitor
 ) : BaseViewModel<DeleteAccountUiState, DeleteAccountUiAction, DeleteAccountUiEffect>(DeleteAccountUiState()) {
 
@@ -59,7 +61,11 @@ class DeleteAccountViewModel @Inject constructor(
         setState { copy(isDeleting = true, error = null) }
         viewModelScope.launch {
             deleteAccount(idToken, uiState.value.chosenAdmins).fold(
-                onSuccess = { sendEffect(DeleteAccountUiEffect.AccountDeleted) },
+                onSuccess = {
+                    // The account is gone: clear what the phone kept of it. Best-effort; the app restarts next.
+                    runCatching { localDataEraser.eraseCachedData() }
+                    sendEffect(DeleteAccountUiEffect.AccountDeleted)
+                },
                 onFailure = {
                     setState { copy(isDeleting = false, error = UiText.StringResource(R.string.delete_account_failed)) }
                     // What is left may have changed (a circle already left, a new admin already set).

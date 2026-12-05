@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.fundcircle.app.R
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
@@ -125,5 +126,23 @@ class CircleHubScreenTest {
         // Spec 10: quiet loading, not a spinner in the middle of the screen.
         show(CircleHubUiState(isLoading = true))
         rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).assertCountEquals(0)
+    }
+
+    @Test
+    fun accountSheet_hasDeleteAccount_belowSignOut() {
+        show(state(sheet = true))
+
+        val signOut = rule.onNodeWithText("Sign out").fetchSemanticsNode().boundsInRoot
+        val delete = rule.onNodeWithText("Delete account").fetchSemanticsNode().boundsInRoot
+        assertThat(delete.top).isAtLeast(signOut.bottom)
+    }
+
+    @Test
+    fun deleteAccount_sendsTheAction() {
+        show(state(sheet = true))
+
+        rule.onNodeWithText("Delete account").performClick()
+
+        assertThat(actions).contains(CircleHubUiAction.DeleteAccountClicked)
     }
 }

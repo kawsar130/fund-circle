@@ -10,6 +10,7 @@ import kotlinx.serialization.Serializable
 sealed interface ScreenRoute {
     @Serializable data object Welcome : ScreenRoute
     @Serializable data object CircleHub : ScreenRoute
+    @Serializable data object DeleteAccount : ScreenRoute
     @Serializable data object CreateCircle : ScreenRoute
     @Serializable data class Dashboard(val fundId: String) : ScreenRoute
     @Serializable data class TransactionsLedger(val fundId: String) : ScreenRoute

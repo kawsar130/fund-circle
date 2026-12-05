@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
                 darkTheme = appearance.isDark(systemIsDark = isSystemInDarkTheme())
             ) {
                 Box {
-                    FundCircleNavHost()
+                    FundCircleNavHost(accountDeleted = intent.getBooleanExtra(EXTRA_ACCOUNT_DELETED, false))
                     // A change shown as saved that the server refused later, over any screen.
                     val rejections: WriteRejectionViewModel = hiltViewModel()
                     val rejectionState by rejections.uiState.collectAsStateWithLifecycle()
@@ -81,5 +81,10 @@ class MainActivity : ComponentActivity() {
         }
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = navigationBars)
         window.setBackgroundDrawable(ColorDrawable(background))
+    }
+
+    companion object {
+        /** Set when the app restarts after the account was deleted; Sign in says so. */
+        const val EXTRA_ACCOUNT_DELETED = "com.fundcircle.app.ACCOUNT_DELETED"
     }
 }
