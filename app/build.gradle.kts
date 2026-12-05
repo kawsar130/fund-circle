@@ -252,7 +252,6 @@ dependencies {
     implementation(libs.firebase.firestore.ktx)
     implementation(libs.firebase.messaging.ktx)
     implementation(libs.firebase.crashlytics.ktx)
-    implementation(libs.firebase.analytics.ktx)
 
     // Google Identity (Credential Manager)
     implementation(libs.androidx.credentials)
