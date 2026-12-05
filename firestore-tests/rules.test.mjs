@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { after, before, describe, test } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import {
-  arrayRemove, arrayUnion, collection, deleteDoc, doc, getDoc, getDocs, increment, query,
+  arrayRemove, arrayUnion, collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, increment, query,
   setDoc, setLogLevel, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 
@@ -584,4 +584,73 @@ describe('account deletion: only-ever-yours circles', () => {
   deny('any update setting hadOtherMembers back to false',
     () => updateDoc(doc(admin(), 'funds', F), { hadOtherMembers: false, updatedAt: NOW() }),
     () => seed({ hadOtherMembers: true }));
+});
+
+// --- Account deletion: the last admin leaves, erasing your own details, your empty count ---------
+
+/** A shared circle where only the admin is active; the other member is deactivated and stays listed. */
+async function seedLastOne() {
+  await seed({ memberEmails: ['admin@x.com', 'member@x.com'], memberCount: 1, hadOtherMembers: true });
+  await unsafe(`funds/${F}/members/invite-1`, { status: 'INACTIVE' });
+}
+
+/** Same shape as AccountRemoteDataSourceImpl.leaveAsLastAdmin. */
+function lastOneLeave(db, { email = 'admin@x.com', memberDoc = 'adminUid', fund = {} } = {}) {
+  const b = writeBatch(db);
+  b.update(doc(db, 'funds', F), {
+    memberEmails: arrayRemove(email), memberCount: increment(-1), isLocked: true, adminId: '', adminEmail: '',
+    updatedAt: NOW(), ...fund,
+  });
+  b.update(doc(db, `funds/${F}/members/${memberDoc}`), { status: 'LEFT', lastActiveAt: NOW() });
+  countUp(db, b, email, F, -1);
+  return b.commit();
+}
+
+const erase = (db, memberDoc, fields = {}) =>
+  updateDoc(doc(db, `funds/${F}/members/${memberDoc}`), { name: '', phone: '', updatedAt: NOW(), ...fields });
+
+const blankKyc = (db, memberDoc) => setDoc(doc(db, `funds/${F}/members/${memberDoc}/kyc/identity`), {
+  userId: memberDoc, nidNumber: '', nomineeName: '', nomineePhone: '', nomineeRelation: '', verifiedByAdmin: false,
+  updatedAt: NOW(),
+});
+
+/** The member left earlier (record LEFT, email off the circle) and had saved their National ID. */
+const afterLeavingWithKyc = async () => {
+  await afterSelfLeave()();
+  await env.withSecurityRulesDisabled((ctx) =>
+    setDoc(doc(ctx.firestore(), `funds/${F}/members/invite-1/kyc/identity`), kyc(true)));
+};
+
+describe('account deletion: leaving, erasing, counts', () => {
+  allow('last-one leave: admin alone (plus a deactivated member) removes own email, locks, clears admin, count -1',
+    () => lastOneLeave(admin()), seedLastOne);
+  deny('last-one leave that keeps adminEmail', () => lastOneLeave(admin(), { fund: { adminEmail: 'admin@x.com' } }), seedLastOne);
+  deny('last-one leave that does not lock', () => lastOneLeave(admin(), { fund: { isLocked: false } }), seedLastOne);
+  deny('last-one leave that removes another email',
+    () => lastOneLeave(admin(), { fund: { memberEmails: arrayRemove('admin@x.com', 'member@x.com') } }), seedLastOne);
+  deny('last-one leave by a non-admin', () => lastOneLeave(member(), { email: 'member@x.com', memberDoc: 'invite-1' }), seedLastOne);
+  deny("admin update by the old admin's email after a last-one leave", () => {
+    const back = as('freshUid', 'admin@x.com')();
+    return updateDoc(doc(back, `funds/${F}/members/invite-1`), { status: 'LEFT', updatedAt: NOW() });
+  }, async () => {
+    await seedLastOne();
+    await unsafe(`funds/${F}`, { memberEmails: ['member@x.com'], memberCount: 0, isLocked: true, adminId: '', adminEmail: '' });
+  });
+  allow('a former member erases name and phone on their own record', () => erase(member(), 'invite-1'), afterSelfLeave());
+  allow('a current member erases name and phone on their own record', () => erase(member(), 'invite-1'));
+  deny("erase of another person's member record", () => erase(member(), 'adminUid'), afterSelfLeave());
+  deny('erase that sets a non-empty name', () => erase(member(), 'invite-1', { name: 'Still me' }), afterSelfLeave());
+  deny('erase that also changes status', () => erase(member(), 'invite-1', { status: 'ACTIVE' }), afterSelfLeave());
+  allow('a former member blanks their own kyc/identity', () => blankKyc(member(), 'invite-1'), afterLeavingWithKyc);
+  allow('a former member reads their own kyc/identity', () => getDoc(doc(member(), `funds/${F}/members/invite-1/kyc/identity`)),
+    afterLeavingWithKyc);
+  deny("blanking someone else's kyc", () => blankKyc(member(), 'adminUid'), afterLeavingWithKyc);
+  allow('collection-group query on members where email == own email',
+    () => getDocs(query(collectionGroup(member(), 'members'), where('email', '==', 'member@x.com'))), afterSelfLeave());
+  deny('that query for another email',
+    () => getDocs(query(collectionGroup(member(), 'members'), where('email', '==', 'admin@x.com'))), afterSelfLeave());
+  allow('delete own circle_counts at 0', () => deleteDoc(doc(member(), 'circle_counts', 'member@x.com')), afterSelfLeave(0));
+  deny('delete own circle_counts at 1', () => deleteDoc(doc(member(), 'circle_counts', 'member@x.com')), afterSelfLeave(1));
+  deny("delete someone else's circle_counts",
+    () => deleteDoc(doc(member(), 'circle_counts', 'admin@x.com')), () => seed({}, { 'admin@x.com': 0, 'member@x.com': 0 }));
 });

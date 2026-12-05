@@ -395,6 +395,24 @@ service cloud.firestore {
         && leavesOneCircle(myEmail());
     }
 
+    // Account deletion: the admin of a shared circle where no one else is active leaves it last.
+    // Only their email comes off; the circle is locked and its admin cleared, so nobody, not even
+    // the same Google account signing up again, can manage it. The app checks no one is active.
+    function isLastAdminLeave() {
+      let before = resource.data;
+      let after = request.resource.data;
+      return isAdminOf(before)
+        && changed().hasOnly(['memberEmails', 'memberCount', 'isLocked', 'adminId', 'adminEmail', 'updatedAt'])
+        && after.memberEmails == before.memberEmails.removeAll([myEmail(), request.auth.token.email])
+        && after.memberEmails.size() == before.memberEmails.size() - 1
+        && after.isLocked == true
+        && after.adminId == ''
+        && after.adminEmail == ''
+        && after.memberCount == before.memberCount - 1
+        && after.memberCount >= 0
+        && leavesOneCircle(myEmail());
+    }
+
     match /funds/{fundId} {
       allow read: if isMemberOf(resource.data);
       allow create: if validNewFund(fundId);
@@ -405,7 +423,8 @@ service cloud.firestore {
                         || isDepositVoid(fundId)
                         || isExpenseVoid(fundId)
                         || isAdminGovernance()
-                        || isSelfLeave());
+                        || isSelfLeave()
+                        || isLastAdminLeave());
       allow delete: if isOnlyEverMine(resource.data); // Zero hard deletes (Invariant 4), one exception
 
       // -------------------------------------------------------------
@@ -473,8 +492,20 @@ service cloud.firestore {
           && changed().hasOnly(['status', 'lastActiveAt', 'name', 'phone'])
           && (!changed().hasAny(['status'])
               || (request.resource.data.status == 'LEFT'
-                  && !isAdminOf(fund)
+                  // The admin may go Left only as the last one, with the circle's admin cleared.
+                  && (!isAdminOf(fund) || getAfter(fundPath(fundId)).data.adminEmail == '')
                   && !isMemberOf(getAfter(fundPath(fundId)).data)));
+      }
+
+      // Account deletion: anyone may blank the name and phone on member records with their own
+      // email, in any circle, still a member or not. Nothing else changes, and only to empty.
+      function isOwnDetailsErase() {
+        let after = request.resource.data;
+        return hasEmail()
+          && resource.data.email.lower() == myEmail()
+          && changed().hasOnly(['name', 'phone', 'updatedAt'])
+          && after.get('name', '') == ''
+          && after.get('phone', '') == '';
       }
 
       // Per-member aggregates move only with the deposit named in the fund's
@@ -510,7 +541,7 @@ service cloud.firestore {
         allow read: if isMemberOf(get(fundPath(fundId)).data);
         allow create: if isCreatorMemberCreate(memberDocId) || isInviteCreate(memberDocId);
         allow update: if isAdminMemberUpdate() || isSelfMemberUpdate()
-                      || isContributionChange(memberDocId);
+                      || isContributionChange(memberDocId) || isOwnDetailsErase();
         allow delete: if isOnlyEverMine(get(fundPath(fundId)).data);
 
         // Strictly Admin-or-owner KYC identity PII
@@ -628,7 +659,8 @@ service cloud.firestore {
 
       allow read: if isAuthenticated();
       allow create, update: if isCountMove();
-      allow delete: if false;
+      // Account deletion: the owner removes their own count once it is back to zero.
+      allow delete: if hasEmail() && email == myEmail() && resource.data.count == 0;
     }
 
     // User profile & invitations: owner only
@@ -638,6 +670,12 @@ service cloud.firestore {
       match /invitations/{invitationId} {
         allow read, write: if isAuthenticated() && request.auth.uid == userId;
       }
+    }
+
+    // Account deletion: a person finds their member records in every circle, including ones they
+    // left, by a collection-group query on their own email.
+    match /{path=**}/members/{memberDocId} {
+      allow read: if hasEmail() && resource.data.email == myEmail();
     }
 
     // Default deny: all unmapped paths are rejected
