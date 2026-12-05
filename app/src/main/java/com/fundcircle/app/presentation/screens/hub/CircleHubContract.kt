@@ -47,6 +47,7 @@ sealed interface CircleHubUiAction : UiAction {
     data object DismissAccount : CircleHubUiAction
     /** "Sign out" in the account sheet: asks for confirmation first. */
     data object SignOutClicked : CircleHubUiAction
+    data object DeleteAccountClicked : CircleHubUiAction
     data object ConfirmSignOut : CircleHubUiAction
     data object DismissSignOut : CircleHubUiAction
 }
@@ -55,5 +56,6 @@ sealed interface CircleHubUiEffect : UiEffect {
     data class NavigateToDashboard(val fundId: String) : CircleHubUiEffect
     data object NavigateToCreateCircle : CircleHubUiEffect
     data object NavigateToAuth : CircleHubUiEffect
+    data object NavigateToDeleteAccount : CircleHubUiEffect
     data class ShowSnackbar(val message: UiText) : CircleHubUiEffect
 }

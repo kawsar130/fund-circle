@@ -95,6 +95,10 @@ class CircleHubViewModel @Inject constructor(
             is CircleHubUiAction.OpenAccount -> setState { copy(showAccountSheet = true) }
             is CircleHubUiAction.DismissAccount -> setState { copy(showAccountSheet = false) }
             is CircleHubUiAction.SignOutClicked -> setState { copy(showAccountSheet = false, showSignOutConfirm = true) }
+            is CircleHubUiAction.DeleteAccountClicked -> {
+                setState { copy(showAccountSheet = false) }
+                sendEffect(CircleHubUiEffect.NavigateToDeleteAccount)
+            }
             is CircleHubUiAction.DismissSignOut -> setState { copy(showSignOutConfirm = false) }
             is CircleHubUiAction.ConfirmSignOut -> handleSignOut()
         }

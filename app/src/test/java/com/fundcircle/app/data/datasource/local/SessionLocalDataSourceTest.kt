@@ -10,6 +10,7 @@ import org.junit.Test
 class SessionLocalDataSourceTest {
 
     private val storage = mutableMapOf<String, Any?>()
+    private var commits = 0
     private val fakeEditor = object : SharedPreferences.Editor {
         private val pending = mutableMapOf<String, Any?>()
         private var clearRequested = false
@@ -35,6 +36,7 @@ class SessionLocalDataSourceTest {
         }
 
         override fun commit(): Boolean {
+            commits++
             apply()
             return true
         }
@@ -156,5 +158,15 @@ class SessionLocalDataSourceTest {
 
         assertThat(dataSource.getActiveCircleId()).isEqualTo("fund-active-999")
         assertThat(dataSource.getUserSession()?.activeCircleId).isEqualTo("fund-active-999")
+    }
+
+    @Test
+    fun clearSession_isWrittenAtOnce() {
+        // After deleting an account the app ends its process straight away; a queued apply() could be lost,
+        // and the next start would load the old session.
+        val before = commits
+        dataSource.clearSession()
+
+        assertThat(commits).isEqualTo(before + 1)
     }
 }

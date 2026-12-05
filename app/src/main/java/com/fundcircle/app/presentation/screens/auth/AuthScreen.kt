@@ -44,6 +44,7 @@ fun AuthScreen(
     onNavigateToHub: () -> Unit,
     onNavigateToDashboard: (String) -> Unit,
     modifier: Modifier = Modifier,
+    accountDeleted: Boolean = false,
     viewModel: AuthViewModel = hiltViewModel(),
     googleAuthClient: GoogleAuthClient? = null
 ) {
@@ -89,7 +90,8 @@ fun AuthScreen(
     SignInContent(
         state = uiState,
         onSignIn = { viewModel.onAction(AuthUiAction.SignInClicked) },
-        modifier = modifier
+        modifier = modifier,
+        accountDeleted = accountDeleted
     )
 }
 
@@ -98,7 +100,9 @@ fun AuthScreen(
 fun SignInContent(
     state: AuthUiState,
     onSignIn: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Shown once after the app restarts from deleting the account. */
+    accountDeleted: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
     Box(
@@ -138,11 +142,12 @@ fun SignInContent(
             )
             // At least 48dp so the layout doesn't jump when an error appears; taller when the text needs it.
             Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 12.dp), contentAlignment = Alignment.TopCenter) {
-                state.errorMessage?.let { error ->
+                val message = state.errorMessage?.asString() ?: if (accountDeleted) stringResource(R.string.delete_account_done) else null
+                message?.let {
                     Text(
-                        text = error.asString(),
+                        text = it,
                         style = FundCircleType.rowDetail,
-                        color = colors.error,
+                        color = if (state.errorMessage != null) colors.error else colors.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                     )

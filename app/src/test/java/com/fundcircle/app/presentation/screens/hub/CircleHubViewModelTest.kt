@@ -310,4 +310,15 @@ class CircleHubViewModelTest {
 
         assertThat(viewModel.uiState.value.managedCircles).containsExactly(updatedManagedCircle)
     }
+
+    @Test
+    fun deleteAccountClicked_closesTheSheet_andOpensDeleteAccount() = runTest {
+        viewModel.onAction(CircleHubUiAction.OpenAccount)
+
+        viewModel.uiEffect.test {
+            viewModel.onAction(CircleHubUiAction.DeleteAccountClicked)
+            assertThat(awaitItem()).isEqualTo(CircleHubUiEffect.NavigateToDeleteAccount)
+        }
+        assertThat(viewModel.uiState.value.showAccountSheet).isFalse()
+    }
 }

@@ -30,6 +30,8 @@ sealed class FundCircleError(override val message: String) : Exception(message) 
         data object NotAuthorized : Authorization("You do not have administrative permission for this action.")
         /** Firebase deletes an account only after a recent sign-in; sign in again and retry. */
         data object RecentSignInRequired : Authorization("Please sign in again to delete your account.")
+        /** Signed in again with a different Google account than the one being deleted. */
+        data object WrongAccount : Authorization("Choose the Google account you signed in with.")
     }
 
     sealed class Conflict(override val message: String) : FundCircleError(message) {

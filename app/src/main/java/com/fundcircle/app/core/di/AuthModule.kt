@@ -1,5 +1,6 @@
 package com.fundcircle.app.core.di
 
+import com.fundcircle.app.data.datasource.local.FirestoreLocalDataEraser
 import com.fundcircle.app.data.datasource.local.SessionLocalDataSource
 import com.fundcircle.app.data.datasource.local.SessionLocalDataSourceImpl
 import com.fundcircle.app.data.datasource.remote.AccountRemoteDataSource
@@ -10,6 +11,7 @@ import com.fundcircle.app.data.repository.AccountRepositoryImpl
 import com.fundcircle.app.data.repository.AuthRepositoryImpl
 import com.fundcircle.app.domain.repository.AccountRepository
 import com.fundcircle.app.domain.repository.AuthRepository
+import com.fundcircle.app.domain.repository.LocalDataEraser
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -43,6 +45,12 @@ abstract class AuthModule {
     abstract fun bindAccountRepository(
         impl: AccountRepositoryImpl
     ): AccountRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindLocalDataEraser(
+        impl: FirestoreLocalDataEraser
+    ): LocalDataEraser
 
     @Binds
     @Singleton

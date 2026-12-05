@@ -4,8 +4,10 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -87,5 +89,19 @@ class SignInScreenTest {
         val results = mutableListOf<TextLayoutResult>()
         rule.onNodeWithText(long).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(results)
         assertThat(results.single().didOverflowHeight).isFalse()
+    }
+
+    @Test
+    fun signIn_afterDeletion_saysYourAccountWasDeleted() {
+        rule.setContent { FundCircleTheme(darkTheme = false) { SignInContent(state = AuthUiState(), onSignIn = {}, accountDeleted = true) } }
+
+        rule.onNodeWithText(text(R.string.delete_account_done)).assertExists()
+    }
+
+    @Test
+    fun signIn_normally_saysNothingExtra() {
+        show()
+
+        rule.onAllNodesWithText(text(R.string.delete_account_done)).assertCountEquals(0)
     }
 }

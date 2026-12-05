@@ -11,6 +11,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -20,6 +22,7 @@ import com.fundcircle.app.core.theme.isDark
 import com.fundcircle.app.presentation.common.WriteRejectionUiAction
 import com.fundcircle.app.presentation.common.WriteRejectionViewModel
 import com.fundcircle.app.presentation.components.WriteRejectionNotice
+import com.fundcircle.app.presentation.navigation.AccountDeletedFlag
 import com.fundcircle.app.presentation.navigation.FundCircleNavHost
 import com.fundcircle.app.presentation.theme.DarkColorScheme
 import com.fundcircle.app.presentation.theme.DarkNavigationScrim
@@ -35,9 +38,13 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var themePreferenceManager: ThemePreferenceManager
 
+    /** True only on the fresh start after deleting the account, until the person leaves Sign in. */
+    private var accountDeleted by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        accountDeleted = AccountDeletedFlag.consume(intent, restored = savedInstanceState != null)
         applySavedAppearanceToWindow()
 
         setContent {
@@ -46,7 +53,7 @@ class MainActivity : ComponentActivity() {
                 darkTheme = appearance.isDark(systemIsDark = isSystemInDarkTheme())
             ) {
                 Box {
-                    FundCircleNavHost()
+                    FundCircleNavHost(accountDeleted = accountDeleted, onAccountDeletedSeen = { accountDeleted = false })
                     // A change shown as saved that the server refused later, over any screen.
                     val rejections: WriteRejectionViewModel = hiltViewModel()
                     val rejectionState by rejections.uiState.collectAsStateWithLifecycle()
@@ -81,5 +88,10 @@ class MainActivity : ComponentActivity() {
         }
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = navigationBars)
         window.setBackgroundDrawable(ColorDrawable(background))
+    }
+
+    companion object {
+        /** Set when the app restarts after the account was deleted; Sign in says so. */
+        const val EXTRA_ACCOUNT_DELETED = "com.fundcircle.app.ACCOUNT_DELETED"
     }
 }

@@ -2,11 +2,13 @@ package com.fundcircle.app.presentation.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.fundcircle.app.presentation.screens.account.DeleteAccountRoute
 import com.fundcircle.app.presentation.screens.auth.AuthScreen
 import com.fundcircle.app.presentation.screens.create.CreateCircleRoute
 import com.fundcircle.app.presentation.screens.dashboard.DashboardRoute
@@ -24,6 +26,10 @@ import com.fundcircle.app.presentation.screens.settings.SettingsRoute
 @Composable
 fun FundCircleNavHost(
     modifier: Modifier = Modifier,
+    /** The app was restarted after the account was deleted: Sign in says so. */
+    accountDeleted: Boolean = false,
+    /** Sign in was left behind: don't say it again, even after a later sign-out. */
+    onAccountDeletedSeen: () -> Unit = {},
     navController: NavHostController = rememberNavController()
 ) {
     NavHost(
@@ -33,12 +39,15 @@ fun FundCircleNavHost(
     ) {
         composable<ScreenRoute.Welcome> {
             AuthScreen(
+                accountDeleted = accountDeleted,
                 onNavigateToHub = {
+                    onAccountDeletedSeen()
                     navController.navigate(ScreenRoute.CircleHub) {
                         popUpTo(ScreenRoute.Welcome) { inclusive = true }
                     }
                 },
                 onNavigateToDashboard = { fundId ->
+                    onAccountDeletedSeen()
                     CircleNavigation.openRememberedCircle(navController, fundId)
                 }
             )
@@ -56,7 +65,16 @@ fun FundCircleNavHost(
                     navController.navigate(ScreenRoute.Welcome) {
                         popUpTo(0) { inclusive = true }
                     }
-                }
+                },
+                onNavigateToDeleteAccount = { navController.navigate(ScreenRoute.DeleteAccount) }
+            )
+        }
+
+        composable<ScreenRoute.DeleteAccount> {
+            val context = LocalContext.current
+            DeleteAccountRoute(
+                onNavigateBack = { navController.popBackStack() },
+                onAccountDeleted = { restartAfterAccountDeletion(context) }
             )
         }
 
