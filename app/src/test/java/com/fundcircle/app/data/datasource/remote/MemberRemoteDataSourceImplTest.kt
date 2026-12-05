@@ -188,7 +188,9 @@ class MemberRemoteDataSourceImplTest {
 
         dataSource.toggleMemberStatus(fundId, memberDocId, "member@example.com", "ACTIVE", memberCountChange = 1, circleChange = 1)
 
-        assertThat(fundUpdate.captured.keys).containsExactly("memberCount", "memberEmails", "updatedAt")
+        // Someone else is on the circle again, so it is shared for good (its history can't be deleted).
+        assertThat(fundUpdate.captured.keys).containsExactly("memberCount", "memberEmails", "hadOtherMembers", "updatedAt")
+        assertThat(fundUpdate.captured["hadOtherMembers"]).isEqualTo(true)
         assertThat(incremented).containsExactly(1L, 1L)
         verify(exactly = 1) { FieldValue.arrayUnion("member@example.com") }
         verify(exactly = 1) { batch.set(countDoc, any<Map<String, Any>>(), SetOptions.merge()) }
@@ -256,7 +258,7 @@ class MemberRemoteDataSourceImplTest {
         assertThat(memberUpdate.captured["status"]).isEqualTo("ACTIVE")
         assertThat(memberUpdate.captured["name"]).isEqualTo("QA Member")
         assertThat(memberUpdate.captured["phone"]).isEqualTo("01700000001")
-        assertThat(fundUpdate.captured.keys).containsExactly("memberCount", "memberEmails", "updatedAt")
+        assertThat(fundUpdate.captured.keys).containsExactly("memberCount", "memberEmails", "hadOtherMembers", "updatedAt")
         assertThat(incremented).containsExactly(1L, 1L) // memberCount and the circle count
         verify(exactly = 1) { batch.set(countDoc, any<Map<String, Any>>(), SetOptions.merge()) }
         verify(exactly = 1) { batch.commit() }
@@ -285,4 +287,26 @@ class MemberRemoteDataSourceImplTest {
 
         assertThat(lateRefusal()).isEqualTo(WriteKind.LEAVE)
     }
+
+    @Test
+    fun inviteMember_marksTheCircleAsShared() = runTest {
+        val fundUpdate = slot<Map<String, Any>>()
+        every { membersCollection.document("invite-2") } returns memberDoc
+        every { batch.update(fundDoc, capture(fundUpdate)) } returns batch
+
+        dataSource.inviteMember(fundId, CircleMemberDto(userId = "invite-2", email = "member@example.com"))
+
+        assertThat(fundUpdate.captured["hadOtherMembers"]).isEqualTo(true)
+    }
+
+    @Test
+    fun rejoinMember_marksTheCircleAsShared() = runTest {
+        val fundUpdate = slot<Map<String, Any>>()
+        every { batch.update(fundDoc, capture(fundUpdate)) } returns batch
+
+        dataSource.rejoinMember(fundId, memberDocId, "member@example.com", "QA Member", "01700000001", emailInCircle = false)
+
+        assertThat(fundUpdate.captured["hadOtherMembers"]).isEqualTo(true)
+    }
 }
+

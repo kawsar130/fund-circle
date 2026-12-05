@@ -252,4 +252,16 @@ class FundRepositoryImplTest {
 
         repository.createCircle("Name", Currency.BDT, null)
     }
+
+    @Test
+    fun createCircle_writesACircleThatHasNeverHadAnotherMember() = runTest {
+        val circleSlot = slot<FundCircleDto>()
+        coEvery { fundRemoteDataSource.observeUserCircles(sampleSession.email) } returns flowOf(emptyList())
+        coEvery { fundRemoteDataSource.createCircle(capture(circleSlot), any()) } returns Result.success(Unit)
+
+        repository.createCircle(name = "Mine", currency = Currency.BDT, description = null)
+
+        assertThat(circleSlot.captured.hadOtherMembers).isEqualTo(false)
+    }
 }
+

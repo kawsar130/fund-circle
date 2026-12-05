@@ -17,5 +17,10 @@ data class FundCircle(
     val totalExpenses: Long,
     val recordedBalance: Long,
     val isLocked: Boolean,
-    val createdAt: Long
+    val createdAt: Long,
+    /**
+     * Whether anyone but the creator was ever added. A circle that never was can be deleted with its
+     * entries when its admin deletes their account (the one exception to Invariant 4).
+     */
+    val hadOtherMembers: Boolean = true
 )
