@@ -40,6 +40,8 @@ sealed interface DeleteAccountUiAction : UiAction {
     data object ConfirmClicked : DeleteAccountUiAction
     data class SignedIn(val idToken: String) : DeleteAccountUiAction
     data object SignInCancelled : DeleteAccountUiAction
+    /** Google couldn't give a fresh sign-in, for the reason given. */
+    data class SignInFailed(val reason: UiText) : DeleteAccountUiAction
     data object RetryLoad : DeleteAccountUiAction
     data object Back : DeleteAccountUiAction
 }

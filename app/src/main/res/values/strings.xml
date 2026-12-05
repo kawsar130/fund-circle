@@ -413,6 +413,7 @@
     <string name="delete_account_confirm_body">This can\'t be undone.</string>
     <string name="delete_account_confirm_action">Delete</string>
     <string name="delete_account_failed">Couldn\'t finish deleting your account. Try again.</string>
+    <string name="delete_account_wrong_account">Choose the Google account you signed in with.</string>
     <string name="delete_account_load_failed">Couldn\'t load your circles.</string>
     <string name="delete_account_done">Your account was deleted.</string>
 </resources>

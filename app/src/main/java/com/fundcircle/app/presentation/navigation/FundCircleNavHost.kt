@@ -28,6 +28,8 @@ fun FundCircleNavHost(
     modifier: Modifier = Modifier,
     /** The app was restarted after the account was deleted: Sign in says so. */
     accountDeleted: Boolean = false,
+    /** Sign in was left behind: don't say it again, even after a later sign-out. */
+    onAccountDeletedSeen: () -> Unit = {},
     navController: NavHostController = rememberNavController()
 ) {
     NavHost(
@@ -39,11 +41,13 @@ fun FundCircleNavHost(
             AuthScreen(
                 accountDeleted = accountDeleted,
                 onNavigateToHub = {
+                    onAccountDeletedSeen()
                     navController.navigate(ScreenRoute.CircleHub) {
                         popUpTo(ScreenRoute.Welcome) { inclusive = true }
                     }
                 },
                 onNavigateToDashboard = { fundId ->
+                    onAccountDeletedSeen()
                     CircleNavigation.openRememberedCircle(navController, fundId)
                 }
             )

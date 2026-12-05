@@ -6,6 +6,7 @@ import com.fundcircle.app.data.dto.toDomain
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.repository.AccountRepository
 import com.fundcircle.app.domain.repository.MemberRecordRef
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -56,6 +57,9 @@ class AccountRepositoryImpl @Inject constructor(
             throw e
         } catch (e: FirebaseAuthRecentLoginRequiredException) {
             Result.failure(FundCircleError.Authorization.RecentSignInRequired)
+        } catch (e: FirebaseAuthInvalidUserException) {
+            // Signing in again with a different Google account than the one being deleted.
+            Result.failure(if (e.errorCode == "ERROR_USER_MISMATCH") FundCircleError.Authorization.WrongAccount else e)
         } catch (e: Exception) {
             Result.failure(e)
         }

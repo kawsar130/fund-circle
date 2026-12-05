@@ -44,7 +44,9 @@ class SessionLocalDataSourceImpl @Inject constructor(
     }
 
     override fun clearSession() {
-        prefs.edit().clear().apply()
+        // Written at once: after deleting an account the process ends straight away, and a queued
+        // apply() could be lost, so the next start would load the old session.
+        prefs.edit().clear().commit()
         _sessionFlow.value = null
     }
 

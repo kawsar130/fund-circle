@@ -4,6 +4,9 @@ import androidx.lifecycle.viewModelScope
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.core.network.NetworkMonitor
+import com.fundcircle.app.domain.model.CircleInDeletion
+import com.fundcircle.app.domain.model.DeletionCase
+import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.repository.LocalDataEraser
 import com.fundcircle.app.domain.usecase.DeleteAccountUseCase
 import com.fundcircle.app.domain.usecase.LoadDeletionPlanUseCase
@@ -27,7 +30,7 @@ class DeleteAccountViewModel @Inject constructor(
 
     override fun onAction(action: DeleteAccountUiAction) {
         when (action) {
-            is DeleteAccountUiAction.PickAdmin -> setState { copy(pickingFor = action.fundId) }
+            is DeleteAccountUiAction.PickAdmin -> setState { if (isDeleting) this else copy(pickingFor = action.fundId) }
             is DeleteAccountUiAction.AdminChosen -> setState {
                 val fundId = pickingFor ?: return@setState this
                 copy(chosenAdmins = chosenAdmins + (fundId to action.member), pickingFor = null)
@@ -41,6 +44,7 @@ class DeleteAccountViewModel @Inject constructor(
             }
             is DeleteAccountUiAction.SignedIn -> delete(action.idToken)
             DeleteAccountUiAction.SignInCancelled -> Unit // Nothing has changed: the run starts with the sign-in.
+            is DeleteAccountUiAction.SignInFailed -> setState { copy(error = action.reason) }
             DeleteAccountUiAction.RetryLoad -> load()
             DeleteAccountUiAction.Back -> if (!uiState.value.isDeleting) sendEffect(DeleteAccountUiEffect.NavigateBack)
         }
@@ -50,7 +54,7 @@ class DeleteAccountViewModel @Inject constructor(
         setState { copy(isLoading = true, loadError = null) }
         viewModelScope.launch {
             loadDeletionPlan().fold(
-                onSuccess = { plan -> setState { copy(isLoading = false, circles = plan) } },
+                onSuccess = { plan -> setState { withPlan(plan).copy(isLoading = false) } },
                 onFailure = { setState { copy(isLoading = false, loadError = UiText.StringResource(R.string.delete_account_load_failed)) } }
             )
         }
@@ -66,8 +70,13 @@ class DeleteAccountViewModel @Inject constructor(
                     runCatching { localDataEraser.eraseCachedData() }
                     sendEffect(DeleteAccountUiEffect.AccountDeleted)
                 },
-                onFailure = {
-                    setState { copy(isDeleting = false, error = UiText.StringResource(R.string.delete_account_failed)) }
+                onFailure = { failure ->
+                    val message = if (failure == FundCircleError.Authorization.WrongAccount) {
+                        R.string.delete_account_wrong_account
+                    } else {
+                        R.string.delete_account_failed
+                    }
+                    setState { copy(isDeleting = false, error = UiText.StringResource(message)) }
                     // What is left may have changed (a circle already left, a new admin already set).
                     refreshPlan()
                 }
@@ -76,6 +85,16 @@ class DeleteAccountViewModel @Inject constructor(
     }
 
     private suspend fun refreshPlan() {
-        loadDeletionPlan().onSuccess { plan -> setState { copy(circles = plan) } }
+        loadDeletionPlan().onSuccess { plan -> setState { withPlan(plan) } }
+    }
+
+    /** A new plan keeps only the choices that still hold: a circle still handed over, to someone still active. */
+    private fun DeleteAccountUiState.withPlan(plan: List<CircleInDeletion>): DeleteAccountUiState {
+        val stillValid = chosenAdmins.filter { (fundId, chosen) ->
+            plan.any { item ->
+                item.circle.id == fundId && item.case == DeletionCase.HAND_OVER && item.candidates.any { it.userId == chosen.userId }
+            }
+        }
+        return copy(circles = plan, chosenAdmins = stillValid)
     }
 }

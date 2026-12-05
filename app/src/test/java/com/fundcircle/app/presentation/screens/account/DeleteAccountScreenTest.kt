@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -121,5 +122,31 @@ class DeleteAccountScreenTest {
         show(loaded.copy(error = UiText.StringResource(R.string.delete_account_failed)))
 
         rule.onNodeWithText(text(R.string.delete_account_failed)).performScrollTo().assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi", fontScale = 2.0f)
+    fun aLongCircleName_atLargeText_stillShowsWhatHappens() {
+        val long = "A circle name that is fifty characters long, ok!!"
+        show(DeleteAccountUiState(isLoading = false, circles = listOf(
+            CircleInDeletion(circle(long), DeletionCase.LAST_ONE, null),
+            CircleInDeletion(circle("x$long".take(50)), DeletionCase.HAND_OVER, null, candidates = listOf(nasrin))
+        )))
+
+        // The texts themselves, not their merged rows: each must get room enough to read.
+        // (Before the two-line rows the explanation got 0dp beside a long name.)
+        listOf(text(R.string.delete_account_case_last_one) to 120.dp, text(R.string.delete_account_choose) to 48.dp).forEach { (line, least) ->
+            rule.onNodeWithText(line, useUnmergedTree = true).performScrollTo()
+            val width = rule.onNodeWithText(line, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.width
+            assertThat(with(rule.density) { width.toDp() }).isAtLeast(least)
+        }
+    }
+
+    @Test
+    fun theNewAdminRow_namesWhoWasChosen() {
+        show(loaded.copy(chosenAdmins = mapOf("Family pot" to nasrin)))
+
+        rule.onNode(hasText("Family pot") and hasText("Nasrin Akter") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .performScrollTo().assertExists()
     }
 }

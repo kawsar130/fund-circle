@@ -30,7 +30,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.fundcircle.app.R
 import com.fundcircle.app.data.datasource.remote.GoogleAuthClient
 import com.fundcircle.app.data.datasource.remote.GoogleSignInResult
@@ -42,6 +45,7 @@ import com.fundcircle.app.presentation.components.ChoiceSheet
 import com.fundcircle.app.presentation.components.ConfirmDialog
 import com.fundcircle.app.presentation.components.EmptyState
 import com.fundcircle.app.presentation.components.FieldRow
+import com.fundcircle.app.presentation.components.LinkRow
 import com.fundcircle.app.presentation.components.Panel
 import com.fundcircle.app.presentation.components.PanelLabel
 import com.fundcircle.app.presentation.components.PrimaryButton
@@ -49,6 +53,7 @@ import com.fundcircle.app.presentation.components.RoundIconButton
 import com.fundcircle.app.presentation.components.ScreenTitle
 import com.fundcircle.app.presentation.components.StatusLine
 import com.fundcircle.app.presentation.components.TopBar
+import com.fundcircle.app.presentation.components.topDivider
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
 
@@ -66,15 +71,21 @@ fun DeleteAccountRoute(
         googleAuthClient ?: GoogleAuthClient(CredentialManager.create(context))
     }
 
-    LaunchedEffect(viewModel.uiEffect) {
-        viewModel.uiEffect.collect { effect ->
-            when (effect) {
-                DeleteAccountUiEffect.NavigateBack -> onNavigateBack()
-                DeleteAccountUiEffect.AccountDeleted -> onAccountDeleted()
-                // Firebase deletes an account only after a fresh sign-in, so ask Google first.
-                DeleteAccountUiEffect.RequestSignIn -> when (val result = authClient.getGoogleIdToken(context)) {
-                    is GoogleSignInResult.Success -> viewModel.onAction(DeleteAccountUiAction.SignedIn(result.idToken))
-                    else -> viewModel.onAction(DeleteAccountUiAction.SignInCancelled) // Cancelled or failed: nothing changed.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    // Only while the screen is visible: Android refuses to start the app afresh from the background,
+    // so a deletion that finishes while the person is elsewhere restarts it when they come back.
+    LaunchedEffect(viewModel.uiEffect, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.uiEffect.collect { effect ->
+                when (effect) {
+                    DeleteAccountUiEffect.NavigateBack -> onNavigateBack()
+                    DeleteAccountUiEffect.AccountDeleted -> onAccountDeleted()
+                    // Firebase deletes an account only after a fresh sign-in, so ask Google first.
+                    DeleteAccountUiEffect.RequestSignIn -> when (val result = authClient.getGoogleIdToken(context)) {
+                        is GoogleSignInResult.Success -> viewModel.onAction(DeleteAccountUiAction.SignedIn(result.idToken))
+                        is GoogleSignInResult.Failure -> viewModel.onAction(DeleteAccountUiAction.SignInFailed(result.error))
+                        GoogleSignInResult.Cancelled -> viewModel.onAction(DeleteAccountUiAction.SignInCancelled)
+                    }
                 }
             }
         }
@@ -172,13 +183,13 @@ private fun DeleteAccountContent(state: DeleteAccountUiState, onAction: (DeleteA
             Panel {
                 state.needsNewAdmin.forEachIndexed { index, item ->
                     val chosen = state.chosenAdmins[item.circle.id]
-                    FieldRow(
-                        label = item.circle.name,
-                        value = chosen?.let { MemberNames.display(it.name).ifBlank { it.email } },
-                        placeholder = stringResource(R.string.delete_account_choose),
+                    // Two lines, so a long circle name never squeezes out who takes over.
+                    LinkRow(
+                        text = item.circle.name,
+                        detail = chosen?.let { MemberNames.display(it.name).ifBlank { it.email } }
+                            ?: stringResource(R.string.delete_account_choose),
                         onClick = { onAction(DeleteAccountUiAction.PickAdmin(item.circle.id)) },
-                        showDivider = index > 0,
-                        enabled = !state.isDeleting
+                        showDivider = index > 0
                     )
                 }
             }
@@ -235,5 +246,17 @@ private fun CircleCaseRow(item: CircleInDeletion, state: DeleteAccountUiState, s
         DeletionCase.LAST_ONE -> stringResource(R.string.delete_account_case_last_one)
         DeletionCase.LEAVE -> stringResource(R.string.delete_account_case_leave)
     }
-    FieldRow(label = item.circle.name, value = line, showDivider = showDivider)
+    // The circle's name above what happens to it, so a long name never squeezes the line out.
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
+            .topDivider(showDivider, colors.outlineVariant, DesignTokens.RowPaddingHorizontal)
+            .semantics(mergeDescendants = true) {}
+            .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = 13.dp)
+    ) {
+        Text(text = item.circle.name, style = FundCircleType.rowTitle, color = colors.onSurface)
+        Text(text = line, style = FundCircleType.rowDetail, color = colors.onSurfaceVariant)
+    }
 }

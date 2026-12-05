@@ -4,6 +4,7 @@ import com.fundcircle.app.data.datasource.remote.AccountRemoteDataSource
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.repository.MemberRecordRef
 import com.google.common.truth.Truth.assertThat
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -62,5 +63,14 @@ class AccountRepositoryImplTest {
         )
 
         results.forEach { assertThat(it.exceptionOrNull()).isEqualTo(boom) }
+    }
+
+    @Test
+    fun reauthenticate_withAnotherGoogleAccount_isWrongAccount() = runTest {
+        coEvery { remote.reauthenticate(any()) } throws FirebaseAuthInvalidUserException("ERROR_USER_MISMATCH", "different user")
+
+        val result = repository.reauthenticate("token")
+
+        assertThat(result.exceptionOrNull()).isEqualTo(FundCircleError.Authorization.WrongAccount)
     }
 }

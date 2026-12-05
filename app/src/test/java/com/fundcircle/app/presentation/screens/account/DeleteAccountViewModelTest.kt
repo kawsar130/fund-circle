@@ -9,6 +9,7 @@ import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.DeletionCase
 import com.fundcircle.app.domain.model.FundCircle
+import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.repository.LocalDataEraser
@@ -189,5 +190,48 @@ class DeleteAccountViewModelTest {
         advanceUntilIdle()
 
         coVerify(exactly = 0) { eraser.eraseCachedData() }
+    }
+
+    @Test
+    fun aChosenAdminWhoLeft_isDroppedAfterAFailedRun() = runTest(dispatcher) {
+        val rahim = nasrin.copy(userId = "r", email = "r@x.com", name = "Rahim")
+        coEvery { loadPlan() } returns Result.success(listOf(CircleInDeletion(circle("shared"), DeletionCase.HAND_OVER, null, candidates = listOf(nasrin, rahim))))
+        coEvery { deleteAccount(any(), any()) } returns Result.failure(IllegalStateException("Rahim left"))
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onAction(DeleteAccountUiAction.PickAdmin("shared"))
+        vm.onAction(DeleteAccountUiAction.AdminChosen(rahim))
+        coEvery { loadPlan() } returns Result.success(listOf(CircleInDeletion(circle("shared"), DeletionCase.HAND_OVER, null, candidates = listOf(nasrin))))
+
+        vm.onAction(DeleteAccountUiAction.SignedIn("token"))
+        advanceUntilIdle()
+
+        // The row asks again instead of naming someone who can no longer take over.
+        assertThat(vm.uiState.value.chosenAdmins).isEmpty()
+        assertThat(vm.uiState.value.canDelete).isFalse()
+    }
+
+    @Test
+    fun aGoogleSignInFailure_saysWhy() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+        val why = UiText.StringResource(R.string.auth_error_network)
+
+        vm.onAction(DeleteAccountUiAction.SignInFailed(why))
+
+        assertThat(vm.uiState.value.error).isEqualTo(why)
+        coVerify(exactly = 0) { deleteAccount(any(), any()) }
+    }
+
+    @Test
+    fun signingInWithAnotherAccount_saysWhichToChoose() = runTest(dispatcher) {
+        coEvery { deleteAccount(any(), any()) } returns Result.failure(FundCircleError.Authorization.WrongAccount)
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onAction(DeleteAccountUiAction.SignedIn("token"))
+        advanceUntilIdle()
+
+        assertThat(vm.uiState.value.error).isEqualTo(UiText.StringResource(R.string.delete_account_wrong_account))
     }
 }
