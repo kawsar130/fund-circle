@@ -70,28 +70,40 @@ To ensure automated approval by Google Play Review without policy flags:
 | :--- | :---: | :---: | :--- | :---: |
 | **Name** | Yes | **No** | App functionality (member roster display) | No |
 | **Email Address** | Yes | **No** | Account management, authentication, and invitations | No |
-| **Financial Info (Ledger records)** | Yes | **No** | App functionality (bookkeeping & balances) | No |
+| **Phone Number** | Yes | **No** | App functionality (member contact details) | No |
+| **Other personal info** (National ID number; nominee name, relationship and phone) | Yes, optional | **No** | App functionality (member details, visible only to the member and the circle's admin) | No |
+| **Financial Info: Other** (ledger records: deposits, expenses, balances) | Yes | **No** | App functionality (bookkeeping & balances) | No |
 | **User ID** | Yes | **No** | Account identification & session management | No |
 | **Crash Logs & Diagnostics** | Yes | **No** | App stability & performance tracking via Crashlytics | No |
 
 - **Encryption in Transit:** Yes (All network traffic uses TLS 1.3 / HTTPS).
-- **Data Deletion Mechanism:** Yes (Users can request account and data deletion directly in-app or via the web).
+- **Data Deletion Mechanism:** Yes. Users can delete their account in the app (Your circles → their initials → Delete account) or request it at `https://fund-circle-app.web.app/delete-account`.
+- **Data kept after deletion (declare it):** entries in circles shared with others, with the name and email they were recorded under, and the person's member record there marked Left with their email only. These are the other members' shared financial record (Invariant 4).
 
 ---
 
 ## 3. Account & Data Deletion Compliance (Google Play Requirement)
 
-Google Play mandates that any app supporting account creation must provide an in-app and web-based data deletion path:
+Google Play requires an in-app deletion path and a web link for apps that create accounts. Full design: `docs/superpowers/specs/2026-12-04-account-deletion-design.md`.
 
-1. **In-App Deletion Path:**  
-   `Settings` &rarr; `Account` &rarr; `Delete My Account & Personal Data`.  
-   - Prompts confirmation dialog.
-   - Deletes `/users/{uid}` document.
-   - Removes user UID from all invited circles.
-   - Signs out and terminates active session.
-2. **Web-Based Deletion URL (Hosted on GitHub Pages):**  
-   `https://<your-username>.github.io/fund-circle-privacy/#data-deletion`  
-   - States that users can email `support@yourdomain.com` or use the in-app button to permanently wipe all stored profile records within 48 hours.
+1. **In-App Deletion Path:** Your circles → your initials → **Delete account**.
+   - Shows what happens to each circle, asks for a new admin for shared circles you manage, confirms, and signs in again with Google.
+   - Deletes the sign-in account, the `/users/{uid}` profile, the person's circle count, their name, phone, National ID and nominee in every circle (including ones left earlier), and circles that only ever had them.
+   - Keeps entries in shared circles and a Left member record with the email only, as disclosed.
+2. **Web-Based Deletion URL (Firebase Hosting):** `https://fund-circle-app.web.app/delete-account` (source `hosting/public/delete-account.html`, text in `docs/playstore/Account_Deletion.md`).
+   - Explains the in-app path, and requests by email to `kawsarahmed130m+fundcircle@gmail.com`, completed within 30 days.
+   - The owner follows `docs/playstore/Account_Deletion_Runbook.md` for email requests.
+3. **Privacy Policy URL:** `https://fund-circle-app.web.app/privacy` (source `hosting/public/privacy.html`, text in `docs/playstore/Privacy_Policy.md`).
+4. **Deploy:** `firebase deploy --only hosting` after any change to `hosting/public/`.
+
+---
+
+## 3b. App Access (Play Console → App content → App access)
+
+Every feature is behind Google sign-in, so reviewers need an account:
+- Select **All or some functionality is restricted**.
+- Provide a dedicated test Google account (username and password, entered by the owner in Play Console), already a member of a circle with a few deposits and expenses, and ideally the admin of another circle.
+- Instructions for reviewers: "Tap Continue with Google and choose the provided account. Your circles opens; tap a circle to see its balance, Activity, Members and Settings. Delete account is under your initials on Your circles."
 
 ---
 

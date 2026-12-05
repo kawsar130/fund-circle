@@ -1,7 +1,7 @@
 # Privacy Policy for Fund Circle
 
 **Effective Date:** November 17, 2026  
-**Last Updated:** November 17, 2026  
+**Last Updated:** December 5, 2026  
 
 Welcome to **Fund Circle** ("we", "our", or "us"). We are committed to protecting your privacy and ensuring transparency regarding how your data is handled. This Privacy Policy explains our practices regarding the collection, use, and disclosure of personal data when you use the Fund Circle mobile application (the "App") and the services provided through it.
 
@@ -11,8 +11,9 @@ Welcome to **Fund Circle** ("we", "our", or "us"). We are committed to protectin
 
 ### A. Information You Provide to Us
 - **Authentication Data:** When you sign in using Google Sign-In (via Android Credential Manager), we receive your Google display name, email address, and unique user identifier (UID) provided by Firebase Authentication. We do not receive or store your Google password.
+- **Contact Details:** The name and phone number a circle's admin enters when adding you, which you can change in My details.
 - **Fund Circle Ledger Data:** As an Administrator or Stakeholder, you may input financial records, including deposit amounts, expense amounts, dates, payment method labels, categories, transaction notes, and member names.
-- **Optional KYC & Profile Information:** If you choose to fill out your member profile within a circle, you may enter an identification number (NID) and nominee contact details. This data is strictly scoped to that specific circle and is never shared across circles or made public.
+- **Optional KYC & Profile Information:** If you choose to fill out your member profile within a circle, you may enter a National ID number (NID) and your nominee's name, relationship and phone number. This data is strictly scoped to that specific circle, visible only to you and that circle's admin, and never shared across circles or made public.
 
 ### B. Information Automatically Collected
 - **App Health & Diagnostics:** We collect crash logs, performance metrics, and ANR (Application Not Responding) telemetry through Firebase Crashlytics to maintain app stability.
@@ -61,13 +62,23 @@ These services process data in accordance with Google's Privacy Policy: [https:/
 
 ---
 
-## 6. Your Data Rights & Deletion Request
+## 6. Your Data Rights & Deleting Your Account
 
 You retain full ownership and control over your personal data:
-- **Access & Correction:** You can inspect all ledger records and profile details directly within the App at any time.
-- **Account & Data Deletion:**
-  - **In-App:** Navigate to `Settings` &rarr; `Account` &rarr; `Delete My Account & Personal Data`. This will permanently erase your user profile and decouple your identity from all circles.
-  - **Online / Email Request:** You may email your deletion request to `support@fundcircle.app` with the subject line *"Data Deletion Request"*. We will process and permanently purge your user profile records within 48 business hours.
+- **Access & Correction:** You can inspect all ledger records and profile details directly within the App at any time, and change your name, phone, National ID and nominee in My details.
+- **Deleting your account in the App:** Open *Your circles*, tap your initials, then **Delete account**. Before anything is deleted the App shows what will happen to each of your circles, asks you to choose a new admin for any shared circle you manage, asks you to confirm, and asks Google to sign you in again.
+- **Deleting your account by email:** If you can't use the App, email `kawsarahmed130m+fundcircle@gmail.com` from the Google account you use with Fund Circle, with the subject *"Delete my account"*. We confirm the request by replying to that address, and complete it within **30 days**. See [the account deletion page](https://fund-circle-app.web.app/delete-account).
+
+**What deleting your account removes:**
+- Your Fund Circle sign-in (Firebase Authentication account) and your profile.
+- Your name, phone number, National ID and nominee details in **every** circle you have been in, including circles you left earlier.
+- Any circle that only ever had you in it, together with all of its entries.
+- Your circle count, and the copy of your circles saved on your phone.
+
+**What is kept, and why:**
+- **Entries in circles you shared with others** (deposits and expenses) stay, with the name and email they were recorded under. They are the other members' shared financial record, and Fund Circle never deletes or edits a shared entry (it can only be reversed).
+- **Your member record in those circles** stays, marked *Left*, with your email but without your name, phone, National ID or nominee.
+- **A shared circle you managed:** it passes to the member you choose. If no active member is left, it is locked and kept, without an admin, as the record of its members.
 
 ---
 
@@ -86,5 +97,5 @@ We may update our Privacy Policy periodically. Any revisions will be reflected o
 ## 9. Contact Us
 
 If you have questions or concerns regarding this Privacy Policy or your data, please contact us:
-- **Email:** `support@fundcircle.app`  
+- **Email:** `kawsarahmed130m+fundcircle@gmail.com`  
 - **Developer:** Fund Circle Open Source Project  
