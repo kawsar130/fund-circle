@@ -82,6 +82,7 @@ Any agent making changes to this repository **MUST STRICTLY ADHERE** to these in
 - **No Physical Deletions:** Transactions cannot be deleted from Firestore.
 - **Transaction Reversal Protocol:** Reversing a transaction sets `isVoid = true`, records mandatory `voidReason`, `voidedAt`, and `voidedBy`, and atomically reverses the parent aggregate balance via `FieldValue.increment(-originalAmount)`.
 - **Permanent Visibility:** Reversed entries remain in the record permanently, shown struck through with the word "Reversed" and their reason.
+- **The one exception:** when a person deletes their account, a circle that only ever had them as a member is deleted with its entries; no one else ever saw it. (Approved by the owner on 2026-12-04; see `docs/superpowers/specs/2026-12-04-account-deletion-design.md`.)
 
 ### 5. Offline-First Resilience & Optimistic UI
 - **Persistent Cache:** The Firestore client operates with 100MB persistent disk cache.
