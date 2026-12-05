@@ -36,9 +36,50 @@ describe('hosted policy pages', () => {
     });
   }
 
-  test('the deletion page says what is kept and the 30-day promise', () => {
-    const html = read('hosting/public/delete-account.html');
-    assert.match(html, /30 days/);
-    assert.match(html, /stay/);
+  for (const path of Object.keys(PAGES)) {
+    test(`${path} shows the contact address as text and loads nothing from elsewhere`, () => {
+      const html = read(path);
+      assert.ok(html.includes(`>${CONTACT}</a>`), 'the visible address is the contact address');
+      assert.doesNotMatch(html, /\ssrc=|url\(|@import/);
+    });
+  }
+
+  // Each hosted page is generated from its markdown source: the sentences Google Play
+  // reviewers check must say the same in both.
+  const SOURCES = {
+    'hosting/public/delete-account.html': 'docs/playstore/Account_Deletion.md',
+    'hosting/public/privacy.html': 'docs/playstore/Privacy_Policy.md',
+  };
+  const both = (path, phrase) => {
+    assert.ok(read(path).includes(phrase), `${path} says "${phrase}"`);
+    assert.ok(read(SOURCES[path]).includes(phrase), `${SOURCES[path]} says "${phrase}"`);
+  };
+
+  for (const path of Object.keys(PAGES)) {
+    test(`${path} says exactly what stays and for how long`, () => {
+      both(path, '30 days');
+      both(path, 'account ID, join date and contribution totals');
+      both(path, 'who recorded or reversed them');
+      both(path, 'for as long as the circle exists');
+      both(path, 'up to 90 days');
+      both(path, 'within 14 days');
+      both(path, 'when you delete in the app');
+    });
+  }
+
+  test('the privacy policy describes crash reports and security truthfully', () => {
+    for (const path of ['hosting/public/privacy.html', 'docs/playstore/Privacy_Policy.md']) {
+      const text = read(path);
+      assert.doesNotMatch(text, /TLS 1\.3|[Aa]nonymous|anonymized|performance metrics/);
+      assert.ok(text.includes('installation ID'), `${path} names the Crashlytics installation ID`);
+      assert.ok(text.includes('profile photo'), `${path} names the Google profile photo link`);
+    }
+  });
+
+  test('the owner runbook finds every record and blocks the account first', () => {
+    const text = read('docs/playstore/Account_Deletion_Runbook.md');
+    assert.ok(text.includes('lower-cased'), 'queries use the lower-cased email');
+    assert.ok(text.includes('adminId'), 'the admin is found by adminId as well as adminEmail');
+    assert.ok(text.includes('Disable account'), 'the sign-in is disabled before anything else');
   });
 });

@@ -10,14 +10,14 @@ Welcome to **Fund Circle** ("we", "our", or "us"). We are committed to protectin
 ## 1. Information We Collect
 
 ### A. Information You Provide to Us
-- **Authentication Data:** When you sign in using Google Sign-In (via Android Credential Manager), we receive your Google display name, email address, and unique user identifier (UID) provided by Firebase Authentication. We do not receive or store your Google password.
+- **Authentication Data:** When you sign in using Google Sign-In (via Android Credential Manager), we receive your Google display name, email address, the link to your Google profile photo, and the unique user identifier (UID) provided by Firebase Authentication. We do not receive or store your Google password.
 - **Contact Details:** The name and phone number a circle's admin enters when adding you, which you can change in My details.
 - **Fund Circle Ledger Data:** As an Administrator or Stakeholder, you may input financial records, including deposit amounts, expense amounts, dates, payment method labels, categories, transaction notes, and member names.
 - **Optional KYC & Profile Information:** If you choose to fill out your member profile within a circle, you may enter a National ID number (NID) and your nominee's name, relationship and phone number. This data is strictly scoped to that specific circle, visible only to you and that circle's admin, and never shared across circles or made public.
 
 ### B. Information Automatically Collected
-- **App Health & Diagnostics:** We collect crash logs, performance metrics, and ANR (Application Not Responding) telemetry through Firebase Crashlytics to maintain app stability.
-- **Device & Usage Telemetry:** Basic anonymized device information (OS version, device model) to ensure layout compatibility.
+- **App Health & Diagnostics:** We collect crash logs and ANR (Application Not Responding) reports through Firebase Crashlytics to maintain app stability. Crash reports are linked to a random installation ID, not to your account, and Crashlytics keeps them for up to 90 days.
+- **Device & Usage Telemetry:** Basic device information (OS version, device model) sent with crash reports.
 
 ---
 
@@ -45,7 +45,7 @@ We use the collected information solely to provide, operate, and maintain the Ap
 
 ## 4. Data Storage and Security
 
-- **Encryption in Transit:** All communication between the App and our backend database (Cloud Firestore) is encrypted using TLS 1.3.
+- **Encryption in Transit:** All communication between the App and our backend database (Cloud Firestore) is encrypted using TLS.
 - **Encrypted Local Storage:** Local session keys and active workspace identifiers are stored using Android Keystore and `EncryptedSharedPreferences`.
 - **Access Control:** Multi-tenant physical data isolation ensures that only users whose email addresses have been invited and approved for a specific Fund Circle can view its documents.
 
@@ -56,7 +56,7 @@ We use the collected information solely to provide, operate, and maintain the Ap
 We utilize Google Firebase services for authentication and database infrastructure:
 - **Firebase Authentication:** Handles secure Google One-Tap sign-in.
 - **Cloud Firestore:** Distributed database for real-time ledger synchronization.
-- **Firebase Crashlytics:** Anonymous crash reporting.
+- **Firebase Crashlytics:** Crash reporting, linked to an installation ID rather than your account.
 
 These services process data in accordance with Google's Privacy Policy: [https://policies.google.com/privacy](https://policies.google.com/privacy).
 
@@ -71,14 +71,16 @@ You retain full ownership and control over your personal data:
 
 **What deleting your account removes:**
 - Your Fund Circle sign-in (Firebase Authentication account) and your profile.
-- Your name, phone number, National ID and nominee details in **every** circle you have been in, including circles you left earlier.
+- Your name, phone number, National ID and nominee details on your member record in **every** circle you have been in, including circles you left earlier.
 - Any circle that only ever had you in it, together with all of its entries.
-- Your circle count, and the copy of your circles saved on your phone.
+- Your circle count, and, when you delete in the app, the copy of your circles saved on your phone.
 
 **What is kept, and why:**
-- **Entries in circles you shared with others** (deposits and expenses) stay, with the name and email they were recorded under. They are the other members' shared financial record, and Fund Circle never deletes or edits a shared entry (it can only be reversed).
-- **Your member record in those circles** stays, marked *Left*, with your email but without your name, phone, National ID or nominee.
-- **A shared circle you managed:** it passes to the member you choose. If no active member is left, it is locked and kept, without an admin, as the record of its members.
+- **Entries in circles you shared with others** (deposits and expenses) stay, with the name and email they were recorded under. Entries you recorded or reversed keep your email as who recorded or reversed them, and the reason given for a reversal. They are the other members' shared financial record, and Fund Circle never deletes or edits a shared entry (it can only be reversed).
+- **Your member record in those circles** stays, marked *Left*, with your email, account ID, join date and contribution totals, but without your name, phone, National ID or nominee.
+- **A shared circle you managed:** it passes to the member you choose. If no active member is left, or you don't choose one within 14 days of an email request, it is locked and kept, without an admin, as the record of its members.
+- **How long:** what stays is kept for as long as the circle exists, as its members' record.
+- **Crash reports** sent before you deleted your account are kept by Firebase Crashlytics for up to 90 days, linked to an installation ID, not to your account.
 
 ---
 
