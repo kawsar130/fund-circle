@@ -31,7 +31,11 @@ fi
 # 2. Invariant 4: Zero Hard Deletes (Verify no delete() on transaction collections/batches/tx)
 echo -e "\n🔍 [2/5] Checking Architectural Invariant 4 (Immutable Ledger / No Hard Deletes)..."
 if [ -d "app/src/main" ]; then
-    FORBIDDEN_DELETE=$(grep -rnE '(\.delete\(|(batch|tx|transaction)\.delete\()' app/src/main/ || true)
+    # The one exception (AGENTS.md Invariant 4, approved 2026-12-04): account deletion removes a circle
+    # that only ever had its admin, the person's profile, count and sign-in account. Those deletes live
+    # only in AccountRemoteDataSourceImpl.kt, and the security rules allow nothing else.
+    FORBIDDEN_DELETE=$(grep -rnE '(\.delete\(|(batch|tx|transaction)\.delete\()' app/src/main/ \
+        --exclude=AccountRemoteDataSourceImpl.kt || true)
     if [ -n "$FORBIDDEN_DELETE" ]; then
         echo -e "${RED}❌ FAILED: Invariant 4 Violation! Found physical document or batch delete() on transactions:${NC}"
         echo "$FORBIDDEN_DELETE"

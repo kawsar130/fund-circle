@@ -28,6 +28,8 @@ sealed class FundCircleError(override val message: String) : Exception(message) 
         data object SessionExpired : Authorization("Your session has expired. Please sign in again.")
         data class AuthenticationFailed(val detail: String = "Authentication failed. Please try again.") : Authorization(detail)
         data object NotAuthorized : Authorization("You do not have administrative permission for this action.")
+        /** Firebase deletes an account only after a recent sign-in; sign in again and retry. */
+        data object RecentSignInRequired : Authorization("Please sign in again to delete your account.")
     }
 
     sealed class Conflict(override val message: String) : FundCircleError(message) {
@@ -50,6 +52,7 @@ sealed class FundCircleError(override val message: String) : Exception(message) 
     sealed class Network(override val message: String) : FundCircleError(message) {
         data object OfflineNoCache : Network("Device is offline and requested data is not cached.")
         data object Timeout : Network("The operation timed out. Please check your network connection.")
+        data object Offline : Network("Device is offline.")
     }
 
     /** A backend failure with no specific domain meaning (for example a missing index). */
