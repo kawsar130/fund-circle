@@ -185,7 +185,7 @@ For every screen: title in sentence case, no emoji, no role badge, admin-only ac
 The app name, one sentence ("Keep your group's money in one clear record."), and the Google sign-in button. Nothing else.
 
 ### 6.2 Your circles
-- Top bar: title "Your circles", and the account's avatar on the right, which opens a sheet with the email address and "Sign out".
+- Top bar: title "Your circles", and the account's avatar on the right, which opens a sheet with the email address, "Privacy policy" (opens the hosted policy in the browser), then "Sign out" and "Delete account" in Danger.
 - One panel listing every circle, admin and joined together: name, a detail line ("5 members", plus ", you manage it" when the user is the admin), and the balance on the right in Ink.
 - A locked circle adds ", locked" to its detail line.
 - A `LinkRow` "New circle" at the bottom of the panel. It is hidden when the user is already in five circles, counting managed and joined together, which is what the code enforces today. A line under the panel then says "You can be in up to five circles."

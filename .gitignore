@@ -77,3 +77,6 @@ Thumbs.db
 
 # Node (Firestore rules test suite)
 node_modules/
+
+# Firebase CLI deploy cache
+.firebase/
