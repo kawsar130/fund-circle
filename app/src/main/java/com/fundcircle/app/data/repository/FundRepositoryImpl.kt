@@ -94,6 +94,7 @@ class FundRepositoryImpl @Inject constructor(
             totalExpenses = 0L,
             recordedBalance = 0L,
             isLocked = false,
+            hadOtherMembers = false,
             createdAt = now,
             updatedAt = now
         )

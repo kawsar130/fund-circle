@@ -509,3 +509,79 @@ describe('attacks that must be denied', () => {
     deny('member reads another member KYC', () => getDoc(doc(member(), `funds/${F}/members/adminUid/kyc/identity`)));
   });
 });
+
+// --- Account deletion: circles only ever yours ----------------------------------------------------
+
+/** The admin's own circle that never had anyone else in it: one deposit, expense, audit log and KYC. */
+async function seedOnlyMine(fundOverrides = { hadOtherMembers: false }) {
+  await seed({ memberEmails: ['admin@x.com'], memberCount: 1, ...fundOverrides }, { 'admin@x.com': 1 });
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await deleteDoc(doc(db, `funds/${F}/members/invite-1`));
+    await setDoc(doc(db, `funds/${F}/members/adminUid/kyc/identity`), { ...kyc(false), userId: 'adminUid' });
+    await setDoc(doc(db, `funds/${F}/audit_logs/log-1`), { action: 'X', createdAt: 1 });
+  });
+}
+
+/** Same shape as AccountRemoteDataSourceImpl.deleteOnlyYoursCircle: children first, then the circle and count. */
+async function deleteOnlyMine(db) {
+  const children = writeBatch(db);
+  for (const path of [`deposits/dep-old`, `expenses/exp-old`, `audit_logs/log-1`, `members/adminUid/kyc/identity`, `members/adminUid`]) {
+    children.delete(doc(db, `funds/${F}/${path}`));
+  }
+  await children.commit();
+  const last = writeBatch(db);
+  last.delete(doc(db, 'funds', F));
+  countUp(db, last, 'admin@x.com', F, -1);
+  return last.commit();
+}
+
+describe('account deletion: only-ever-yours circles', () => {
+  allow('admin deletes the deposit, expense, audit log, kyc, member, then the circle with circle_counts -1',
+    () => deleteOnlyMine(admin()), () => seedOnlyMine());
+  deny('delete of a circle whose hadOtherMembers is missing',
+    () => deleteDoc(doc(admin(), `funds/${F}/deposits/dep-old`)), () => seedOnlyMine({}));
+  deny('delete of the circle itself when hadOtherMembers is missing',
+    () => deleteDoc(doc(admin(), 'funds', F)), () => seedOnlyMine({}));
+  deny('delete of a circle whose hadOtherMembers is true',
+    () => deleteDoc(doc(admin(), `funds/${F}/deposits/dep-old`)), () => seedOnlyMine({ hadOtherMembers: true }));
+  deny('delete by a non-admin', () => deleteDoc(doc(member(), `funds/${F}/deposits/dep-old`)),
+    () => seed({ hadOtherMembers: false }));
+  deny('delete while another email is on memberEmails', () => deleteDoc(doc(admin(), `funds/${F}/deposits/dep-old`)),
+    () => seed({ hadOtherMembers: false }));
+  deny('delete after every other member was marked Left', () => deleteDoc(doc(admin(), `funds/${F}/expenses/exp-old`)),
+    () => seedOnlyMine({ hadOtherMembers: true }));
+  allow('create a circle with hadOtherMembers false', () => {
+    const db = newbie();
+    const b = writeBatch(db);
+    b.set(doc(db, 'funds', 'f2'), newFundDoc('f2', { hadOtherMembers: false }));
+    b.set(doc(db, 'funds/f2/members/newUid'), {
+      userId: 'newUid', memberId: 'FC-001', email: 'new.user@x.com', name: 'N', role: 'ADMIN', status: 'ACTIVE',
+      totalContributed: 0, joinedAt: NOW(), lastActiveAt: NOW(),
+    });
+    countUp(db, b, 'new.user@x.com', 'f2');
+    return b.commit();
+  });
+  deny('create a circle with hadOtherMembers true', () => {
+    const db = newbie();
+    const b = writeBatch(db);
+    b.set(doc(db, 'funds', 'f2'), newFundDoc('f2', { hadOtherMembers: true }));
+    countUp(db, b, 'new.user@x.com', 'f2');
+    return b.commit();
+  });
+  allow('invite sets hadOtherMembers true', () => {
+    const db = admin();
+    const b = writeBatch(db);
+    countUp(db, b, 'third@x.com', F);
+    b.set(doc(db, `funds/${F}/members/invite-2`), {
+      userId: 'invite-2', memberId: 'FC-003', email: 'third@x.com', name: 'Invitee', role: 'MEMBER', status: 'ACTIVE',
+      totalContributed: 0, joinedAt: NOW(), lastActiveAt: NOW(),
+    });
+    b.update(doc(db, 'funds', F), { memberCount: increment(1), memberEmails: arrayUnion('third@x.com'), hadOtherMembers: true, updatedAt: NOW() });
+    return b.commit();
+  }, () => seedOnlyMine());
+  deny('invite that leaves hadOtherMembers false', () => invite(admin(), 'invite-2', 'third@x.com'), () => seedOnlyMine());
+  deny('any update setting hadOtherMembers back to false',
+    () => updateDoc(doc(admin(), 'funds', F), { hadOtherMembers: false, updatedAt: NOW() }),
+    () => seed({ hadOtherMembers: true }));
+});

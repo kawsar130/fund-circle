@@ -27,6 +27,8 @@ data class FundCircleDto(
     @get:PropertyName("isLocked")
     @set:PropertyName("isLocked")
     var isLocked: Boolean = false,
+    /** Whether anyone but the creator was ever added. Missing (older circles) reads as shared. */
+    val hadOtherMembers: Boolean? = null,
     val createdAt: Long = 0L,
     val updatedAt: Long = 0L
 )
@@ -44,5 +46,6 @@ fun FundCircleDto.toDomain(): FundCircle = FundCircle(
     totalExpenses = totalExpenses,
     recordedBalance = recordedBalance,
     isLocked = isLocked,
+    hadOtherMembers = hadOtherMembers ?: true,
     createdAt = createdAt
 )

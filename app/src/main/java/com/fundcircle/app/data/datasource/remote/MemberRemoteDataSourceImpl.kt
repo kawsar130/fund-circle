@@ -142,6 +142,8 @@ class MemberRemoteDataSourceImpl @Inject constructor(
             mapOf(
                 FIELD_MEMBER_COUNT to FieldValue.increment(1),
                 FIELD_MEMBER_EMAILS to FieldValue.arrayUnion(member.email),
+                // Someone else is on the circle now: it is shared for good (rules require it).
+                FIELD_HAD_OTHER_MEMBERS to true,
                 FIELD_UPDATED_AT to System.currentTimeMillis()
             )
         )
@@ -180,7 +182,10 @@ class MemberRemoteDataSourceImpl @Inject constructor(
         )
         val fundUpdate = buildMap<String, Any> {
             put(FIELD_MEMBER_COUNT, FieldValue.increment(1))
-            if (!emailInCircle) put(FIELD_MEMBER_EMAILS, FieldValue.arrayUnion(email))
+            if (!emailInCircle) {
+                put(FIELD_MEMBER_EMAILS, FieldValue.arrayUnion(email))
+                put(FIELD_HAD_OTHER_MEMBERS, true)
+            }
             put(FIELD_UPDATED_AT, now)
         }
         batch.update(fundRef, fundUpdate)
@@ -230,7 +235,10 @@ class MemberRemoteDataSourceImpl @Inject constructor(
             val fundUpdate = buildMap<String, Any> {
                 if (memberCountChange != 0) put(FIELD_MEMBER_COUNT, FieldValue.increment(memberCountChange.toLong()))
                 if (circleChange < 0) put(FIELD_MEMBER_EMAILS, FieldValue.arrayRemove(storedEmail))
-                if (circleChange > 0) put(FIELD_MEMBER_EMAILS, FieldValue.arrayUnion(storedEmail))
+                if (circleChange > 0) {
+                    put(FIELD_MEMBER_EMAILS, FieldValue.arrayUnion(storedEmail))
+                    put(FIELD_HAD_OTHER_MEMBERS, true)
+                }
                 put(FIELD_UPDATED_AT, now)
             }
             batch.update(fundRef, fundUpdate)
@@ -297,6 +305,7 @@ class MemberRemoteDataSourceImpl @Inject constructor(
 
         private const val FIELD_MEMBER_COUNT = "memberCount"
         private const val FIELD_MEMBER_EMAILS = "memberEmails"
+        private const val FIELD_HAD_OTHER_MEMBERS = "hadOtherMembers"
         private const val FIELD_UPDATED_AT = "updatedAt"
         private const val FIELD_STATUS = "status"
         private const val FIELD_LAST_ACTIVE_AT = "lastActiveAt"

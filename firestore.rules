@@ -14,7 +14,8 @@ rules_version = '2';
 //    All circle assets isolated under /funds/{fundId}/...
 //    Zero-read O(1) membership check: getUserEmail() in fundData.memberEmails.
 // 4. Invariant 4 (Immutable Audit Trail - Zero Hard Deletes):
-//    Financial records cannot be deleted (allow delete: if false;).
+//    Financial records cannot be deleted (allow delete: if false;), with one exception: a circle that
+//    only ever had its admin may be deleted with its entries when that admin deletes their account.
 //    Reversals restricted strictly to audit metadata via affectedKeys().hasOnly([...]).
 // 5. Invariant 6 (User Data Separation & PII Protection):
 //    KYC PII (/funds/{fundId}/members/{userId}/kyc/identity) restricted strictly to Circle Admin or owner.
@@ -195,6 +196,14 @@ service cloud.firestore {
         && (request.auth.uid == fund.adminId || myEmail() == fund.adminEmail.lower());
     }
 
+    // The one exception to Invariant 4: a circle that only ever had its admin in it may be deleted
+    // with its entries, when that admin deletes their account. No one else ever saw it.
+    function isOnlyEverMine(fund) {
+      return isAdminOf(fund)
+        && fund.memberEmails == [myEmail()]
+        && fund.get('hadOtherMembers', true) == false;
+    }
+
     function changed() {
       return request.resource.data.diff(resource.data).affectedKeys();
     }
@@ -266,7 +275,9 @@ service cloud.firestore {
       return hasEmail()
         && d.keys().hasOnly(['fundId', 'name', 'description', 'currency', 'adminId', 'adminEmail',
                              'memberEmails', 'memberCount', 'totalDeposits', 'totalExpenses',
-                             'recordedBalance', 'isLocked', 'createdAt', 'updatedAt'])
+                             'recordedBalance', 'isLocked', 'hadOtherMembers', 'createdAt', 'updatedAt'])
+        // A new circle has only ever had its creator; a missing field reads as shared.
+        && d.get('hadOtherMembers', false) == false
         && d.fundId == fundId
         && d.name is string && d.name.size() > 0
         && d.currency in ['BDT', 'USD', 'EUR']
@@ -351,7 +362,9 @@ service cloud.firestore {
       let after = request.resource.data;
       return isAdminOf(resource.data)
         && changed().hasOnly(['name', 'description', 'isLocked', 'memberCount', 'memberEmails',
-                              'adminId', 'adminEmail', 'updatedAt'])
+                              'adminId', 'adminEmail', 'hadOtherMembers', 'updatedAt'])
+        // Once a circle has had another member it stays shared, so its history can't be deleted.
+        && (after.get('hadOtherMembers', true) == true || resource.data.get('hadOtherMembers', true) == false)
         && after.name is string && after.name.size() > 0
         && after.isLocked is bool
         && after.memberEmails is list
@@ -359,7 +372,9 @@ service cloud.firestore {
         && after.adminEmail is string
         && (after.adminEmail in after.memberEmails || after.adminEmail.lower() in after.memberEmails)
         && (!changed().hasAny(['memberEmails'])
-            || addsOneMember(resource.data.memberEmails, after.memberEmails)
+            // Adding someone makes the circle shared for good.
+            || (addsOneMember(resource.data.memberEmails, after.memberEmails)
+                && after.get('hadOtherMembers', true) == true)
             || removesOneMember(resource.data.memberEmails, after.memberEmails));
     }
 
@@ -391,7 +406,7 @@ service cloud.firestore {
                         || isExpenseVoid(fundId)
                         || isAdminGovernance()
                         || isSelfLeave());
-      allow delete: if false; // Zero hard deletes (Invariant 4)
+      allow delete: if isOnlyEverMine(resource.data); // Zero hard deletes (Invariant 4), one exception
 
       // -------------------------------------------------------------
       // Members subcollection
@@ -496,7 +511,7 @@ service cloud.firestore {
         allow create: if isCreatorMemberCreate(memberDocId) || isInviteCreate(memberDocId);
         allow update: if isAdminMemberUpdate() || isSelfMemberUpdate()
                       || isContributionChange(memberDocId);
-        allow delete: if false;
+        allow delete: if isOnlyEverMine(get(fundPath(fundId)).data);
 
         // Strictly Admin-or-owner KYC identity PII
         match /kyc/{kycDocId} {
@@ -514,7 +529,7 @@ service cloud.firestore {
                                 && (isAdminOf(get(fundPath(fundId)).data)
                                     || (isMemberSelf(memberDocId)
                                         && request.resource.data.get('verifiedByAdmin', false) == false));
-          allow delete: if false;
+          allow delete: if isOnlyEverMine(get(fundPath(fundId)).data);
         }
       }
 
@@ -567,7 +582,7 @@ service cloud.firestore {
                       && getAfter(fundPath(fundId)).data.totalDeposits
                          == get(fundPath(fundId)).data.totalDeposits - resource.data.amount
                       && memberTotalMovesBy(resource.data.memberId, -resource.data.amount);
-        allow delete: if false; // Financial records are immutable; reversal protocol only
+        allow delete: if isOnlyEverMine(get(fundPath(fundId)).data); // Immutable; reversal protocol only, but for the one exception
       }
 
       match /expenses/{expenseId} {
@@ -579,7 +594,7 @@ service cloud.firestore {
         allow update: if validVoidUpdate(expenseId)
                       && getAfter(fundPath(fundId)).data.totalExpenses
                          == get(fundPath(fundId)).data.totalExpenses - resource.data.amount;
-        allow delete: if false; // Financial records are immutable; reversal protocol only
+        allow delete: if isOnlyEverMine(get(fundPath(fundId)).data); // Immutable; reversal protocol only, but for the one exception
       }
 
       // Append-only audit log, writable only by members of this circle.
@@ -587,7 +602,8 @@ service cloud.firestore {
         allow read: if isMemberOf(get(fundPath(fundId)).data);
         allow create: if isMemberOf(get(fundPath(fundId)).data)
                       && request.resource.data.get('actorEmail', myEmail()).lower() == myEmail();
-        allow update, delete: if false;
+        allow update: if false;
+        allow delete: if isOnlyEverMine(get(fundPath(fundId)).data);
       }
     }
 
