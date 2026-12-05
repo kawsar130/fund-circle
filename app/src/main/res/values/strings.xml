@@ -394,4 +394,25 @@
         <item quantity="one">%d left</item>
         <item quantity="other">%d left</item>
     </plurals>
+    <!-- Delete account -->
+    <string name="hub_delete_account">Delete account</string>
+    <string name="delete_account_title">Delete your account</string>
+    <string name="delete_account_body">This deletes your sign-in and your details. It can\'t be undone.</string>
+    <string name="delete_account_new_admins">Choose a new admin</string>
+    <string name="delete_account_choose">Choose</string>
+    <string name="delete_account_circles">What happens to your circles</string>
+    <string name="delete_account_case_only_yours">Deleted, with all its entries.</string>
+    <string name="delete_account_case_hand_over">%1$s becomes admin. You leave.</string>
+    <string name="delete_account_case_hand_over_unchosen">Choose who becomes admin. You leave.</string>
+    <string name="delete_account_case_last_one">Locked and kept as the record of its members. You leave.</string>
+    <string name="delete_account_case_leave">You leave.</string>
+    <string name="delete_account_note">Your details are also removed from circles you left before. Entries you were part of in shared circles stay, with your name, as the other members\' record.</string>
+    <string name="delete_account_button">Delete account</string>
+    <string name="delete_account_deleting">Deleting your account…</string>
+    <string name="delete_account_confirm_title">Delete your account?</string>
+    <string name="delete_account_confirm_body">This can\'t be undone.</string>
+    <string name="delete_account_confirm_action">Delete</string>
+    <string name="delete_account_failed">Couldn\'t finish deleting your account. Try again.</string>
+    <string name="delete_account_load_failed">Couldn\'t load your circles.</string>
+    <string name="delete_account_done">Your account was deleted.</string>
 </resources>
