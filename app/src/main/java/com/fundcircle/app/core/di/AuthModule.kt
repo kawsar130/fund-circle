@@ -2,9 +2,13 @@ package com.fundcircle.app.core.di
 
 import com.fundcircle.app.data.datasource.local.SessionLocalDataSource
 import com.fundcircle.app.data.datasource.local.SessionLocalDataSourceImpl
+import com.fundcircle.app.data.datasource.remote.AccountRemoteDataSource
+import com.fundcircle.app.data.datasource.remote.AccountRemoteDataSourceImpl
 import com.fundcircle.app.data.datasource.remote.AuthRemoteDataSource
 import com.fundcircle.app.data.datasource.remote.AuthRemoteDataSourceImpl
+import com.fundcircle.app.data.repository.AccountRepositoryImpl
 import com.fundcircle.app.data.repository.AuthRepositoryImpl
+import com.fundcircle.app.domain.repository.AccountRepository
 import com.fundcircle.app.domain.repository.AuthRepository
 import dagger.Binds
 import dagger.Module
@@ -27,6 +31,18 @@ abstract class AuthModule {
     abstract fun bindAuthRemoteDataSource(
         impl: AuthRemoteDataSourceImpl
     ): AuthRemoteDataSource
+
+    @Binds
+    @Singleton
+    abstract fun bindAccountRemoteDataSource(
+        impl: AccountRemoteDataSourceImpl
+    ): AccountRemoteDataSource
+
+    @Binds
+    @Singleton
+    abstract fun bindAccountRepository(
+        impl: AccountRepositoryImpl
+    ): AccountRepository
 
     @Binds
     @Singleton
