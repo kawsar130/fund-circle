@@ -7,7 +7,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test --test-reporter=spec rules.test.mjs",
+    "test": "node --test --test-reporter=spec rules.test.mjs hosting.test.mjs",
     "test:emulator": "firebase --config ../firebase.json emulators:exec --only firestore --project demo-fundcircle \"npm test\""
   },
   "devDependencies": {
