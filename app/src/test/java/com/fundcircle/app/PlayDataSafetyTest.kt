@@ -9,29 +9,37 @@ import org.robolectric.RuntimeEnvironment
 
 /**
  * What the build collects must match the Play Data safety form in
- * docs/playstore/Play_Store_Listing_and_Policy_Guide.md, which declares no analytics and no
- * Advertising ID. Robolectric reads the merged manifest, so a library that adds a permission shows here.
+ * docs/playstore/Play_Store_Listing_and_Policy_Guide.md and the privacy policy: no analytics, no
+ * Advertising ID, no push messaging. Robolectric reads the merged (debug) manifest, so a library that
+ * adds a permission shows here.
  */
 @RunWith(RobolectricTestRunner::class)
 class PlayDataSafetyTest {
 
-    @Test
-    fun noAdvertisingIdPermissions() {
+    private fun requestedPermissions(): List<String> {
         val app = RuntimeEnvironment.getApplication()
-        val requested = app.packageManager
+        return app.packageManager
             .getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS)
             .requestedPermissions.orEmpty().toList()
+    }
 
-        assertThat(requested).containsNoneOf(
-            "com.google.android.gms.permission.AD_ID",
-            "android.permission.ACCESS_ADSERVICES_AD_ID",
-            "android.permission.ACCESS_ADSERVICES_ATTRIBUTION"
-        )
+    /** Looks the class up without running its static initialiser, so a throwing one can't pass as absent. */
+    private fun onClasspath(name: String) =
+        runCatching { Class.forName(name, false, javaClass.classLoader) }.isSuccess
+
+    @Test
+    fun noAdvertisingIdPermissions() {
+        assertThat(requestedPermissions().filter { "AD_ID" in it || "ADSERVICES" in it }).isEmpty()
     }
 
     @Test
-    fun noFirebaseAnalytics() {
-        val loaded = runCatching { Class.forName("com.google.firebase.analytics.FirebaseAnalytics") }
-        assertThat(loaded.isFailure).isTrue()
+    fun noPushMessagingPermission() {
+        assertThat(requestedPermissions()).doesNotContain("com.google.android.c2dm.permission.RECEIVE")
+    }
+
+    @Test
+    fun noFirebaseAnalyticsOrMessaging() {
+        assertThat(onClasspath("com.google.firebase.analytics.FirebaseAnalytics")).isFalse()
+        assertThat(onClasspath("com.google.firebase.messaging.FirebaseMessaging")).isFalse()
     }
 }

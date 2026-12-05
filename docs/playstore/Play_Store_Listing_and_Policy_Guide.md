@@ -80,7 +80,7 @@ To ensure automated approval by Google Play Review without policy flags:
 - **Encryption in Transit:** Yes (All network traffic uses TLS 1.3 / HTTPS).
 - **Data Deletion Mechanism:** Yes. Users can delete their account in the app (Your circles → their initials → Delete account) or request it at `https://fund-circle-app.web.app/delete-account`.
 - **Data kept after deletion (declare it):** entries in circles shared with others, with the name and email they were recorded under (and the person's email as who recorded or reversed an entry), and their member record there marked Left with email, account ID, join date and contribution totals. Kept for as long as the circle exists, as the other members' shared financial record (Invariant 4). Crashlytics crash reports are kept for up to 90 days.
-- **No analytics, no Advertising ID:** the build has no Firebase Analytics and requests no `AD_ID` permission (`PlayDataSafetyTest` checks both). In Play Console, answer **No** to "Does your app use advertising ID?".
+- **No analytics, no push messaging, no Advertising ID:** the build has no Firebase Analytics or Cloud Messaging and requests no `AD_ID` permission (`PlayDataSafetyTest` checks all three). In Play Console, answer **No** to "Does your app use advertising ID?".
 
 ---
 
