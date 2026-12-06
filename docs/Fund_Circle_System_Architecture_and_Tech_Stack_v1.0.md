@@ -613,13 +613,8 @@ Ensures rock-solid permissions, back gesture compatibility, file sharing, and de
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Verified Android App Links (Domain Verification) -->
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="fundcircle.app" android:pathPrefix="/invite" />
-            </intent-filter>
+            <!-- No App Links (removed 2026-12-06): people are invited by email and see the
+                 circle when they sign in, so the app claims no web links. -->
 
             <!-- Fallback Custom Scheme (No autoVerify) -->
             <intent-filter>

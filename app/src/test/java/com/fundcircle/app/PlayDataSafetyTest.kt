@@ -1,6 +1,8 @@
 package com.fundcircle.app
 
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,5 +43,17 @@ class PlayDataSafetyTest {
     fun noFirebaseAnalyticsOrMessaging() {
         assertThat(onClasspath("com.google.firebase.analytics.FirebaseAnalytics")).isFalse()
         assertThat(onClasspath("com.google.firebase.messaging.FirebaseMessaging")).isFalse()
+    }
+
+    // The app once claimed https://fundcircle.app/invite links it never handled, on a domain with no
+    // assetlinks.json. People are invited by email, so the app opens no web links.
+    @Test
+    fun opensNoWebLinks() {
+        val app = RuntimeEnvironment.getApplication()
+        val link = Intent(Intent.ACTION_VIEW, Uri.parse("https://fundcircle.app/invite/abc"))
+            .addCategory(Intent.CATEGORY_BROWSABLE)
+            .setPackage(app.packageName)
+
+        assertThat(app.packageManager.queryIntentActivities(link, 0)).isEmpty()
     }
 }
