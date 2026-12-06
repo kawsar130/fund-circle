@@ -122,4 +122,25 @@ class SignInScreenTest {
 
         assertThat(after).isEqualTo(before)
     }
+
+    // On a narrow phone (or with Display size set to Large) the longest message runs to four lines.
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun theButtonStaysPut_onANarrowPhone_too() {
+        var state by mutableStateOf(AuthUiState())
+        rule.setContent { FundCircleTheme(darkTheme = false) { SignInContent(state = state, onSignIn = {}) } }
+        val before = rule.onNodeWithText(text(R.string.sign_in_google)).fetchSemanticsNode().boundsInRoot.top
+
+        state = AuthUiState(errorMessage = UiText.StringResource(R.string.auth_error_no_accounts))
+        rule.waitForIdle()
+        val after = rule.onNodeWithText(text(R.string.sign_in_google)).fetchSemanticsNode().boundsInRoot.top
+
+        assertThat(after).isEqualTo(before)
+    }
+
+    @Test
+    fun theReservedSpace_isNotReadByTalkBack() {
+        show()
+        rule.onAllNodesWithText(text(R.string.auth_error_no_accounts)).assertCountEquals(0)
+    }
 }
