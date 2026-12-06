@@ -10,9 +10,9 @@ import com.fundcircle.app.MainActivity
  * terminated Firestore.
  */
 fun restartAfterAccountDeletion(context: Context) {
+    AccountDeletedFlag.mark(context)
     val intent = Intent(context, MainActivity::class.java)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-        .putExtra(MainActivity.EXTRA_ACCOUNT_DELETED, true)
     context.startActivity(intent)
     Runtime.getRuntime().exit(0)
 }

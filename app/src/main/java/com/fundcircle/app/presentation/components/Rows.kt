@@ -180,7 +180,9 @@ fun LinkRow(
     modifier: Modifier = Modifier,
     detail: String? = null,
     isDanger: Boolean = false,
-    showDivider: Boolean = false
+    showDivider: Boolean = false,
+    /** What TalkBack says the tap does, when the text alone doesn't (e.g. "Open in browser"). */
+    onClickLabel: String? = null
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
@@ -188,7 +190,7 @@ fun LinkRow(
             .fillMaxWidth()
             .defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
             .topDivider(showDivider, colors.outlineVariant, DesignTokens.RowPaddingHorizontal)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
             .padding(horizontal = DesignTokens.RowPaddingHorizontal, vertical = 13.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically

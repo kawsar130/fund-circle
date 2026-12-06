@@ -66,7 +66,7 @@ fun FundCircleNavHost(
                         popUpTo(0) { inclusive = true }
                     }
                 },
-                onNavigateToDeleteAccount = { navController.navigate(ScreenRoute.DeleteAccount) }
+                onNavigateToDeleteAccount = { CircleNavigation.openDeleteAccount(navController) }
             )
         }
 

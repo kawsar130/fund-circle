@@ -97,7 +97,7 @@ class DeleteAccountViewModelTest {
             vm.onAction(DeleteAccountUiAction.DeleteClicked)
             assertThat(vm.uiState.value.showConfirm).isTrue()
             vm.onAction(DeleteAccountUiAction.ConfirmClicked)
-            assertThat(awaitItem()).isEqualTo(DeleteAccountUiEffect.RequestSignIn)
+            assertThat(vm.uiState.value.awaitingSignIn).isTrue()
 
             vm.onAction(DeleteAccountUiAction.SignedIn("token"))
             advanceUntilIdle()
@@ -233,5 +233,42 @@ class DeleteAccountViewModelTest {
         advanceUntilIdle()
 
         assertThat(vm.uiState.value.error).isEqualTo(UiText.StringResource(R.string.delete_account_wrong_account))
+    }
+
+    // A fast double tap on the dialog's Delete asked Google twice.
+    @Test
+    fun confirmingTwice_asksGoogleOnce_andDeleteIsOffMeanwhile() = runTest(dispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onAction(DeleteAccountUiAction.PickAdmin("shared"))
+        vm.onAction(DeleteAccountUiAction.AdminChosen(nasrin))
+        vm.onAction(DeleteAccountUiAction.DeleteClicked)
+
+        vm.onAction(DeleteAccountUiAction.ConfirmClicked)
+        vm.onAction(DeleteAccountUiAction.ConfirmClicked)
+
+        assertThat(vm.uiState.value.awaitingSignIn).isTrue()
+        assertThat(vm.uiState.value.showConfirm).isFalse()
+        assertThat(vm.uiState.value.canDelete).isFalse()
+        vm.onAction(DeleteAccountUiAction.DeleteClicked)
+        assertThat(vm.uiState.value.showConfirm).isFalse()
+    }
+
+    @Test
+    fun googleAnswering_endsTheWait() = runTest(dispatcher) {
+        coEvery { deleteAccount(any(), any()) } returns Result.failure(RuntimeException("x"))
+        val vm = viewModel()
+        advanceUntilIdle()
+        for (answer in listOf(
+            DeleteAccountUiAction.SignInCancelled,
+            DeleteAccountUiAction.SignInFailed(UiText.DynamicString("no")),
+            DeleteAccountUiAction.SignedIn("token")
+        )) {
+            vm.onAction(DeleteAccountUiAction.ConfirmClicked)
+            assertThat(vm.uiState.value.awaitingSignIn).isTrue()
+            vm.onAction(answer)
+            advanceUntilIdle()
+            assertThat(vm.uiState.value.awaitingSignIn).isFalse()
+        }
     }
 }

@@ -34,6 +34,12 @@ class PlayDataSafetyTest {
         assertThat(requestedPermissions().filter { "AD_ID" in it || "ADSERVICES" in it }).isEmpty()
     }
 
+    // Declared but never asked for or used: the app posts no notifications yet.
+    @Test
+    fun noNotificationPermission() {
+        assertThat(requestedPermissions()).doesNotContain("android.permission.POST_NOTIFICATIONS")
+    }
+
     @Test
     fun noPushMessagingPermission() {
         assertThat(requestedPermissions()).doesNotContain("com.google.android.c2dm.permission.RECEIVE")

@@ -39,6 +39,7 @@ class CircleBackStackTest {
                 composable<ScreenRoute.TransactionsLedger> {}
                 composable<ScreenRoute.TransactionDetail> {}
                 composable<ScreenRoute.Settings> {}
+                composable<ScreenRoute.DeleteAccount> {}
             }
         }
     }
@@ -160,5 +161,17 @@ class CircleBackStackTest {
     @Test
     fun screenRoute_hasNoReports() {
         assertThat(ScreenRoute::class.sealedSubclasses.map { it.simpleName }).doesNotContain("Reports")
+    }
+
+    // A double tap on the account sheet's Delete account stacked two Delete account screens.
+    @Test
+    fun deleteAccount_opensOnce_evenWhenTappedTwice() {
+        navController.navigate(ScreenRoute.CircleHub)
+
+        CircleNavigation.openDeleteAccount(navController)
+        CircleNavigation.openDeleteAccount(navController)
+
+        val deleteScreens = navController.currentBackStack.value.count { it.destination.hasRoute(ScreenRoute.DeleteAccount::class) }
+        assertThat(deleteScreens).isEqualTo(1)
     }
 }

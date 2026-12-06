@@ -20,6 +20,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -140,8 +142,15 @@ fun SignInContent(
                 enabled = !state.isLoading,
                 leading = if (state.isLoading) null else ({ GoogleIcon(size = 20.dp) })
             )
-            // At least 48dp so the layout doesn't jump when an error appears; taller when the text needs it.
+            // The slot always holds the space the longest message takes at this width and text size, so the
+            // button doesn't jump when a message appears. The reserving copy is invisible and unread.
             Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 12.dp), contentAlignment = Alignment.TopCenter) {
+                Text(
+                    text = stringResource(R.string.auth_error_no_accounts),
+                    style = FundCircleType.rowDetail,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.alpha(0f).clearAndSetSemantics {}
+                )
                 val message = state.errorMessage?.asString() ?: if (accountDeleted) stringResource(R.string.delete_account_done) else null
                 message?.let {
                     Text(

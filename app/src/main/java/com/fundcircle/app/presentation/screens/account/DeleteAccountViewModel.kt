@@ -38,13 +38,17 @@ class DeleteAccountViewModel @Inject constructor(
             DeleteAccountUiAction.DismissPicker -> setState { copy(pickingFor = null) }
             DeleteAccountUiAction.DeleteClicked -> setState { if (canDelete) copy(showConfirm = true) else this }
             DeleteAccountUiAction.DismissConfirm -> setState { copy(showConfirm = false) }
-            DeleteAccountUiAction.ConfirmClicked -> {
-                setState { copy(showConfirm = false) }
-                sendEffect(DeleteAccountUiEffect.RequestSignIn)
+            // Firebase deletes an account only after a fresh sign-in; the screen asks Google while this is set.
+            DeleteAccountUiAction.ConfirmClicked -> setState {
+                if (awaitingSignIn || isDeleting) copy(showConfirm = false) else copy(showConfirm = false, awaitingSignIn = true)
             }
-            is DeleteAccountUiAction.SignedIn -> delete(action.idToken)
-            DeleteAccountUiAction.SignInCancelled -> Unit // Nothing has changed: the run starts with the sign-in.
-            is DeleteAccountUiAction.SignInFailed -> setState { copy(error = action.reason) }
+            is DeleteAccountUiAction.SignedIn -> {
+                setState { copy(awaitingSignIn = false) }
+                delete(action.idToken)
+            }
+            // Nothing has changed: the run starts with the sign-in.
+            DeleteAccountUiAction.SignInCancelled -> setState { copy(awaitingSignIn = false) }
+            is DeleteAccountUiAction.SignInFailed -> setState { copy(awaitingSignIn = false, error = action.reason) }
             DeleteAccountUiAction.RetryLoad -> load()
             DeleteAccountUiAction.Back -> if (!uiState.value.isDeleting) sendEffect(DeleteAccountUiEffect.NavigateBack)
         }

@@ -44,7 +44,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        accountDeleted = AccountDeletedFlag.consume(intent, restored = savedInstanceState != null)
+        accountDeleted = AccountDeletedFlag.consume(this, restored = savedInstanceState != null)
         applySavedAppearanceToWindow()
 
         setContent {
@@ -88,10 +88,5 @@ class MainActivity : ComponentActivity() {
         }
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = navigationBars)
         window.setBackgroundDrawable(ColorDrawable(background))
-    }
-
-    companion object {
-        /** Set when the app restarts after the account was deleted; Sign in says so. */
-        const val EXTRA_ACCOUNT_DELETED = "com.fundcircle.app.ACCOUNT_DELETED"
     }
 }

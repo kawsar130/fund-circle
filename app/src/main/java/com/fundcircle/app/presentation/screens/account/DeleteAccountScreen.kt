@@ -80,14 +80,19 @@ fun DeleteAccountRoute(
                 when (effect) {
                     DeleteAccountUiEffect.NavigateBack -> onNavigateBack()
                     DeleteAccountUiEffect.AccountDeleted -> onAccountDeleted()
-                    // Firebase deletes an account only after a fresh sign-in, so ask Google first.
-                    DeleteAccountUiEffect.RequestSignIn -> when (val result = authClient.getGoogleIdToken(context)) {
-                        is GoogleSignInResult.Success -> viewModel.onAction(DeleteAccountUiAction.SignedIn(result.idToken))
-                        is GoogleSignInResult.Failure -> viewModel.onAction(DeleteAccountUiAction.SignInFailed(result.error))
-                        GoogleSignInResult.Cancelled -> viewModel.onAction(DeleteAccountUiAction.SignInCancelled)
-                    }
                 }
             }
+        }
+    }
+
+    // Firebase deletes an account only after a fresh sign-in, so ask Google first. Keyed on the state:
+    // a screen made afresh while still waiting (rotation) asks again rather than dropping the request.
+    LaunchedEffect(state.awaitingSignIn) {
+        if (!state.awaitingSignIn) return@LaunchedEffect
+        when (val result = authClient.getGoogleIdToken(context)) {
+            is GoogleSignInResult.Success -> viewModel.onAction(DeleteAccountUiAction.SignedIn(result.idToken))
+            is GoogleSignInResult.Failure -> viewModel.onAction(DeleteAccountUiAction.SignInFailed(result.error))
+            GoogleSignInResult.Cancelled -> viewModel.onAction(DeleteAccountUiAction.SignInCancelled)
         }
     }
 
@@ -102,8 +107,9 @@ fun DeleteAccountScreen(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
-    // Mid-deletion, Back would leave a half-finished run behind the screen.
-    BackHandler { onAction(DeleteAccountUiAction.Back) }
+    // Mid-deletion, Back would leave a half-finished run behind the screen; the status line says
+    // it is deleting. Otherwise the system's (predictive) Back leaves the screen as usual.
+    BackHandler(enabled = state.isDeleting) {}
     Column(modifier = modifier.fillMaxSize().background(colors.background)) {
         TopBar(
             modifier = Modifier.background(colors.background),
@@ -111,7 +117,8 @@ fun DeleteAccountScreen(
                 RoundIconButton(
                     icon = Icons.AutoMirrored.Outlined.ArrowBack,
                     contentDescription = stringResource(R.string.common_back),
-                    onClick = { onAction(DeleteAccountUiAction.Back) }
+                    onClick = { onAction(DeleteAccountUiAction.Back) },
+                    enabled = !state.isDeleting
                 )
             }
         )

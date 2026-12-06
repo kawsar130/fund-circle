@@ -26,6 +26,11 @@ import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.google.common.truth.Truth.assertThat
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onNodeWithContentDescription
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -148,5 +153,35 @@ class DeleteAccountScreenTest {
 
         rule.onNode(hasText("Family pot") and hasText("Nasrin Akter") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
             .performScrollTo().assertExists()
+    }
+
+    // Back is held only while deleting; otherwise the system's (predictive) Back leaves the screen.
+    @Test
+    fun systemBack_isHeldOnlyWhileDeleting() {
+        var state by mutableStateOf(DeleteAccountUiState(isLoading = false, circles = plan))
+        rule.setContent { FundCircleTheme(darkTheme = false) { DeleteAccountScreen(state = state, onAction = { actions += it }) } }
+        rule.waitForIdle()
+        assertThat(rule.activity.onBackPressedDispatcher.hasEnabledCallbacks()).isFalse()
+
+        state = state.copy(isDeleting = true)
+        rule.waitForIdle()
+        assertThat(rule.activity.onBackPressedDispatcher.hasEnabledCallbacks()).isTrue()
+    }
+
+    @Test
+    fun theBackButton_isOffWhileDeleting() {
+        show(DeleteAccountUiState(isLoading = false, circles = plan, isDeleting = true))
+
+        rule.onNodeWithContentDescription(text(R.string.common_back)).assertIsNotEnabled()
+    }
+
+    @Test
+    fun sectionLabels_areHeadingsForTalkBack() {
+        show(DeleteAccountUiState(isLoading = false, circles = plan))
+
+        rule.onNodeWithText(text(R.string.delete_account_new_admins), useUnmergedTree = true)
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        rule.onNodeWithText(text(R.string.delete_account_circles), useUnmergedTree = true)
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
     }
 }

@@ -397,6 +397,7 @@
     <!-- Delete account -->
     <string name="hub_delete_account">Delete account</string>
     <string name="hub_privacy_policy">Privacy policy</string>
+    <string name="hub_privacy_policy_open">Open in browser</string>
     <string name="privacy_policy_url" translatable="false">https://fund-circle-app.web.app/privacy</string>
     <string name="delete_account_title">Delete your account</string>
     <string name="delete_account_body">This deletes your sign-in and your details. It can\'t be undone.</string>
