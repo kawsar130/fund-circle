@@ -48,7 +48,7 @@ It serves as the definitive reference for Android UI/UX engineers, QA test autom
          ┌───────────────────┬────────────────────────┼───────────────────────┬───────────────────┐
          │                   │                        │                       │                   │
    [CUJ-01: Auth]     [CUJ-02: Create Circle]  [CUJ-03/04: Members]   [CUJ-05/06: Ledgers] [CUJ-07/08: Reports & Ops]
-   - Google One-Tap   - Currency Lock          - Invite & Onboard     - Deposit & Expense  - On-Device CSV Export
+   - Google One-Tap   - Currency Lock          - Add by Gmail         - Deposit & Expense  - On-Device CSV Export
    - Smart Launch     - 5-Circle Limit         - Private Profile      - Reversal Protocol  - Settings & Governance
    - Settings Switch  - Atomic Setup           - Voluntary Exit       - Audit Cards        - Archival & Transfer
 ```
@@ -74,14 +74,14 @@ flowchart TD
 
     %% Discovery Query
     CheckAuth -- Yes --> QueryDiscovery
-    SyncUser --> QueryDiscovery[(Firestore Collection Group Query\nmembers where email == userEmail)]
+    SyncUser --> QueryDiscovery[(Firestore Query\nfunds where memberEmails array-contains userEmail)]
 
-    %% Routing Engine
-    QueryDiscovery --> EvalCircles{Evaluate Membership\n& Invitations}
+    %% Routing Engine (no invitations: a circle appears once the admin adds your Gmail address)
+    QueryDiscovery --> EvalCircles{Last opened circle\nsaved on this phone?}
     
-    EvalCircles -- "0 Circles & 0 Invites" --> EmptyHub[My Fund Circles Hub\nEmpty State: Prompt to Create Circle]
-    EvalCircles -- "Has >= 1 Pending Invites\nOR Belongs to >= 2 Circles" --> HubScreen[My Fund Circles Hub\nPending Invites + Managed + Joined Lists]
-    EvalCircles -- "Exactly 1 Circle &\n0 Pending Invites" --> SmartLaunch([Smart Auto-Launch])
+    EvalCircles -- "No, and 0 circles" --> EmptyHub[Your circles\nEmpty State: Prompt to Create Circle]
+    EvalCircles -- "No, 1 or more circles" --> HubScreen[Your circles\nOne list: name, members, balance]
+    EvalCircles -- "Yes" --> SmartLaunch([Open that circle's Home])
 
     %% Navigation
     SmartLaunch --> CircleHome[Circle Home Dashboard\nTitle: Circle Name | Currency Symbol]
@@ -130,45 +130,41 @@ flowchart TD
 
 ---
 
-### CUJ-03: Stakeholder Invitation & Onboarding Lifecycle
+### CUJ-03: Adding a Member by Gmail Address
 
-Maps the two-sided journey: Admin inviting a member via email, and the stakeholder accepting/declining the invite on their Hub.
+The admin adds a person by their Gmail address and they are a member straight away. There is no invitation, email or accept step: the circle appears in the person's Your circles the first time they sign in with that Google account.
 
 ```mermaid
 flowchart TD
     %% Admin Side
-    subgraph Admin_Actions ["Admin: Invitation Dispatch"]
-        A_Start([Admin opens Manage Members]) --> A_TapAdd[Tap 'Add Stakeholder']
-        A_TapAdd --> A_Form[Add Stakeholder Modal\nInputs: Full Name, Phone, Gmail]
-        A_Form --> A_Submit[Admin taps 'Send Invitation']
-        A_Submit --> A_ValPhone{Phone valid?\n11 digits}
-        A_ValPhone -- No --> A_ErrPhone[Show Phone Error] --> A_Form
-        A_ValPhone -- Yes --> A_ValEmail{Gmail valid &\nunique in circle?}
-        A_ValEmail -- No --> A_ErrEmail[Show Email Error / Duplicate] --> A_Form
-        A_ValEmail -- Yes --> A_AtomicBatch[(Firestore Batched Write:\n1. Read & increment /counters/members\n2. Assign next Member ID FC-00X\n3. Write /members/{memberId} status=PENDING\n4. Update /funds/fundId.memberEmails arrayUnion)]
-        A_AtomicBatch --> A_Success[Toast: 'Invitation Sent to Member!']
+    subgraph Admin_Actions ["Admin: Add member"]
+        A_Start([Admin opens Members]) --> A_TapAdd[Tap 'Add member']
+        A_TapAdd --> A_Form[Add member sheet\nName, Gmail address, Phone]
+        A_Form --> A_Submit[Admin taps 'Add member']
+        A_Submit --> A_Valid{Name, phone and\nemail valid?}
+        A_Valid -- No --> A_Err[Show the field's error] --> A_Form
+        A_Valid -- Yes --> A_Dup{Already an active, inactive\nor invited member here?}
+        A_Dup -- Yes --> A_ErrDup[Show 'already a member'] --> A_Form
+        A_Dup -- No --> A_Limit{Email already in\nfive circles?}
+        A_Limit -- Yes --> A_ErrLimit[Show the five-circle limit] --> A_Form
+        A_Limit -- No --> A_Left{Has a Left record\nin this circle?}
+        A_Left -- Yes --> A_Rejoin[(Batched write:\nrecord back to ACTIVE with new name & phone\nmemberCount +1, memberEmails arrayUnion,\ncircle_counts +1)]
+        A_Left -- No --> A_New[(Batched write:\nnew /members/{uuid} status=ACTIVE, next FC-00X\nmemberCount +1, memberEmails arrayUnion,\nhadOtherMembers = true, circle_counts +1)]
+        A_Rejoin --> A_Done[Member appears in the list]
+        A_New --> A_Done
     end
 
-    %% Stakeholder Side
-    subgraph Stakeholder_Actions ["Stakeholder: Invitation Gate"]
-        S_Start([Stakeholder logs in via Google One-Tap]) --> S_Hub[My Fund Circles Hub]
-        S_Hub --> S_Card[Pending Invitations Section\nDisplays Circle Name & Inviter Email]
-        S_Card --> S_Choice{User Decision}
-        
-        %% Decline Path
-        S_Choice -- Tap 'Decline' --> S_ConfirmDecline[Decline Confirmation Dialog]
-        S_ConfirmDecline --> S_WriteDecline[(Update /members/{memberId}\nSet status = DECLINED)]
-        S_Dismiss[Card dismissed from Hub]
-        S_WriteDecline --> S_Dismiss
-
-        %% Accept Path
-        S_Choice -- Tap 'Accept' --> S_WriteAccept[(Firestore Batched Write:\n1. Update /members/{memberId}:\n   Set status = ACTIVE\n   Set userId = currentUser.uid\n2. Update /funds/{fundId}:\n   memberEmails.append(userEmail)\n   memberCount += 1)]
-        S_WriteAccept --> S_MoveJoined[Circle moves into 'Circles I Joined']
-        S_MoveJoined --> S_EnterCircle([User taps Circle to enter Dashboard])
+    %% Member Side
+    subgraph Member_Side ["Member: first sign-in"]
+        S_Start([Person signs in with that Google account]) --> S_Hub[Your circles lists every circle\nwhose memberEmails has their email]
+        S_Hub --> S_Enter([Tap the circle to open Home])
     end
 
-    A_AtomicBatch -. Triggers visibility on .-> S_Card
+    A_New -. memberEmails now includes them .-> S_Hub
+    A_Rejoin -. memberEmails now includes them .-> S_Hub
 ```
+
+> Older records may still have status `PENDING` from before members were added as active. They show as "Invited", can be reactivated by the admin, and are cancelled when an admin deletes their account and leaves no active member.
 
 ---
 
@@ -389,9 +385,9 @@ To ensure zero ambiguity during Jetpack Compose state modeling (`UIState`), ever
 
 | Screen | Loading State (`isLoading = true`) | Empty State (`items.isEmpty()`) | Content / Happy Path | Error State (`errorMessage != null`) |
 |---|---|---|---|---|
-| **My Fund Circles Hub** | Shimmer cards for Managed, Joined, and Pending sections. | Friendly illustration + *"You haven't joined any circles yet. Create one or ask your admin to invite you."* | Categorized list of Circle Cards with status badges and currency tags. | Full-screen error banner with *"Retry Connection"* button. |
+| **My Fund Circles Hub** | Quiet loading, no spinner. | Friendly illustration + *"You haven't joined any circles yet. Create one or ask an admin to add your Gmail address."* | Categorized list of Circle Cards with status badges and currency tags. | Full-screen error banner with *"Retry Connection"* button. |
 | **Home Dashboard** | Circular loader on summary cards; shimmer on recent feed. | Summary cards display `0` + *"No transactions recorded yet. Tap '+' to record the first entry."* | Real-time Total Deposits, Total Expenses, Balance, and Top 10 Recent Transactions. | Card error banner with offline cached banner indicator. |
-| **Members Roster** | Shimmer list items with circular avatar placeholders. | *"No members added yet. Tap 'Add Stakeholder' to send invitations."* | Searchable list showing Member ID, Full Name, Status badge, and Total Deposits. | Inline retry button for member collection snapshot listener. |
+| **Members Roster** | Shimmer list items with circular avatar placeholders. | *"No members added yet. Tap 'Add member'."* | Searchable list showing Member ID, Full Name, Status badge, and Total Deposits. | Inline retry button for member collection snapshot listener. |
 | **Transactions Tab** | Shimmer list with segmented button disabled. | *"No deposits/expenses found for the selected filter."* | Filterable list with Date, Amount, Contributor/Category, and Correction badge. | Snackbar notification with automatic offline retry. |
 | **Reports Engine** | Progress bar over preview canvas; export buttons disabled. | *"No transactions match the selected Month/Year period."* | Formatted on-screen summary table with live calculated totals. | Toast explaining export failure (e.g., storage I/O error) with retry. |
 

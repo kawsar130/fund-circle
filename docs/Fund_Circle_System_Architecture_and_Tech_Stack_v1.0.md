@@ -86,7 +86,7 @@ Multi-tenancy is structured using **Firestore Subcollections**. Each Fund Circle
    └── /audit_logs/{logId}                     <--- Immutable Circle Audit Trail Subcollection
 
 /users/{userId}                                <--- Top-Level User Profile & Session Index
-   └── /invitations/{invitationId}             <--- Incoming Circle Invitations Gate
+   └── /invitations/{invitationId}             <--- Never written (no invitations); deleted with the account
 ```
 
 ---

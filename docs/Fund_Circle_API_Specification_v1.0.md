@@ -27,7 +27,7 @@ This specification establishes the definitive **Application Programming Interfac
    - 100% Client-Side BaaS: Direct Firestore Subcollections, Atomic Batches & Transactions.
    - Declarative Firestore Security Rules enforcing authorization and mathematical invariants.
    - On-Device Pure Kotlin CSV Generation (`LedgerCsvGenerator`) shared via Android `FileProvider`.
-   - Firebase Cloud Messaging (FCM) Wire Payloads and Deep Link URL Schemes.
+   - Deep links and push notifications: none (section 8).
 2. **Layer 2: Internal Domain & Repository API Contract (Clean Architecture Boundary):**
    - Pure Kotlin Repository Interfaces (`AuthRepository`, `FundRepository`, `TransactionRepository`, `MemberRepository`, `AnalyticsRepository`).
    - Reactive State Streams (`Flow<T>`) for offline-first, optimistic client rendering.
@@ -38,7 +38,7 @@ This specification establishes the definitive **Application Programming Interfac
 
 Every API endpoint, query, batch write, and repository interface in this document strictly conforms to these seven invariants:
 
-1. **Deterministic Client UUID Idempotency:** Every financial mutation (`depositId`, `expenseId`, `invitationId`) must be derived from a **client-generated UUIDv4 generated at user intent initiation** (not per retry attempt). Retried network requests target identical document paths and idempotently update without creating duplicates.
+1. **Deterministic Client UUID Idempotency:** Every financial mutation (`depositId`, `expenseId`, a new member's document ID) must be derived from a **client-generated UUIDv4 generated at user intent initiation** (not per retry attempt). Retried network requests target identical document paths and idempotently update without creating duplicates.
 2. **$O(1)$ Atomic Aggregate Data Pipeline:** The Home Dashboard loads in exactly **one document read** by reading atomic aggregates (`totalDeposits`, `totalExpenses`, `recordedBalance`) maintained on the parent `/funds/{fundId}` document via Firestore `FieldValue.increment()`.
 3. **Whole-Integer Monetary Model:** Every financial figure is stored, validated, and computed as a 64-bit integer (`Long`, $\ge 1$). Decimals, poisha, and cents are strictly rejected (`.00` is illegal).
 4. **Base Currency Lock:** The base currency of a circle (`"BDT" | "USD" | "EUR"`) is permanently locked upon recording the first transaction. Mutations attempting to alter `currency` fail with a `409 Conflict` / `PERMISSION_DENIED`.
@@ -149,44 +149,25 @@ object SessionKeys {
 
 To ensure zero hosting costs and full compatibility with the Firebase Spark free tier (requiring no credit card or billing account), privileged orchestration is executed through **direct client Firestore operations guarded by declarative security rules**, combined with **on-device Kotlin engines**.
 
-### 3.1 Member Invitation Protocol (Direct Firestore BaaS)
+### 3.1 Adding a Member (Direct Firestore BaaS)
 
-Dispatches an invitation to an individual by email directly via Firestore subcollection.
+There are no invitations. The admin adds a person by their Gmail address and they are a member straight away; the app sends no email and opens no links. (Older records may still hold `status: "PENDING"`: they show as "Invited" and can be reactivated, and they are cancelled when an admin deletes their account and leaves no active member.)
 
-- **Firestore Path:** `/funds/{fundId}/members/{memberId}`
-- **Operation:** `WriteBatch`
-- **Role Requirement:** Caller must be `ADMIN` of the designated `fundId` (enforced by security rules).
-
-#### Invitation Schema
-```typescript
-interface CircleMemberInvitation {
-  memberId: string;       // Sequential (e.g. "FC-002") or UUID
-  fundId: string;         // Parent circle UUIDv4
-  email: string;          // Invitee email address
-  name: string;           // Display name entered by Admin
-  phone: string;          // Contact number
-  role: "ADMIN" | "MEMBER";
-  status: "PENDING";      // Transitions to "ACTIVE" upon acceptance
-  invitedAt: number;      // Epoch ms
-  invitedBy: string;      // Admin email
-}
-```
+- **Firestore Paths:** `/funds/{fundId}/members/{memberDocId}`, `/funds/{fundId}`, `/circle_counts/{email}`
+- **Operation:** one `WriteBatch` (`AddMemberUseCase` → `MemberRemoteDataSourceImpl.inviteMember`)
+- **Role Requirement:** caller is the circle's admin (security rules).
+- **Checks first:** name, phone and email are valid; the email isn't already an active, inactive or pending member of this circle; the email is in fewer than five circles (`/circle_counts/{email}`; the rules refuse a sixth even offline).
+- **Writes:**
+  1. `/funds/{fundId}/members/{memberDocId}`: a new document with a client-generated UUID as its ID (and `userId`), the next sequential `memberId` (`"FC-00X"`, from the highest existing one), `email`, `name`, `phone`, `role: "MEMBER"`, `status: "ACTIVE"`, `joinedAt`.
+  2. `/funds/{fundId}`: `memberCount` +1, `memberEmails` arrayUnion(email), `hadOtherMembers = true`.
+  3. `/circle_counts/{email}`: `count` +1.
+- **Someone who left:** if the email has a `LEFT` record in this circle, that record is set back to `ACTIVE` (with the new name and phone) instead of creating a second one (`rejoinMember`).
 
 ---
 
-### 3.2 Invitation Acceptance & Gate Protocol
+### 3.2 How a Member Finds Their Circles
 
-When an authenticated user signs in, a collection group query on `members where email == userEmail && status == "PENDING"` identifies pending invitations.
-
-- **Acceptance Action:** User initiates acceptance via a Firestore `WriteBatch`:
-  1. Updates `/funds/{fundId}/members/{memberId}`:
-     - `userId = request.auth.uid`
-     - `status = "ACTIVE"`
-     - `joinedAt = System.currentTimeMillis()`
-  2. Updates `/funds/{fundId}`:
-     - `memberEmails = FieldValue.arrayUnion(request.auth.token.email)`
-     - `memberCount = FieldValue.increment(1)`
-- **Security Rule Enforcement:** Security rules strictly enforce that `request.auth.token.email == resource.data.email`, guaranteeing users can only accept their own invitations.
+There is no accept step. Your circles lists every circle whose `memberEmails` contains the signed-in email (`funds where memberEmails array-contains email`), so a circle appears the first time the person signs in with that Google account. Inside a circle, the app finds their member record by their email (or account ID). The security rules authorize reads and writes from `memberEmails` in O(1) (Invariant 3).
 
 ---
 
@@ -239,7 +220,7 @@ Data is arranged hierarchically using Firestore Subcollections. Every wire inter
    └── /audit_logs/{logId}                       <--- Immutable Audit Trail Subcollection
 
 /users/{userId}                                  <--- Top-Level User Index
-   └── /invitations/{invitationId}               <--- User Invitations Subcollection
+   └── /invitations/{invitationId}               <--- Never written (no invitations); deleted with the account
 ```
 
 ---
@@ -488,9 +469,9 @@ Query:
 
 ---
 
-### 4.8 User Profile & Invitations Contract: `/users/{userId}`
+### 4.8 User Profile Contract: `/users/{userId}`
 
-Represents global user profile metadata and incoming circle invitations.
+Represents global user profile metadata. There are no invitation documents: members are added by Gmail address (section 3.1).
 
 #### User Document Schema (`/users/{userId}`)
 ```typescript
@@ -502,19 +483,6 @@ interface UserProfileDocument {
   createdCircleCount: number;  // Non-negative integer (Enforces max 5 circles)
   createdAt: number;           // Epoch ms
   lastActiveAt: number;        // Epoch ms
-}
-```
-
-#### User Invitation Subcollection Contract (`/users/{userId}/invitations/{invitationId}`)
-```typescript
-interface UserInvitationDocument {
-  invitationId: string;        // UUIDv4 (Matches document ID)
-  fundId: string;              // Circle reference UUID
-  fundName: string;            // Cached circle name for zero-read display
-  invitedByEmail: string;      // Admin email who sent the invitation
-  assignedRole: "ADMIN" | "STAKEHOLDER";
-  status: "PENDING" | "ACCEPTED" | "DECLINED";
-  createdAt: number;           // Epoch ms
 }
 ```
 
@@ -650,8 +618,8 @@ interface MemberRepository {
     /** Updates KYC identity details for a member */
     suspend fun updateMemberKyc(fundId: String, kyc: MemberKyc): Result<Unit>
 
-    /** Dispatches a circle invitation to a stakeholder */
-    suspend fun inviteMember(fundId: String, name: String, phone: String, email: String): Result<String>
+    /** Adds a member by Gmail address, ACTIVE straight away (section 3.1); no invitation is sent */
+    suspend fun inviteMember(fundId: String, name: String, phone: String, email: String, memberId: String): Result<Unit>
 
     /** Removes a member or marks them as LEFT */
     suspend fun removeMember(fundId: String, userId: String): Result<Unit>
@@ -1129,16 +1097,13 @@ data class TransactionItem(
 
 ---
 
-### 6.8 User Profile & Invitation DTOs and Domain Models
+### 6.8 User Profile DTOs and Domain Models
 
 ```kotlin
 package com.fundcircle.app.data.dto
 
 import kotlinx.serialization.Serializable
 import com.fundcircle.app.domain.model.UserProfile
-import com.fundcircle.app.domain.model.UserInvitation
-import com.fundcircle.app.domain.model.MemberRole
-import com.fundcircle.app.domain.model.InvitationStatus
 
 // Data Layer DTOs (com.fundcircle.app.data.dto)
 @Serializable
@@ -1152,17 +1117,6 @@ data class UserProfileDto(
     val lastActiveAt: Long = 0L
 )
 
-@Serializable
-data class UserInvitationDto(
-    val invitationId: String = "",
-    val fundId: String = "",
-    val fundName: String = "",
-    val invitedByEmail: String = "",
-    val assignedRole: String = "STAKEHOLDER",
-    val status: String = "PENDING",
-    val createdAt: Long = 0L
-)
-
 // Domain Layer Entities (com.fundcircle.app.domain.model)
 data class UserProfile(
     val userId: String,
@@ -1174,26 +1128,6 @@ data class UserProfile(
     val lastActiveAt: Long
 )
 
-data class UserInvitation(
-    val invitationId: String,
-    val fundId: String,
-    val fundName: String,
-    val invitedByEmail: String,
-    val assignedRole: MemberRole,
-    val status: InvitationStatus,
-    val createdAt: Long
-)
-
-enum class InvitationStatus {
-    PENDING, ACCEPTED, DECLINED;
-
-    companion object {
-        fun fromString(value: String): InvitationStatus = runCatching {
-            valueOf(value.uppercase())
-        }.getOrDefault(PENDING)
-    }
-}
-
 fun UserProfileDto.toDomain(): UserProfile = UserProfile(
     userId = userId,
     email = email,
@@ -1202,16 +1136,6 @@ fun UserProfileDto.toDomain(): UserProfile = UserProfile(
     createdCircleCount = createdCircleCount,
     createdAt = createdAt,
     lastActiveAt = lastActiveAt
-)
-
-fun UserInvitationDto.toDomain(): UserInvitation = UserInvitation(
-    invitationId = invitationId,
-    fundId = fundId,
-    fundName = fundName,
-    invitedByEmail = invitedByEmail,
-    assignedRole = MemberRole.fromString(assignedRole),
-    status = InvitationStatus.fromString(status),
-    createdAt = createdAt
 )
 ```
 
@@ -1266,7 +1190,7 @@ All errors encountered across Network, Firebase Auth, and Cloud Firestore are de
 | :--- | :--- | :---: | :--- | :--- |
 | `PERMISSION_DENIED` | Firestore / Security Rules | `403` | `FundCircleError.Authorization.NotAuthorized` | "You do not have administrative permission for this action." |
 | `NOT_FOUND` | Cloud Firestore | `404` | `FundCircleError.NotFound.ResourceNotFound` | "The requested circle or transaction could not be found." |
-| `ALREADY_EXISTS` | Cloud Firestore | `409` | `FundCircleError.Conflict.DuplicateEntry` | "A transaction or invitation with this ID already exists." |
+| `ALREADY_EXISTS` | Cloud Firestore | `409` | `FundCircleError.Conflict.DuplicateEntry` | "An entry or member with this ID already exists." |
 | `ALREADY_VOIDED` | Firestore Transaction | `409` | `FundCircleError.Conflict.TransactionAlreadyVoided` | "This transaction has already been voided." |
 | `CIRCLE_LIMIT_REACHED`| Firestore / Client Rule | `409` | `FundCircleError.Business.CircleLimitReached` | "You have reached the maximum limit of 5 active circles." |
 | `UNAVAILABLE` | Firestore / Android SDK | `503` | `FundCircleError.Network.ServiceUnavailable` | "Server is temporarily unavailable. Viewing offline cache." |
@@ -1314,81 +1238,15 @@ sealed interface FundCircleError {
 
 ## 8. External Integrations, Deep Links & Push Notification Contracts
 
-### 8.1 Deep Linking Contract (`fundcircle://invite`)
+### 8.1 Deep Links: none
 
-Invitations sent via email or messaging apps use Android App Links:
-
-- **URI Format:** `https://fundcircle.app/invite/{fundId}?invitationId={invitationId}&role={role}`
-- **Fallback Custom Scheme:** `fundcircle://invite?fundId={fundId}&invitationId={invitationId}&role={role}`
-- **Intent Filter Specification (`AndroidManifest.xml`):**
-
-```xml
-<!-- Verified Android App Links (Domain Verification) -->
-<intent-filter android:autoVerify="true">
-    <action android:name="android.intent.action.VIEW" />
-    <category android:name="android.intent.category.DEFAULT" />
-    <category android:name="android.intent.category.BROWSABLE" />
-    <data android:scheme="https" android:host="fundcircle.app" android:pathPrefix="/invite" />
-</intent-filter>
-
-<!-- Fallback Custom Scheme (No autoVerify) -->
-<intent-filter>
-    <action android:name="android.intent.action.VIEW" />
-    <category android:name="android.intent.category.DEFAULT" />
-    <category android:name="android.intent.category.BROWSABLE" />
-    <data android:scheme="fundcircle" android:host="invite" />
-</intent-filter>
-```
+The app claims no web links or custom schemes and opens only from its launcher icon. Members are added by Gmail address (section 3.1), so nothing needs a link. `PlayDataSafetyTest.opensNoWebLinks` fails if an http or https intent filter is added. Adding invite links later needs a domain the project owns, a hosted `assetlinks.json`, the intent filter, code that reads the link, and the Play guide updated.
 
 ---
 
-### 8.2 Firebase Cloud Messaging (FCM) Data Payloads
+### 8.2 Push Notifications: none
 
-All push notifications use high-priority data messages to ensure background delivery across Android 13+ (API 33+).
-
-#### 1. New Deposit Notification Payload
-```json
-{
-  "message": {
-    "topic": "fund_4a8e9b21_transactions",
-    "data": {
-      "type": "NEW_DEPOSIT",
-      "fundId": "4a8e9b21-6c3d-4e5f-8a12-9b3c4d5e6f70",
-      "fundName": "Apex Capital Syndicate",
-      "transactionId": "dep_99812a4b",
-      "memberName": "Tanvir Ahmed",
-      "amount": "250000",
-      "currency": "BDT",
-      "timestamp": "1731672000000"
-    },
-    "android": {
-      "priority": "HIGH"
-    }
-  }
-}
-```
-
-#### 2. Transaction Reversed Notification Payload
-```json
-{
-  "message": {
-    "topic": "fund_4a8e9b21_transactions",
-    "data": {
-      "type": "TRANSACTION_VOIDED",
-      "fundId": "4a8e9b21-6c3d-4e5f-8a12-9b3c4d5e6f70",
-      "fundName": "Apex Capital Syndicate",
-      "transactionId": "exp_77123c8d",
-      "voidedBy": "kawsar@example.com",
-      "originalAmount": "15000",
-      "voidReason": "Duplicate billing error reported by vendor",
-      "timestamp": "1731672600000"
-    },
-    "android": {
-      "priority": "HIGH"
-    }
-  }
-}
-```
+Firebase Cloud Messaging is not in the build (it creates device identifiers the privacy policy and Play Data safety answers don't declare; see AGENTS.md). The app shows changes through Firestore snapshot listeners while it is open. Adding push means updating the privacy policy, the hosted page and the Data safety answers first.
 
 ---
 
