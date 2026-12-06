@@ -57,7 +57,7 @@ It serves as the definitive reference for Android UI/UX engineers, QA test autom
 
 ### CUJ-01: Authentication, Workspace Discovery & Smart Launch
 
-Maps user entry into the app, Google One-Tap verification, Firestore collection group discovery, and smart routing logic.
+Maps user entry into the app, Google One-Tap verification, and routing: sign-in opens the last circle used on this phone, otherwise Your circles, which then lists the person's circles.
 
 ```mermaid
 flowchart TD
@@ -72,20 +72,21 @@ flowchart TD
     AuthPrompt -- Selected --> VerifyToken[(Firebase Auth: Verify\nGoogle ID Token)]
     VerifyToken --> SyncUser[(Write/Sync root /users/uid\nRecord createdAt & email)]
 
-    %% Discovery Query
-    CheckAuth -- Yes --> QueryDiscovery
-    SyncUser --> QueryDiscovery[(Firestore Query\nfunds where memberEmails array-contains userEmail)]
-
-    %% Routing Engine (no invitations: a circle appears once the admin adds your Gmail address)
-    QueryDiscovery --> EvalCircles{Last opened circle\nsaved on this phone?}
-    
-    EvalCircles -- "No, and 0 circles" --> EmptyHub[Your circles\nEmpty State: Prompt to Create Circle]
-    EvalCircles -- "No, 1 or more circles" --> HubScreen[Your circles\nOne list: name, members, balance]
+    %% Routing: no query at sign-in, only what this phone saved
+    CheckAuth -- Yes --> EvalCircles
+    SyncUser --> EvalCircles{Last opened circle\nsaved on this phone?}
     EvalCircles -- "Yes" --> SmartLaunch([Open that circle's Home])
+    EvalCircles -- "No" --> HubScreen[Your circles]
+
+    %% Your circles lists them (no invitations: a circle appears once an admin adds your Gmail address)
+    HubScreen --> QueryDiscovery[(Firestore Query\nfunds where memberEmails array-contains userEmail)]
+    QueryDiscovery --> HasCircles{Any circles?}
+    HasCircles -- No --> EmptyHub[Empty state:\nNo circles yet]
+    HasCircles -- Yes --> HubList[One list: name, members, balance]
 
     %% Navigation
     SmartLaunch --> CircleHome[Circle Home Dashboard\nTitle: Circle Name | Currency Symbol]
-    HubScreen --> TapCircle[User taps a Fund Circle card]
+    HubList --> TapCircle[User taps a circle]
     TapCircle --> CircleHome
     EmptyHub --> TapCreateFromEmpty[User taps '+ Create Fund Circle']
     TapCreateFromEmpty --> CreateCircleScreen[CUJ-02: Create Circle Flow]
@@ -122,7 +123,7 @@ flowchart TD
 
     %% Atomic Firestore Transaction
     ValidateCurr -- Yes --> GenId[Generate Unique fundId UUID]
-    GenId --> AtomicTxn[(Firestore Transaction:\n1. Create /funds/fundId doc\n2. Set adminId = currentUser.uid\n3. Set memberEmails = creatorEmail\n4. Set totalDeposits = 0, totalExpenses = 0\n5. Init /counters/members with nextIndex = 2\n6. Create /members/{userId} (memberId: 'FC-001') for Creator\n7. Increment /users/uid.createdCircleCount)]
+    GenId --> AtomicTxn[("Firestore Transaction:\n1. Create /funds/fundId doc\n2. Set adminId = currentUser.uid\n3. Set memberEmails = creatorEmail\n4. Set totalDeposits = 0, totalExpenses = 0\n5. Init /counters/members with nextIndex = 2\n6. Create /members/{userId} (memberId: 'FC-001') for Creator\n7. Increment /users/uid.createdCircleCount")]
 
     AtomicTxn --> SuccessToast[Toast: 'Fund Circle Created Successfully!']
     SuccessToast --> RouteDashboard([Direct Route to Circle Home Dashboard])
@@ -145,11 +146,11 @@ flowchart TD
         A_Valid -- No --> A_Err[Show the field's error] --> A_Form
         A_Valid -- Yes --> A_Dup{Already an active, inactive\nor invited member here?}
         A_Dup -- Yes --> A_ErrDup[Show 'already a member'] --> A_Form
-        A_Dup -- No --> A_Limit{Email already in\nfive circles?}
+        A_Dup -- No --> A_Limit{Email already in five circles?\nskipped if their email is still on this circle}
         A_Limit -- Yes --> A_ErrLimit[Show the five-circle limit] --> A_Form
         A_Limit -- No --> A_Left{Has a Left record\nin this circle?}
-        A_Left -- Yes --> A_Rejoin[(Batched write:\nrecord back to ACTIVE with new name & phone\nmemberCount +1, memberEmails arrayUnion,\ncircle_counts +1)]
-        A_Left -- No --> A_New[(Batched write:\nnew /members/{uuid} status=ACTIVE, next FC-00X\nmemberCount +1, memberEmails arrayUnion,\nhadOtherMembers = true, circle_counts +1)]
+        A_Left -- Yes --> A_Rejoin[("Batched write:\nrecord back to ACTIVE with new name & phone\nmemberCount +1; memberEmails arrayUnion and\ncircle_counts +1 unless the email is still on the circle")]
+        A_Left -- No --> A_New[("Batched write:\nnew /members/{uuid} status=ACTIVE, next FC-00X\nmemberCount +1, memberEmails arrayUnion,\nhadOtherMembers = true, circle_counts +1")]
         A_Rejoin --> A_Done[Member appears in the list]
         A_New --> A_Done
     end
@@ -190,7 +191,7 @@ flowchart TD
     ValNID -- Yes --> ValNominee{Nominee fields\ncomplete?}
     ValNominee -- No --> ErrNom[Show Error: 'All nominee fields required'] --> ProfileForm
     
-    ValNominee -- Yes --> WriteProfile[(Update /funds/fundId/members/{userId}\nWrite NID and Nominee records)]
+    ValNominee -- Yes --> WriteProfile[("Update /funds/fundId/members/{userId}\nWrite NID and Nominee records")]
     WriteProfile --> ProfileSaved[Toast: 'Profile Updated Successfully!']
     ProfileSaved --> UpdatedView([Display Updated Profile\nPrivate fields masked from other members])
 ```
@@ -341,7 +342,7 @@ flowchart TD
     TapLeave --> WarnDialog[Warning Dialog:\n'Leaving this circle will set your status to Left.\nYour historical deposit records will remain permanently on file for firm transparency.']
     WarnDialog --> ConfirmLeave{User confirms?}
     ConfirmLeave -- Cancel --> Start
-    ConfirmLeave -- Confirm --> WriteLeave[(Update /members/{memberId}:\nSet status = LEFT)]
+    ConfirmLeave -- Confirm --> WriteLeave[("Update /members/{memberId}:\nSet status = LEFT")]
     WriteLeave --> MovePast[Circle moves to 'Past / Archived Circles' on Hub\nAccess becomes permanent Read-Only]
     MovePast --> RouteHub
 
@@ -385,7 +386,7 @@ To ensure zero ambiguity during Jetpack Compose state modeling (`UIState`), ever
 
 | Screen | Loading State (`isLoading = true`) | Empty State (`items.isEmpty()`) | Content / Happy Path | Error State (`errorMessage != null`) |
 |---|---|---|---|---|
-| **My Fund Circles Hub** | Quiet loading, no spinner. | Friendly illustration + *"You haven't joined any circles yet. Create one or ask an admin to add your Gmail address."* | Categorized list of Circle Cards with status badges and currency tags. | Full-screen error banner with *"Retry Connection"* button. |
+| **Your circles** | Quiet loading, no spinner. | *"No circles yet"* and *"Create a circle, or ask a circle's admin to add you."* | One list: each circle's name, members line and balance. | Full-screen error banner with *"Retry Connection"* button. |
 | **Home Dashboard** | Circular loader on summary cards; shimmer on recent feed. | Summary cards display `0` + *"No transactions recorded yet. Tap '+' to record the first entry."* | Real-time Total Deposits, Total Expenses, Balance, and Top 10 Recent Transactions. | Card error banner with offline cached banner indicator. |
 | **Members Roster** | Shimmer list items with circular avatar placeholders. | *"No members added yet. Tap 'Add member'."* | Searchable list showing Member ID, Full Name, Status badge, and Total Deposits. | Inline retry button for member collection snapshot listener. |
 | **Transactions Tab** | Shimmer list with segmented button disabled. | *"No deposits/expenses found for the selected filter."* | Filterable list with Date, Amount, Contributor/Category, and Correction badge. | Snackbar notification with automatic offline retry. |

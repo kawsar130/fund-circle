@@ -156,12 +156,12 @@ There are no invitations. The admin adds a person by their Gmail address and the
 - **Firestore Paths:** `/funds/{fundId}/members/{memberDocId}`, `/funds/{fundId}`, `/circle_counts/{email}`
 - **Operation:** one `WriteBatch` (`AddMemberUseCase` → `MemberRemoteDataSourceImpl.inviteMember`)
 - **Role Requirement:** caller is the circle's admin (security rules).
-- **Checks first:** name, phone and email are valid; the email isn't already an active, inactive or pending member of this circle; the email is in fewer than five circles (`/circle_counts/{email}`; the rules refuse a sixth even offline).
+- **Checks first:** name, phone and email are valid; the email isn't already an active, inactive or pending member of this circle; the email is in fewer than five circles (`/circle_counts/{email}`; the rules refuse a sixth even offline). The limit check is skipped when the person has a Left record and their email is still on the circle (see below).
 - **Writes:**
   1. `/funds/{fundId}/members/{memberDocId}`: a new document with a client-generated UUID as its ID (and `userId`), the next sequential `memberId` (`"FC-00X"`, from the highest existing one), `email`, `name`, `phone`, `role: "MEMBER"`, `status: "ACTIVE"`, `joinedAt`.
   2. `/funds/{fundId}`: `memberCount` +1, `memberEmails` arrayUnion(email), `hadOtherMembers = true`.
   3. `/circle_counts/{email}`: `count` +1.
-- **Someone who left:** if the email has a `LEFT` record in this circle, that record is set back to `ACTIVE` (with the new name and phone) instead of creating a second one (`rejoinMember`).
+- **Someone who left:** if the email has a `LEFT` record in this circle, that record is set back to `ACTIVE` (with the new name and phone) instead of creating a second one, and `memberCount` +1 (`rejoinMember`). `memberEmails` arrayUnion, `hadOtherMembers` and `circle_counts` +1 happen only if their email is no longer on the circle; older records marked Left by an admin kept it there.
 
 ---
 
