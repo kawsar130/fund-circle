@@ -2,6 +2,7 @@ package com.fundcircle.app.data.repository
 
 import com.fundcircle.app.core.common.IoDispatcher
 import com.fundcircle.app.data.datasource.remote.TransactionRemoteDataSource
+import com.fundcircle.app.data.datasource.remote.FirestoreSchema
 import com.fundcircle.app.data.dto.toDomain
 import com.fundcircle.app.data.dto.toDto
 import com.fundcircle.app.data.dto.toTransactionItem
@@ -47,10 +48,10 @@ class TransactionRepositoryImpl @Inject constructor(
 
     override fun observeEntriesChangedSince(fundId: String, since: Long, limit: Int): Flow<List<TransactionItem>> =
         combine(
-            transactionRemoteDataSource.observeDepositsChangedSince(fundId, FIELD_CREATED_AT, since, limit),
-            transactionRemoteDataSource.observeDepositsChangedSince(fundId, FIELD_VOIDED_AT, since, limit),
-            transactionRemoteDataSource.observeExpensesChangedSince(fundId, FIELD_CREATED_AT, since, limit),
-            transactionRemoteDataSource.observeExpensesChangedSince(fundId, FIELD_VOIDED_AT, since, limit)
+            transactionRemoteDataSource.observeDepositsChangedSince(fundId, FirestoreSchema.Entry.CREATED_AT, since, limit),
+            transactionRemoteDataSource.observeDepositsChangedSince(fundId, FirestoreSchema.Entry.VOIDED_AT, since, limit),
+            transactionRemoteDataSource.observeExpensesChangedSince(fundId, FirestoreSchema.Entry.CREATED_AT, since, limit),
+            transactionRemoteDataSource.observeExpensesChangedSince(fundId, FirestoreSchema.Entry.VOIDED_AT, since, limit)
         ) { depositsCreated, depositsVoided, expensesCreated, expensesVoided ->
             val deposits = (depositsCreated + depositsVoided).mapNotNull { runCatching { it.toTransactionItem() }.getOrNull() }
             val expenses = (expensesCreated + expensesVoided).mapNotNull { runCatching { it.toTransactionItem() }.getOrNull() }
@@ -122,25 +123,5 @@ class TransactionRepositoryImpl @Inject constructor(
             // The data source raises TransactionAlreadyVoided and ResourceNotFound itself.
             onFailure = { error -> Result.failure(error.toDomainError()) }
         )
-    }
-
-    private fun Throwable.toDomainError(): Throwable = when (this) {
-        is CancellationException -> this
-        is FirebaseNetworkException -> FundCircleError.Network.Timeout
-        is FirebaseFirestoreException -> when (code) {
-            FirebaseFirestoreException.Code.PERMISSION_DENIED -> FundCircleError.Authorization.NotAuthorized
-            FirebaseFirestoreException.Code.NOT_FOUND -> FundCircleError.NotFound.ResourceNotFound
-            FirebaseFirestoreException.Code.ALREADY_EXISTS -> FundCircleError.Conflict.DuplicateEntry()
-            FirebaseFirestoreException.Code.UNAVAILABLE,
-            FirebaseFirestoreException.Code.DEADLINE_EXCEEDED -> FundCircleError.Network.Timeout
-            // FAILED_PRECONDITION usually means a missing index, not a locked currency
-            else -> FundCircleError.Unexpected(code.name)
-        }
-        else -> this
-    }
-
-    private companion object {
-        const val FIELD_CREATED_AT = "createdAt"
-        const val FIELD_VOIDED_AT = "voidedAt"
     }
 }

@@ -1,5 +1,6 @@
 package com.fundcircle.app.data.datasource.remote
 
+import com.fundcircle.app.data.datasource.remote.FirestoreSchema.User
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.UserSession
 import com.google.firebase.auth.FirebaseAuth
@@ -78,27 +79,27 @@ class AuthRemoteDataSourceImpl @Inject constructor(
         photoUrl: String?
     ) {
         try {
-            val userDocRef = firestore.collection("users").document(uid)
+            val userDocRef = firestore.collection(FirestoreSchema.USERS).document(uid)
             val snapshot = userDocRef.get().await()
             val now = System.currentTimeMillis()
 
             if (!snapshot.exists()) {
                 val initialData = mapOf(
-                    "userId" to uid,
-                    "email" to email,
-                    "displayName" to displayName,
-                    "photoUrl" to photoUrl,
-                    "createdCircleCount" to 0L,
-                    "createdAt" to now,
-                    "lastActiveAt" to now
+                    User.USER_ID to uid,
+                    User.EMAIL to email,
+                    User.DISPLAY_NAME to displayName,
+                    User.PHOTO_URL to photoUrl,
+                    User.CREATED_CIRCLE_COUNT to 0L,
+                    User.CREATED_AT to now,
+                    User.LAST_ACTIVE_AT to now
                 )
                 userDocRef.set(initialData).await()
             } else {
                 val updateData = mapOf(
-                    "email" to email,
-                    "displayName" to displayName,
-                    "photoUrl" to photoUrl,
-                    "lastActiveAt" to now
+                    User.EMAIL to email,
+                    User.DISPLAY_NAME to displayName,
+                    User.PHOTO_URL to photoUrl,
+                    User.LAST_ACTIVE_AT to now
                 )
                 userDocRef.set(updateData, SetOptions.merge()).await()
             }
@@ -109,13 +110,13 @@ class AuthRemoteDataSourceImpl @Inject constructor(
             try {
                 val now = System.currentTimeMillis()
                 val fallbackData = mapOf(
-                    "userId" to uid,
-                    "email" to email,
-                    "displayName" to displayName,
-                    "photoUrl" to photoUrl,
-                    "lastActiveAt" to now
+                    User.USER_ID to uid,
+                    User.EMAIL to email,
+                    User.DISPLAY_NAME to displayName,
+                    User.PHOTO_URL to photoUrl,
+                    User.LAST_ACTIVE_AT to now
                 )
-                firestore.collection("users").document(uid).set(fallbackData, SetOptions.merge())
+                firestore.collection(FirestoreSchema.USERS).document(uid).set(fallbackData, SetOptions.merge())
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

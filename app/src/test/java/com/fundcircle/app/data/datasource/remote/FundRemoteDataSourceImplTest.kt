@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import com.fundcircle.app.core.network.NetworkMonitor
 import com.fundcircle.app.data.dto.FundCircleDto
-import com.fundcircle.app.data.dto.MemberDto
+import com.fundcircle.app.data.dto.CircleMemberDto
 import com.google.android.gms.tasks.Tasks
 import com.google.common.truth.Truth.assertThat
 import com.google.firebase.firestore.CollectionReference
@@ -68,7 +68,7 @@ class FundRemoteDataSourceImplTest {
 
         val result = dataSource.createCircle(
             FundCircleDto(fundId = "f-new", memberEmails = listOf("creator@example.com")),
-            MemberDto(userId = "uid-1", email = "Creator@Example.com")
+            CircleMemberDto(userId = "uid-1", email = "Creator@Example.com")
         )
 
         assertThat(result.isSuccess).isTrue()
@@ -87,7 +87,7 @@ class FundRemoteDataSourceImplTest {
 
         dataSource.createCircle(
             FundCircleDto(fundId = "f-new", memberEmails = listOf("creator@example.com")),
-            MemberDto(userId = "uid-1", email = "creator@example.com")
+            CircleMemberDto(userId = "uid-1", email = "creator@example.com")
         )
         commit.setException(IllegalStateException("PERMISSION_DENIED"))
 

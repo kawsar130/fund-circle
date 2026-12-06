@@ -4,12 +4,14 @@ import com.fundcircle.app.core.common.IoDispatcher
 import com.fundcircle.app.data.datasource.local.SessionLocalDataSource
 import com.fundcircle.app.data.datasource.remote.FundRemoteDataSource
 import com.fundcircle.app.data.dto.FundCircleDto
-import com.fundcircle.app.data.dto.MemberDto
+import com.fundcircle.app.data.dto.CircleMemberDto
 import com.fundcircle.app.data.dto.toDomain
+import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.MemberRole
+import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.model.normalizedEmail
 import com.fundcircle.app.domain.repository.FundRepository
 import com.google.firebase.FirebaseNetworkException
@@ -99,13 +101,14 @@ class FundRepositoryImpl @Inject constructor(
             updatedAt = now
         )
 
-        val adminMemberDto = MemberDto(
+        // The creator's own record: admin, first code, already active (rules: isCreatorMemberCreate).
+        val adminMemberDto = CircleMemberDto(
             userId = userSession.uid,
-            memberId = "FC-001",
+            memberId = CircleMember.FIRST_CODE,
             email = userSession.email.normalizedEmail(),
             name = userSession.displayName,
             role = MemberRole.ADMIN.name,
-            status = "ACTIVE",
+            status = MemberStatus.ACTIVE.name,
             totalContributed = 0L,
             joinedAt = now,
             lastActiveAt = now
@@ -164,21 +167,5 @@ class FundRepositoryImpl @Inject constructor(
             if (error is CancellationException) throw error
             Result.failure(error)
         }
-    }
-
-    private fun Throwable.toDomainError(): Throwable = when (this) {
-        is CancellationException -> this
-        is FirebaseNetworkException -> FundCircleError.Network.Timeout
-        is FirebaseFirestoreException -> when (code) {
-            FirebaseFirestoreException.Code.PERMISSION_DENIED -> FundCircleError.Authorization.NotAuthorized
-            FirebaseFirestoreException.Code.NOT_FOUND -> FundCircleError.NotFound.ResourceNotFound
-            FirebaseFirestoreException.Code.ALREADY_EXISTS -> FundCircleError.Conflict.DuplicateEntry()
-            FirebaseFirestoreException.Code.UNAVAILABLE,
-            FirebaseFirestoreException.Code.DEADLINE_EXCEEDED -> FundCircleError.Network.Timeout
-            // FAILED_PRECONDITION usually means a missing index, not a locked currency
-            else -> FundCircleError.Unexpected(code.name)
-        }
-        is FundCircleError -> this
-        else -> this
     }
 }
