@@ -205,6 +205,7 @@ fun CircleHubScreen(
                 Panel {
                     LinkRow(
                         text = stringResource(R.string.hub_privacy_policy),
+                        onClickLabel = stringResource(R.string.hub_privacy_policy_open),
                         // AndroidUriHandler throws IllegalArgumentException when no app can open a link.
                         onClick = {
                             try {

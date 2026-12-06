@@ -174,4 +174,14 @@ class DeleteAccountScreenTest {
 
         rule.onNodeWithContentDescription(text(R.string.common_back)).assertIsNotEnabled()
     }
+
+    @Test
+    fun sectionLabels_areHeadingsForTalkBack() {
+        show(DeleteAccountUiState(isLoading = false, circles = plan))
+
+        rule.onNodeWithText(text(R.string.delete_account_new_admins), useUnmergedTree = true)
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        rule.onNodeWithText(text(R.string.delete_account_circles), useUnmergedTree = true)
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+    }
 }

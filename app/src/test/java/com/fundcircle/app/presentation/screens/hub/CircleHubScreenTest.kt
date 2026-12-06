@@ -1,5 +1,6 @@
 package com.fundcircle.app.presentation.screens.hub
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import android.content.Intent
 import android.net.Uri
@@ -181,5 +182,14 @@ class CircleHubScreenTest {
         rule.onNodeWithText("Privacy policy").performClick()
 
         rule.onNodeWithText("Privacy policy").assertIsDisplayed()
+    }
+
+    // TalkBack says what the tap does, since it leaves the app for the browser.
+    @Test
+    fun privacyPolicy_tellsTalkBackItOpensTheBrowser() {
+        show(state(sheet = true))
+
+        val node = rule.onNodeWithText("Privacy policy").fetchSemanticsNode()
+        assertThat(node.config[SemanticsActions.OnClick].label).isEqualTo("Open in browser")
     }
 }
