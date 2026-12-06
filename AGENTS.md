@@ -86,11 +86,13 @@ domain/                       pure Kotlin: no android.*, no Firebase
   repository/  interfaces (the contract the data layer implements)
   usecase/     one class per operation, plus CircleLockGuard and DeletionPlanner
 data/
-  datasource/remote/  Firestore and Auth access: *RemoteDataSource(Impl), FirestoreWrites, CircleCounts, GoogleAuthClient
+  datasource/remote/  Firestore and Auth access: *RemoteDataSource(Impl); FirestoreSchema (every collection and field name),
+                      FirestoreListeners (observeList / observeDocument), MembershipWrites (leave, hand-over),
+                      FirestoreWrites (awaitSyncOrQueue), CircleCounts, GoogleAuthClient
   datasource/local/   session storage, Firestore cache eraser
   dto/                Firestore DTOs, with their toDomain()/toDto() mappers in the same file
   reports/            LedgerCsvGenerator, ReportFileManager
-  repository/         *RepositoryImpl
+  repository/         *RepositoryImpl; DomainErrors (the one Firebase → FundCircleError mapping)
 presentation/
   common/      BaseViewModel, MVI marker interfaces, formatters, UiText helpers
   components/  shared composables (rows, buttons, chips, sheets, TopBar, StatusLine …)
@@ -119,8 +121,6 @@ These rules are tests: [ArchitectureTest.kt](app/src/test/java/com/fundcircle/ap
 - `GenerateReportCsvUseCase` imports `data.reports` (A1).
 - `AuthScreen`, `DeleteAccountScreen`, `CircleHubViewModel` and `LedgerViewModel` import `data` (A2).
 - `SettingsViewModel` and `DashboardViewModel` call repositories to write (A3).
-- The leave-circle and admin-handover batches exist twice (A4).
-- Error mapping is copied per repository (A6).
 - Effects are collected 4 ways and route arguments are read 3 ways (N3).
 
 ---
@@ -141,7 +141,7 @@ Model it on **Settings** (`presentation/screens/settings/`):
 
 1. **Use case** in `domain/usecase/`: validate the input, apply `CircleLockGuard` if the action is blocked while the circle is locked, and return `Result<…>` failing with a `FundCircleError`. Model it on `RecordDepositUseCase`.
 2. **Repository** method in `domain/repository/`, implemented in `data/repository/`. A money write returns `Result<WriteStatus>`.
-3. **Data source:** build one `WriteBatch` that holds the document change **and** every total it moves (`FieldValue.increment`, plus `lastTxId` for money). Commit it with `awaitSyncOrQueue` (`FirestoreWrites.kt`). Model it on `TransactionRemoteDataSourceImpl.recordDeposit`.
+3. **Data source:** build one `WriteBatch` that holds the document change **and** every total it moves (`FieldValue.increment`, plus `lastTxId` for money), naming fields through `FirestoreSchema`. Commit it with `awaitSyncOrQueue` (`FirestoreWrites.kt`). Model it on `TransactionRemoteDataSourceImpl.recordDeposit`. If another flow writes the same thing, build the batch contents once and share them, as `MembershipWrites` does. Map failures in the repository with `toDomainError()`.
 4. **Rules:** change `firestore.rules`, and add allow **and** deny cases to `firestore-tests/rules.test.mjs`.
 5. **Docs:** update the wire contract in [the API spec](docs/Fund_Circle_API_Specification_v1.0.md).
 
@@ -150,7 +150,7 @@ Model it on **Settings** (`presentation/screens/settings/`):
 Change these together, in one PR:
 1. The DTO in `data/dto/` and its mapper in the same file.
 2. The domain model.
-3. The field's constant in the data source.
+3. The field's name in `FirestoreSchema`.
 4. The rules: the `hasOnly([...])` list and the type check.
 5. A rules test.
 6. The field table in the API spec.

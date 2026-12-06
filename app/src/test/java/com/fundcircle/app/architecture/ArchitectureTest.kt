@@ -63,6 +63,36 @@ class ArchitectureTest {
     )
 
     @Test
+    fun firestoreNamesComeFromTheSchema() = assertViolatorsAre(
+        rule = "collection and field names come from data/datasource/remote/FirestoreSchema.kt, never string literals",
+        violators = files.inLayer("data")
+            .filter { it.name != "FirestoreSchema" }
+            .filter { file -> FIRESTORE_NAME_LITERAL.containsMatchIn(file.text) },
+        allowed = emptySet(),
+    )
+
+    @Test
+    fun snapshotListenersGoThroughTheSharedHelpers() = assertViolatorsAre(
+        rule = "turn a Firestore listener into a Flow with observeList / observeDocument (FirestoreListeners.kt)",
+        violators = files.inLayer("data")
+            .filter { it.name != "FirestoreListeners" }
+            .filter { it.text.contains("addSnapshotListener") },
+        allowed = setOf(
+            // Falls back to a one-off query by the FC- display code when the document ID misses (N1).
+            "data/datasource/remote/MemberRemoteDataSourceImpl.kt",
+        ),
+    )
+
+    @Test
+    fun oneFirebaseErrorMapping() = assertViolatorsAre(
+        rule = "map Firebase failures with data/repository/DomainErrors.kt toDomainError(), not a local copy",
+        violators = files.inLayer("data")
+            .filter { it.name != "DomainErrors" }
+            .filter { it.text.contains("FirebaseFirestoreException.Code.") },
+        allowed = emptySet(),
+    )
+
+    @Test
     fun everyViewModelExtendsBaseViewModel() {
         production.classes()
             .withNameEndingWith("ViewModel")
@@ -183,6 +213,11 @@ class ArchitectureTest {
 
     private companion object {
         const val APP = "com.fundcircle.app"
+
+        /** A Firestore name written as a string literal: `collection("funds")`, `"memberEmails" to x`, ... */
+        val FIRESTORE_NAME_LITERAL = Regex(
+            """(collection|collectionGroup|document|whereEqualTo|whereArrayContains|whereGreaterThan|orderBy|getString|getLong|getBoolean)\("|"[A-Za-z_]+" to """
+        )
 
         /** A `when` branch on an effect (`is XUiEffect.Y ->`) that calls showSnackbar directly instead of launching it. */
         val BLOCKING_SNACKBAR = Regex("""UiEffect\.\w+\s*->\s*\w*[sS]nackbar\w*\.showSnackbar\(""")
