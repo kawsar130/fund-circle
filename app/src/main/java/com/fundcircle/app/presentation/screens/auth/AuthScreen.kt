@@ -140,8 +140,9 @@ fun SignInContent(
                 enabled = !state.isLoading,
                 leading = if (state.isLoading) null else ({ GoogleIcon(size = 20.dp) })
             )
-            // At least 48dp so the layout doesn't jump when an error appears; taller when the text needs it.
-            Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 12.dp), contentAlignment = Alignment.TopCenter) {
+            // Room for three lines (the longest message) so the button doesn't jump when one appears;
+            // taller only at large text sizes.
+            Box(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(top = 12.dp), contentAlignment = Alignment.TopCenter) {
                 val message = state.errorMessage?.asString() ?: if (accountDeleted) stringResource(R.string.delete_account_done) else null
                 message?.let {
                     Text(

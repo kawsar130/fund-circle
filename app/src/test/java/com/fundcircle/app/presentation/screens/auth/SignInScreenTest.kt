@@ -1,6 +1,9 @@
 package com.fundcircle.app.presentation.screens.auth
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -103,5 +106,20 @@ class SignInScreenTest {
         show()
 
         rule.onAllNodesWithText(text(R.string.delete_account_done)).assertCountEquals(0)
+    }
+
+    // The longest message (no account found or no connection) runs to three lines; the button must
+    // not jump up when it appears.
+    @Test
+    fun theButtonStaysPut_whenTheLongestMessageAppears() {
+        var state by mutableStateOf(AuthUiState())
+        rule.setContent { FundCircleTheme(darkTheme = false) { SignInContent(state = state, onSignIn = {}) } }
+        val before = rule.onNodeWithText(text(R.string.sign_in_google)).fetchSemanticsNode().boundsInRoot.top
+
+        state = AuthUiState(errorMessage = UiText.StringResource(R.string.auth_error_no_accounts))
+        rule.waitForIdle()
+        val after = rule.onNodeWithText(text(R.string.sign_in_google)).fetchSemanticsNode().boundsInRoot.top
+
+        assertThat(after).isEqualTo(before)
     }
 }
