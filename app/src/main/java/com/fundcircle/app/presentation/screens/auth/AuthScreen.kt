@@ -39,7 +39,6 @@ import com.fundcircle.app.presentation.components.GoogleIcon
 import com.fundcircle.app.presentation.components.PrimaryButton
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
-import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun AuthScreen(
@@ -61,24 +60,20 @@ fun AuthScreen(
         viewModel.onAction(AuthUiAction.GoogleSignInCancelled)
     }
 
+    // Keyed on the state, as Delete account does: a screen made afresh while still waiting
+    // (rotation) asks Google again rather than dropping the request and staying on "Signing in…".
+    LaunchedEffect(uiState.awaitingGoogleSignIn) {
+        if (!uiState.awaitingGoogleSignIn) return@LaunchedEffect
+        when (val result = authClient.getGoogleIdToken(context)) {
+            is GoogleSignInResult.Success -> viewModel.onAction(AuthUiAction.GoogleTokenReceived(result.idToken))
+            is GoogleSignInResult.Cancelled -> viewModel.onAction(AuthUiAction.GoogleSignInCancelled)
+            is GoogleSignInResult.Failure -> viewModel.onAction(AuthUiAction.GoogleSignInFailed(result.error))
+        }
+    }
+
     LaunchedEffect(viewModel.uiEffect) {
-        viewModel.uiEffect.collectLatest { effect ->
+        viewModel.uiEffect.collect { effect ->
             when (effect) {
-                is AuthUiEffect.LaunchGoogleSignIn -> {
-                    when (val result = authClient.getGoogleIdToken(context)) {
-                        is GoogleSignInResult.Success -> {
-                            viewModel.onAction(AuthUiAction.GoogleTokenReceived(result.idToken))
-                        }
-                        is GoogleSignInResult.Cancelled -> {
-                            viewModel.onAction(AuthUiAction.GoogleSignInCancelled)
-                        }
-                        is GoogleSignInResult.Failure -> {
-                            viewModel.onAction(
-                                AuthUiAction.GoogleSignInFailed(result.error)
-                            )
-                        }
-                    }
-                }
                 is AuthUiEffect.NavigateToHub -> {
                     onNavigateToHub()
                 }

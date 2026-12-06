@@ -69,20 +69,19 @@ class AuthViewModel @Inject constructor(
             return
         }
 
-        setState { copy(isLoading = true, errorMessage = null) }
-        sendEffect(AuthUiEffect.LaunchGoogleSignIn)
+        setState { copy(isLoading = true, errorMessage = null, awaitingGoogleSignIn = true) }
     }
 
     private fun handleGoogleSignInCancelled() {
-        setState { copy(isLoading = false) }
+        setState { copy(isLoading = false, awaitingGoogleSignIn = false) }
     }
 
     private fun handleGoogleSignInFailed(error: UiText) {
-        setState { copy(isLoading = false, errorMessage = error) }
+        setState { copy(isLoading = false, errorMessage = error, awaitingGoogleSignIn = false) }
     }
 
     private fun handleGoogleTokenReceived(idToken: String) {
-        setState { copy(isLoading = true, errorMessage = null) }
+        setState { copy(isLoading = true, errorMessage = null, awaitingGoogleSignIn = false) }
         viewModelScope.launch {
             signInWithGoogleUseCase(idToken)
                 .onSuccess { session ->

@@ -101,17 +101,17 @@ class AuthViewModelTest {
         assertThat(viewModel.uiState.value.isLoading).isFalse()
     }
 
+    // B5: waiting for Google is state, not a one-off effect, so a screen recreated mid-picker
+    // (rotation) asks again instead of leaving "Signing in…" stuck.
     @Test
-    fun signInClicked_whenOnline_triggersLaunchGoogleSignInEffect() = runTest {
+    fun signInClicked_whenOnline_waitsForGoogle_asState() = runTest {
         viewModel.uiEffect.test {
             viewModel.onAction(AuthUiAction.SignInClicked)
-
-            val effect = awaitItem()
-            assertThat(effect).isEqualTo(AuthUiEffect.LaunchGoogleSignIn)
             expectNoEvents()
         }
 
         assertThat(viewModel.uiState.value.isLoading).isTrue()
+        assertThat(viewModel.uiState.value.awaitingGoogleSignIn).isTrue()
     }
 
     @Test
@@ -122,6 +122,20 @@ class AuthViewModelTest {
         viewModel.onAction(AuthUiAction.GoogleSignInCancelled)
 
         assertThat(viewModel.uiState.value.isLoading).isFalse()
+        assertThat(viewModel.uiState.value.awaitingGoogleSignIn).isFalse()
+    }
+
+    @Test
+    fun anAnswerFromGoogle_endsTheWait() = runTest {
+        coEvery { signInWithGoogleUseCase("token-xyz") } returns Result.success(sampleSession)
+
+        viewModel.onAction(AuthUiAction.SignInClicked)
+        viewModel.onAction(AuthUiAction.GoogleTokenReceived("token-xyz"))
+        assertThat(viewModel.uiState.value.awaitingGoogleSignIn).isFalse()
+
+        viewModel.onAction(AuthUiAction.SignInClicked)
+        viewModel.onAction(AuthUiAction.GoogleSignInFailed(UiText.StringResource(R.string.auth_error_sign_in_failed)))
+        assertThat(viewModel.uiState.value.awaitingGoogleSignIn).isFalse()
     }
 
     @Test
