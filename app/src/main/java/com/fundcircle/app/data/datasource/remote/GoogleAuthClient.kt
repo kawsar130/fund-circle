@@ -86,10 +86,7 @@ class GoogleAuthClient @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: NoCredentialException) {
-            GoogleSignInResult.Failure(
-                error = UiText.StringResource(R.string.auth_error_no_accounts),
-                cause = e
-            )
+            credentialFailure(e)
         } catch (e: GetCredentialException) {
             GoogleSignInResult.Failure(
                 error = e.message?.takeIf { it.isNotBlank() }?.let { UiText.DynamicString(it) }
@@ -115,6 +112,13 @@ class GoogleAuthClient @Inject constructor(
         }
     }
 }
+
+/**
+ * Google's sign-in throws [NoCredentialException] both when the phone has no Google account and when
+ * it can't reach Google to list them, so the message covers both.
+ */
+internal fun credentialFailure(e: NoCredentialException): GoogleSignInResult =
+    GoogleSignInResult.Failure(error = UiText.StringResource(R.string.auth_error_no_accounts), cause = e)
 
 private fun Context.findActivity(): Activity? {
     var current = this
