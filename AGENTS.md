@@ -28,7 +28,7 @@ To avoid context drift, hallucinations, and conflicting directives, agents must 
 ### ⚖️ Explicit Conflict Resolutions (Resolving Legacy Drift)
 - **Transaction Reversal Protocol vs. 0-Amount Neutralization:** The **Transaction Reversal Protocol** (backend fields: `isVoid = true`, `voidReason`, `voidedAt`, `voidedBy`; UI presentation: "Reverse entry", and the entry shown struck through with the word "Reversed" and its reason) is the sole valid correction mechanism. Amount fields remain their original whole positive integer ($\ge 1$). Setting `amount = 0` or arbitrary field edits are forbidden by Firestore security rules.
 - **Reporting Engine:** The definitive export pipeline is an **On-Device Kotlin CSV Engine** (`LedgerCsvGenerator.kt`) outputting to cache and shared via Android `FileProvider` (`Intent.ACTION_SEND`). Zero server fees, 100% offline-ready, no Apache POI.
-- **Push Notifications:** Handled client-side via Firestore real-time snapshot listeners; FCM available for optional cloud alerts.
+- **Push Notifications:** Handled client-side via Firestore real-time snapshot listeners. FCM and Firebase Analytics are not in the build (they collect device identifiers); adding either means updating the privacy policy, the hosted page and the Play Data safety answers first.
 - **Base Currencies:** Locked exclusively to `"BDT" | "USD" | "EUR"`.
 
 ### 🎯 Selective Context Loading Guide

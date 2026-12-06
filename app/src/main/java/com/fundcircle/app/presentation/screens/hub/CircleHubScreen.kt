@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -199,7 +200,21 @@ fun CircleHubScreen(
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(horizontal = DesignTokens.ScreenEdge, vertical = 12.dp)
                 )
+                val uriHandler = LocalUriHandler.current
+                val privacyUrl = stringResource(R.string.privacy_policy_url)
                 Panel {
+                    LinkRow(
+                        text = stringResource(R.string.hub_privacy_policy),
+                        // AndroidUriHandler throws IllegalArgumentException when no app can open a link.
+                        onClick = {
+                            try {
+                                uriHandler.openUri(privacyUrl)
+                            } catch (_: IllegalArgumentException) {
+                            }
+                        }
+                    )
+                }
+                Panel(modifier = Modifier.padding(top = 12.dp)) {
                     LinkRow(
                         text = stringResource(R.string.hub_sign_out),
                         onClick = { onAction(CircleHubUiAction.SignOutClicked) },

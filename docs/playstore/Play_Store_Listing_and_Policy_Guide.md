@@ -80,7 +80,7 @@ To ensure automated approval by Google Play Review without policy flags:
 - **Encryption in Transit:** Yes (All network traffic uses TLS 1.3 / HTTPS).
 - **Data Deletion Mechanism:** Yes. Users can delete their account in the app (Your circles → their initials → Delete account) or request it at `https://fund-circle-app.web.app/delete-account`.
 - **Data kept after deletion (declare it):** entries in circles shared with others, with the name and email they were recorded under (and the person's email as who recorded or reversed an entry), and their member record there marked Left with email, account ID, join date and contribution totals. Kept for as long as the circle exists, as the other members' shared financial record (Invariant 4). Crashlytics crash reports are kept for up to 90 days.
-- **Before release, check the build matches this table:** the app includes `firebase-analytics-ktx`, which collects app interactions and the device's Advertising ID (the merged manifest carries `com.google.android.gms.permission.AD_ID`) though the app never logs an event. Either remove it, or declare App activity → App interactions and Device or other IDs for analytics, and answer Yes to the Advertising ID question in Play Console.
+- **No analytics, no push messaging, no Advertising ID:** the build has no Firebase Analytics or Cloud Messaging and requests no `AD_ID` permission (`PlayDataSafetyTest` checks all three). In Play Console, answer **No** to "Does your app use advertising ID?".
 
 ---
 
@@ -95,7 +95,7 @@ Google Play requires an in-app deletion path and a web link for apps that create
 2. **Web-Based Deletion URL (Firebase Hosting):** `https://fund-circle-app.web.app/delete-account` (source `hosting/public/delete-account.html`, text in `docs/playstore/Account_Deletion.md`).
    - Explains the in-app path, and requests by email to `kawsarahmed130m+fundcircle@gmail.com`, completed within 30 days.
    - The owner follows `docs/playstore/Account_Deletion_Runbook.md` for email requests.
-3. **Privacy Policy URL:** `https://fund-circle-app.web.app/privacy` (source `hosting/public/privacy.html`, text in `docs/playstore/Privacy_Policy.md`). Google Play's User Data policy also requires a link to it **inside the app**; the app has none yet, so add one before release.
+3. **Privacy Policy URL:** `https://fund-circle-app.web.app/privacy` (source `hosting/public/privacy.html`, text in `docs/playstore/Privacy_Policy.md`). Google Play's User Data policy also requires a link to it **inside the app**: Your circles → your initials → **Privacy policy**.
    - The policy names the developer as "Fund Circle Open Source Project": it must match the developer name on the Play listing.
 4. **Deploy:** `firebase deploy --only hosting` after any change to `hosting/public/`.
 

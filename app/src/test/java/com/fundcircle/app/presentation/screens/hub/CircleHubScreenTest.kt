@@ -1,6 +1,8 @@
 package com.fundcircle.app.presentation.screens.hub
 
 import androidx.compose.ui.semantics.SemanticsProperties
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -21,6 +23,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -144,5 +148,38 @@ class CircleHubScreenTest {
         rule.onNodeWithText("Delete account").performClick()
 
         assertThat(actions).contains(CircleHubUiAction.DeleteAccountClicked)
+    }
+
+    @Test
+    fun accountSheet_hasPrivacyPolicy_aboveSignOut() {
+        show(state(sheet = true))
+
+        val privacy = rule.onNodeWithText("Privacy policy").fetchSemanticsNode().boundsInRoot
+        val signOut = rule.onNodeWithText("Sign out").fetchSemanticsNode().boundsInRoot
+        assertThat(privacy.bottom).isAtMost(signOut.top)
+    }
+
+    @Test
+    fun privacyPolicy_opensTheHostedPolicy() {
+        show(state(sheet = true))
+
+        rule.onNodeWithText("Privacy policy").performClick()
+
+        // The sheet is its own window with the platform's link handler, so check the intent it starts.
+        val started = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
+        assertThat(started.action).isEqualTo(Intent.ACTION_VIEW)
+        assertThat(started.data).isEqualTo(Uri.parse("https://fund-circle-app.web.app/privacy"))
+        assertThat(actions).isEmpty()
+    }
+
+    @Test
+    fun privacyPolicy_withNoBrowser_doesNotCrash() {
+        // Starting an activity nothing can handle now throws, as it does on a phone with no browser.
+        shadowOf(RuntimeEnvironment.getApplication()).checkActivities(true)
+        show(state(sheet = true))
+
+        rule.onNodeWithText("Privacy policy").performClick()
+
+        rule.onNodeWithText("Privacy policy").assertIsDisplayed()
     }
 }
