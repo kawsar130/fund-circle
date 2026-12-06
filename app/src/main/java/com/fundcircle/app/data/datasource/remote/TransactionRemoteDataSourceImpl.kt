@@ -3,6 +3,7 @@ package com.fundcircle.app.data.datasource.remote
 import com.fundcircle.app.data.dto.DepositDto
 import com.fundcircle.app.core.common.WriteRejections
 import com.fundcircle.app.core.network.NetworkMonitor
+import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.WriteKind
 import com.fundcircle.app.data.dto.ExpenseDto
 import com.fundcircle.app.domain.model.WriteStatus
@@ -338,13 +339,15 @@ class TransactionRemoteDataSourceImpl @Inject constructor(
 
         val source = if (networkMonitor.isOnlineNow()) Source.DEFAULT else Source.CACHE
         val txSnapshot = txRef.get(source).await()
+        // Domain errors are raised here, where the cause is known, so the repository never has to
+        // guess from an exception type (an SDK IllegalStateException is not "already reversed").
         if (!txSnapshot.exists()) {
-            throw NoSuchElementException("Transaction document $transactionId does not exist.")
+            throw FundCircleError.NotFound.ResourceNotFound
         }
 
         val alreadyVoid = txSnapshot.getBoolean(FIELD_IS_VOID) ?: false
         if (alreadyVoid) {
-            throw IllegalStateException("Transaction is already reversed.")
+            throw FundCircleError.Conflict.TransactionAlreadyVoided(transactionId)
         }
 
         val docAmount = txSnapshot.getLong(FIELD_AMOUNT)

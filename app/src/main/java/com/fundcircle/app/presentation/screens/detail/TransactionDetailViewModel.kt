@@ -17,6 +17,7 @@ import com.fundcircle.app.domain.usecase.ObserveExpenseUseCase
 import com.fundcircle.app.domain.usecase.VoidTransactionUseCase
 import com.fundcircle.app.presentation.common.BaseViewModel
 import com.fundcircle.app.presentation.navigation.ScreenRoute
+import com.fundcircle.app.presentation.common.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
@@ -265,14 +266,9 @@ class TransactionDetailViewModel @Inject constructor(
                             UiText.StringResource(R.string.reverse_error_locked)
                         is FundCircleError.Network ->
                             UiText.StringResource(R.string.error_network_retry)
-                        is FundCircleError.Unexpected ->
-                            UiText.StringResource(R.string.error_unexpected)
-                        else ->
-                            if (!error.message.isNullOrBlank()) {
-                                UiText.DynamicString(error.message.orEmpty())
-                            } else {
-                                UiText.StringResource(R.string.error_unexpected)
-                            }
+                        is FundCircleError.NotFound ->
+                            UiText.StringResource(R.string.entry_error_not_found)
+                        else -> error.toUiText()
                     }
                     // The sheet stays open with the reason kept; the message shows inside it.
                     setState { copy(isReversing = false, reverseError = errorUiText) }

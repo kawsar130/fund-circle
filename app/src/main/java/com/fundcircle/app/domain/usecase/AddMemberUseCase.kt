@@ -42,13 +42,12 @@ class AddMemberUseCase @Inject constructor(
             return Result.failure(FundCircleError.Validation.InvalidEmail())
         }
 
-        val existingMembers = try {
-            memberRepository.observeMembers(fundId).first()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            emptyList()
-        }
+        // Fail closed: a circle always has its creator's record, so a failed or empty read means the
+        // list isn't loaded (offline, nothing cached). Guessing would skip the duplicate check and
+        // hand out FC-001 again.
+        val existingMembers = readOrFail { memberRepository.observeMembers(fundId).first() }
+            .getOrElse { return Result.failure(it) }
+            .ifEmpty { return Result.failure(FundCircleError.Network.OfflineNoCache) }
 
         val existing = existingMembers.firstOrNull { it.email.equals(trimmedEmail, ignoreCase = true) }
         if (existing != null && existing.status != MemberStatus.LEFT) {
@@ -61,7 +60,10 @@ class AddMemberUseCase @Inject constructor(
 
         // Someone marked as left by an admin before the fix kept their email on the circle, so that
         // circle already counts toward their five and adding them back changes nothing there.
-        val emailInCircle = existing != null && circleEmails(fundId).any { it.equals(trimmedEmail, ignoreCase = true) }
+        val emailInCircle = existing != null &&
+            readOrFail { fundRepository.observeCircle(fundId).first().memberEmails }
+                .getOrElse { return Result.failure(it) }
+                .any { it.equals(trimmedEmail, ignoreCase = true) }
 
         // Five-circle limit. If the count cannot be read (offline), the security rules still refuse
         // a sixth circle when the write reaches the server.
@@ -94,12 +96,15 @@ class AddMemberUseCase @Inject constructor(
         )
     }
 
-    private suspend fun circleEmails(fundId: String): List<String> = try {
-        fundRepository.observeCircle(fundId).first().memberEmails
+    /** Runs a read; a domain error passes through, anything else means the data isn't available. */
+    private suspend fun <T> readOrFail(read: suspend () -> T): Result<T> = try {
+        Result.success(read())
     } catch (e: CancellationException) {
         throw e
+    } catch (e: FundCircleError) {
+        Result.failure(e)
     } catch (_: Exception) {
-        emptyList()
+        Result.failure(FundCircleError.Network.OfflineNoCache)
     }
 
     companion object {

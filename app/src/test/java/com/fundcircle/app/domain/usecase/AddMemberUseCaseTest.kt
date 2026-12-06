@@ -13,6 +13,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -29,7 +30,52 @@ class AddMemberUseCaseTest {
     fun setUp() {
         useCase = AddMemberUseCase(memberRepository, fundRepository)
         every { fundRepository.observeCircle(fundId) } returns flowOf(circle(listOf("admin@gmail.com")))
+        every { memberRepository.observeMembers(fundId) } returns flowOf(listOf(createMember("FC-001").copy(email = "admin@gmail.com")))
         coEvery { memberRepository.getCircleCount(any()) } returns Result.success(0)
+    }
+
+    // B2: a circle always has its creator's member record, so a failed or empty read means the
+    // list is not loaded. Guessing would skip the duplicate check and hand out FC-001 again.
+    @Test
+    fun invoke_whenTheMemberListCannotBeRead_refusesWithoutWriting() = runTest {
+        every { memberRepository.observeMembers(fundId) } returns flow { throw IllegalStateException("offline, nothing cached") }
+
+        val result = addRahim()
+
+        assertThat(result.exceptionOrNull()).isEqualTo(FundCircleError.Network.OfflineNoCache)
+        coVerify(exactly = 0) { memberRepository.inviteMember(any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { memberRepository.rejoinMember(any(), any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun invoke_whenTheMemberListComesBackEmpty_refusesWithoutWriting() = runTest {
+        every { memberRepository.observeMembers(fundId) } returns flowOf(emptyList())
+
+        val result = addRahim()
+
+        assertThat(result.exceptionOrNull()).isEqualTo(FundCircleError.Network.OfflineNoCache)
+        coVerify(exactly = 0) { memberRepository.inviteMember(any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun invoke_whenTheMemberListReadFailsWithADomainError_passesItOn() = runTest {
+        every { memberRepository.observeMembers(fundId) } returns flow { throw FundCircleError.Authorization.NotAuthorized }
+
+        val result = addRahim()
+
+        assertThat(result.exceptionOrNull()).isEqualTo(FundCircleError.Authorization.NotAuthorized)
+    }
+
+    @Test
+    fun invoke_rejoining_whenTheCircleCannotBeRead_refusesWithoutWriting() = runTest {
+        val rahimWhoLeft = createMember("FC-002").copy(email = "rahim@gmail.com", status = MemberStatus.LEFT)
+        every { memberRepository.observeMembers(fundId) } returns flowOf(listOf(createMember("FC-001"), rahimWhoLeft))
+        every { fundRepository.observeCircle(fundId) } returns flow { throw IllegalStateException("offline, nothing cached") }
+
+        val result = addRahim()
+
+        assertThat(result.exceptionOrNull()).isEqualTo(FundCircleError.Network.OfflineNoCache)
+        coVerify(exactly = 0) { memberRepository.rejoinMember(any(), any(), any(), any(), any(), any()) }
     }
 
     private suspend fun addRahim() = useCase(fundId = fundId, name = "Rahim Uddin", phone = "01712345678", email = "Rahim@Gmail.com")

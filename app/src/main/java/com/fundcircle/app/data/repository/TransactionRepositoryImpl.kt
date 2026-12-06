@@ -119,14 +119,8 @@ class TransactionRepositoryImpl @Inject constructor(
             adminEmail = adminEmail
         ).fold(
             onSuccess = { Result.success(it) },
-            onFailure = { error ->
-                val domainError = when (error) {
-                    is IllegalStateException -> FundCircleError.Conflict.TransactionAlreadyVoided(transactionId)
-                    is NoSuchElementException -> FundCircleError.NotFound.ResourceNotFound
-                    else -> error.toDomainError()
-                }
-                Result.failure(domainError)
-            }
+            // The data source raises TransactionAlreadyVoided and ResourceNotFound itself.
+            onFailure = { error -> Result.failure(error.toDomainError()) }
         )
     }
 

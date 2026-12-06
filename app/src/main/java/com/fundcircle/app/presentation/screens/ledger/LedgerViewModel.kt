@@ -24,6 +24,7 @@ import com.fundcircle.app.domain.usecase.ObserveDepositsUseCase
 import com.fundcircle.app.domain.usecase.ObserveExpensesUseCase
 import com.fundcircle.app.presentation.common.BaseViewModel
 import com.fundcircle.app.presentation.navigation.ScreenRoute
+import com.fundcircle.app.presentation.common.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -225,13 +226,7 @@ class LedgerViewModel @Inject constructor(
     }
 
     private fun showLoadError(error: Throwable) {
-        val message = when (error) {
-            is FundCircleError.Authorization -> UiText.StringResource(R.string.error_not_authorized)
-            is FundCircleError.NotFound -> UiText.StringResource(R.string.circle_error_not_found)
-            is FundCircleError.Network -> UiText.StringResource(R.string.error_network_retry)
-            else -> error.message?.takeIf { it.isNotBlank() }?.let { UiText.DynamicString(it) }
-                ?: UiText.StringResource(R.string.activity_error_loading)
-        }
+        val message = error.toUiText(fallback = R.string.activity_error_loading)
         // With entries on screen the failure is a passing message; with none it replaces the list.
         setState { copy(isLoading = false, loadError = message, errorMessage = if (hasAnyEntries) message else null) }
     }

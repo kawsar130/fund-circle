@@ -113,7 +113,7 @@ Dependencies flow `presentation → domain ← data`. `core` may be used by all 
 - **Writes** always go through a use case. **Reads** may come from a repository's `observe*` method.
 - Failures are reported as `Result.failure(FundCircleError.…)`. Domain code never throws a raw `IllegalStateException` for a business rule.
 
-These rules are tests: [ArchitectureTest.kt](app/src/test/java/com/fundcircle/app/architecture/ArchitectureTest.kt) checks the imports of each layer, `BaseViewModel` and a Contract for every ViewModel, `operator fun invoke` on every use case, no floating-point money, and `Clock` for the time. Where code breaks a rule today, the test has an allow-list that may **only shrink**: a new violation fails the build, and so does an entry that has been fixed and not removed. Never add an entry to make a test pass.
+These rules are tests: [ArchitectureTest.kt](app/src/test/java/com/fundcircle/app/architecture/ArchitectureTest.kt) checks the imports of each layer, `BaseViewModel` and a Contract for every ViewModel, `operator fun invoke` on every use case, no floating-point money, `Clock` for the time, that presentation never shows `Throwable.message`, and that effect handlers never wait on a snackbar. Where code breaks a rule today, the test has an allow-list that may **only shrink**: a new violation fails the build, and so does an entry that has been fixed and not removed. Never add an entry to make a test pass.
 
 **Known violations.** Don't copy them; each is tracked in [the audit](docs/audits/2026-12-06-agentic-readiness-audit.md):
 - `GenerateReportCsvUseCase` imports `data.reports` (A1).
@@ -131,7 +131,7 @@ These rules are tests: [ArchitectureTest.kt](app/src/test/java/com/fundcircle/ap
 
 Model it on **Settings** (`presentation/screens/settings/`):
 1. `XContract.kt`: `data class XUiState : UiState`, `sealed interface XUiAction : UiAction`, `sealed interface XUiEffect : UiEffect`.
-2. `XViewModel.kt`: `@HiltViewModel class XViewModel @Inject constructor(…, savedStateHandle: SavedStateHandle) : BaseViewModel<…>(XUiState())`. Read the route argument the way `SettingsViewModel` does: `savedStateHandle.get<String>(KEY_FUND_ID) ?: runCatching { savedStateHandle.toRoute<ScreenRoute.X>().fundId }.getOrNull()`. Observe `NetworkMonitor` and set `isOffline`.
+2. `XViewModel.kt`: `@HiltViewModel class XViewModel @Inject constructor(…, savedStateHandle: SavedStateHandle) : BaseViewModel<…>(XUiState())`. Read the route argument the way `SettingsViewModel` does: `savedStateHandle.get<String>(KEY_FUND_ID) ?: runCatching { savedStateHandle.toRoute<ScreenRoute.X>().fundId }.getOrNull()`. Observe `NetworkMonitor` and set `isOffline`. Map failures to words with your screen's specific cases first, then `error.toUiText(fallback = R.string.x_error_loading)` (`presentation/common/ErrorText.kt`).
 3. `XScreen.kt`: a stateful `XRoute(viewModel = hiltViewModel(), onNavigate… )` plus a stateless `XScreen(state, onAction)`. Collect effects in `LaunchedEffect(viewModel.uiEffect)`, and **launch snackbars with `scope.launch { … }`** so navigation never waits behind them.
 4. Add a `@Serializable` entry to `ScreenRoute.kt` and a `composable<ScreenRoute.X>` to `FundCircleNavHost.kt`. If the back stack changes, update `CircleNavigation.kt` and `CircleBackStackTest`.
 5. Add strings to `strings.xml` with the screen's prefix. Shared words go under `common_*`; don't reuse another screen's `home_*` string.
@@ -274,7 +274,8 @@ When two docs conflict, the order is: this file, then the UI spec (for screens a
 ## 10. Pitfalls
 
 - **Never put a future date on an entry.** The use cases reject any date after now (`DateUtils.isDateInFuture`). The rules allow 5 minutes of clock skew. Inject `Clock` rather than calling `System.currentTimeMillis()`.
-- **Never treat a failed read as an empty list.** A failed read must fail the operation (audit B2).
+- **Never treat a failed read as an empty list.** If a check guards something the rules don't, a failed or empty read must fail the operation: see `AddMemberUseCase.readOrFail` (audit B2). Fail open only where the rules enforce the same check, and say so in a comment (`CircleLockGuard`, the five-circle limit in `CreateCircleUseCase`).
+- **Anything a screen must survive rotation with is state, not an effect.** An effect is delivered once; a screen recreated mid-wait (for example, Google's picker) must find the wait in its state (`AuthUiState.awaitingGoogleSignIn`, `DeleteAccountUiState.awaitingSignIn`).
 - **Don't ignore `Scaffold` inner padding.** The app is edge-to-edge.
 - **Use `BackHandler` from `androidx.activity.compose`.** Predictive back is on.
 - **Never add FCM, Analytics or a new permission without updating the policy docs first.** Update `docs/playstore/`, the hosted privacy page and the Data safety answers first; `PlayDataSafetyTest` will fail otherwise.

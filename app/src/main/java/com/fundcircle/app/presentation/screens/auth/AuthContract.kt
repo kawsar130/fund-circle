@@ -10,7 +10,12 @@ data class AuthUiState(
     val isLoading: Boolean = false,
     val errorMessage: UiText? = null,
     val currentUser: UserSession? = null,
-    val isOffline: Boolean = false
+    val isOffline: Boolean = false,
+    /**
+     * Google's account picker is open (or should be). State rather than an effect: a screen made
+     * afresh while waiting (rotation) asks again instead of leaving "Signing in…" stuck.
+     */
+    val awaitingGoogleSignIn: Boolean = false
 ) : UiState
 
 sealed interface AuthUiAction : UiAction {
@@ -22,7 +27,6 @@ sealed interface AuthUiAction : UiAction {
 }
 
 sealed interface AuthUiEffect : UiEffect {
-    data object LaunchGoogleSignIn : AuthUiEffect
     data object NavigateToHub : AuthUiEffect
     data class NavigateToDashboard(val fundId: String) : AuthUiEffect
 }

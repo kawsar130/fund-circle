@@ -111,7 +111,8 @@ fun TransactionsLedgerRoute(
                         Intent.createChooser(send, shareTitle).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     )
                 }
-                is LedgerUiEffect.ShowSnackbar -> snackbarHostState.showSnackbar(effect.message.asString(context))
+                // Never wait on a message here: navigation queued behind it would run late, after Back.
+                is LedgerUiEffect.ShowSnackbar -> scope.launch { snackbarHostState.showSnackbar(effect.message.asString(context)) }
                 LedgerUiEffect.NavigateBack -> onNavigateBack()
             }
         }
