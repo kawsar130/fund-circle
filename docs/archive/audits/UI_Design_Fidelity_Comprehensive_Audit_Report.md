@@ -7,10 +7,10 @@
 > **Target Environment:** Jetpack Compose (BOM 2024.10.01+), Material Design 3, Target SDK 35 (Android 15), Compile SDK 35  
 > **Physical Test Device:** Motorola Edge 50 Fusion (`motorola_edge_50_fusion`, Serial: `ZA222PS5GT`, Android 14/15, API 34/35, Display: 1080 × 2400 px, 480 dpi)  
 > **Benchmark References (SSOT):**
-> 1. Interactive HTML/CSS Prototype: [`docs/design_preview/index.html`](file:///Users/kawsar/Desktop/projects/personal/Android/fund-circle/docs/design_preview/index.html)
-> 2. 2x Retina Visual Screen Gallery (15 Benchmark PNGs): [`docs/design_preview/screens/`](file:///Users/kawsar/Desktop/projects/personal/Android/fund-circle/docs/design_preview/screens/) and [`docs/design_preview/gallery.html`](file:///Users/kawsar/Desktop/projects/personal/Android/fund-circle/docs/design_preview/gallery.html)
+> 1. Interactive HTML/CSS Prototype: [`docs/design_preview/index.html`](../../design_preview/index.html)
+> 2. 2x Retina Visual Screen Gallery (15 Benchmark PNGs): [`docs/design_preview/screens/`](../../design_preview/screens) and [`docs/design_preview/gallery.html`](../../design_preview/gallery.html)
 > 3. Master Figma Prototype: [Fund Circle — Mobile App (Android M3, Node 42:3)](https://www.figma.com/design/44Gqq8dDY62FfKf28yxXuJ?node-id=42-3&autoplay-code-preview=42-3)
-> 4. Architecture & The 7 Invariants: [`AGENTS.md`](file:///Users/kawsar/Desktop/projects/personal/Android/fund-circle/AGENTS.md)
+> 4. Architecture & The 7 Invariants: [`AGENTS.md`](../../../AGENTS.md)
 
 ---
 

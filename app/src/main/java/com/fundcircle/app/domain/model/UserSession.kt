@@ -1,7 +1,7 @@
 package com.fundcircle.app.domain.model
 
 /**
- * User authentication session model as specified in API Specification § 6.7.
+ * User authentication session model as specified in API Specification § 2.
  */
 data class UserSession(
     val uid: String,

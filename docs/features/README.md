@@ -1,28 +1,15 @@
-# 🧩 Fund Circle — Feature Slices Architecture
+# Feature specs
 
-Welcome to the `docs/features/` directory. This folder houses **modular, self-contained feature specifications** for Fund Circle beyond the core v1 release.
+Each new capability after v1 gets one file here, `feature_<name>.md`, copied from [FEATURE_TEMPLATE.md](FEATURE_TEMPLATE.md). Examples: voting, SMS import, more export formats.
 
----
+## How a feature moves through the docs
 
-## 🎯 The Feature-Slicing Rule (Zero Context Drift)
+1. **Propose.** Write `feature_<name>.md` with status `Draft`. Cover the user story and rules, the Firestore diff, the screens and wording, the rules diff, and the tests.
+2. **Approve.** The owner sets the status to `Approved`. If the feature changes a lasting decision or an invariant, also add an [ADR](../adr/).
+3. **Build.** Follow the recipes in [AGENTS.md](../../AGENTS.md) section 6. In the same PR as the code, update the active docs it changes:
+   - new collections or fields go in the [API spec](../Fund_Circle_API_Specification_v1.0.md);
+   - new screens and words go in the [UI spec](../superpowers/specs/2026-11-30-redesign-direction-c-design.md);
+   - new tokens go in [Design_Tokens.md](../Design_Tokens.md).
+4. **Close.** Set the status to `Implemented` and add the PR numbers. The feature file stays as the record of why the feature exists. From then on, the active docs and the code describe how it works.
 
-To keep the application modular, maintainable, and easy to build with AI agents:
-
-1. **Core v1 Specs Remain Frozen:** The baseline architectural specifications in `docs/` (`API_Specification`, `System_Architecture`, `Wireframes`, `Design_Tokens`) define the core v1 foundation and **must not be bloated** with subsequent features.
-2. **One File Per Feature:** Every new capability (e.g. v1.1 voting, v1.2 SMS auto-sync, v1.3 export extensions) is specified as an independent markdown file in this folder:
-   - `docs/features/feature_<name>.md`
-3. **Lean Context Feeding:** When prompting an AI agent to implement a specific feature, do **not** feed the entire documentation suite. Provide only:
-   - `AGENTS.md` (Core Invariants & Boundaries)
-   - `docs/features/feature_<name>.md` (The specific slice to build)
-   - The relevant source files to modify
-
----
-
-## 📄 How to Author a Feature Slice
-
-Copy [`FEATURE_TEMPLATE.md`](FEATURE_TEMPLATE.md) and fill out the 5 standardized sections:
-1. **User Story & Acceptance Criteria:** The human-facing goal and business rules.
-2. **Data & Schema Diff:** New Firestore fields, subcollections, or DTO modifications.
-3. **UI / Jetpack Compose Specs:** Screen layout additions, dialogs, and token bindings.
-4. **Security Rules Diff:** Updated declarative Firestore rule snippets.
-5. **Verification & Test Checklist:** Exact unit and UI test criteria.
+To give an agent a feature to build, hand it `AGENTS.md`, the feature file, and the source files it will touch. Don't hand it the whole `docs/` folder.

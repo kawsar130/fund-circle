@@ -1,6 +1,6 @@
 # Account Deletion — Design
 
-**Status:** Draft for the owner's approval, 2026-12-05.
+**Status:** Approved by the owner on 2026-12-04; built and merged in PRs #47–#50.
 **Sits under:** [AGENTS.md](../../../AGENTS.md) (this design amends Invariant 4; see "The Invariant 4 exception") and the redesign spec [2026-11-30-redesign-direction-c-design.md](2026-11-30-redesign-direction-c-design.md) for wording, layout and tokens.
 
 ## Why

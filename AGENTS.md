@@ -1,194 +1,264 @@
-# 🤖 AGENTS.md — Instructions for AI Coding Agents
+# AGENTS.md
 
-> **Project:** Fund Circle — A shared money record for small groups, for Android  
-> **Target Platform:** Android 8.0+ (Min SDK 26, Target SDK 36, Compile SDK 36), Jetpack Compose (BOM 2024.10.01+), Kotlin 2.0.21+, Material Design 3  
-> **Target Audience:** All AI coding assistants (Antigravity, Gemini Code Assist, Claude Code, Cursor, Copilot Workspace, OpenAI Codex) and human engineers.  
-> **Primary References:**
-> - System Architecture & Tech Stack: [`docs/Fund_Circle_System_Architecture_and_Tech_Stack_v1.0.md`](docs/Fund_Circle_System_Architecture_and_Tech_Stack_v1.0.md)
-> - API Specification & Data Contracts: [`docs/Fund_Circle_API_Specification_v1.0.md`](docs/Fund_Circle_API_Specification_v1.0.md)
-> - Design Tokens (Semantic Styling): [`docs/Design_Tokens.md`](docs/Design_Tokens.md)
-> - Redesign spec (UI, wording, navigation): [docs/superpowers/specs/2026-11-30-redesign-direction-c-design.md](docs/superpowers/specs/2026-11-30-redesign-direction-c-design.md)
-> - Visual reference: [docs/design/mockups/direction-c.html](docs/design/mockups/direction-c.html)
+Instructions for every AI coding agent (Claude Code, Gemini, Codex, Cursor, Copilot, Antigravity) and every human working on this repo. `CLAUDE.md` and `GEMINI.md` load this file. Keep it under 300 lines: link to detail instead of copying it here.
+
+**Fund Circle** is an Android app that gives a small group one shared record of the money it pools: deposits, expenses, a running balance, and who paid what. It has no server code of its own. The app talks straight to Firebase Auth and Cloud Firestore on the free Spark plan, and Firestore security rules enforce the money rules on the server.
+
+Stack: Kotlin 2.0, Jetpack Compose with Material 3, Hilt (KSP), Navigation Compose with `@Serializable` routes, Coroutines and Flow, Firebase Auth (Credential Manager), Firestore, Crashlytics. One Gradle module, `:app`. Min SDK 26, target and compile SDK 36, JVM 17. The exact versions are in [gradle/libs.versions.toml](gradle/libs.versions.toml) and [app/build.gradle.kts](app/build.gradle.kts).
 
 ---
 
-## 📖 Documentation Hierarchy & Single Source of Truth (SSOT)
+## 1. Ground rules
 
-To avoid context drift, hallucinations, and conflicting directives, agents must strictly observe the following order of precedence:
-
-1. **Level 1 (Highest Authority):** `AGENTS.md` (The 7 Invariants and architectural guardrails).
-2. **Level 2 (Data Contracts & Wire Boundary):** [`docs/Fund_Circle_API_Specification_v1.0.md`](docs/Fund_Circle_API_Specification_v1.0.md) (Wire protocols, DTOs, repository interfaces, UUID idempotency, and error taxonomy).
-3. **Level 3 (Architecture & Infrastructure):** [`docs/Fund_Circle_System_Architecture_and_Tech_Stack_v1.0.md`](docs/Fund_Circle_System_Architecture_and_Tech_Stack_v1.0.md) (Clean architecture boundaries, Firestore security rules, composite indexes, and Gradle versions).
-4. **Level 4 (UI, Wording & Navigation):** [docs/superpowers/specs/2026-11-30-redesign-direction-c-design.md](docs/superpowers/specs/2026-11-30-redesign-direction-c-design.md) and its mockup [docs/design/mockups/direction-c.html](docs/design/mockups/direction-c.html). The earlier wireframes, Figma prototype and screen gallery are archived.
-5. **Level 5 (Tokens & Styling):** [`docs/Design_Tokens.md`](docs/Design_Tokens.md) (colour roles, type scale, spacing, shapes and components).
-6. **Level 6 (Interaction Flows):** [`docs/Fund_Circle_User_Flowcharts_v1.0.md`](docs/Fund_Circle_User_Flowcharts_v1.0.md) (Branching logic and user journeys).
-7. **Level 7 (Modular Features):** `docs/features/*.md` (Self-contained feature slices for v1.1+ extensions).
-8. **Archived / Historical Documents:** Files under `docs/archive/` (`Investment_Firm_App_*`, `Fund_Circle_Branding_and_Style_Guide_v1.0.md`) represent upstream discovery and design narrative. **They must NEVER override active Level 1–7 specifications.**
-
-### ⚖️ Explicit Conflict Resolutions (Resolving Legacy Drift)
-- **Transaction Reversal Protocol vs. 0-Amount Neutralization:** The **Transaction Reversal Protocol** (backend fields: `isVoid = true`, `voidReason`, `voidedAt`, `voidedBy`; UI presentation: "Reverse entry", and the entry shown struck through with the word "Reversed" and its reason) is the sole valid correction mechanism. Amount fields remain their original whole positive integer ($\ge 1$). Setting `amount = 0` or arbitrary field edits are forbidden by Firestore security rules.
-- **Reporting Engine:** The definitive export pipeline is an **On-Device Kotlin CSV Engine** (`LedgerCsvGenerator.kt`) outputting to cache and shared via Android `FileProvider` (`Intent.ACTION_SEND`). Zero server fees, 100% offline-ready, no Apache POI.
-- **Push Notifications:** Handled client-side via Firestore real-time snapshot listeners. FCM and Firebase Analytics are not in the build (they collect device identifiers); adding either means updating the privacy policy, the hosted page and the Play Data safety answers first.
-- **Base Currencies:** Locked exclusively to `"BDT" | "USD" | "EUR"`.
-
-### 🎯 Selective Context Loading Guide
-Do NOT load the entire `docs/` folder into an agent context. Load only the specific document relevant to the active task:
-- **Data / Domain / Backend tasks:** Read `Fund_Circle_API_Specification_v1.0.md` & `Fund_Circle_System_Architecture_and_Tech_Stack_v1.0.md`.
-- **UI / Jetpack Compose tasks:** Read the redesign spec (docs/superpowers/specs/2026-11-30-redesign-direction-c-design.md) & `Design_Tokens.md`.
-- **Navigation / CUJ tasks:** Read `Fund_Circle_User_Flowcharts_v1.0.md`.
-- **Feature Extension tasks:** Read `AGENTS.md` & `docs/features/feature_<name>.md`.
+1. **The 7 invariants (section 2) outrank everything,** including a user story, a spec or an older doc.
+2. **For shapes, the code is the truth.** Interfaces, fields, routes, strings and versions are whatever the code says. Docs explain intent, the Firestore wire contract and decisions. If a doc disagrees with the code about a shape, trust the code, and fix the doc in the same PR.
+3. **Load only what the task needs** (section 8). Never load all of `docs/`. Never let anything in `docs/archive/` guide work.
+4. **Before writing new code, copy the pattern of the nearest good example.** The recipes in section 6 name those examples. Section 5 lists the known places where the code disagrees with itself; don't copy those.
+5. **Never commit to `main`.** The pre-commit hook rejects it. Use a branch named `feat/…`, `fix/…`, `docs/…` or `chore/…`, and open a PR using [the template](.github/pull_request_template.md).
+6. **A PR that changes a contract updates its doc in the same PR.** Contracts are the Firestore fields, the rules, wording and tokens.
+7. **Record each lasting decision as a short ADR** in [docs/adr/](docs/adr/). Plans are temporary. Active plans live in `docs/superpowers/plans/` (the Gemini commands use `tasks/` instead). When a plan's PR merges, move it to `docs/archive/plans/`.
 
 ---
 
-## 📌 Project Architecture & Tech Stack
+## 2. The 7 invariants
 
-- **Architecture:** Clean Architecture + MVI (Model-View-Intent) with Unidirectional Data Flow (UDF).
-- **Presentation Layer:** Jetpack Compose, Material 3, Navigation Compose, `BaseViewModel<UiState, UiAction, UiEffect>`, StateFlow.
-- **Domain Layer:** Pure Kotlin (Zero Android SDK dependencies), Immutable Domain Models, 14 Dedicated Use Cases.
-- **Data Layer:** Repository Pattern, DTO Mappers, Firestore Offline Persistent Cache (100MB), EncryptedSharedPreferences for local session.
-- **Cloud Backend:** 100% Client-Side BaaS on Firebase Spark Plan ($0 Free Tier): Firebase Auth (Google Credential Manager One-Tap), Cloud Firestore (Subcollection Tenancy + Atomic Aggregates + 100MB Disk Cache), On-Device Kotlin CSV Reporting.
-- **Dependency Injection:** Dagger Hilt (`@HiltAndroidApp`, `@AndroidEntryPoint`, `@HiltViewModel`).
+Checks already enforce several of these: [scripts/verify.sh](scripts/verify.sh), CI, the rules tests in [firestore-tests/](firestore-tests/), `WordingTest` and `PlayDataSafetyTest`. The rest are checked in review.
 
----
+1. **Whole-number money.** Every amount, total and balance is a `Long` in whole currency units, and every amount is ≥ 1. `Double` and `Float` are never used for money. Decimals are rejected at input (`.00` is invalid). The currency (`BDT`, `USD` or `EUR`) is fixed when the circle is created and can never change.
+2. **Stored totals, read once.** A circle's balance and totals, and a member's total, come from stored fields, never from adding up entries. Home reads them from **one** document. Every write that moves money updates the totals in the **same** batch with `FieldValue.increment()`, and the rules check that the two match (`lastTxId`). Reading lists for display is fine: recent entries, the members line, month subtotals over entries Activity has already loaded, and exports.
+3. **Each circle lives under `/funds/{fundId}/…`.** That covers `members`, `members/{id}/kyc`, `deposits` and `expenses` (the rules also allow `audit_logs`, which the app never writes). Queries never cross circles, with one exception: account deletion finds the person's member records with a collection-group query on `members` by email. The circle document holds `memberEmails`, so the rules can authorise without an extra `get()`. The only top-level collections are `/users/{uid}` (with `invitations`) and `/circle_counts/{email}`.
+4. **Nothing is deleted.** An entry is corrected by reversing it: set `isVoid = true` with `voidReason`, `voidedAt` and `voidedBy`, and apply `FieldValue.increment(-amount)` in the same batch. A reversed entry stays visible, struck through, with the word "Reversed" and its reason. **The one exception:** deleting an account removes any circle that only ever had that person in it ([ADR 0004](docs/adr/0004-reverse-never-delete.md)). Those deletes live only in `AccountRemoteDataSourceImpl.kt`.
+5. **Offline first.** Firestore uses a 100 MB persistent cache and `NetworkMonitor` reports connectivity. When offline, a quiet line reads "Offline. Showing saved data." An entry saved offline shows "Waiting to sync" until the server confirms it. Writes use `awaitSyncOrQueue`, and a later rejection surfaces through `WriteRejections`.
+6. **No hardcoded text.** All user-facing text is in [strings.xml](app/src/main/res/values/strings.xml). ViewModels never touch `Context` and never emit a raw `String` for display: they emit `UiText`. Never show `Throwable.message` to the user. The wording rules are in the UI spec, section 7.
+7. **Tokens only.** Colours come from `MaterialTheme.colorScheme` or `FundCircleTheme.colors` ([Design_Tokens.md](docs/Design_Tokens.md)). No hex values outside `presentation/theme/`; the Google brand mark is the one exception. Touch targets are ≥ 40 dp, and 48 dp for primary actions. Every `LazyColumn` item uses `Modifier.animateItem()`. `dynamicColor` stays off.
 
-## ⛔ The 7 Non-Negotiable Invariants
-
-Any agent making changes to this repository **MUST STRICTLY ADHERE** to these invariants. Violations break data integrity, security authorization, and automated quality gates.
-
-### 1. Whole-Integer Monetary Invariant
-- **Strict Prohibition:** `Double` and `Float` **MUST NEVER** be used for financial computations, balances, or database storage.
-- **Whole-Integer Model (`Long`):** Every financial figure (deposits, expenses, balances, targets) is stored and validated as a 64-bit integer (`Long`, $\ge 1$).
-- **Zero Poisha / Cents:** Decimals, poisha, and fractional cents are strictly forbidden (`.00` is invalid input).
-- **Currency Locking:** Currency (`"BDT"` | `"USD"` | `"EUR"`) is permanently locked upon circle creation and can never be modified.
-
-### 2. $O(1)$ Atomic Aggregate Data Pipeline
-- **Zero Client Ledger Scanning:** Balances and totals shown for a circle or a member **MUST** come from the stored totals, never from adding up deposit or expense documents. The balance and totals on Home come from **one document read**. Reading lists for display is allowed: recent entries, the members line on Home, month subtotals over entries Activity has already loaded, and exports.
-- **Atomic Increments:** Every transaction execution must atomically update parent totals on `/funds/{fundId}` using Firestore `FieldValue.increment()` within a `runBatch` or `runTransaction`:
-  ```kotlin
-  batch.update(
-      fundRef,
-      mapOf(
-          "totalDeposits" to FieldValue.increment(deposit.amount),
-          "recordedBalance" to FieldValue.increment(deposit.amount)
-      )
-  )
-  ```
-
-### 3. Multi-Tenant Physical Isolation & Zero-Read Security
-- **Subcollection Isolation:** All circle assets reside strictly under `/funds/{fundId}/...` (`members`, `deposits`, `expenses`, `audit_logs`). Cross-circle querying is strictly prohibited.
-- **Zero-Read Authorization:** Circle documents store a `memberEmails: List<String>` array. Security rules authorize read/write operations in $O(1)$ without secondary `get()` document queries.
-
-### 4. Immutable Audit Trail (Zero Hard Deletes)
-- **No Physical Deletions:** Transactions cannot be deleted from Firestore.
-- **Transaction Reversal Protocol:** Reversing a transaction sets `isVoid = true`, records mandatory `voidReason`, `voidedAt`, and `voidedBy`, and atomically reverses the parent aggregate balance via `FieldValue.increment(-originalAmount)`.
-- **Permanent Visibility:** Reversed entries remain in the record permanently, shown struck through with the word "Reversed" and their reason.
-- **The one exception:** when a person deletes their account, a circle that only ever had them as a member is deleted with its entries; no one else ever saw it. (Approved by the owner on 2026-12-04; see `docs/superpowers/specs/2026-12-04-account-deletion-design.md`.)
-
-### 5. Offline-First Resilience & Optimistic UI
-- **Persistent Cache:** The Firestore client operates with 100MB persistent disk cache.
-- **Network Awareness:** The app continuously observes network connectivity via `NetworkMonitor`.
-- **Status Indication:** When offline, a quiet status line reads "Offline. Showing saved data." Entries saved offline show "Waiting to sync" until the server confirms them.
-
-### 6. Localization & `UiText` Invariant
-- **Zero Hardcoded Strings:** Strings in `@Composable` functions or dialogs are **STRICTLY FORBIDDEN**. All user-facing text, labels, error messages, and button titles must be placed in `res/values/strings.xml`.
-- **ViewModel Decoupling:** ViewModels must **never** reference Android `Context` or emit raw `String` for feedback. ViewModels emit typed `UiText` (`UiText.StringResource` or `UiText.DynamicString`).
-
-### 7. Semantic Design Tokens & WCAG Touch Target Hygiene
-- **Semantic Mapping:** Colors must resolve strictly from `MaterialTheme.colorScheme` or `FundCircleTheme.colors`, as defined in `docs/Design_Tokens.md`. Never hardcode hex colors inline.
-- **Touch Target Hygiene:** Every interactive element must maintain a minimum touch target size of **$\ge 40\text{dp}$**, with **$48\text{dp}$** standard for primary action buttons.
-- **Fluid Motion:** All `LazyColumn` items must declare `Modifier.animateItem()`. Expandable cards must use `AnimatedVisibility(enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut())`.
+Other fixed decisions: on-device CSV export through `FileProvider` ([ADR 0001](docs/adr/0001-on-device-csv-export.md)). No FCM, Analytics, deep links or notifications in v1 ([ADR 0002](docs/adr/0002-no-fcm-or-analytics.md)); `FundCircleApplication` creates a notification channel, but nothing posts to it.
 
 ---
 
-## 📚 Canonical Architecture & File Placement
+## 3. Glossary: UI words and code words
+
+The UI wording follows the redesign spec. The code still uses older names. **Use the UI word in strings and the code word in identifiers**, until the code is renamed (audit item N2).
+
+| UI word | Code name(s) | Firestore |
+|---|---|---|
+| Circle | `FundCircle`, `fund`, `fundId`, `FundRepository` | `/funds/{fundId}` |
+| Your circles | `hub`, `CircleHub*` | n/a |
+| Home | `dashboard`, `Dashboard*`, `HomeEntries`, `HomeLayout` | circle doc totals |
+| Activity | `ledger`, `TransactionsLedger`, `LedgerViewModel`, `ActivityList` | `deposits`, `expenses` |
+| Entry | `Transaction*`, `TransactionItem`, `detail`, `EntryFacts` | a deposit or expense doc |
+| New entry | `transaction`, `RecordTransactionSheet`, `RecordDeposit/ExpenseUseCase` | n/a |
+| Deposit / Expense | `Deposit`, `Expense` | `deposits/{id}`, `expenses/{id}` |
+| Reverse entry, "Reversed" | `void`, `VoidTransactionUseCase`, `isVoid`, `WriteKind.REVERSAL` | `isVoid`, `voidReason`, `voidedAt`, `voidedBy` |
+| Members, Member | `CircleMember`, `members`, `MembersRoster*`, `MemberDetail*` (older code says "stakeholder") | `members/{userId}` |
+| Add member | `AddMemberUseCase` → `MemberRepository.inviteMember` | new member doc, the circle's `memberEmails`, and `/circle_counts/{email}` (one batch) |
+| My details | `profile`, `ProfileEdit*`, `MemberKyc` | `members/{id}/kyc/identity` |
+| Circle settings | `settings`, `CircleSettingsScreen` | n/a |
+| New circle | `create`, `CreateCircle*` | n/a |
+| Sign in | `auth`, `ScreenRoute.Welcome`, `SignInContent` | Firebase Auth |
+| Lock circle | `toggleCircleLock`, `isLocked`, `CircleLockGuard` | `isLocked` |
+
+**A member has three IDs, and the names collide.** Get this right before touching member code:
+
+| Meaning | Where it appears | Example |
+|---|---|---|
+| Member **document ID** | `CircleMember.userId`; `Deposit.memberId`; `memberDocId` in repositories; `ScreenRoute.MemberDetail.memberId` | Firebase uid for the creator; a **random UUID** for anyone added later, kept even after they sign in (people are matched by email) |
+| Member **display code** | `CircleMember.memberId` | `"FC-001"` (the circle's creator gets `FC-001`; codes count up from there) |
+| **Email** | `CircleMember.email`, `memberEmails[]` | always normalised with `normalizedEmail()` |
+
+---
+
+## 4. Code map
+
+`app/src/main/java/com/fundcircle/app/`:
 
 ```
-com.fundcircle.app/
-├── FundCircleApplication.kt                   <--- Application class (@HiltAndroidApp)
-├── MainActivity.kt                            <--- Single Activity entry point (@AndroidEntryPoint)
-│
-├── core/                                      <--- Cross-Cutting Utilities & Infrastructure
-│   ├── network/                               <--- NetworkMonitor, ConnectivityManager Flow
-│   ├── security/                              <--- EncryptedSharedPreferences, Keystore
-│   ├── database/                              <--- Firestore instance provider, TypeConverters
-│   └── common/                                <--- Result<T>, UiText, DispatchersModule, DateUtils
-│
-├── domain/                                    <--- Pure Kotlin Business Logic (Zero Android SDK)
-│   ├── model/                                 <--- Immutable Domain Entities (Fund, Member, Transaction)
-│   ├── repository/                            <--- Repository Interfaces (FundRepository, AuthRepository)
-│   └── usecase/                               <--- Use Cases (RecordDepositUseCase, VoidTransactionUseCase, etc.)
-│
-├── data/                                      <--- Data Layer Implementation
-│   ├── datasource/
-│   │   ├── remote/                            <--- FirestoreRemoteDataSource, AuthRemoteDataSource
-│   │   └── local/                             <--- SessionLocalDataSource (EncryptedPrefs)
-│   ├── mapper/                                <--- DTO <-> Domain Entity Mappers
-│   └── repository/                            <--- Repository Implementations
-│
-└── presentation/                              <--- UI Layer (Jetpack Compose & MVI)
-    ├── navigation/                            <--- Type-Safe NavHost & Route Definitions
-    ├── theme/                                 <--- Color, Type, Shape, Theme tokens (Material 3)
-    ├── components/                            <--- Reusable Atoms & Molecules (Buttons, Cards, Chips)
-    └── screens/                               <--- Verified MVI Screens
-            ├── auth/                          <--- AuthViewModel, AuthScreen
-            ├── hub/                           <--- CircleHubViewModel, CircleHubScreen
-            ├── dashboard/                     <--- DashboardViewModel, DashboardScreen
-            ├── ledger/                        <--- LedgerViewModel, LedgerScreen
-            ├── members/                       <--- MembersViewModel, MemberDetailSheet
-            ├── profile/                       <--- ProfileViewModel, ProfileScreen
-            ├── reports/                       <--- ReportsViewModel, ReportsScreen
-            └── settings/                      <--- SettingsViewModel, SettingsScreen
+FundCircleApplication.kt  MainActivity.kt
+core/
+  common/      UiText, Clock, DateUtils, AmountFormatter, WriteRejections, DispatchersModule
+  database/    Firestore provider (100 MB cache)
+  di/          Hilt bindings: AuthModule, FundModule, MemberModule, TransactionModule
+  network/     NetworkMonitor
+  security/    EncryptedSharedPreferences, SessionKeys, PrivacyMaskUtils
+  theme/       night mode / appearance preference
+domain/                       pure Kotlin: no android.*, no Firebase
+  model/       entities, enums, FundCircleError, WriteStatus
+  repository/  interfaces (the contract the data layer implements)
+  usecase/     one class per operation, plus CircleLockGuard and DeletionPlanner
+data/
+  datasource/remote/  Firestore and Auth access: *RemoteDataSource(Impl), FirestoreWrites, CircleCounts, GoogleAuthClient
+  datasource/local/   session storage, Firestore cache eraser
+  dto/                Firestore DTOs, with their toDomain()/toDto() mappers in the same file
+  reports/            LedgerCsvGenerator, ReportFileManager
+  repository/         *RepositoryImpl
+presentation/
+  common/      BaseViewModel, MVI marker interfaces, formatters, UiText helpers
+  components/  shared composables (rows, buttons, chips, sheets, TopBar, StatusLine …)
+  navigation/  ScreenRoute, FundCircleNavHost, CircleNavigation (back-stack rules)
+  theme/       Color, Type, Shape, DesignTokens, Theme
+  screens/     account auth create dashboard detail hub ledger members members/detail profile settings transaction
 ```
 
----
-
-## 📋 Mandatory Agent Pre-Flight Architecture Checklist
-
-Before submitting code or proposing changes, verify every requirement:
-- [ ] **1. Monetary Precision:** Are all money fields 64-bit `Long`? (Zero `Float`/`Double`).
-- [ ] **2. Whole-Integer Units:** Are amounts whole currency units without decimals/cents?
-- [ ] **3. Atomic Aggregates:** Are parent totals updated via Firestore `FieldValue.increment()`?
-- [ ] **4. Multi-Tenancy:** Are all document paths scoped under `/funds/{fundId}/...`?
-- [ ] **5. Audit Trail:** Are transaction voids handled via metadata instead of physical deletions?
-- [ ] **6. Localization:** Are all user-facing strings in `strings.xml` and emitted via `UiText`?
-- [ ] **7. Semantic Design:** Are colors and shapes derived from `MaterialTheme`?
-- [ ] **8. Touch Targets:** Are all interactive touch targets $\ge 40\text{dp}$ / $48\text{dp}$?
-- [ ] **9. Quality Gates:** Do unit tests and lint checks pass cleanly with 0 errors?
+Tests mirror this tree under `app/src/test/java/…`. Firestore rules tests live in `firestore-tests/`.
 
 ---
 
-## ⚡ Fast Targeted CLI Commands & Quality Gates
+## 5. Layer rules
 
-When verifying your work, use targeted commands for maximum speed:
+Dependencies flow `presentation → domain ← data`. `core` may be used by all three.
+
+- `domain` imports nothing from `android.*`, `androidx.*`, Firebase, `data` or `presentation`. Only `javax.inject` is allowed.
+- `presentation` imports `domain` and `core`, never `data`. ViewModels never use `Context`.
+- `data` implements the `domain/repository` interfaces, and nothing outside `data` uses a data source.
+- **Writes** always go through a use case. **Reads** may come from a repository's `observe*` method.
+- Failures are reported as `Result.failure(FundCircleError.…)`. Domain code never throws a raw `IllegalStateException` for a business rule.
+
+**Known violations.** Don't copy them; each is tracked in [the audit](docs/audits/2026-12-06-agentic-readiness-audit.md):
+- `GenerateReportCsvUseCase` imports `data.reports` (A1).
+- `AuthScreen`, `DeleteAccountScreen`, `CircleHubViewModel` and `LedgerViewModel` import `data` (A2).
+- `SettingsViewModel` and `DashboardViewModel` call repositories to write (A3).
+- The leave-circle and admin-handover batches exist twice (A4).
+- Error mapping is copied per repository (A6).
+- Effects are collected 4 ways and route arguments are read 3 ways (N3).
+
+---
+
+## 6. Recipes
+
+### Add a screen
+
+Model it on **Settings** (`presentation/screens/settings/`):
+1. `XContract.kt`: `data class XUiState : UiState`, `sealed interface XUiAction : UiAction`, `sealed interface XUiEffect : UiEffect`.
+2. `XViewModel.kt`: `@HiltViewModel class XViewModel @Inject constructor(…, savedStateHandle: SavedStateHandle) : BaseViewModel<…>(XUiState())`. Read the route argument the way `SettingsViewModel` does: `savedStateHandle.get<String>(KEY_FUND_ID) ?: runCatching { savedStateHandle.toRoute<ScreenRoute.X>().fundId }.getOrNull()`. Observe `NetworkMonitor` and set `isOffline`.
+3. `XScreen.kt`: a stateful `XRoute(viewModel = hiltViewModel(), onNavigate… )` plus a stateless `XScreen(state, onAction)`. Collect effects in `LaunchedEffect(viewModel.uiEffect)`, and **launch snackbars with `scope.launch { … }`** so navigation never waits behind them.
+4. Add a `@Serializable` entry to `ScreenRoute.kt` and a `composable<ScreenRoute.X>` to `FundCircleNavHost.kt`. If the back stack changes, update `CircleNavigation.kt` and `CircleBackStackTest`.
+5. Add strings to `strings.xml` with the screen's prefix. Shared words go under `common_*`; don't reuse another screen's `home_*` string.
+6. Add tests: `XViewModelTest` (MockK, Turbine, `Dispatchers.setMain`), a Robolectric `XScreenTest`, and a Roborazzi capture.
+
+### Add a write (anything that changes Firestore)
+
+1. **Use case** in `domain/usecase/`: validate the input, apply `CircleLockGuard` if the action is blocked while the circle is locked, and return `Result<…>` failing with a `FundCircleError`. Model it on `RecordDepositUseCase`.
+2. **Repository** method in `domain/repository/`, implemented in `data/repository/`. A money write returns `Result<WriteStatus>`.
+3. **Data source:** build one `WriteBatch` that holds the document change **and** every total it moves (`FieldValue.increment`, plus `lastTxId` for money). Commit it with `awaitSyncOrQueue` (`FirestoreWrites.kt`). Model it on `TransactionRemoteDataSourceImpl.recordDeposit`.
+4. **Rules:** change `firestore.rules`, and add allow **and** deny cases to `firestore-tests/rules.test.mjs`.
+5. **Docs:** update the wire contract in [the API spec](docs/Fund_Circle_API_Specification_v1.0.md).
+
+### Add a Firestore field
+
+Change these together, in one PR:
+1. The DTO in `data/dto/` and its mapper in the same file.
+2. The domain model.
+3. The field's constant in the data source.
+4. The rules: the `hasOnly([...])` list and the type check.
+5. A rules test.
+6. The field table in the API spec.
+
+### Add or change user-facing text
+
+1. Add the string to `strings.xml`.
+2. Expose it from the ViewModel as `UiText.StringResource(R.string.x)`.
+3. Check the wording against UI spec section 7. `WordingTest` fails on words the spec banned.
+4. If the text appears in the Play listing or the privacy policy, update `docs/playstore/` too.
+
+---
+
+## 7. Commands
+
+Fresh clone:
 
 ```bash
-# 1. Run unit test suite
-./gradlew testDebugUnitTest
-
-# 2. Run static analysis & Android Lint
-./gradlew lintDebug
-
-# 3. Render Compose preview in sidecar pane
-android preview render
-
-# 4. Inspect UI layout and accessibility hierarchy
-android layout
-
-# 5. Build, install, and run on connected device/emulator
-android run --variant=debug
-
-# 6. Check Firebase security rules validity
-firebase emulators:exec --only firestore "./gradlew testDebugUnitTest"
+git config core.hooksPath .githooks
 ```
+
+```bash
+cp app/google-services.placeholder.json app/google-services.json
+```
+
+The placeholder is enough to build, run the tests and lint. To run against real data, use your own `google-services.json` and set `WEB_CLIENT_ID` in `local.properties` (see [local.properties.example](local.properties.example)).
+
+Before pushing (the pre-push hook runs this; it covers the invariant greps, the string check, the unit tests and lint):
+
+```bash
+./scripts/verify.sh
+```
+
+Single steps:
+
+```bash
+./gradlew testDebugUnitTest
+```
+
+```bash
+./gradlew testDebugUnitTest --tests '*LedgerViewModelTest'
+```
+
+```bash
+./gradlew lintDebug
+```
+
+```bash
+./gradlew assembleRelease
+```
+
+The release build checks the R8 rules. Firestore rules tests use the emulator and need Node 22 and Java 17:
+
+```bash
+cd firestore-tests && npm ci && npx firebase --config ../firebase.json emulators:exec --only firestore --project demo-fundcircle "npm test"
+```
+
+Run on a device or emulator:
+
+```bash
+./gradlew installDebug
+```
+
+Inspect the running app's layout, or render Compose previews:
+
+```bash
+android layout
+```
+
+```bash
+android preview --help
+```
+
+Screenshot tests write their images to `app/build/outputs/roborazzi/`. They are not yet compared against saved images (audit item T3).
+
+CI ([ci.yml](.github/workflows/ci.yml)) runs the invariant greps, the rules suite, `testDebugUnitTest`, `lintDebug`, `assembleDebug` and `assembleRelease`. Pushing a `v*` tag runs [release.yml](.github/workflows/release.yml); see the README for its secrets.
 
 ---
 
-## 💡 Common Pitfalls to Avoid
+## 8. Which doc to read for which task
 
-- **Do NOT query Firestore directly from ViewModels or Composables**: Always route data access through `Domain UseCases` &rarr; `Repositories` &rarr; `DataSources`.
-- **Do NOT calculate circle balances on the Android client**: Read `recordedBalance` directly from the parent `/funds/{fundId}` document ($O(1)$ read).
-- **Do NOT accept future dates for deposits or expenses**: Enforce `selectedDate <= System.currentTimeMillis()`.
-- **Do NOT use raw system back handlers**: Use Compose `BackHandler` / `PredictiveBackHandler` from `androidx.activity.compose` with `android:enableOnBackInvokedCallback="true"` for smooth predictive back support.
-- **Do NOT hardcode dark-mode colors or enable dynamic color**: Use semantic tokens from `MaterialTheme.colorScheme` (`primary`, `surface`, `errorContainer`, etc.) with `dynamicColor = false` to preserve financial status colors and prevent crashes on Android < 12.
-- **Do NOT post notifications without a `NotificationChannel`**: Android 8.0+ (API 26+) silently drops notifications posted without an initialized channel; always request `POST_NOTIFICATIONS` at runtime on Android 13+ (API 33+).
-- **Do NOT ignore `Scaffold` inner padding**: Android 15 enforces edge-to-edge; ignoring `innerPadding` causes UI controls to clip behind transparent system bars.
+| Task | Read |
+|---|---|
+| Firestore fields, writes, queries, rules, errors | [docs/Fund_Circle_API_Specification_v1.0.md](docs/Fund_Circle_API_Specification_v1.0.md) |
+| Topology, layers, offline sync, build, CI, security | [docs/Fund_Circle_System_Architecture_and_Tech_Stack_v1.0.md](docs/Fund_Circle_System_Architecture_and_Tech_Stack_v1.0.md) |
+| Any screen, wording or navigation | [docs/superpowers/specs/2026-11-30-redesign-direction-c-design.md](docs/superpowers/specs/2026-11-30-redesign-direction-c-design.md) and the mockup [docs/design/mockups/direction-c.html](docs/design/mockups/direction-c.html) |
+| Colours, type, spacing, shapes | [docs/Design_Tokens.md](docs/Design_Tokens.md) |
+| User journeys and branching | [docs/Fund_Circle_User_Flowcharts_v1.0.md](docs/Fund_Circle_User_Flowcharts_v1.0.md) |
+| Account deletion | [docs/superpowers/specs/2026-12-04-account-deletion-design.md](docs/superpowers/specs/2026-12-04-account-deletion-design.md), [docs/playstore/Account_Deletion_Runbook.md](docs/playstore/Account_Deletion_Runbook.md) |
+| Play listing, privacy, data safety | [docs/playstore/](docs/playstore/) |
+| Why something is the way it is | [docs/adr/](docs/adr/) |
+| A new feature | [docs/features/README.md](docs/features/README.md), then this file |
+| Known debt and the improvement plan | [docs/audits/2026-12-06-agentic-readiness-audit.md](docs/audits/2026-12-06-agentic-readiness-audit.md) |
+
+When two docs conflict, the order is: this file, then the UI spec (for screens and wording), then the API spec (for the wire contract), then the architecture doc, then the design tokens, then the flowcharts. The code decides questions of shape, as section 1 says.
+
+---
+
+## 9. Before you open a PR
+
+- [ ] `./scripts/verify.sh` passes.
+- [ ] The invariants hold. In particular: no `Double`/`Float` money, totals move in the same batch, no deletes, no hardcoded text, tokens only.
+- [ ] Nothing new from section 5's list of violations was copied.
+- [ ] Docs, rules and rules tests are updated with any contract change.
+- [ ] New behaviour has tests (ViewModel, screen, use case or repository, and a rules test for a rules change).
+
+## 10. Pitfalls
+
+- **Never put a future date on an entry.** The use cases reject any date after now (`DateUtils.isDateInFuture`). The rules allow 5 minutes of clock skew. Inject `Clock` rather than calling `System.currentTimeMillis()`.
+- **Never treat a failed read as an empty list.** A failed read must fail the operation (audit B2).
+- **Don't ignore `Scaffold` inner padding.** The app is edge-to-edge.
+- **Use `BackHandler` from `androidx.activity.compose`.** Predictive back is on.
+- **Never add FCM, Analytics or a new permission without updating the policy docs first.** Update `docs/playstore/`, the hosted privacy page and the Data safety answers first; `PlayDataSafetyTest` will fail otherwise.

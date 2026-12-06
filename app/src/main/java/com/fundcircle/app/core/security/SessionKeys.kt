@@ -1,7 +1,7 @@
 package com.fundcircle.app.core.security
 
 /**
- * Keystore Storage Contract: Key-Value Mapping as defined in API Specification § 2.4.
+ * Keystore Storage Contract: Key-Value Mapping as defined in API Specification § 2.
  */
 object SessionKeys {
     const val PREFS_NAME = "fc_encrypted_session_prefs"

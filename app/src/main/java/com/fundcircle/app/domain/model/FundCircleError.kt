@@ -1,7 +1,7 @@
 package com.fundcircle.app.domain.model
 
 /**
- * Exhaustive domain error taxonomy as specified in API Specification § 7.2.
+ * Exhaustive domain error taxonomy as specified in API Specification § 7.
  * Maps deterministic error scenarios across Validation, Authorization, Conflict, Business, NotFound, and Network.
  */
 sealed class FundCircleError(override val message: String) : Exception(message) {

@@ -60,7 +60,7 @@ class AuthRemoteDataSourceImpl @Inject constructor(
             activeCircleId = null
         )
 
-        // Sync to root /users/{userId} per API Spec § 4.8 and CUJ-01
+        // Sync to root /users/{userId} per API Specification § 3.8 and CUJ-01
         syncUserProfile(user.uid, email, displayName, user.photoUrl?.toString())
 
         return userSession

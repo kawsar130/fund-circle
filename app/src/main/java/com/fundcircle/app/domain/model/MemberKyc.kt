@@ -2,7 +2,7 @@ package com.fundcircle.app.domain.model
 
 /**
  * Domain entity representing strictly admin-scoped and self-scoped KYC PII.
- * Conforms to API Specification § 4.3 & § 6.6.
+ * Conforms to API Specification § 3.3.
  * Invariant 3: Multi-tenant physical isolation under /funds/{fundId}/members/{userId}/kyc/identity.
  */
 data class MemberKyc(

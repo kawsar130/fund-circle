@@ -1,123 +1,40 @@
-# 🏛️ Fund Circle — Enterprise Collective Capital & Pooled Fund Management
+# Fund Circle
 
-[![Android Platform](https://img.shields.io/badge/Platform-Android%208.0%2B%20(API%2026--35)-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
-[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.10.01%2B-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
-[![Material Design 3](https://img.shields.io/badge/Material%20Design-3%20Expressive-7D5260?logo=materialdesign&logoColor=white)](https://m3.material.io)
-[![Architecture](https://img.shields.io/badge/Architecture-Clean%20%2B%20MVI%20(UDF)-006D4D)](docs/Fund_Circle_System_Architecture_and_Tech_Stack_v1.0.md)
-[![Firebase BaaS](https://img.shields.io/badge/Backend-Firebase%20Spark%20($0%20Tier)-FFCA28?logo=firebase&logoColor=black)](docs/Fund_Circle_System_Architecture_and_Tech_Stack_v1.0.md)
-[![License](https://img.shields.io/badge/License-Proprietary-red)](#)
+A shared money record for small groups, for Android.
 
-> **Enterprise Collective Capital & Pooled Fund Management for Android**  
-> Built for investment syndicates, cooperative savings clubs, land purchase pools, and SME joint ventures. Eliminates informal spreadsheets with an immutable audit trail, atomic $O(1)$ single-read aggregate accounting, multi-tenant physical isolation, and on-device CSV reporting.
+A group — a savings club, a family pool, friends buying land together — keeps one record of what each member paid in and what the group spent. Everyone sees the same balance. Nothing can be quietly changed: a mistake is reversed, and the reversal stays visible with its reason.
 
----
+- **Platform:** Android 8.0+ (min SDK 26, target SDK 36), Kotlin, Jetpack Compose, Material 3
+- **Backend:** Firebase Auth and Cloud Firestore on the free Spark plan, with no server code ([ADR 0005](docs/adr/0005-client-only-firebase-backend.md))
+- **Money:** whole numbers in BDT, USD or EUR ([ADR 0003](docs/adr/0003-whole-number-money.md))
 
-## 🎨 Live Design & Cloud Assets
+## Screens
 
-| Asset | Link | Description |
-| :--- | :--- | :--- |
-| **Redesign spec** | [`docs/superpowers/specs/2026-11-30-redesign-direction-c-design.md`](docs/superpowers/specs/2026-11-30-redesign-direction-c-design.md) | The approved look, wording and navigation for every screen (direction C). |
-| **Visual reference** | [`docs/design/mockups/direction-c.html`](docs/design/mockups/direction-c.html) | Static mockup of Home, Activity and New entry in light mode. |
-| **Master FigJam Architecture** | [Fund Circle — Master User Flow Architecture](https://www.figma.com/board/dxkTCpjsDBnEQp2zJRphAI) | Full visual state machines mapping CUJ-01 through CUJ-08. |
+The screens are Sign in, Your circles, New circle, Home, Activity, Entry (and Reverse entry), New entry, Members, Member, Add member, My details, Circle settings and Delete account. They are specified in the [redesign spec](docs/superpowers/specs/2026-11-30-redesign-direction-c-design.md), with a static [mockup](docs/design/mockups/direction-c.html).
 
----
+## Working on the code
 
-## ⛔ The 7 Non-Negotiable Invariants
+**Read [AGENTS.md](AGENTS.md) first.** It holds the 7 invariants, the glossary, the code map, the recipes and the commands, for people and AI agents alike. The [docs index](docs/README.md) lists everything else.
 
-All development in this repository strictly adheres to the core architectural invariants defined in [`AGENTS.md`](AGENTS.md):
-
-1. **Whole-Integer Monetary Invariant (`Long` $\ge 1$):** `Double` and `Float` are strictly forbidden for financial calculations or storage. All figures represent whole currency units; fractional cents or poisha are rejected at the input boundary.
-2. **$O(1)$ Atomic Aggregate Data Pipeline:** Client-side ledger scans are strictly prohibited. Circle totals (`totalDeposits`, `totalExpenses`, `recordedBalance`) load in exactly **one document read** and are updated atomically via Firestore `FieldValue.increment()`.
-3. **Multi-Tenant Physical Isolation & Zero-Read Security:** All circle assets reside strictly under `/funds/{fundId}/...`. Read/write authorization is evaluated in $O(1)$ using the parent document's `memberEmails` array without secondary queries.
-4. **Immutable Audit Trail (Zero Hard Deletes):** Transactions are never deleted from Firestore. Voiding marks a record with `isVoid = true`, records mandatory audit metadata (`voidReason`, `voidedAt`, `voidedBy`), and atomically reverses parent aggregates.
-5. **Offline-First Resilience & Optimistic UI:** Firestore operates with a 100MB persistent disk cache. Unobtrusive indicators warn users when displaying cached data, and optimistic local writes sync automatically upon reconnection.
-6. **Localization & `UiText` Decoupling:** Composable functions never hardcode strings. ViewModels emit typed `UiText` (`StringResource` or `DynamicString`), keeping business logic free from Android `Context`.
-7. **Semantic Design Tokens & WCAG Touch Target Hygiene:** Colors derive strictly from `MaterialTheme.colorScheme` (Emerald `#006D4D` primary). Interactive controls enforce $\ge 40\text{dp}$ touch targets ($48\text{dp}$ standard).
-
----
-
-## 📚 Canonical Documentation Suite
-
-| Document | Authority Level | Description |
-| :--- | :--- | :--- |
-| **[`AGENTS.md`](AGENTS.md)** | **Level 1 (Highest)** | The 7 Invariants, architectural guardrails, pre-flight checklist, and fast verification CLI commands. |
-| **[`docs/Fund_Circle_API_Specification_v1.0.md`](docs/Fund_Circle_API_Specification_v1.0.md)** | **Level 2 (Data & Contracts)** | Wire protocols, DTOs, Repository interfaces, UUID idempotency, and error taxonomy. |
-| **[`docs/Fund_Circle_System_Architecture_and_Tech_Stack_v1.0.md`](docs/Fund_Circle_System_Architecture_and_Tech_Stack_v1.0.md)** | **Level 3 (Infra & Security)** | Clean architecture layers, Firestore security rules, composite indexes, and Gradle catalogs. |
-| **[`docs/superpowers/specs/2026-11-30-redesign-direction-c-design.md`](docs/superpowers/specs/2026-11-30-redesign-direction-c-design.md)** | **Level 4 (UI, Wording & Navigation)** | Every screen, the components, the wording rules and how you move between screens. |
-| **[`docs/Design_Tokens.md`](docs/Design_Tokens.md)** | **Level 5 (Styling Tokens)** | Colour roles for light and dark, the Anek Bangla type scale (`tnum`), spacing, shapes and components. |
-| **[`docs/Fund_Circle_User_Flowcharts_v1.0.md`](docs/Fund_Circle_User_Flowcharts_v1.0.md)** | **Level 6 (Interaction Flows)** | Mermaid state machine diagrams mapping core user journeys (CUJ-01 to CUJ-08). |
-| **[`docs/playstore/`](docs/playstore/)** | **Policy & Compliance** | [Play Store Listing & 20-Tester Guide](docs/playstore/Play_Store_Listing_and_Policy_Guide.md) and [Production Privacy Policy](docs/playstore/Privacy_Policy.md). |
-| **[`docs/features/`](docs/features/)** | **Feature Extensions** | Standardized slice templates and isolation guide for v1.1+ feature extensions. |
-
----
-
-## 📱 14-Screen Verified UI Inventory
-
-```
-docs/design/mockups/direction-c.html
-├── 01. Screen 01: Sign-In Screen (auth_welcome) — Google One-Tap Credential Manager
-├── 02. Screen 02: Circle Hub (circle_hub) — Managed circles (1/5) & joined circles (1)
-├── 03. Screen 03: Create Circle Wizard (circle_create) — Name, locked base currency (BDT/USD/EUR)
-├── 04. Screen 04: Circle Home Dashboard (dashboard_home) — O(1) balance metrics, member progress bar
-├── 05. Screen 05: Transactions Ledger (ledger_transactions) — Segmented tabs [Deposits] & [Expenses]
-├── 06. Screen 06: Transaction Details (modal_tx_detail) — Immutable values, Admin reverse action, audit disclosure
-├── 07. Screen 07: Add Transaction Modal (modal_add_tx) — Segmented switcher, 5 validated fields
-├── 08. Screen 08: Stakeholders Roster (members_roster) — Search bar, FC-ID badges, status chips
-├── 09. Screen 09: Member Details & Ledger (member_detail) — Cumulative total, personal deposit history
-├── 10. Screen 10: Add Stakeholder Modal (modal_add_member) — 11-digit phone, Gmail, sequential FC-ID preview
-├── 11. Screen 11: Edit My Profile (edit_profile) — Private self-service KYC, NID masked preview (•••• •••• 0123)
-├── 12. Screen 12: Reports Screen & Live Preview (reports_export) — Period filters, statement preview, CSV export
-├── 13. Screen 13: Settings & Governance (settings_admin) — Circle switcher, theme toggle, Danger Zone
-└── 14. Screen 14: Reverse Transaction Dialog (dialog_reverse_tx) — Immutable warning, mandatory reason (≥5 chars)
-```
-
----
-
-## 🛠️ Technology Stack & Platform Compatibility
-
-- **Target OS Range:** Android 8.0 (API 26) through Android 16 (API 36) — 95.5%+ global device reach.
-- **UI Framework:** Jetpack Compose (BOM 2024.10.01+), Material Design 3, Navigation Compose.
-- **Language & Runtime:** Kotlin 2.0.21+, Coroutines, StateFlow, JVM 17.
-- **Dependency Injection:** Dagger Hilt (`@HiltAndroidApp`, `@AndroidEntryPoint`, `@HiltViewModel`).
-- **Cloud Backend:** 100% Client-Side BaaS on Firebase Spark Plan ($0 Free Tier):
-  - Firebase Authentication (Google Credential Manager One-Tap)
-  - Cloud Firestore (100MB persistent disk cache, atomic `FieldValue.increment()`)
-- **Reporting Engine:** On-device Kotlin CSV Generator (`LedgerCsvGenerator.kt`) shared via Android `FileProvider` (`Intent.ACTION_SEND`). Zero server fees.
-- **Security & Storage:** Android Jetpack Security (`EncryptedSharedPreferences`, Hardware Keystore).
-
----
-
-## 🔥 Local Setup: Firebase Config
-
-`app/google-services.json` is git-ignored, so every machine supplies its own:
-
-- **To run against your Firebase project:** in the Firebase console open *Project settings → Your apps → `com.fundcircle.app`*, download `google-services.json`, and save it as `app/google-services.json`.
-- **For a build that never talks to Firebase** (compile checks, unit tests, lint): `cp app/google-services.placeholder.json app/google-services.json`. CI does this. The app builds, but it points at the non-existent `fund-circle-mock` project, so it can't load any data.
-
-If the file is missing, Gradle stops with these two options. `bundleRelease` also refuses to build with the placeholder.
-
----
-
-## ⚡ Fast Quality Gates & Verification Commands
+Set up a fresh clone:
 
 ```bash
-# Run unit test suite
-./gradlew testDebugUnitTest
-
-# Run Android Lint & static analysis
-./gradlew lintDebug
-
-# Verify Roborazzi screenshot tests
-./gradlew verifyRoborazziDebug
-
-# Build and install on connected device / emulator
-android run --variant=debug
+git config core.hooksPath .githooks
 ```
 
-### 🔐 Release Signing & Required GitHub Secrets
+```bash
+cp app/google-services.placeholder.json app/google-services.json
+```
 
-Pushing a `v*` tag runs [`.github/workflows/release.yml`](.github/workflows/release.yml), which runs the unit tests, builds a signed AAB with `./gradlew bundleRelease`, and uploads it to the Play internal track. Configure these repository secrets (names only — never commit values):
+```bash
+./scripts/verify.sh
+```
+
+The placeholder Firebase config is enough to build, run the tests and lint, but the app can't load any data with it. To run against a real project, download that project's `google-services.json` from the Firebase console (*Project settings → Your apps → `com.fundcircle.app`*). Save it as `app/google-services.json`, and set `WEB_CLIENT_ID` in `local.properties` (see [local.properties.example](local.properties.example)). If the file is missing, Gradle stops and lists both options. `bundleRelease` refuses the placeholder.
+
+## Releases
+
+Pushing a `v*` tag runs [release.yml](.github/workflows/release.yml). It runs the unit tests, builds a signed AAB with `./gradlew bundleRelease`, and uploads it to the Play internal track. Set these repository secrets (names only; never commit their values):
 
 | Secret | Purpose |
 | --- | --- |
@@ -125,14 +42,20 @@ Pushing a `v*` tag runs [`.github/workflows/release.yml`](.github/workflows/rele
 | `KEYSTORE_PASSWORD` | Keystore password. |
 | `KEY_ALIAS` | Upload key alias. |
 | `KEY_PASSWORD` | Upload key password. |
-| `WEB_CLIENT_ID` | OAuth web client ID for Google Credential Manager sign-in. |
+| `WEB_CLIENT_ID` | OAuth web client ID for Google sign-in through Credential Manager. |
 | `GOOGLE_SERVICES_JSON_BASE64` | Base64 of the real `google-services.json`; decoded to `app/google-services.json` (git-ignored). Create it with `base64 -i app/google-services.json`. |
-| `PLAY_CONSOLE_SERVICE_ACCOUNT_JSON` | *Optional.* Play Console service account JSON; without it the Play upload is skipped and the AAB is kept as a workflow artifact. |
+| `PLAY_CONSOLE_SERVICE_ACCOUNT_JSON` | *Optional.* Play Console service account JSON. Without it, the Play upload is skipped and the AAB is kept as a workflow artifact. |
 
-Gradle resolves each value from `-P<NAME>`, then the `<NAME>` environment variable, then `local.properties` (set `KEYSTORE_FILE` to use a keystore other than `app/release-keystore.jks`). Without signing values, release builds fall back to the debug key so `assembleRelease` still works in CI, but `bundleRelease` fails fast unless release signing, `WEB_CLIENT_ID` and a real (non-placeholder) `google-services.json` are all configured.
+Gradle resolves each value from `-P<NAME>`, then from the `<NAME>` environment variable, then from `local.properties`. To use a keystore other than `app/release-keystore.jks`, set `KEYSTORE_FILE`.
 
----
+Without signing values, release builds fall back to the debug key so that `assembleRelease` still works in CI. `bundleRelease` fails straight away unless release signing, `WEB_CLIENT_ID` and a real (non-placeholder) `google-services.json` are all configured.
 
-## 📄 License & Intellectual Property
+`versionCode` is still fixed at 1 in `app/build.gradle.kts`, so bump it by hand before each upload (audit item T5).
 
-Proprietary. All rights reserved. Built for enterprise and cooperative fund management.
+## Store listing and policy
+
+The Play listing, the privacy policy, account deletion and the Data safety answers are in [docs/playstore/](docs/playstore/). The hosted privacy and account-deletion pages are in [hosting/public/](hosting/public/).
+
+## License
+
+Proprietary. All rights reserved.

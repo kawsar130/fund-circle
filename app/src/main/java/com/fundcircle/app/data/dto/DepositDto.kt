@@ -11,7 +11,7 @@ import kotlinx.serialization.Transient
 
 /**
  * Firestore DTO for /funds/{fundId}/deposits/{depositId} subcollection documents.
- * Conforms to API Specification § 6.2.
+ * Conforms to API Specification § 3.4.
  * Invariant 1: Amount is a 64-bit Long integer >= 1.
  * Invariant 4: isVoid marks reversed transactions without physical deletion.
  */

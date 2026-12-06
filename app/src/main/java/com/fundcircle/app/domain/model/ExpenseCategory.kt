@@ -1,11 +1,11 @@
 package com.fundcircle.app.domain.model
 
 /**
- * Strictly 8 predefined operational expense categories as specified in API Specification § 1.2 and § 6.1.
+ * Strictly 8 predefined operational expense categories as specified in API Specification § 1 and § 3.5.
  */
 enum class ExpenseCategory(
     /**
-     * The exact string stored in Firestore and exported to CSV (API Specification § 1.2).
+     * The exact string stored in Firestore and exported to CSV (API Specification § 1).
      * Not for display: show `asUiText()` from the presentation layer so the label is localized.
      */
     val wireValue: String
