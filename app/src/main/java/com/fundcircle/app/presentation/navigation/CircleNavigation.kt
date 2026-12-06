@@ -38,4 +38,9 @@ internal object CircleNavigation {
             launchSingleTop = true
         }
     }
+
+    /** Opens Delete account once, however many times the account sheet's row was tapped. */
+    fun openDeleteAccount(navController: NavController) {
+        navController.navigate(ScreenRoute.DeleteAccount) { launchSingleTop = true }
+    }
 }

@@ -19,6 +19,11 @@ data class DeleteAccountUiState(
     /** The circle whose new admin is being picked. */
     val pickingFor: String? = null,
     val showConfirm: Boolean = false,
+    /**
+     * Google is being asked for a fresh sign-in. Held here, not sent as a one-off effect, so a screen
+     * made afresh (rotation) asks again instead of dropping the request, and a second tap asks nothing.
+     */
+    val awaitingSignIn: Boolean = false,
     val isDeleting: Boolean = false,
     /** Why the last attempt didn't finish; Delete tries again. */
     val error: UiText? = null,
@@ -27,7 +32,7 @@ data class DeleteAccountUiState(
     val needsNewAdmin: List<CircleInDeletion> get() = circles.filter { it.case == DeletionCase.HAND_OVER }
 
     val canDelete: Boolean
-        get() = !isLoading && loadError == null && !isOffline && !isDeleting &&
+        get() = !isLoading && loadError == null && !isOffline && !isDeleting && !awaitingSignIn &&
             needsNewAdmin.all { chosenAdmins[it.circle.id] != null }
 }
 
@@ -47,8 +52,6 @@ sealed interface DeleteAccountUiAction : UiAction {
 }
 
 sealed interface DeleteAccountUiEffect : UiEffect {
-    /** Ask Google for a fresh sign-in; reply with SignedIn or SignInCancelled. */
-    data object RequestSignIn : DeleteAccountUiEffect
     data object AccountDeleted : DeleteAccountUiEffect
     data object NavigateBack : DeleteAccountUiEffect
 }

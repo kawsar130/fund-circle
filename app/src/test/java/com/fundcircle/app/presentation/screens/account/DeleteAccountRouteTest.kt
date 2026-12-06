@@ -17,6 +17,12 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.fundcircle.app.data.datasource.remote.GoogleAuthClient
+import com.fundcircle.app.data.datasource.remote.GoogleSignInResult
+import kotlinx.coroutines.awaitCancellation
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -64,5 +70,64 @@ class DeleteAccountRouteTest {
         rule.runOnIdle { owner.registry.currentState = Lifecycle.State.RESUMED } // They came back.
         rule.waitForIdle()
         assertThat(restarted).isEqualTo(1)
+    }
+
+    private fun viewModel(): DeleteAccountViewModel {
+        val load: LoadDeletionPlanUseCase = mockk { coEvery { this@mockk.invoke() } returns Result.success(emptyList()) }
+        val delete: DeleteAccountUseCase = mockk { coEvery { this@mockk.invoke(any(), any()) } returns Result.failure(RuntimeException("x")) }
+        val network: NetworkMonitor = mockk { every { isOnline } returns MutableStateFlow(true) }
+        return DeleteAccountViewModel(load, delete, mockk<LocalDataEraser>(relaxed = true), network)
+    }
+
+    // Rotating while Google's prompt was open dropped the request: nothing happened and the person
+    // had to start again. A screen made afresh while still waiting asks Google again.
+    @Test
+    fun aScreenMadeAfreshWhileWaitingForGoogle_asksAgain() {
+        val viewModel = viewModel()
+        var asked = 0
+        val authClient: GoogleAuthClient = mockk {
+            coEvery { getGoogleIdToken(any()) } coAnswers {
+                asked++
+                if (asked == 1) awaitCancellation() else GoogleSignInResult.Cancelled
+            }
+        }
+        var shown by mutableStateOf(true)
+        rule.setContent {
+            FundCircleTheme(darkTheme = false) {
+                if (shown) DeleteAccountRoute(onNavigateBack = {}, onAccountDeleted = {}, viewModel = viewModel, googleAuthClient = authClient)
+            }
+        }
+        rule.runOnIdle { viewModel.onAction(DeleteAccountUiAction.ConfirmClicked) }
+        rule.waitForIdle()
+        assertThat(asked).isEqualTo(1)
+
+        rule.runOnIdle { shown = false } // The activity is made again, as on rotation.
+        rule.waitForIdle()
+        rule.runOnIdle { shown = true }
+        rule.waitForIdle()
+
+        assertThat(asked).isEqualTo(2)
+        assertThat(viewModel.uiState.value.awaitingSignIn).isFalse()
+    }
+
+    @Test
+    fun confirmingTwice_opensGooglesPromptOnce() {
+        val viewModel = viewModel()
+        var asked = 0
+        val authClient: GoogleAuthClient = mockk {
+            coEvery { getGoogleIdToken(any()) } coAnswers { asked++; awaitCancellation() }
+        }
+        rule.setContent {
+            FundCircleTheme(darkTheme = false) {
+                DeleteAccountRoute(onNavigateBack = {}, onAccountDeleted = {}, viewModel = viewModel, googleAuthClient = authClient)
+            }
+        }
+        rule.runOnIdle {
+            viewModel.onAction(DeleteAccountUiAction.ConfirmClicked)
+            viewModel.onAction(DeleteAccountUiAction.ConfirmClicked)
+        }
+        rule.waitForIdle()
+
+        assertThat(asked).isEqualTo(1)
     }
 }
