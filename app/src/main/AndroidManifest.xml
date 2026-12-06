@@ -6,7 +6,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
-    <!-- Android 13+ (API 33+) Push Notifications (FCM) -->
+    <!-- Android 13+ (API 33+) notifications; the app creates its channel but posts none yet -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
@@ -34,7 +34,8 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- No web links: people are invited by email and see the circle when they sign in. -->
+            <!-- No web links: members are added by their Gmail address and see the circle when they
+                 sign in with that Google account. -->
         </activity>
 
         <!-- On-Device CSV Export FileProvider -->

@@ -137,4 +137,4 @@ Step 5: Apply for Production Access
 
 ## 5. Android App Links
 
-The app claims no web links (`PlayDataSafetyTest.opensNoWebLinks` checks it). People are invited by email and see the circle when they sign in, so no `assetlinks.json` is needed. If invite links are added later, host `assetlinks.json` on a domain the project owns with the Play app signing key's SHA-256 (Play Console → Release → Setup → App Integrity) before adding the intent filter.
+The app claims no web links (`PlayDataSafetyTest.opensNoWebLinks` checks it). Members are added by their Gmail address; the circle appears in Your circles when they sign in with that Google account. The app sends no email and opens no web links. So no `assetlinks.json` is needed. If invite links are added later, host `assetlinks.json` on a domain the project owns with the Play app signing key's SHA-256 (Play Console → Release → Setup → App Integrity) before adding the intent filter.

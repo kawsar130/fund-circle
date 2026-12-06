@@ -576,7 +576,7 @@ dependencies {
 
 ### 3.2 Production Manifest & FileProvider Contract (`AndroidManifest.xml`)
 
-Ensures rock-solid permissions, back gesture compatibility, file sharing, and deep links across Android 8.0 to Android 15:
+Ensures rock-solid permissions, back gesture compatibility and file sharing across Android 8.0 to Android 15 (the app opens no links):
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
@@ -613,16 +613,9 @@ Ensures rock-solid permissions, back gesture compatibility, file sharing, and de
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- No App Links (removed 2026-12-06): people are invited by email and see the
-                 circle when they sign in, so the app claims no web links. -->
-
-            <!-- Fallback Custom Scheme (No autoVerify) -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="fundcircle" android:host="invite" />
-            </intent-filter>
+            <!-- No links (removed 2026-12-06): members are added by their Gmail address and see
+                 the circle when they sign in with that Google account. The app sends no email and
+                 claims no web links or custom schemes. -->
         </activity>
 
         <!-- On-Device CSV Export FileProvider -->
@@ -783,7 +776,6 @@ class FundCircleApplication : Application() {
 ```kotlin
 package com.fundcircle.app
 
-import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -805,20 +797,12 @@ class MainActivity : ComponentActivity() {
         
         super.onCreate(savedInstanceState)
 
-        // 3. Handle incoming deep links (App Links & custom schemes)
-        val deepLinkUri = intent?.data
-
+        // 3. No deep links: the app opens only from its launcher icon.
         setContent {
             FundCircleTheme {
-                FundCircleNavHost(initialDeepLinkUri = deepLinkUri)
+                FundCircleNavHost()
             }
         }
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        // Ensure active intent reference is updated when resumed with deep links (singleTop)
-        setIntent(intent)
     }
 }
 ```
