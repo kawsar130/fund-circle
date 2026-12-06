@@ -1,5 +1,6 @@
 package com.fundcircle.app.data.datasource.remote
 
+import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.core.common.WriteRejections
 import com.fundcircle.app.domain.model.WriteKind
 import kotlinx.coroutines.flow.first
@@ -260,7 +261,7 @@ class TransactionRemoteDataSourceImplTest {
     }
 
     @Test
-    fun voidTransaction_whenAlreadyVoided_returnsFailureWithIllegalStateException() = runTest {
+    fun voidTransaction_whenAlreadyVoided_failsWithTransactionAlreadyVoided() = runTest {
         stubLedgerDoc(Source.DEFAULT, isVoid = true)
 
         val result = dataSource.voidTransaction(
@@ -272,13 +273,12 @@ class TransactionRemoteDataSourceImplTest {
             adminEmail = "admin@example.com"
         )
 
-        assertThat(result.exceptionOrNull()).isInstanceOf(IllegalStateException::class.java)
-        assertThat(result.exceptionOrNull()?.message).contains("already reversed")
+        assertThat(result.exceptionOrNull()).isEqualTo(FundCircleError.Conflict.TransactionAlreadyVoided("dep-100"))
         verify(exactly = 0) { batch.commit() }
     }
 
     @Test
-    fun voidTransaction_whenDocumentNotFound_returnsFailureWithNoSuchElementException() = runTest {
+    fun voidTransaction_whenDocumentNotFound_failsWithResourceNotFound() = runTest {
         stubLedgerDoc(Source.DEFAULT, exists = false)
 
         val result = dataSource.voidTransaction(
@@ -290,7 +290,7 @@ class TransactionRemoteDataSourceImplTest {
             adminEmail = "admin@example.com"
         )
 
-        assertThat(result.exceptionOrNull()).isInstanceOf(NoSuchElementException::class.java)
+        assertThat(result.exceptionOrNull()).isEqualTo(FundCircleError.NotFound.ResourceNotFound)
         verify(exactly = 0) { batch.commit() }
     }
 

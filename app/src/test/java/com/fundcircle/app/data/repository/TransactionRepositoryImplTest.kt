@@ -535,10 +535,10 @@ class TransactionRepositoryImplTest {
     }
 
     @Test
-    fun voidTransaction_whenAlreadyVoided_mapsToTransactionAlreadyVoidedConflict() = runTest(testDispatcher) {
+    fun voidTransaction_whenAlreadyVoided_passesTheConflictOn() = runTest(testDispatcher) {
         coEvery {
             remoteDataSource.voidTransaction(any(), any(), any(), any(), any(), any())
-        } returns Result.failure(IllegalStateException("Transaction is already reversed."))
+        } returns Result.failure(FundCircleError.Conflict.TransactionAlreadyVoided("dep-101"))
 
         val result = repository.voidTransaction(
             fundId = fundId,
@@ -555,11 +555,30 @@ class TransactionRepositoryImplTest {
         assertThat(conflict.txId).isEqualTo("dep-101")
     }
 
+    // B3: an unrelated SDK IllegalStateException used to be reported as "already reversed".
     @Test
-    fun voidTransaction_whenNotFound_mapsToResourceNotFound() = runTest(testDispatcher) {
+    fun voidTransaction_whenTheSdkThrowsIllegalState_isNotReportedAsAlreadyReversed() = runTest(testDispatcher) {
         coEvery {
             remoteDataSource.voidTransaction(any(), any(), any(), any(), any(), any())
-        } returns Result.failure(NoSuchElementException("Transaction not found"))
+        } returns Result.failure(IllegalStateException("Firestore instance has been terminated"))
+
+        val result = repository.voidTransaction(
+            fundId = fundId,
+            isExpense = false,
+            transactionId = "dep-101",
+            originalAmount = 100_000L,
+            voidReason = "Accidental duplicate entry",
+            adminEmail = "admin@example.com"
+        )
+
+        assertThat(result.exceptionOrNull()).isNotInstanceOf(FundCircleError.Conflict.TransactionAlreadyVoided::class.java)
+    }
+
+    @Test
+    fun voidTransaction_whenNotFound_passesResourceNotFoundOn() = runTest(testDispatcher) {
+        coEvery {
+            remoteDataSource.voidTransaction(any(), any(), any(), any(), any(), any())
+        } returns Result.failure(FundCircleError.NotFound.ResourceNotFound)
 
         val result = repository.voidTransaction(
             fundId = fundId,
