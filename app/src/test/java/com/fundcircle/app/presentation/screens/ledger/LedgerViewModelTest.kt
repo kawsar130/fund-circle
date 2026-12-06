@@ -439,7 +439,8 @@ class LedgerViewModelTest {
         advanceUntilIdle()
 
         assertThat(vm.uiState.value.isLoading).isFalse()
-        assertThat(vm.uiState.value.loadError).isEqualTo(UiText.DynamicString("Could not reach the server"))
+        // B4: an SDK message never reaches the screen; the screen's own words do.
+        assertThat(vm.uiState.value.loadError).isEqualTo(UiText.StringResource(R.string.activity_error_loading))
     }
 
     @Test

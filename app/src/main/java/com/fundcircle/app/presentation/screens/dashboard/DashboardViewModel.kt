@@ -17,6 +17,7 @@ import com.fundcircle.app.domain.usecase.ObserveEntriesChangedSinceUseCase
 import com.fundcircle.app.domain.usecase.ObserveRecentTransactionsUseCase
 import com.fundcircle.app.presentation.common.BaseViewModel
 import com.fundcircle.app.presentation.navigation.ScreenRoute
+import com.fundcircle.app.presentation.common.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -121,7 +122,7 @@ class DashboardViewModel @Inject constructor(
             ) { circle, (session, entries), members ->
                 HomeData(circle, session, entries, MembersLine.build(members, session.email, circle.memberCount))
             }.catch { error ->
-                setState { copy(isLoading = false, errorMessage = error.toUiText()) }
+                setState { copy(isLoading = false, errorMessage = error.toLoadErrorText()) }
             }.collectLatest { data ->
                 signedInUserId = data.session.userId
                 val email = data.session.email.orEmpty()
@@ -143,12 +144,9 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
-    private fun Throwable.toUiText(): UiText = when (this) {
-        is FundCircleError.Authorization -> UiText.StringResource(R.string.error_not_authorized)
-        is FundCircleError.NotFound -> UiText.StringResource(R.string.circle_error_not_found)
+    private fun Throwable.toLoadErrorText(): UiText = when (this) {
         is FundCircleError.Network -> UiText.StringResource(R.string.dashboard_error_loading)
-        else -> message?.takeIf { it.isNotBlank() }?.let { UiText.DynamicString(it) }
-            ?: UiText.StringResource(R.string.dashboard_error_loading)
+        else -> toUiText(fallback = R.string.dashboard_error_loading)
     }
 
     override fun onAction(action: DashboardUiAction) {

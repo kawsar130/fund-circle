@@ -11,6 +11,7 @@ import com.fundcircle.app.domain.usecase.SetActiveCircleUseCase
 import com.fundcircle.app.domain.usecase.SignOutUseCase
 import com.fundcircle.app.presentation.common.BaseViewModel
 import com.fundcircle.app.presentation.common.MoneyText
+import com.fundcircle.app.presentation.common.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
@@ -60,8 +61,7 @@ class CircleHubViewModel @Inject constructor(
                 }
                 Triple(managed, joined, userSession)
             }.catch { error ->
-                val errorUiText = error.message?.takeIf { it.isNotBlank() }?.let { UiText.DynamicString(it) }
-                    ?: UiText.StringResource(R.string.hub_error_loading)
+                val errorUiText = error.toUiText(fallback = R.string.hub_error_loading)
                 setState {
                     copy(
                         isLoading = false,
