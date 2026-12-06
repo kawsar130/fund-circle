@@ -174,6 +174,8 @@ val prepareRobolectricRuntime = tasks.register<Sync>("prepareRobolectricRuntime"
 
 tasks.withType<Test>().configureEach {
     dependsOn(prepareRobolectricRuntime)
+    // Screenshot comparison holds three full-size images per screen; the default 512 MB runs out on CI.
+    maxHeapSize = "2g"
     systemProperty("robolectric.offline", "true")
     // Same time zone and locale on every machine (CI's defaults), so dates and number
     // formatting in tests and committed screenshots don't depend on where they ran.
@@ -296,6 +298,7 @@ dependencies {
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.roborazzi.junit.rule)
     testImplementation(libs.konsist)
+    testImplementation(libs.differ)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.test.manifest)

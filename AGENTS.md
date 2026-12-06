@@ -236,7 +236,7 @@ android preview --help
 ./gradlew recordRoborazziDebug
 ```
 
-When a comparison fails, the differences are written to `app/build/outputs/roborazzi/`; CI uploads them as the `roborazzi-differences` artifact. Tests run in UTC with the en-US locale on every machine, so images match across machines.
+When a comparison fails, the differences are written to `app/build/outputs/roborazzi/`; CI uploads them as the `roborazzi-differences` artifact. Tests run in UTC with the en-US locale on every machine. Every capture passes `SCREENSHOT_OPTIONS`, which absorbs the tiny anti-aliasing differences between macOS and Linux (at most 3/255 per channel) while still failing any visible change.
 
 **Lint.** Any new warning fails the build. The warnings that existed when this was turned on are listed in `app/lint-baseline.xml`. When you fix one, regenerate the file with `./gradlew updateLintBaseline`; never regenerate it to hide a new warning.
 

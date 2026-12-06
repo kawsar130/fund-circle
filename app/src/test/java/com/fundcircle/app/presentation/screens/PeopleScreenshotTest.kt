@@ -33,6 +33,7 @@ import com.fundcircle.app.presentation.screens.transaction.RecordTransactionUiSt
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.fundcircle.app.testutil.SCREENSHOTS
+import com.fundcircle.app.testutil.SCREENSHOT_OPTIONS
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -113,7 +114,7 @@ class PeopleScreenshotTest {
 
     private fun capture(name: String, dark: Boolean, content: @Composable () -> Unit) {
         rule.setContent { FundCircleTheme(darkTheme = dark) { content() } }
-        rule.onRoot().captureRoboImage("$SCREENSHOTS/$name.png")
+        rule.onRoot().captureRoboImage("$SCREENSHOTS/$name.png", roborazziOptions = SCREENSHOT_OPTIONS)
     }
 
     /** Sheets and dialogs open in their own window, so capture the whole screen. */
@@ -129,13 +130,13 @@ class PeopleScreenshotTest {
             }
         }
         rule.waitForIdle()
-        captureScreenRoboImage("$SCREENSHOTS/$name.png")
+        captureScreenRoboImage("$SCREENSHOTS/$name.png", roborazziOptions = SCREENSHOT_OPTIONS)
     }
 
     private fun captureWindow(name: String, dark: Boolean, content: @Composable () -> Unit) {
         rule.setContent { FundCircleTheme(darkTheme = dark) { content() } }
         rule.waitForIdle()
-        captureScreenRoboImage("$SCREENSHOTS/$name.png")
+        captureScreenRoboImage("$SCREENSHOTS/$name.png", roborazziOptions = SCREENSHOT_OPTIONS)
     }
 
     @Test fun new_entry_in_light() = captureSheet("new_entry_in_light", false) {

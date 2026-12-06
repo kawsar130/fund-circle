@@ -29,6 +29,8 @@ robolectricAndroidAll = "14-robolectric-10818077-i6"
 roborazzi = "1.32.0"
 # Architecture tests (layer and naming rules). 0.17.x matches Kotlin 2.0.
 konsist = "0.17.3"
+# Image comparator used by Roborazzi; declared to set the per-pixel colour tolerance.
+differ = "0.3.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -87,6 +89,7 @@ roborazzi = { group = "io.github.takahirom.roborazzi", name = "roborazzi", versi
 roborazzi-compose = { group = "io.github.takahirom.roborazzi", name = "roborazzi-compose", version.ref = "roborazzi" }
 roborazzi-junit-rule = { group = "io.github.takahirom.roborazzi", name = "roborazzi-junit-rule", version.ref = "roborazzi" }
 konsist = { group = "com.lemonappdev", name = "konsist", version.ref = "konsist" }
+differ = { group = "com.dropbox.differ", name = "differ", version.ref = "differ" }
 androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
 androidx-test-ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxTestExtJunit" }
