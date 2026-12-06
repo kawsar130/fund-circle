@@ -61,7 +61,7 @@ class AccountRepositoryImpl @Inject constructor(
             // Signing in again with a different Google account than the one being deleted.
             Result.failure(if (e.errorCode == "ERROR_USER_MISMATCH") FundCircleError.Authorization.WrongAccount else e)
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.failure(e.toDomainError())
         }
     }
 }
