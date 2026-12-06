@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -62,6 +63,7 @@ import com.fundcircle.app.presentation.components.TopBarTextAction
 import com.fundcircle.app.presentation.components.topDivider
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
+import kotlinx.coroutines.launch
 
 @Composable
 fun MemberDetailRoute(
@@ -76,6 +78,7 @@ fun MemberDetailRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(fundId, userId) { viewModel.onAction(MemberDetailUiAction.Init(fundId, userId)) }
     LaunchedEffect(viewModel.uiEffect) {
@@ -84,7 +87,8 @@ fun MemberDetailRoute(
                 is MemberDetailUiEffect.NavigateToTransactionDetail -> onNavigateToTransactionDetail(effect.fundId, effect.txId, effect.isExpense)
                 is MemberDetailUiEffect.NavigateToProfileEdit -> onNavigateToProfileEdit(effect.fundId)
                 MemberDetailUiEffect.NavigateBack -> onNavigateBack()
-                is MemberDetailUiEffect.ShowSnackbar -> snackbarHostState.showSnackbar(effect.message.asString(context))
+                // Never wait on a message here: navigation queued behind it would run late, after Back.
+                is MemberDetailUiEffect.ShowSnackbar -> scope.launch { snackbarHostState.showSnackbar(effect.message.asString(context)) }
             }
         }
     }
