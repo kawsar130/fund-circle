@@ -1,11 +1,13 @@
 package com.fundcircle.app
 
+import android.content.ComponentName
 import android.content.pm.PackageManager
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 
 /**
  * What the build collects must match the Play Data safety form in
@@ -41,5 +43,27 @@ class PlayDataSafetyTest {
     fun noFirebaseAnalyticsOrMessaging() {
         assertThat(onClasspath("com.google.firebase.analytics.FirebaseAnalytics")).isFalse()
         assertThat(onClasspath("com.google.firebase.messaging.FirebaseMessaging")).isFalse()
+    }
+
+    // The app once claimed https://fundcircle.app/invite links it never handled, on a domain with no
+    // assetlinks.json. Members are added by their Gmail address (no email is sent), so the app opens no web links at all.
+    @Test
+    fun opensNoWebLinks() {
+        val app = RuntimeEnvironment.getApplication()
+        val activities = app.packageManager
+            .getPackageInfo(app.packageName, PackageManager.GET_ACTIVITIES)
+            .activities.orEmpty()
+            .filter { it.packageName == app.packageName }
+        assertThat(activities).isNotEmpty()
+
+        val webFilters = activities.flatMap { activity ->
+            shadowOf(app.packageManager)
+                .getIntentFiltersForActivity(ComponentName(app, activity.name))
+                .filter { filter ->
+                    (0 until filter.countDataSchemes()).any { filter.getDataScheme(it) in setOf("http", "https") }
+                }
+                .map { activity.name }
+        }
+        assertThat(webFilters).isEmpty()
     }
 }

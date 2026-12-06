@@ -135,27 +135,6 @@ Step 5: Apply for Production Access
 
 ---
 
-## 5. Android App Links & Digital Asset Links Verification (`assetlinks.json`)
+## 5. Android App Links
 
-To enable seamless opening of circle invitation links (`https://fundcircle.app/invite/...`) on Android 12+ without showing the Chrome disambiguation dialog:
-
-1. **Host Path:** `https://fundcircle.app/.well-known/assetlinks.json`
-2. **Content-Type:** `application/json`
-3. **Payload:**
-```json
-[
-  {
-    "relation": ["delegate_permission/common.handle_all_urls"],
-    "target": {
-      "namespace": "android_app",
-      "package_name": "com.fundcircle.app",
-      "sha256_cert_fingerprints": [
-        "YOUR_RELEASE_KEYSTORE_SHA256_FINGERPRINT_HERE"
-      ]
-    }
-  }
-]
-```
-
-> [!TIP]
-> Retrieve the release fingerprint from Google Play Console under **Release** &rarr; **Setup** &rarr; **App Integrity** (App Signing key certificate SHA-256).
+The app claims no web links (`PlayDataSafetyTest.opensNoWebLinks` checks it). Members are added by their Gmail address; the circle appears in Your circles when they sign in with that Google account. The app sends no email and opens no web links. So no `assetlinks.json` is needed. If invite links are added later, host `assetlinks.json` on a domain the project owns with the Play app signing key's SHA-256 (Play Console → Release → Setup → App Integrity) before adding the intent filter.
