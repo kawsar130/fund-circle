@@ -14,6 +14,7 @@ import com.fundcircle.app.presentation.screens.hub.CircleHubScreen
 import com.fundcircle.app.presentation.screens.hub.CircleHubUiState
 import com.fundcircle.app.presentation.screens.hub.CircleListItem
 import com.fundcircle.app.presentation.theme.FundCircleTheme
+import com.fundcircle.app.testutil.SCREENSHOTS
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test
@@ -92,7 +93,7 @@ class HomeScreenshotTest {
 
     private fun capture(name: String, dark: Boolean, content: @androidx.compose.runtime.Composable () -> Unit) {
         rule.setContent { FundCircleTheme(darkTheme = dark) { content() } }
-        rule.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
+        rule.onRoot().captureRoboImage("$SCREENSHOTS/$name.png")
     }
 
     @Test fun home_light() = capture("home_light", dark = false) { DashboardScreen(state = homeState, onAction = {}) }

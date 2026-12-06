@@ -23,6 +23,7 @@ import com.fundcircle.app.presentation.screens.ledger.FiltersSheet
 import com.fundcircle.app.presentation.screens.ledger.LedgerUiState
 import com.fundcircle.app.presentation.screens.ledger.TransactionsLedgerScreen
 import com.fundcircle.app.presentation.theme.FundCircleTheme
+import com.fundcircle.app.testutil.SCREENSHOTS
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -105,14 +106,14 @@ class ActivityScreenshotTest {
 
     private fun capture(name: String, dark: Boolean, content: @Composable () -> Unit) {
         rule.setContent { FundCircleTheme(darkTheme = dark) { content() } }
-        rule.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
+        rule.onRoot().captureRoboImage("$SCREENSHOTS/$name.png")
     }
 
     /** Sheets open in their own window, so capture the whole screen. */
     private fun captureSheet(name: String, dark: Boolean, content: @Composable () -> Unit) {
         rule.setContent { FundCircleTheme(darkTheme = dark) { content() } }
         rule.waitForIdle()
-        captureScreenRoboImage("build/outputs/roborazzi/$name.png")
+        captureScreenRoboImage("$SCREENSHOTS/$name.png")
     }
 
     @Test fun activity_light() = capture("activity_light", false) { TransactionsLedgerScreen(state = activity, onAction = {}) }

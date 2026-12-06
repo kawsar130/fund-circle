@@ -20,6 +20,7 @@ import com.fundcircle.app.presentation.screens.profile.ProfileEditUiState
 import com.fundcircle.app.presentation.screens.settings.CircleSettingsScreen
 import com.fundcircle.app.presentation.screens.settings.SettingsUiState
 import com.fundcircle.app.presentation.theme.FundCircleTheme
+import com.fundcircle.app.testutil.SCREENSHOTS
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -64,14 +65,14 @@ class SettingsScreenshotTest {
 
     private fun capture(name: String, dark: Boolean, content: @Composable () -> Unit) {
         rule.setContent { FundCircleTheme(darkTheme = dark) { content() } }
-        rule.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
+        rule.onRoot().captureRoboImage("$SCREENSHOTS/$name.png")
     }
 
     /** Sheets and dialogs open in their own window, so capture the whole screen. */
     private fun captureWindow(name: String, dark: Boolean, content: @Composable () -> Unit) {
         rule.setContent { FundCircleTheme(darkTheme = dark) { content() } }
         rule.waitForIdle()
-        captureScreenRoboImage("build/outputs/roborazzi/$name.png")
+        captureScreenRoboImage("$SCREENSHOTS/$name.png")
     }
 
     @Test fun sign_in_light() = capture("sign_in_light", false) { SignInContent(state = AuthUiState(), onSignIn = {}) }
