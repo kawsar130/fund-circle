@@ -76,6 +76,34 @@ describe('hosted policy pages', () => {
     }
   });
 
+  // The app's own words (redesign spec 7): circles, entries and members, not ledgers,
+  // transactions or stakeholders. Members are added by their Gmail address, not invited.
+  const OLD_WORDS = /\b(stakeholders?|kyc|ledgers?|transactions?|invited|invitations?|workspaces?|audit trail)\b/i;
+
+  test('the privacy policy uses the app\'s own words', () => {
+    for (const path of ['hosting/public/privacy.html', 'docs/playstore/Privacy_Policy.md']) {
+      const lines = read(path).split('\n').filter((line) => OLD_WORDS.test(line));
+      assert.deepEqual(lines, [], `${path} has old wording`);
+    }
+  });
+
+  test('the Play listing fits its limits and says only what the app does', () => {
+    const guide = read('docs/playstore/Play_Store_Listing_and_Policy_Guide.md');
+    const listing = guide.slice(0, guide.indexOf('## 2.'));
+    const blocks = [...listing.matchAll(/```text\n([\s\S]*?)\n```/g)].map((m) => m[1]);
+    assert.equal(blocks.length, 3, 'title, short description and full description');
+    const [title, short, full] = blocks;
+    assert.ok(title.length <= 30, `title is ${title.length} characters`);
+    assert.ok(short.length <= 80, `short description is ${short.length} characters`);
+    assert.ok(full.length <= 4000, `full description is ${full.length} characters`);
+    for (const text of blocks) {
+      assert.doesNotMatch(text, OLD_WORDS);
+      // A record-keeping app: no investment wording that reads as a financial service.
+      assert.doesNotMatch(text, /invest|syndicate|capital|partnership|5-field|tamper|\b[A-Z]{4,}\b/);
+    }
+    assert.doesNotMatch(guide, /TLS 1\.3/);
+  });
+
   test('the owner runbook finds every record and blocks the account first', () => {
     const text = read('docs/playstore/Account_Deletion_Runbook.md');
     assert.ok(text.includes('lower-cased'), 'queries use the lower-cased email');
