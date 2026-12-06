@@ -49,7 +49,8 @@ interface MemberRepository {
     suspend fun getCircleCount(email: String): Result<Int>
 
     /**
-     * Dispatches an atomic circle membership addition and in-app invitation.
+     * Adds a member by Gmail address in one atomic write, ACTIVE straight away. No invitation is
+     * sent; the circle appears in their Your circles when they sign in with that Google account.
      */
     suspend fun inviteMember(
         fundId: String,
