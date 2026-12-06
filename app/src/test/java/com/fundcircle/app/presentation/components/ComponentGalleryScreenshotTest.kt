@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import com.fundcircle.app.presentation.common.MoneyDirection
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleTheme
+import com.fundcircle.app.testutil.SCREENSHOTS
+import com.fundcircle.app.testutil.SCREENSHOT_OPTIONS
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test
@@ -118,7 +120,7 @@ class ComponentGalleryScreenshotTest {
 
     private fun capture(dark: Boolean, name: String) {
         rule.setContent { FundCircleTheme(darkTheme = dark) { Gallery() } }
-        rule.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
+        rule.onRoot().captureRoboImage("$SCREENSHOTS/$name.png", roborazziOptions = SCREENSHOT_OPTIONS)
     }
 
     @Test

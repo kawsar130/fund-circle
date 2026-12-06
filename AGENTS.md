@@ -22,7 +22,7 @@ Stack: Kotlin 2.0, Jetpack Compose with Material 3, Hilt (KSP), Navigation Compo
 
 ## 2. The 7 invariants
 
-Checks already enforce several of these: [scripts/verify.sh](scripts/verify.sh), CI, the rules tests in [firestore-tests/](firestore-tests/), `WordingTest` and `PlayDataSafetyTest`. The rest are checked in review.
+Checks already enforce several of these: [scripts/verify.sh](scripts/verify.sh), CI, the architecture tests (`ArchitectureTest`), the rules tests in [firestore-tests/](firestore-tests/), `WordingTest` and `PlayDataSafetyTest`. The rest are checked in review.
 
 1. **Whole-number money.** Every amount, total and balance is a `Long` in whole currency units, and every amount is ≥ 1. `Double` and `Float` are never used for money. Decimals are rejected at input (`.00` is invalid). The currency (`BDT`, `USD` or `EUR`) is fixed when the circle is created and can never change.
 2. **Stored totals, read once.** A circle's balance and totals, and a member's total, come from stored fields, never from adding up entries. Home reads them from **one** document. Every write that moves money updates the totals in the **same** batch with `FieldValue.increment()`, and the rules check that the two match (`lastTxId`). Reading lists for display is fine: recent entries, the members line, month subtotals over entries Activity has already loaded, and exports.
@@ -113,6 +113,8 @@ Dependencies flow `presentation → domain ← data`. `core` may be used by all 
 - **Writes** always go through a use case. **Reads** may come from a repository's `observe*` method.
 - Failures are reported as `Result.failure(FundCircleError.…)`. Domain code never throws a raw `IllegalStateException` for a business rule.
 
+These rules are tests: [ArchitectureTest.kt](app/src/test/java/com/fundcircle/app/architecture/ArchitectureTest.kt) checks the imports of each layer, `BaseViewModel` and a Contract for every ViewModel, `operator fun invoke` on every use case, no floating-point money, and `Clock` for the time. Where code breaks a rule today, the test has an allow-list that may **only shrink**: a new violation fails the build, and so does an entry that has been fixed and not removed. Never add an entry to make a test pass.
+
 **Known violations.** Don't copy them; each is tracked in [the audit](docs/audits/2026-12-06-agentic-readiness-audit.md):
 - `GenerateReportCsvUseCase` imports `data.reports` (A1).
 - `AuthScreen`, `DeleteAccountScreen`, `CircleHubViewModel` and `LedgerViewModel` import `data` (A2).
@@ -133,7 +135,7 @@ Model it on **Settings** (`presentation/screens/settings/`):
 3. `XScreen.kt`: a stateful `XRoute(viewModel = hiltViewModel(), onNavigate… )` plus a stateless `XScreen(state, onAction)`. Collect effects in `LaunchedEffect(viewModel.uiEffect)`, and **launch snackbars with `scope.launch { … }`** so navigation never waits behind them.
 4. Add a `@Serializable` entry to `ScreenRoute.kt` and a `composable<ScreenRoute.X>` to `FundCircleNavHost.kt`. If the back stack changes, update `CircleNavigation.kt` and `CircleBackStackTest`.
 5. Add strings to `strings.xml` with the screen's prefix. Shared words go under `common_*`; don't reuse another screen's `home_*` string.
-6. Add tests: `XViewModelTest` (MockK, Turbine, `Dispatchers.setMain`), a Robolectric `XScreenTest`, and a Roborazzi capture.
+6. Add tests: `XViewModelTest` (MockK, Turbine, `Dispatchers.setMain`), a Robolectric `XScreenTest`, and a Roborazzi capture saved to `"$SCREENSHOTS/x_light.png"`. Record it with `./gradlew recordRoborazziDebug` and commit the image.
 
 ### Add a write (anything that changes Firestore)
 
@@ -176,10 +178,16 @@ cp app/google-services.placeholder.json app/google-services.json
 
 The placeholder is enough to build, run the tests and lint. To run against real data, use your own `google-services.json` and set `WEB_CLIENT_ID` in `local.properties` (see [local.properties.example](local.properties.example)).
 
-Before pushing (the pre-push hook runs this; it covers the invariant greps, the string check, the unit tests and lint):
+Before pushing (the pre-push hook runs this, and CI runs the same checks). It covers the invariant greps, the string check, all unit tests (including the architecture tests and the screenshot comparison) and lint:
 
 ```bash
 ./scripts/verify.sh
+```
+
+The static checks only, without Gradle:
+
+```bash
+./scripts/verify.sh --static
 ```
 
 Single steps:
@@ -222,9 +230,17 @@ android layout
 android preview --help
 ```
 
-Screenshot tests write their images to `app/build/outputs/roborazzi/`. They are not yet compared against saved images (audit item T3).
+**Screenshots.** The reference images are committed in `app/src/test/screenshots/`, and `verify.sh` and CI compare every screen against them. After an intended UI change, re-record the images and commit them with the code:
 
-CI ([ci.yml](.github/workflows/ci.yml)) runs the invariant greps, the rules suite, `testDebugUnitTest`, `lintDebug`, `assembleDebug` and `assembleRelease`. Pushing a `v*` tag runs [release.yml](.github/workflows/release.yml); see the README for its secrets.
+```bash
+./gradlew recordRoborazziDebug
+```
+
+When a comparison fails, the differences are written to `app/build/outputs/roborazzi/`; CI uploads them as the `roborazzi-differences` artifact. Tests run in UTC with the en-US locale on every machine. Every capture passes `SCREENSHOT_OPTIONS`, which absorbs the tiny anti-aliasing differences between macOS and Linux (at most 3/255 per channel) while still failing any visible change.
+
+**Lint.** Any new warning fails the build. The warnings that existed when this was turned on are listed in `app/lint-baseline.xml`. When you fix one, regenerate the file with `./gradlew updateLintBaseline`; never regenerate it to hide a new warning.
+
+CI ([ci.yml](.github/workflows/ci.yml)) runs `scripts/verify.sh --static`, the rules suite, `verifyRoborazziDebug` (all unit tests plus the screenshot comparison), `lintDebug`, `assembleDebug` and `assembleRelease`. Pushing a `v*` tag runs [release.yml](.github/workflows/release.yml); see the README for its secrets.
 
 ---
 

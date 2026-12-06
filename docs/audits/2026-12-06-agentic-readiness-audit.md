@@ -4,7 +4,11 @@
 
 **Progress:**
 - **Phase 0 is done** on branch `docs/agentic-phase-0`: D1–D11 are fixed, and so are T8 and the ignore half of T9.
-- **Phases 1–5 are open.** The finding tables below still describe the state at `cbb2ae0`.
+- **Phase 1 is done** on branch `chore/phase-1-guardrails`:
+  - **T1:** Konsist architecture tests, with allow-lists that may only shrink, and lint warnings as errors against a baseline. Detekt was left out: the architecture tests and lint cover the rules that matter here, and detekt would mostly add style noise.
+  - **T2:** CI now runs `scripts/verify.sh --static`.
+  - **T3:** 47 screenshot references are committed and compared by `verifyRoborazziDebug`, locally and in CI.
+- **Phases 2–5 are open.** The finding tables below still describe the state at `cbb2ae0`.
 
 ---
 

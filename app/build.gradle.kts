@@ -125,6 +125,17 @@ android {
         }
     }
 
+    // Any new lint warning fails the build. Warnings that existed when this was turned on are
+    // listed in lint-baseline.xml; fix them and regenerate with ./gradlew updateLintBaseline.
+    // The "newer version available" checks are off: they depend on what has been released since,
+    // so they would fail builds that changed nothing. Upgrades are tracked as audit item T4.
+    lint {
+        warningsAsErrors = true
+        abortOnError = true
+        baseline = file("lint-baseline.xml")
+        disable += setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable")
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -163,7 +174,19 @@ val prepareRobolectricRuntime = tasks.register<Sync>("prepareRobolectricRuntime"
 
 tasks.withType<Test>().configureEach {
     dependsOn(prepareRobolectricRuntime)
+    // Screenshot comparison holds three full-size images per screen; the default 512 MB runs out on CI.
+    maxHeapSize = "2g"
     systemProperty("robolectric.offline", "true")
+    // Same time zone and locale on every machine (CI's defaults), so dates and number
+    // formatting in tests and committed screenshots don't depend on where they ran.
+    systemProperty("user.timezone", "UTC")
+    systemProperty("user.language", "en")
+    systemProperty("user.country", "US")
+    // The committed screenshot references are an input: changing one must re-run the comparison.
+    inputs.dir("src/test/screenshots")
+        .withPropertyName("roborazziReferences")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .optional()
     systemProperty(
         "robolectric.dependency.dir",
         layout.buildDirectory.dir("robolectric-runtime").get().asFile.absolutePath
@@ -274,6 +297,8 @@ dependencies {
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.roborazzi.junit.rule)
+    testImplementation(libs.konsist)
+    testImplementation(libs.differ)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
