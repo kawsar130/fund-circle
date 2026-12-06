@@ -223,10 +223,12 @@ Authoritative values: [gradle/libs.versions.toml](../gradle/libs.versions.toml) 
 | --- | --- | --- |
 | JVM unit tests | `app/src/test/` (domain, data, presentation, core) | JUnit 4, MockK, Turbine, Truth, coroutines-test |
 | Compose UI tests | `app/src/test/` | Robolectric, offline against the runtime jar staged by `prepareRobolectricRuntime` |
-| Screenshot captures | `*ScreenshotTest.kt` | Roborazzi `captureRoboImage` writes to `app/build/outputs/roborazzi/`. Captured but **not compared**: no baselines are committed, and CI never runs a verify or compare task |
+| Screenshot regression | `*ScreenshotTest.kt` | Roborazzi compares each screen with its committed reference in `app/src/test/screenshots/` (`verifyRoborazziDebug`; re-record with `recordRoborazziDebug`). Tests run in UTC and en-US on every machine |
+| Architecture tests | `architecture/ArchitectureTest.kt` | Konsist: layer imports, `BaseViewModel` and a Contract per ViewModel, use-case shape, no floating-point money, `Clock` for time. Each allow-list of today's violations may only shrink |
 | Wording and policy checks | `WordingTest.kt`, `PlayDataSafetyTest.kt` | `WordingTest` reads `strings.xml` for emoji, retired engineer words and all-caps labels |
 | Firestore rules suite | [firestore-tests/](../firestore-tests/) | `node:test` + `@firebase/rules-unit-testing` on the emulator (port 8089); `npm test` runs `rules.test.mjs` and `hosting.test.mjs`. Locally: `npm run test:emulator` |
-| Local gate | [scripts/verify.sh](../scripts/verify.sh) | Money-type grep, no `delete()` outside `AccountRemoteDataSourceImpl.kt`, R8 on, [check_hardcoded_strings.py](../scripts/check_hardcoded_strings.py), `testDebugUnitTest`, `lintDebug` |
+| Local gate (also CI) | [scripts/verify.sh](../scripts/verify.sh) | Money-type grep, no `delete()` outside `AccountRemoteDataSourceImpl.kt`, R8 on, [check_hardcoded_strings.py](../scripts/check_hardcoded_strings.py), then `verifyRoborazziDebug` and `lintDebug`. `--static` runs only the checks that don't need Gradle |
+| Lint | `app/build.gradle.kts` `lint {}` | Warnings are errors; existing ones are in `app/lint-baseline.xml`; the version-freshness checks are off |
 
 When you change a client write path or `firestore.rules`, update the matching case in `firestore-tests/rules.test.mjs` in the same change.
 
@@ -236,9 +238,9 @@ Runs on push and pull request to `main`.
 
 | Job | What it runs |
 | --- | --- |
-| `architecture-invariants` ("Verify Invariants & Code Hygiene") | grep for `Double`/`Float` money fields in `app/src/`; `python3 scripts/check_hardcoded_strings.py` |
+| `architecture-invariants` ("Verify Invariants & Code Hygiene") | `./scripts/verify.sh --static` |
 | `firestore-rules-tests` ("Firestore Security Rules (Emulator)") | Node 22, JDK 17, `npm ci`, then `npx firebase --config ../firebase.json emulators:exec --only firestore --project demo-fundcircle "npm test"` |
-| `android-build-and-test` ("Android Build & Quality Gates") | copies the placeholder Firebase config, then `./gradlew testDebugUnitTest`, `lintDebug`, `assembleDebug`, `assembleRelease` (all `--no-daemon`) |
+| `android-build-and-test` ("Android Build & Quality Gates") | copies the placeholder Firebase config, then `./gradlew verifyRoborazziDebug` (uploading the differences if it fails), `lintDebug`, `assembleDebug`, `assembleRelease` (all `--no-daemon`) |
 
 ### 8.3 Release (`.github/workflows/release.yml`, "Google Play Store Release Pipeline")
 

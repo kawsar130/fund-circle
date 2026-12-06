@@ -18,22 +18,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: "Audit Financial Primitives (Invariant 1: No Double/Float in money fields)"
-        run: |
-          echo "Scanning for forbidden Double/Float declarations in financial domain models..."
-          if [ -d "app/src" ]; then
-            # Check for Double or Float in domain model or DTO amount fields
-            FORBIDDEN_MONEY=$(grep -rnE '(val|var)\s+[a-zA-Z0-9_]*(amount|balance|deposit|expense|target|total)[a-zA-Z0-9_]*\s*:\s*(Double|Float)' app/src/ || true)
-            if [ -n "$FORBIDDEN_MONEY" ]; then
-              echo "::error::Invariant 1 Violation! Found forbidden Double or Float monetary field:"
-              echo "$FORBIDDEN_MONEY"
-              exit 1
-            fi
-          fi
-          echo "No forbidden monetary primitives detected."
-
-      - name: "Audit Localization (Invariant 6: Strings in strings.xml)"
-        run: python3 scripts/check_hardcoded_strings.py
+      # The same script the pre-push hook runs; --static skips the Gradle part, which the
+      # Android job below runs.
+      - name: Invariant checks (scripts/verify.sh --static)
+        run: ./scripts/verify.sh --static
 
   firestore-rules-tests:
     name: Firestore Security Rules (Emulator)
@@ -88,34 +76,29 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
-      - name: Check Gradle Wrapper
-        id: check_wrapper
-        run: |
-          if [ -f "./gradlew" ]; then
-            echo "gradlew_exists=true" >> $GITHUB_OUTPUT
-            chmod +x ./gradlew
-          else
-            echo "gradlew_exists=false" >> $GITHUB_OUTPUT
-            echo "No gradlew found yet. Skipping Gradle tasks until Android project is scaffolded."
-          fi
-
       # app/google-services.json is git-ignored. CI builds never talk to Firebase,
       # so the placeholder is enough to compile, test, lint and assemble.
       - name: Use placeholder Firebase config
         run: cp app/google-services.placeholder.json app/google-services.json
 
-      - name: Run Unit Tests
-        if: steps.check_wrapper.outputs.gradlew_exists == 'true'
-        run: ./gradlew testDebugUnitTest --no-daemon
+      # Unit tests, architecture tests and the screenshot comparison against the committed
+      # references in app/src/test/screenshots (the Gradle half of scripts/verify.sh).
+      - name: Unit tests and screenshot comparison
+        run: ./gradlew verifyRoborazziDebug --no-daemon
 
-      - name: Run Android Lint
-        if: steps.check_wrapper.outputs.gradlew_exists == 'true'
+      - name: Upload screenshot differences
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: roborazzi-differences
+          path: app/build/outputs/roborazzi/
+          if-no-files-found: ignore
+
+      - name: Android lint (new warnings fail; see app/lint-baseline.xml)
         run: ./gradlew lintDebug --no-daemon
 
       - name: Assemble Debug APK
-        if: steps.check_wrapper.outputs.gradlew_exists == 'true'
         run: ./gradlew assembleDebug --no-daemon
 
       - name: Assemble Release APK (R8 Minification & Resource Shrinking)
-        if: steps.check_wrapper.outputs.gradlew_exists == 'true'
         run: ./gradlew assembleRelease --no-daemon

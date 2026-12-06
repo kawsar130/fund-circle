@@ -6,7 +6,8 @@
 - Issue or audit item: <!-- e.g. audit B2 -->
 
 ## Checklist (AGENTS.md sections 2 and 9)
-- [ ] `./scripts/verify.sh` passes (invariant greps, string check, unit tests, lint).
+- [ ] `./scripts/verify.sh` passes (invariant greps, string check, unit and architecture tests, screenshot comparison, lint).
+- [ ] No allow-list entry added to `ArchitectureTest` and no new entry in `app/lint-baseline.xml`; screenshots re-recorded only for intended UI changes.
 - [ ] Money is `Long`, whole units, ≥ 1; no `Double`/`Float`.
 - [ ] Totals move in the same batch as the entry (`FieldValue.increment`), and Home still reads them from one document.
 - [ ] Circle data stays under `/funds/{fundId}`; nothing is deleted (reversal only).
