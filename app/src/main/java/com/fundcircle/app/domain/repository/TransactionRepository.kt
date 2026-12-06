@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * Pure Kotlin repository contract for observing and managing transactions.
- * Conforms to API Specification § 5.3.
+ * Conforms to API Specification § 6 (this file is the contract).
  */
 interface TransactionRepository {
     /**
@@ -57,8 +57,8 @@ interface TransactionRepository {
     suspend fun recordExpense(fundId: String, expense: Expense): Result<WriteStatus>
 
     /**
-     * Executes atomic transactional reversal of a transaction and updates parent circle aggregates.
-     * Invariant 2: Parent totals updated atomically via runTransaction.
+     * Reverses an entry and moves the parent circle (and, for a deposit, member) totals back.
+     * Invariant 2: one WriteBatch, so it also works offline (API Specification § 4.3).
      * Invariant 4: Marks isVoid = true with mandatory audit metadata; zero hard deletes.
      */
     suspend fun voidTransaction(

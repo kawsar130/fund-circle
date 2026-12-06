@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * Pure Kotlin repository contract for managing collective fund circles.
- * Defined in API Specification § 5.2.
+ * Defined in API Specification § 6 (this file is the contract).
  */
 interface FundRepository {
     /** Observes all circles the authenticated user belongs to (max 5) */

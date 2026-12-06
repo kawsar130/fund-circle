@@ -6,9 +6,9 @@
 **Status:** Approved Engineering & Design Blueprint  
 **Live Figma Assets:**
 - **Figma Interactive Prototype:** [Fund Circle — Mobile App (Android M3)](https://www.figma.com/design/44Gqq8dDY62FfKf28yxXuJ?node-id=42-3&autoplay-code-preview=42-3) (Unified 14-screen interactive code prototype)
-- **Visual Screen Gallery (2x Retina):** [docs/design_preview/gallery.html](file:///Users/kawsar/Desktop/projects/personal/Android/fund-circle/docs/design_preview/gallery.html)
+- **Visual Screen Gallery (2x Retina):** [docs/design_preview/gallery.html](../design_preview/gallery.html)
 - **Master Flowchart (FigJam):** [Fund Circle — Master User Flow Architecture](https://www.figma.com/board/dxkTCpjsDBnEQp2zJRphAI)
-- **Local Design Prototype:** [docs/design_preview/index.html](file:///Users/kawsar/Desktop/projects/personal/Android/fund-circle/docs/design_preview/index.html)  
+- **Local Design Prototype:** [docs/design_preview/index.html](../design_preview/index.html)  
 
 ---
 

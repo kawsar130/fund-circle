@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * Pure Kotlin repository contract for observing and managing circle members and KYC details.
- * Conforms to API Specification § 5.4.
+ * Conforms to API Specification § 6 (this file is the contract).
  */
 interface MemberRepository {
     /**

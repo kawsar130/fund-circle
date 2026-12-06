@@ -80,3 +80,12 @@ node_modules/
 
 # Firebase CLI deploy cache
 .firebase/
+
+# Kotlin compiler caches
+.kotlin/
+
+# Local AI-agent working folders (worktrees, brainstorm sessions, scratch output)
+.claude/worktrees/
+.claude/settings.local.json
+.superpowers/
+.scratch/

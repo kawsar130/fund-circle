@@ -15,7 +15,7 @@ import javax.inject.Inject
  * Invariant 2: Executes atomic write with parent aggregate update.
  * Invariant 3: Multi-tenant subcollection isolation.
  * A locked circle accepts no new deposits.
- * Conforms to API Specification § 4.4.
+ * Conforms to API Specification § 4.2.
  */
 class RecordDepositUseCase @Inject constructor(
     private val transactionRepository: TransactionRepository,

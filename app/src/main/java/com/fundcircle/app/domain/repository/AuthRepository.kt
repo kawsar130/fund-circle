@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * Pure Kotlin repository interface for authentication and session management
- * as specified in API Specification § 5.1.
+ * as specified in API Specification § 6 (this file is the contract).
  */
 interface AuthRepository {
     /** Emits real-time authentication session state */

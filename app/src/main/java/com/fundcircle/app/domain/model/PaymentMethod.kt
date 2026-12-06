@@ -1,11 +1,11 @@
 package com.fundcircle.app.domain.model
 
 /**
- * Predefined transaction payment methods as specified in API Specification § 1.2 and § 6.1.
+ * Predefined transaction payment methods as specified in API Specification § 1 and § 3.4.
  */
 enum class PaymentMethod(
     /**
-     * The exact string stored in Firestore and exported to CSV (API Specification § 1.2).
+     * The exact string stored in Firestore and exported to CSV (API Specification § 1).
      * Not for display: show `asUiText()` from the presentation layer so the label is localized.
      */
     val wireValue: String
