@@ -8,49 +8,53 @@
 
 ## 1. App Store Listing Metadata
 
+The listing uses the app's own words (redesign spec 7): circles, entries and members. It describes a record-keeping app only, with no investment wording, so it doesn't read as a financial service. `firestore-tests/hosting.test.mjs` checks the limits and the wording.
+
 ### App Title (Max 30 Characters)
 ```text
-Fund Circle: Collective Ledger
+Fund Circle: Group Fund Record
 ```
-*(Alternative: `Fund Circle — Group Fund Tracker`)*
 
 ### Short Description (Max 80 Characters)
 ```text
-Transparent group fund, pooled capital & shared financial ledger management.
+One shared record of your group's deposits, expenses and balance.
 ```
 
 ### Full Description (Max 4,000 Characters)
 ```text
-Fund Circle is a modern, transparent collective fund management and shared ledger application designed for angel syndicates, property partnerships, investment clubs, family pooled funds, and project groups.
+Fund Circle keeps your group's money in one clear record. Families, friends, clubs and small teams who collect money together can see the same balance, the same deposits and the same expenses, without a shared spreadsheet.
 
-Keep every stakeholder aligned with an immutable, auditable, and real-time financial tracking workspace.
+Fund Circle is a record only. No money moves through the app: you pay each other the way you already do, and write it down here.
 
-KEY FEATURES:
+What you can do
 
-• MULTI-TENANT FUND WORKSPACES
-Create and administer independent Fund Circles or participate as an invited member across multiple circles. Switch between active circles effortlessly.
+• Sign in with Google. There is no password to remember.
 
-• INSTANT ONE-TAP GOOGLE SIGN-IN
-Zero passwords or PINs to forget. Authenticate instantly and securely using Android Credential Manager and your Google account.
+• Start a circle for each group, and be in up to five circles. Choose the circle's currency (BDT, USD or EUR) when you create it; it can't be changed later.
 
-• REAL-TIME SHARED LEDGER & TOTALS
-Every circle member views identical, synchronized numbers. Track total capital deposits, operational expenditures, and the live recorded balance without calculating spreadsheets manually.
+• Add members by their Gmail address. They see the circle when they sign in with that Google account.
 
-• 5-FIELD FINANCIAL RECORDING
-Streamlined, human-error-free recording for deposits and operational expenses. Future dates are strictly blocked to prevent erroneous records.
+• See the balance, total deposits and total expenses on the circle's Home. Every member sees the same numbers.
 
-• IMMUTABLE AUDIT TRAIL & TRANSACTION REVERSALS
-Financial records are never deleted. Accidental entries can be transparently reversed with mandatory explanatory reasons, preserving a complete, tamper-proof audit trail for all partners.
+• Record a deposit with who paid, or an expense with what it was for, along with the amount, the date and how it was paid. Amounts are whole numbers, and dates can't be in the future.
 
-• CSV LEDGER EXPORT
-Generate and export RFC 4180-compliant CSV financial ledgers directly on your device. Share via WhatsApp, Email, or Google Drive for local record-keeping and external audits.
+• Find any entry in Activity, by month or by searching.
 
-• OFFLINE RESILIENCE
-View your fund balances and recent transactions even without an active internet connection through intelligent local caching.
+• Correct a mistake by reversing the entry with a reason. Nothing is deleted: a reversed entry stays in the record, struck through, with the word Reversed and its reason, so everyone can see what changed.
 
----
-MANDATORY POLICY DISCLOSURE & DISCLAIMER:
-Fund Circle is strictly a record-keeping, ledger tracking, and bookkeeping utility. Fund Circle DOES NOT process bank transfers, execute fiat currency transactions, offer credit or personal loans, solicit investments, or act as a financial institution or banking entity. All monetary contributions recorded within the app are processed offline or externally by the respective group members.
+• Export a CSV file of the monthly summary, totals by member, deposits or expenses, and share it with any app on your phone.
+
+• Keep working offline. Fund Circle shows your saved data, and entries you add offline say Waiting to sync until they reach the server.
+
+• As the circle's admin, transfer the admin role to another member, or lock the circle when it's finished.
+
+• Keep member details private. A member's phone, National ID and nominee are seen only by that member and the circle's admin.
+
+• Delete your account in the app at any time.
+
+Fund Circle has no ads and no analytics.
+
+Fund Circle is a record-keeping app. It does not hold, send or receive money, process payments or bank transfers, or offer loans or credit.
 ```
 
 ---
@@ -69,7 +73,7 @@ To ensure automated approval by Google Play Review without policy flags:
 | Data Type | Collected? | Shared with 3rd Parties? | Purpose | Ephemeral? |
 | :--- | :---: | :---: | :--- | :---: |
 | **Name** | Yes | **No** | App functionality (member roster display) | No |
-| **Email Address** | Yes | **No** | Account management, authentication, and invitations | No |
+| **Email Address** | Yes | **No** | Account management, sign-in, and adding members to a circle | No |
 | **Phone Number** | Yes | **No** | App functionality (member contact details) | No |
 | **Other personal info** (National ID number; nominee name, relationship and phone) | Yes, optional | **No** | App functionality (member details, visible only to the member and the circle's admin) | No |
 | **Financial Info: Other** (ledger records: deposits, expenses, balances) | Yes | **No** | App functionality (bookkeeping & balances) | No |
@@ -77,7 +81,7 @@ To ensure automated approval by Google Play Review without policy flags:
 | **App info and performance: Crash logs, Diagnostics** | Yes | **No** | App functionality (crash reporting via Crashlytics) | No |
 | **Device or other IDs** (Crashlytics installation ID) | Yes | **No** | App functionality (crash reporting via Crashlytics) | No |
 
-- **Encryption in Transit:** Yes (All network traffic uses TLS 1.3 / HTTPS).
+- **Encryption in Transit:** Yes (all network traffic uses HTTPS).
 - **Data Deletion Mechanism:** Yes. Users can delete their account in the app (Your circles → their initials → Delete account) or request it at `https://fund-circle-app.web.app/delete-account`.
 - **Data kept after deletion (declare it):** entries in circles shared with others, with the name and email they were recorded under (and the person's email as who recorded or reversed an entry), and their member record there marked Left with email, account ID, join date and contribution totals. Kept for as long as the circle exists, as the other members' shared financial record (Invariant 4). Crashlytics crash reports are kept for up to 90 days.
 - **No analytics, no push messaging, no Advertising ID:** the build has no Firebase Analytics or Cloud Messaging and requests no `AD_ID` permission (`PlayDataSafetyTest` checks all three). In Play Console, answer **No** to "Does your app use advertising ID?".
