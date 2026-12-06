@@ -140,6 +140,18 @@ class AddMemberViewModelTest {
     }
 
     @Test
+    fun membersNotLoaded_saysToCheckTheConnection() = runTest {
+        coEvery { addMemberUseCase(any(), any(), any(), any()) } returns Result.failure(FundCircleError.Network.OfflineNoCache)
+        val viewModel = createViewModel()
+        viewModel.fill()
+
+        viewModel.onAction(AddMemberUiAction.Submit)
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.generalError).isEqualTo(UiText.StringResource(R.string.error_network_retry))
+    }
+
+    @Test
     fun unknownFailure_neverShowsRawMessage() = runTest {
         coEvery { addMemberUseCase(any(), any(), any(), any()) } returns Result.failure(RuntimeException("boom"))
         val viewModel = createViewModel()

@@ -74,6 +74,7 @@ class AddMemberViewModel @Inject constructor(
         is FundCircleError.Validation.InvalidEmail -> copy(isSubmitting = false, emailError = UiText.StringResource(R.string.add_member_error_email))
         is FundCircleError.Authorization -> copy(isSubmitting = false, generalError = UiText.StringResource(R.string.error_not_authorized))
         is FundCircleError.Business.CircleLocked -> copy(isSubmitting = false, generalError = UiText.StringResource(R.string.home_locked))
+        is FundCircleError.Network -> copy(isSubmitting = false, generalError = UiText.StringResource(R.string.error_network_retry))
         else -> copy(isSubmitting = false, generalError = UiText.StringResource(R.string.new_entry_error_save))
     }
 
