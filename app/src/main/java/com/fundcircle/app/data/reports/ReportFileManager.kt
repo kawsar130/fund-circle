@@ -37,6 +37,11 @@ class ReportFileManager @Inject constructor(
         return file
     }
 
+    /** Removes every exported CSV from the cache (both FileProvider folders), e.g. when the account is deleted. */
+    fun deleteAllReports() {
+        for (folder in EXPORT_FOLDERS) File(context.cacheDir, folder).deleteRecursively()
+    }
+
     /**
      * Obtains secure content:// URI via configured FileProvider for sharing.
      */
@@ -61,5 +66,10 @@ class ReportFileManager @Inject constructor(
         return Intent.createChooser(sendIntent, chooserTitle).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
+    }
+
+    private companion object {
+        /** The cache folders res/xml/file_paths.xml shares. */
+        val EXPORT_FOLDERS = listOf("reports", "exports")
     }
 }
