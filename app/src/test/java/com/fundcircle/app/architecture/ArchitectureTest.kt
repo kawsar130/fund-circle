@@ -82,6 +82,25 @@ class ArchitectureTest {
     )
 
     @Test
+    fun presentationNeverShowsThrowableMessages() = assertViolatorsAre(
+        rule = "never show Throwable.message; map the error with toUiText() (presentation/common/ErrorText.kt)",
+        violators = files.inLayer("presentation").filter { file ->
+            THROWABLE_MESSAGE.containsMatchIn(file.text)
+        },
+        allowed = emptySet(),
+    )
+
+    @Test
+    fun effectHandlersNeverWaitOnSnackbars() = assertViolatorsAre(
+        rule = "in an effect handler, launch the snackbar (scope.launch { showSnackbar(...) }); " +
+            "showSnackbar suspends until the message goes, so effects queued behind it (Back, navigation) run late",
+        violators = files.inLayer("presentation").filter { file ->
+            BLOCKING_SNACKBAR.containsMatchIn(file.text)
+        },
+        allowed = emptySet(),
+    )
+
+    @Test
     fun everyScreenViewModelHasAContract() = assertViolatorsAre(
         rule = "each screen's XViewModel.kt sits next to an XContract.kt (State, Action, Effect)",
         violators = files.inLayer("presentation/screens")
@@ -164,5 +183,11 @@ class ArchitectureTest {
 
     private companion object {
         const val APP = "com.fundcircle.app"
+
+        /** A `when` branch on an effect (`is XUiEffect.Y ->`) that calls showSnackbar directly instead of launching it. */
+        val BLOCKING_SNACKBAR = Regex("""UiEffect\.\w+\s*->\s*\w*[sS]nackbar\w*\.showSnackbar\(""")
+
+        /** `error.message`, `e.message`, `throwable.message` and the like, or a bare `message?.` fallback. */
+        val THROWABLE_MESSAGE = Regex("""\b(error|e|t|throwable|exception|cause|failure)\.message\b|^\s*else -> message\?""", RegexOption.MULTILINE)
     }
 }

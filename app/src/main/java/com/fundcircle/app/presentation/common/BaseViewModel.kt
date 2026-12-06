@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -24,8 +25,12 @@ abstract class BaseViewModel<State : UiState, Action : UiAction, Effect : UiEffe
 
     abstract fun onAction(action: Action)
 
+    /**
+     * Atomic: two updates racing from different coroutines can't drop one another. The reducer may
+     * run more than once under contention, so keep it a pure copy(...).
+     */
     protected fun setState(reducer: State.() -> State) {
-        _uiState.value = _uiState.value.reducer()
+        _uiState.update { it.reducer() }
     }
 
     protected fun sendEffect(effect: Effect) {

@@ -8,7 +8,14 @@
   - **T1:** Konsist architecture tests, with allow-lists that may only shrink, and lint warnings as errors against a baseline. Detekt was left out: the architecture tests and lint cover the rules that matter here, and detekt would mostly add style noise.
   - **T2:** CI now runs `scripts/verify.sh --static`.
   - **T3:** 47 screenshot references are committed and compared by `verifyRoborazziDebug`, locally and in CI.
-- **Phases 2–5 are open.** The finding tables below still describe the state at `cbb2ae0`.
+- **Phase 2 is done** on branch `fix/phase-2-correctness`. Each fix has a test that fails on the old code:
+  - **B1:** effect handlers launch snackbars separately. `CircleHubRouteTest` plus an architecture rule cover it.
+  - **B2:** `AddMemberUseCase` fails closed when it can't read the member list or the circle. `CreateCircleUseCase` and `CircleLockGuard` stay fail-open on purpose, because the rules enforce the same checks on the server.
+  - **B3:** reversal errors are raised where their cause is known.
+  - **B4:** a shared `toUiText()` helper replaces the four screens that showed `Throwable.message`, and an architecture rule now forbids showing it.
+  - **B5:** waiting for Google is state, and `AuthRouteTest` reproduces the rotation.
+  - `setState` is atomic.
+- **Phases 3–5 are open.** The finding tables below still describe the state at `cbb2ae0`.
 
 ---
 
