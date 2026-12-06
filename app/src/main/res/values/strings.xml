@@ -3,7 +3,7 @@
     <string name="auth_error_sign_in_failed">Could not sign in. Try again.</string>
     <string name="auth_error_network">No connection. Check your internet and try again.</string>
     <string name="auth_error_session_expired">Your session ended. Sign in again.</string>
-    <string name="auth_error_no_accounts">Couldn\'t find a Google account. Check your internet and try again, or add a Google account in the phone\'s settings.</string>
+    <string name="auth_error_no_accounts">Couldn\'t reach Google or find an account. Check your internet, or add a Google account in the phone\'s settings.</string>
     <string name="auth_loading_signing_in">Signing in…</string>
     <string name="auth_google_icon_content_description">Google Logo</string>
 

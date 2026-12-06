@@ -81,24 +81,12 @@ class GoogleAuthClient @Inject constructor(
                     error = UiText.StringResource(R.string.auth_error_sign_in_failed)
                 )
             }
-        } catch (e: GetCredentialCancellationException) {
-            GoogleSignInResult.Cancelled
         } catch (e: CancellationException) {
             throw e
-        } catch (e: NoCredentialException) {
-            credentialFailure(e)
         } catch (e: GetCredentialException) {
-            GoogleSignInResult.Failure(
-                error = e.message?.takeIf { it.isNotBlank() }?.let { UiText.DynamicString(it) }
-                    ?: UiText.StringResource(R.string.auth_error_sign_in_failed),
-                cause = e
-            )
+            credentialFailure(e)
         } catch (e: Exception) {
-            GoogleSignInResult.Failure(
-                error = e.message?.takeIf { it.isNotBlank() }?.let { UiText.DynamicString(it) }
-                    ?: UiText.StringResource(R.string.auth_error_sign_in_failed),
-                cause = e
-            )
+            unexpectedFailure(e)
         }
     }
 
@@ -114,11 +102,19 @@ class GoogleAuthClient @Inject constructor(
 }
 
 /**
- * Google's sign-in throws [NoCredentialException] both when the phone has no Google account and when
- * it can't reach Google to list them, so the message covers both.
+ * What a failed Credential Manager request means for the person signing in. Play services' own text
+ * is English developer wording, so it stays in [GoogleSignInResult.Failure.cause] and is never shown.
  */
-internal fun credentialFailure(e: NoCredentialException): GoogleSignInResult =
-    GoogleSignInResult.Failure(error = UiText.StringResource(R.string.auth_error_no_accounts), cause = e)
+internal fun credentialFailure(e: GetCredentialException): GoogleSignInResult = when (e) {
+    is GetCredentialCancellationException -> GoogleSignInResult.Cancelled
+    // Thrown both when the phone has no Google account and when it can't reach Google to list them
+    // (even while Android reports the network as working), so the message covers both.
+    is NoCredentialException -> GoogleSignInResult.Failure(UiText.StringResource(R.string.auth_error_no_accounts), e)
+    else -> GoogleSignInResult.Failure(UiText.StringResource(R.string.auth_error_sign_in_failed), e)
+}
+
+internal fun unexpectedFailure(e: Exception): GoogleSignInResult =
+    GoogleSignInResult.Failure(UiText.StringResource(R.string.auth_error_sign_in_failed), e)
 
 private fun Context.findActivity(): Activity? {
     var current = this
