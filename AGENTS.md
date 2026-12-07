@@ -103,7 +103,7 @@ presentation/
   screens/     account auth create dashboard detail hub ledger members members/detail profile settings transaction
 ```
 
-Tests mirror this tree under `app/src/test/java/…`. Firestore rules tests live in `firestore-tests/`.
+Tests mirror this tree under `app/src/test/java/…`; shared test helpers (`Fixtures.kt`, `Screenshots.kt`) are in `testutil/`. Firestore rules tests live in `firestore-tests/`.
 
 ---
 
@@ -133,7 +133,7 @@ Model it on **Settings** (`presentation/screens/settings/`):
 3. `XScreen.kt`: a stateful `XRoute(onNavigate…, viewModel = hiltViewModel())` that takes no route arguments, plus a stateless `XScreen(state, onAction)`. Carry out effects with `CollectEffects(viewModel.uiEffect) { effect -> … }`. If the screen shows messages, use `val messages = rememberScreenMessages()`, wrap the screen in `ScreenWithSnackbar(messages) { … }`, and show each message with `messages.show(text)`, which never holds up the effects behind it.
 4. Add a `@Serializable` entry to `ScreenRoute.kt` and a `composable<ScreenRoute.X>` to `FundCircleNavHost.kt`. If the back stack changes, update `CircleNavigation.kt` and `CircleBackStackTest`.
 5. Add strings to `strings.xml` in the screen's section, with the screen's prefix. Text that more than one screen shows goes under `common_` or `error_`. `StringNamesTest` lists every prefix and fails when a screen's string is used anywhere else.
-6. Add tests: `XViewModelTest` (MockK, Turbine, `Dispatchers.setMain`; run it with `RobolectricTestRunner` and build the handle as `SavedStateHandle(route = ScreenRoute.X(…))`, because `toRoute` needs a real `Bundle`), a Robolectric `XScreenTest`, and a Roborazzi capture saved to `"$SCREENSHOTS/x_light.png"`. Record it with `./gradlew recordRoborazziDebug` and commit the image.
+6. Add tests: `XViewModelTest` (MockK, Turbine, `Dispatchers.setMain`; run it with `RobolectricTestRunner` and build the handle as `SavedStateHandle(route = ScreenRoute.X(…))`, because `toRoute` needs a real `Bundle`), a Robolectric `XScreenTest`, and a Roborazzi capture saved to `"$SCREENSHOTS/x_light.png"`. Record it with `./gradlew recordRoborazziDebug` and commit the image. Build sample data with the builders in `testutil/Fixtures.kt` (`aCircle`, `aMember`, `aDeposit`, …) and use `FakeNetworkMonitor`. Never call a model's constructor in a test; `ArchitectureTest` checks.
 
 ### Add a write (anything that changes Firestore)
 

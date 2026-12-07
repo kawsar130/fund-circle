@@ -103,6 +103,20 @@ class ArchitectureTest {
     )
 
     @Test
+    fun testsBuildSampleDataWithTheSharedFixtures() {
+        val strays = Konsist.scopeFromTest(moduleName = "app").files
+            .filter { it.name != "Fixtures" && it.name != "ArchitectureTest" }
+            .filter { file -> MODEL_CONSTRUCTOR.containsMatchIn(file.text) || NETWORK_MOCK.containsMatchIn(file.text) }
+            .map { it.path.relative() }
+        assertEquals(
+            "Tests build domain objects with testutil/Fixtures.kt (aCircle, aMember, aDeposit, ...) and use FakeNetworkMonitor, " +
+                "so a new model field changes one file",
+            emptyList<String>(),
+            strays,
+        )
+    }
+
+    @Test
     fun everyViewModelExtendsBaseViewModel() {
         production.classes()
             .withNameEndingWith("ViewModel")
@@ -251,6 +265,12 @@ class ArchitectureTest {
         val FIRESTORE_NAME_LITERAL = Regex(
             """(collection|collectionGroup|document|whereEqualTo|whereArrayContains|whereGreaterThan|orderBy|getString|getLong|getBoolean)\("|"[A-Za-z_]+" to """
         )
+
+        /** A test calling a domain model's constructor instead of its builder in testutil/Fixtures.kt. */
+        val MODEL_CONSTRUCTOR = Regex("""(?<![\w.])(CircleMember|Deposit|Expense|FundCircle|UserSession|MemberKyc|TransactionItem)\(""")
+
+        /** A hand-made NetworkMonitor mock instead of FakeNetworkMonitor. */
+        val NETWORK_MOCK = Regex("""NetworkMonitor = mockk|isOnline \} returns""")
 
         /** A property, local or parameter declared as `memberId` (named arguments to a DTO are fine). */
         val AMBIGUOUS_MEMBER_ID = Regex("""\b(?:val|var)\s+memberId\b|\bmemberId\s*:\s*[A-Z]""")

@@ -46,7 +46,11 @@
   - The Firestore field names and the DTOs are unchanged, so stored data is unaffected.
   - The Member page's fallback query by display code is gone: every route carries the document ID. It was the last listener outside `observeDocument`, so that allow-list is empty too.
   - A new architecture rule forbids declaring anything called `memberId` outside the DTOs.
-- **Still open in Phase 3:** the package and route renames to the spec's words (N2, one screen per PR) and the shared test fixtures. Phases 4–5 are open. The finding tables below still describe the state at `cbb2ae0`.
+- **Phase 3, test fixtures step, is done** on branch `test/phase-3-fixtures`:
+  - `testutil/Fixtures.kt` has a builder for each domain model (`aCircle`, `aMember`, `anAdmin`, `aDeposit`, `anExpense`, `aTransactionItem`, `aSession`, `aKyc`), with the model's own parameters and a default for each, plus `FakeNetworkMonitor`. 165 constructor calls in 56 test files and 19 hand-made `NetworkMonitor` mocks now go through them, so a new model field changes one file.
+  - New tests for the shared data-layer helpers: `MembershipWritesTest` (the leave and hand-over batches the rules check) and `FirestoreListenersTest` (mapping, errors, listener removal). Mutation checks confirmed they fail on broken code.
+  - An architecture rule keeps tests on the fixtures.
+- **Still open in Phase 3:** the package and route renames to the spec's words (N2, one screen per PR). Phases 4–5 are open. The finding tables below still describe the state at `cbb2ae0`.
 
 ---
 
