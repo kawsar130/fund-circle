@@ -3,10 +3,10 @@ package com.fundcircle.app.presentation.screens.hub
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.fundcircle.app.core.network.NetworkMonitor
-import com.fundcircle.app.data.datasource.local.SessionLocalDataSource
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.UserSession
+import com.fundcircle.app.domain.usecase.ObserveAuthStateUseCase
 import com.fundcircle.app.domain.usecase.ObserveUserCirclesUseCase
 import com.fundcircle.app.domain.usecase.SetActiveCircleUseCase
 import com.fundcircle.app.domain.usecase.SignOutUseCase
@@ -47,8 +47,8 @@ class CircleHubRouteTest {
         val circles: ObserveUserCirclesUseCase = mockk {
             every { this@mockk.invoke() } returns flowOf((1..5).map { circle("f$it") })
         }
-        val session: SessionLocalDataSource = mockk(relaxed = true) {
-            every { observeUserSession() } returns flowOf(UserSession("u1", "me@x.com", "Me", null, "token"))
+        val session: ObserveAuthStateUseCase = mockk {
+            every { this@mockk.invoke() } returns flowOf(UserSession("u1", "me@x.com", "Me", null, "token"))
         }
         val setActive: SetActiveCircleUseCase = mockk { coEvery { this@mockk.invoke(any()) } returns Result.success(Unit) }
         val network: NetworkMonitor = mockk { every { isOnline } returns MutableStateFlow(true) }

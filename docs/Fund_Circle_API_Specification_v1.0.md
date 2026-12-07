@@ -231,6 +231,7 @@ All are snapshot listeners except the fallback and account deletion.
 | [FundRepository.kt](../app/src/main/java/com/fundcircle/app/domain/repository/FundRepository.kt) | Circles | `observeUserCircles`, `observeCircle`, `createCircle`, `toggleCircleLock`, `transferAdminRole` |
 | [LastVisitRepository.kt](../app/src/main/java/com/fundcircle/app/domain/repository/LastVisitRepository.kt) | Last Home visit | `lastVisit`, `markVisited` |
 | [LocalDataEraser.kt](../app/src/main/java/com/fundcircle/app/domain/repository/LocalDataEraser.kt) | Clear local data | `eraseCachedData` |
+| [ReportGenerator.kt](../app/src/main/java/com/fundcircle/app/domain/repository/ReportGenerator.kt) | Build export text (CSV) | `generateCsv` |
 | [MemberRepository.kt](../app/src/main/java/com/fundcircle/app/domain/repository/MemberRepository.kt) | Members, My details | `observeMembers`, `observeMember`, `getMemberKyc`, `updateMemberKyc`, `rejoinMember`, `getCircleCount`, `inviteMember`, `toggleMemberStatus`, `leaveCircle` |
 | [TransactionRepository.kt](../app/src/main/java/com/fundcircle/app/domain/repository/TransactionRepository.kt) | Entries | `observeRecentTransactions`, `observeEntriesChangedSince`, `observeDeposits`, `observeExpenses`, `observeDeposit`, `observeExpense`, `recordDeposit`, `recordExpense`, `voidTransaction` |
 
@@ -280,7 +281,7 @@ Every repository maps Firebase failures with the one `toDomainError()` in `data/
 
 ## 8. CSV export
 
-`data/reports/LedgerCsvGenerator.kt` and `ReportFileManager.kt`, from data Activity has already loaded; no server call.
+Built by `data/reports/LedgerCsvGenerator.kt` (behind the domain interface `ReportGenerator`) and saved and shared by `core/files/ReportFileManager.kt`, from data Activity has already loaded; no server call.
 
 - **Format:** UTF-8 with BOM, header row, LF line endings, RFC 4180 quoting. Text starting with `=`, `+`, `-`, `@`, tab or CR gets a `'` prefix and quotes (formula guard). Amounts are whole integers. Dates `yyyy-MM-dd` in the device time zone; status `POSTED`/`REVERSED`; payment method and category as enum names (`BANK_TRANSFER`), not wire values.
 

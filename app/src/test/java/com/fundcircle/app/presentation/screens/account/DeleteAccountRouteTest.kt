@@ -20,8 +20,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.fundcircle.app.data.datasource.remote.GoogleAuthClient
-import com.fundcircle.app.data.datasource.remote.GoogleSignInResult
+import com.fundcircle.app.core.auth.GoogleAuthClient
+import com.fundcircle.app.core.auth.GoogleSignInResult
 import kotlinx.coroutines.awaitCancellation
 import org.junit.Rule
 import org.junit.Test

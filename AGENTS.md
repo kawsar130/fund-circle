@@ -75,23 +75,25 @@ The UI wording follows the redesign spec. The code still uses older names. **Use
 ```
 FundCircleApplication.kt  MainActivity.kt
 core/
+  auth/        GoogleAuthClient (Credential Manager picker, called from the sign-in screens)
   common/      UiText, Clock, DateUtils, AmountFormatter, WriteRejections, DispatchersModule
   database/    Firestore provider (100 MB cache)
   di/          Hilt bindings: AuthModule, FundModule, MemberModule, TransactionModule
+  files/       ReportFileManager (export cache and FileProvider share URI)
   network/     NetworkMonitor
   security/    EncryptedSharedPreferences, SessionKeys, PrivacyMaskUtils
   theme/       night mode / appearance preference
 domain/                       pure Kotlin: no android.*, no Firebase
   model/       entities, enums, FundCircleError, WriteStatus
-  repository/  interfaces (the contract the data layer implements)
+  repository/  interfaces the data layer implements, including ReportGenerator
   usecase/     one class per operation, plus CircleLockGuard and DeletionPlanner
 data/
   datasource/remote/  Firestore and Auth access: *RemoteDataSource(Impl); FirestoreSchema (every collection and field name),
                       FirestoreListeners (observeList / observeDocument), MembershipWrites (leave, hand-over),
-                      FirestoreWrites (awaitSyncOrQueue), CircleCounts, GoogleAuthClient
+                      FirestoreWrites (awaitSyncOrQueue), CircleCounts
   datasource/local/   session storage, Firestore cache eraser
   dto/                Firestore DTOs, with their toDomain()/toDto() mappers in the same file
-  reports/            LedgerCsvGenerator, ReportFileManager
+  reports/            LedgerCsvGenerator (implements ReportGenerator)
   repository/         *RepositoryImpl; DomainErrors (the one Firebase → FundCircleError mapping)
 presentation/
   common/      BaseViewModel, MVI marker interfaces, formatters, UiText helpers
@@ -115,12 +117,9 @@ Dependencies flow `presentation → domain ← data`. `core` may be used by all 
 - **Writes** always go through a use case. **Reads** may come from a repository's `observe*` method.
 - Failures are reported as `Result.failure(FundCircleError.…)`. Domain code never throws a raw `IllegalStateException` for a business rule.
 
-These rules are tests: [ArchitectureTest.kt](app/src/test/java/com/fundcircle/app/architecture/ArchitectureTest.kt) checks the imports of each layer, `BaseViewModel` and a Contract for every ViewModel, `operator fun invoke` on every use case, no floating-point money, `Clock` for the time, that presentation never shows `Throwable.message`, and that effect handlers never wait on a snackbar. Where code breaks a rule today, the test has an allow-list that may **only shrink**: a new violation fails the build, and so does an entry that has been fixed and not removed. Never add an entry to make a test pass.
+These rules are tests: [ArchitectureTest.kt](app/src/test/java/com/fundcircle/app/architecture/ArchitectureTest.kt) checks the imports of each layer, `BaseViewModel` and a Contract for every ViewModel, `operator fun invoke` on every use case, no floating-point money, `Clock` for the time, that presentation never shows `Throwable.message`, that effect handlers never wait on a snackbar, that presentation never depends on the repositories that write circle data, and the data layer's single schema, listener helpers and error mapping. Where code breaks a rule today, the test has an allow-list that may **only shrink**: a new violation fails the build, and so does an entry that has been fixed and not removed. Never add an entry to make a test pass.
 
 **Known violations.** Don't copy them; each is tracked in [the audit](docs/audits/2026-12-06-agentic-readiness-audit.md):
-- `GenerateReportCsvUseCase` imports `data.reports` (A1).
-- `AuthScreen`, `DeleteAccountScreen`, `CircleHubViewModel` and `LedgerViewModel` import `data` (A2).
-- `SettingsViewModel` and `DashboardViewModel` call repositories to write (A3).
 - Effects are collected 4 ways and route arguments are read 3 ways (N3).
 
 ---
@@ -238,7 +237,7 @@ android preview --help
 
 When a comparison fails, the differences are written to `app/build/outputs/roborazzi/`; CI uploads them as the `roborazzi-differences` artifact. Tests run in UTC with the en-US locale on every machine. Every capture passes `SCREENSHOT_OPTIONS`, which absorbs the tiny anti-aliasing differences between macOS and Linux (at most 3/255 per channel) while still failing any visible change.
 
-**Lint.** Any new warning fails the build. The warnings that existed when this was turned on are listed in `app/lint-baseline.xml`. When you fix one, regenerate the file with `./gradlew updateLintBaseline`; never regenerate it to hide a new warning.
+**Lint.** Any new warning fails the build. The warnings that existed when this was turned on are listed in `app/lint-baseline.xml`. When you fix one, regenerate the file with `./gradlew updateLintBaseline`; never regenerate it to hide a new warning. The baseline matches warnings by file path, so when you move a file that has a baselined warning, edit that entry's `file=` path rather than regenerating.
 
 CI ([ci.yml](.github/workflows/ci.yml)) runs `scripts/verify.sh --static`, the rules suite, `verifyRoborazziDebug` (all unit tests plus the screenshot comparison), `lintDebug`, `assembleDebug` and `assembleRelease`. Pushing a `v*` tag runs [release.yml](.github/workflows/release.yml); see the README for its secrets.
 

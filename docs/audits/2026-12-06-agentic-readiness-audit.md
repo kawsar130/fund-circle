@@ -24,7 +24,14 @@
   - Emails are normalised everywhere with `normalizedEmail()`.
 
   New architecture rules keep all of this in place. Still open: A8 (one DTO → domain → item path) and use cases that throw raw exceptions.
-- **The rest of Phase 3 and Phases 4–5 are open.** The finding tables below still describe the state at `cbb2ae0`.
+- **Phase 3, domain step, is done** on branch `refactor/phase-3-domain`:
+  - **A1:** the `ReportGenerator` interface in domain.
+  - **A2:** `GoogleAuthClient` and `ReportFileManager` moved to core, and Your circles reads the session through `ObserveAuthStateUseCase`.
+  - **A3:** a new `ToggleCircleLockUseCase`, and Home uses `SetActiveCircleUseCase`.
+  - **N6:** `Clock` is injected in 13 classes.
+
+  The layer allow-lists are now empty. The time allow-list keeps 4 files with stated reasons: `Clock`, the composables' date-picker bounds and "Today" label, and one UI-state default. A new rule keeps presentation off the circle-writing repositories.
+- **The rest of Phase 3 (presentation, strings, naming, test fixtures) and Phases 4–5 are open.** The finding tables below still describe the state at `cbb2ae0`.
 
 ---
 

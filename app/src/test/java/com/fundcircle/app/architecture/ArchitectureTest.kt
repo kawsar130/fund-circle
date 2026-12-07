@@ -34,9 +34,7 @@ class ArchitectureTest {
                     import.name.startsWith("$APP.presentation.")
             }
         },
-        allowed = setOf(
-            "domain/usecase/GenerateReportCsvUseCase.kt", // A1: imports data.reports.LedgerCsvGenerator
-        ),
+        allowed = emptySet(),
     )
 
     @Test
@@ -45,12 +43,17 @@ class ArchitectureTest {
         violators = files.inLayer("presentation").filter { file ->
             file.imports.any { it.name.startsWith("$APP.data.") }
         },
-        allowed = setOf(
-            "presentation/screens/auth/AuthScreen.kt", // A2: GoogleAuthClient
-            "presentation/screens/account/DeleteAccountScreen.kt", // A2: GoogleAuthClient
-            "presentation/screens/hub/CircleHubViewModel.kt", // A2: SessionLocalDataSource
-            "presentation/screens/ledger/LedgerViewModel.kt", // A2: ReportFileManager
-        ),
+        allowed = emptySet(),
+    )
+
+    @Test
+    fun presentationWritesCircleDataOnlyThroughUseCases() = assertViolatorsAre(
+        rule = "presentation never depends on the repositories that write circle data " +
+            "(Fund, Member, Transaction, Account); call a use case",
+        violators = files.inLayer("presentation").filter { file ->
+            file.imports.any { it.name in CIRCLE_WRITE_REPOSITORIES }
+        },
+        allowed = emptySet(),
     )
 
     @Test
@@ -171,24 +174,13 @@ class ArchitectureTest {
         rule = "read the time through core/common/Clock (inject it), not System.currentTimeMillis()",
         violators = files.filter { it.text.contains("System.currentTimeMillis") },
         allowed = setOf(
-            "core/common/Clock.kt", // the one real clock
-            // N6: still call the system clock directly.
+            "core/common/Clock.kt", // Clock.SYSTEM: the one real clock
+            // Composables have no injected clock. These read the time only for date-picker bounds
+            // and the "Today" label; ViewModels and use cases pass Clock's time instead.
             "core/common/DateUtils.kt",
-            "data/datasource/remote/AccountRemoteDataSourceImpl.kt",
-            "data/datasource/remote/AuthRemoteDataSourceImpl.kt",
-            "data/datasource/remote/FundRemoteDataSourceImpl.kt",
-            "data/datasource/remote/MemberRemoteDataSourceImpl.kt",
-            "data/datasource/remote/TransactionRemoteDataSourceImpl.kt",
-            "data/reports/ReportFileManager.kt",
-            "data/repository/FundRepositoryImpl.kt",
-            "data/repository/MemberRepositoryImpl.kt",
-            "domain/usecase/RecordDepositUseCase.kt",
-            "domain/usecase/RecordExpenseUseCase.kt",
-            "domain/usecase/UpdateMemberKycUseCase.kt",
-            "presentation/screens/profile/ProfileEditViewModel.kt",
-            "presentation/screens/transaction/RecordTransactionContract.kt",
             "presentation/screens/transaction/RecordTransactionSheet.kt",
-            "presentation/screens/transaction/RecordTransactionViewModel.kt",
+            // A UI-state default for previews and tests; the ViewModel sets the date from Clock on open.
+            "presentation/screens/transaction/RecordTransactionContract.kt",
         ),
     )
 
@@ -213,6 +205,9 @@ class ArchitectureTest {
 
     private companion object {
         const val APP = "com.fundcircle.app"
+
+        val CIRCLE_WRITE_REPOSITORIES = listOf("Fund", "Member", "Transaction", "Account")
+            .map { "$APP.domain.repository.${it}Repository" }
 
         /** A Firestore name written as a string literal: `collection("funds")`, `"memberEmails" to x`, ... */
         val FIRESTORE_NAME_LITERAL = Regex(

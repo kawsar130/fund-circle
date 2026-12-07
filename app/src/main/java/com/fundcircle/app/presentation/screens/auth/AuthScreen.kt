@@ -33,8 +33,8 @@ import androidx.credentials.CredentialManager
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fundcircle.app.R
-import com.fundcircle.app.data.datasource.remote.GoogleAuthClient
-import com.fundcircle.app.data.datasource.remote.GoogleSignInResult
+import com.fundcircle.app.core.auth.GoogleAuthClient
+import com.fundcircle.app.core.auth.GoogleSignInResult
 import com.fundcircle.app.presentation.components.GoogleIcon
 import com.fundcircle.app.presentation.components.PrimaryButton
 import com.fundcircle.app.presentation.theme.DesignTokens

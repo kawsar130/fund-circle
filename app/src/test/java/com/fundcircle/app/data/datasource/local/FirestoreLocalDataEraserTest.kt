@@ -1,6 +1,6 @@
 package com.fundcircle.app.data.datasource.local
 
-import com.fundcircle.app.data.reports.ReportFileManager
+import com.fundcircle.app.core.files.ReportFileManager
 import com.fundcircle.app.domain.model.ReportType
 import com.google.android.gms.tasks.Tasks
 import com.google.common.truth.Truth.assertThat

@@ -6,8 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.fundcircle.app.core.network.NetworkMonitor
-import com.fundcircle.app.data.datasource.remote.GoogleAuthClient
-import com.fundcircle.app.data.datasource.remote.GoogleSignInResult
+import com.fundcircle.app.core.auth.GoogleAuthClient
+import com.fundcircle.app.core.auth.GoogleSignInResult
 import com.fundcircle.app.domain.usecase.GetActiveCircleUseCase
 import com.fundcircle.app.domain.usecase.ObserveAuthStateUseCase
 import com.fundcircle.app.domain.usecase.SignInWithGoogleUseCase
