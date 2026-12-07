@@ -50,7 +50,7 @@ The UI wording follows the redesign spec. The code still uses older names. **Use
 | New entry | `transaction`, `RecordTransactionSheet`, `RecordDeposit/ExpenseUseCase` | n/a |
 | Deposit / Expense | `Deposit`, `Expense` | `deposits/{id}`, `expenses/{id}` |
 | Reverse entry, "Reversed" | `void`, `VoidTransactionUseCase`, `isVoid`, `WriteKind.REVERSAL` | `isVoid`, `voidReason`, `voidedAt`, `voidedBy` |
-| Members, Member | `CircleMember`, `members`, `MembersRoster*`, `MemberDetail*` (older code says "stakeholder") | `members/{userId}` |
+| Members, Member | `CircleMember`, `members`, `MembersRoster*`, `MemberDetail*` (older code says "stakeholder") | `members/{memberDocId}` |
 | Add member | `AddMemberUseCase` → `MemberRepository.inviteMember` | new member doc, the circle's `memberEmails`, and `/circle_counts/{email}` (one batch) |
 | My details | `profile`, `ProfileEdit*`, `MemberKyc` | `members/{id}/kyc/identity` |
 | Circle settings | `settings`, `CircleSettingsScreen` | n/a |
@@ -58,12 +58,12 @@ The UI wording follows the redesign spec. The code still uses older names. **Use
 | Sign in | `auth`, `ScreenRoute.Welcome`, `SignInContent` | Firebase Auth |
 | Lock circle | `toggleCircleLock`, `isLocked`, `CircleLockGuard` | `isLocked` |
 
-**A member has three IDs, and the names collide.** Get this right before touching member code:
+**A member has three IDs.** The Kotlin names say which one they hold; Firestore keeps the older field names, which only the DTOs use. Never name anything `memberId` (`ArchitectureTest` fails on it).
 
 | Meaning | Where it appears | Example |
 |---|---|---|
-| Member **document ID** | `CircleMember.userId`; `Deposit.memberId`; `memberDocId` in repositories; `ScreenRoute.MemberDetail.memberId` | Firebase uid for the creator; a **random UUID** for anyone added later, kept even after they sign in (people are matched by email) |
-| Member **display code** | `CircleMember.memberId` | `"FC-001"` (the circle's creator gets `FC-001`; codes count up from there) |
+| Member **document ID** | `memberDocId`: `CircleMember.memberDocId`, `Deposit.memberDocId`, `ScreenRoute.MemberDetail.memberDocId`, repository parameters. Stored as the member's `userId` field and a deposit's `memberId` field | Firebase uid for the creator; a **random UUID** for anyone added later, kept even after they sign in (people are matched by email) |
+| Member **display code** | `memberCode`: `CircleMember.memberCode`. Stored as the member's `memberId` field | `"FC-001"` (the circle's creator gets `FC-001`; codes count up from there) |
 | **Email** | `CircleMember.email`, `memberEmails[]` | always normalised with `normalizedEmail()` |
 
 ---
