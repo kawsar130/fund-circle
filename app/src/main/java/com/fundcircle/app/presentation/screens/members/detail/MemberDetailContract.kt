@@ -40,7 +40,7 @@ sealed interface MemberDetailUiAction : UiAction {
     data class ClickDeposit(val txId: String) : MemberDetailUiAction
     data object ToggleRevealNid : MemberDetailUiAction
     data object RetryDetails : MemberDetailUiAction
-    data object NavigateToProfileEdit : MemberDetailUiAction
+    data object NavigateToMyDetails : MemberDetailUiAction
     data class RequestStatusChange(val action: MemberAction) : MemberDetailUiAction
     data object ConfirmStatusChange : MemberDetailUiAction
     data object DismissStatusChangeDialog : MemberDetailUiAction
@@ -50,7 +50,7 @@ sealed interface MemberDetailUiAction : UiAction {
 
 sealed interface MemberDetailUiEffect : UiEffect {
     data class NavigateToEntry(val fundId: String, val txId: String, val isExpense: Boolean) : MemberDetailUiEffect
-    data class NavigateToProfileEdit(val fundId: String) : MemberDetailUiEffect
+    data class NavigateToMyDetails(val fundId: String) : MemberDetailUiEffect
     data object NavigateBack : MemberDetailUiEffect
     data class ShowSnackbar(val message: UiText) : MemberDetailUiEffect
 }

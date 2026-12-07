@@ -16,7 +16,7 @@ import com.fundcircle.app.presentation.screens.yourcircles.YourCirclesRoute
 import com.fundcircle.app.presentation.screens.activity.ActivityRoute
 import com.fundcircle.app.presentation.screens.members.MembersRosterRoute
 import com.fundcircle.app.presentation.screens.members.detail.MemberDetailRoute
-import com.fundcircle.app.presentation.screens.profile.ProfileEditRoute
+import com.fundcircle.app.presentation.screens.mydetails.MyDetailsRoute
 import com.fundcircle.app.presentation.screens.settings.SettingsRoute
 
 /**
@@ -125,8 +125,8 @@ fun FundCircleNavHost(
                 onNavigateToYourCircles = {
                     CircleNavigation.returnToYourCircles(navController)
                 },
-                onNavigateToProfile = { fundId ->
-                    navController.navigate(ScreenRoute.ProfileEdit(fundId = fundId))
+                onNavigateToMyDetails = { fundId ->
+                    navController.navigate(ScreenRoute.MyDetails(fundId = fundId))
                 }
             )
         }
@@ -154,16 +154,16 @@ fun FundCircleNavHost(
                         ScreenRoute.Entry(fundId = fundId, txId = txId, isExpense = isExpense)
                     )
                 },
-                onNavigateToProfileEdit = { fundId ->
+                onNavigateToMyDetails = { fundId ->
                     navController.navigate(
-                        ScreenRoute.ProfileEdit(fundId = fundId)
+                        ScreenRoute.MyDetails(fundId = fundId)
                     )
                 }
             )
         }
 
-        composable<ScreenRoute.ProfileEdit> {
-            ProfileEditRoute(
+        composable<ScreenRoute.MyDetails> {
+            MyDetailsRoute(
                 onNavigateBack = {
                     navController.popBackStack()
                 }

@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.profile
+package com.fundcircle.app.presentation.screens.mydetails
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
@@ -36,15 +36,15 @@ class MyDetailsScreenTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private val actions = mutableListOf<ProfileEditUiAction>()
+    private val actions = mutableListOf<MyDetailsUiAction>()
     private val nid = "1988269201500"
     private val snapshot = DetailsSnapshot(nid, "Nasrin Akter", "01812345678", "Spouse")
-    private val state = ProfileEditUiState(
+    private val state = MyDetailsUiState(
         isLoading = false, fundId = "f1", memberDocId = "u1", name = "Rahim Uddin", phone = "01722222222",
         nidNumber = nid, nomineeName = "Nasrin Akter", nomineePhone = "01812345678", nomineeRelation = "Spouse", loaded = snapshot
     )
 
-    private fun show(s: ProfileEditUiState = state) {
+    private fun show(s: MyDetailsUiState = state) {
         rule.setContent { FundCircleTheme(darkTheme = false) { MyDetailsScreen(state = s, onAction = { actions += it }) } }
     }
 
@@ -89,7 +89,7 @@ class MyDetailsScreenTest {
     fun nidRow_opensTheSheet() {
         show()
         rule.onNodeWithText(PrivacyMaskUtils.maskNid(nid)).performClick()
-        assertThat(actions).contains(ProfileEditUiAction.OpenNidSheet)
+        assertThat(actions).contains(MyDetailsUiAction.OpenNidSheet)
     }
 
     @Test
@@ -102,14 +102,14 @@ class MyDetailsScreenTest {
     fun save_enabledWhenChanged() {
         show(state.copy(nomineeName = "Nasrin Begum"))
         rule.onNodeWithText(text(R.string.my_details_save)).assertIsEnabled().performClick()
-        assertThat(actions).contains(ProfileEditUiAction.Save)
+        assertThat(actions).contains(MyDetailsUiAction.Save)
     }
 
     @Test
     fun relationshipRow_opensChoices() {
         show()
         rule.onNodeWithText(text(R.string.my_details_relationship)).performClick()
-        assertThat(actions).contains(ProfileEditUiAction.OpenRelationSheet)
+        assertThat(actions).contains(MyDetailsUiAction.OpenRelationSheet)
     }
 
     @Test
@@ -123,9 +123,9 @@ class MyDetailsScreenTest {
 
     @Test
     fun loadError_showsTryAgain() {
-        show(ProfileEditUiState(isLoading = false, loadError = UiText.StringResource(R.string.my_details_error_loading)))
+        show(MyDetailsUiState(isLoading = false, loadError = UiText.StringResource(R.string.my_details_error_loading)))
         rule.onNodeWithText(text(R.string.common_try_again)).performClick()
-        assertThat(actions).contains(ProfileEditUiAction.Retry)
+        assertThat(actions).contains(MyDetailsUiAction.Retry)
     }
 
     @Test
@@ -148,6 +148,6 @@ class MyDetailsScreenTest {
         rule.onNodeWithText(text(R.string.my_details_relationship)).performClick()
 
         input(text(R.string.my_details_name)).assertIsNotFocused()
-        assertThat(actions).contains(ProfileEditUiAction.OpenRelationSheet)
+        assertThat(actions).contains(MyDetailsUiAction.OpenRelationSheet)
     }
 }

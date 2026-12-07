@@ -64,7 +64,7 @@ import com.fundcircle.app.presentation.theme.FundCircleType
 fun MemberDetailRoute(
     onNavigateBack: () -> Unit,
     onNavigateToEntry: (String, String, Boolean) -> Unit,
-    onNavigateToProfileEdit: (String) -> Unit,
+    onNavigateToMyDetails: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MemberDetailViewModel = hiltViewModel()
 ) {
@@ -74,7 +74,7 @@ fun MemberDetailRoute(
     CollectEffects(viewModel.uiEffect) { effect ->
         when (effect) {
             is MemberDetailUiEffect.NavigateToEntry -> onNavigateToEntry(effect.fundId, effect.txId, effect.isExpense)
-            is MemberDetailUiEffect.NavigateToProfileEdit -> onNavigateToProfileEdit(effect.fundId)
+            is MemberDetailUiEffect.NavigateToMyDetails -> onNavigateToMyDetails(effect.fundId)
             MemberDetailUiEffect.NavigateBack -> onNavigateBack()
             is MemberDetailUiEffect.ShowSnackbar -> messages.show(effect.message)
         }
@@ -216,7 +216,7 @@ private fun MemberContent(
 
         if (page.isSelf) {
             Panel(modifier = Modifier.padding(top = 24.dp)) {
-                LinkRow(text = stringResource(R.string.member_my_details), onClick = { onAction(MemberDetailUiAction.NavigateToProfileEdit) })
+                LinkRow(text = stringResource(R.string.member_my_details), onClick = { onAction(MemberDetailUiAction.NavigateToMyDetails) })
             }
         }
 

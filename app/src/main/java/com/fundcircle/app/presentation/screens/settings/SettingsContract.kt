@@ -36,7 +36,7 @@ data class SettingsUiState(
 sealed interface SettingsUiAction : UiAction {
     data object NavigateBack : SettingsUiAction
     data object Retry : SettingsUiAction
-    data object ClickMyProfile : SettingsUiAction
+    data object ClickMyDetails : SettingsUiAction
     data object OpenAppearanceSheet : SettingsUiAction
     data object DismissAppearanceSheet : SettingsUiAction
     data class SetAppearance(val mode: AppearanceMode) : SettingsUiAction
@@ -54,6 +54,6 @@ sealed interface SettingsUiAction : UiAction {
 sealed interface SettingsUiEffect : UiEffect {
     data object NavigateBack : SettingsUiEffect
     data object NavigateToYourCircles : SettingsUiEffect
-    data class NavigateToProfile(val fundId: String) : SettingsUiEffect
+    data class NavigateToMyDetails(val fundId: String) : SettingsUiEffect
     data class ShowSnackbar(val message: UiText) : SettingsUiEffect
 }

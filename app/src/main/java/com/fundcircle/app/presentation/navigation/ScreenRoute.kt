@@ -17,6 +17,6 @@ sealed interface ScreenRoute {
     @Serializable data class Entry(val fundId: String, val txId: String, val isExpense: Boolean) : ScreenRoute
     @Serializable data class MembersRoster(val fundId: String) : ScreenRoute
     @Serializable data class MemberDetail(val fundId: String, val memberDocId: String) : ScreenRoute
-    @Serializable data class ProfileEdit(val fundId: String = "") : ScreenRoute
+    @Serializable data class MyDetails(val fundId: String = "") : ScreenRoute
     @Serializable data class Settings(val fundId: String) : ScreenRoute
 }

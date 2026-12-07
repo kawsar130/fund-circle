@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.profile
+package com.fundcircle.app.presentation.screens.mydetails
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @HiltViewModel
-class ProfileEditViewModel @Inject constructor(
+class MyDetailsViewModel @Inject constructor(
     private val getMemberKycUseCase: GetMemberKycUseCase,
     private val updateMemberKycUseCase: UpdateMemberKycUseCase,
     private val observeCircleUseCase: ObserveCircleUseCase,
@@ -32,46 +32,46 @@ class ProfileEditViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     savedStateHandle: SavedStateHandle,
     private val clock: Clock = Clock.SYSTEM
-) : BaseViewModel<ProfileEditUiState, ProfileEditUiAction, ProfileEditUiEffect>(
-    ProfileEditUiState()
+) : BaseViewModel<MyDetailsUiState, MyDetailsUiAction, MyDetailsUiEffect>(
+    MyDetailsUiState()
 ) {
     init {
-        val fundId = savedStateHandle.toRoute<ScreenRoute.ProfileEdit>().fundId
+        val fundId = savedStateHandle.toRoute<ScreenRoute.MyDetails>().fundId
         viewModelScope.launch {
             val resolvedFundId = fundId.ifBlank { null } ?: authRepository.getActiveCircleId().orEmpty()
             if (resolvedFundId.isNotBlank()) {
-                loadProfile(resolvedFundId)
+                loadDetails(resolvedFundId)
             } else {
                 setState { copy(isLoading = false, loadError = UiText.StringResource(R.string.my_details_error_loading)) }
             }
         }
     }
 
-    override fun onAction(action: ProfileEditUiAction) {
+    override fun onAction(action: MyDetailsUiAction) {
         when (action) {
-            ProfileEditUiAction.OpenNidSheet -> setState { copy(showNidSheet = true, nidDraft = "") }
-            is ProfileEditUiAction.NidDraftChanged -> setState { copy(nidDraft = action.nid.filter { it.isDigit() }.take(17)) }
-            ProfileEditUiAction.ConfirmNid -> setState {
+            MyDetailsUiAction.OpenNidSheet -> setState { copy(showNidSheet = true, nidDraft = "") }
+            is MyDetailsUiAction.NidDraftChanged -> setState { copy(nidDraft = action.nid.filter { it.isDigit() }.take(17)) }
+            MyDetailsUiAction.ConfirmNid -> setState {
                 // An empty draft changes nothing; the stored number stays.
                 if (nidDraft.isBlank()) copy(showNidSheet = false) else copy(nidNumber = nidDraft, nidDraft = "", showNidSheet = false, nidError = null)
             }
-            ProfileEditUiAction.DismissNidSheet -> setState { copy(showNidSheet = false, nidDraft = "") }
-            is ProfileEditUiAction.NomineeNameChanged -> setState { copy(nomineeName = action.name, nomineeNameError = null) }
-            is ProfileEditUiAction.NomineePhoneChanged -> setState {
+            MyDetailsUiAction.DismissNidSheet -> setState { copy(showNidSheet = false, nidDraft = "") }
+            is MyDetailsUiAction.NomineeNameChanged -> setState { copy(nomineeName = action.name, nomineeNameError = null) }
+            is MyDetailsUiAction.NomineePhoneChanged -> setState {
                 copy(nomineePhone = action.phone.filter { it.isDigit() }.take(11), nomineePhoneError = null)
             }
-            ProfileEditUiAction.OpenRelationSheet -> setState { copy(showRelationSheet = true) }
-            is ProfileEditUiAction.SelectRelation -> setState {
+            MyDetailsUiAction.OpenRelationSheet -> setState { copy(showRelationSheet = true) }
+            is MyDetailsUiAction.SelectRelation -> setState {
                 copy(nomineeRelation = action.relation, nomineeRelationError = null, showRelationSheet = false)
             }
-            ProfileEditUiAction.DismissRelationSheet -> setState { copy(showRelationSheet = false) }
-            ProfileEditUiAction.Save -> saveProfile()
-            ProfileEditUiAction.Retry -> uiState.value.fundId.takeIf { it.isNotBlank() }?.let(::loadProfile)
-            ProfileEditUiAction.NavigateBack -> sendEffect(ProfileEditUiEffect.NavigateBack)
+            MyDetailsUiAction.DismissRelationSheet -> setState { copy(showRelationSheet = false) }
+            MyDetailsUiAction.Save -> saveDetails()
+            MyDetailsUiAction.Retry -> uiState.value.fundId.takeIf { it.isNotBlank() }?.let(::loadDetails)
+            MyDetailsUiAction.NavigateBack -> sendEffect(MyDetailsUiEffect.NavigateBack)
         }
     }
 
-    private fun loadProfile(fundId: String) {
+    private fun loadDetails(fundId: String) {
         if (fundId.isBlank()) return
         setState { copy(fundId = fundId, isLoading = true, loadError = null, generalError = null) }
 
@@ -133,7 +133,7 @@ class ProfileEditViewModel @Inject constructor(
         }
     }
 
-    private fun saveProfile() {
+    private fun saveDetails() {
         val current = uiState.value
         if (!current.canSave) return
         val nid = current.nidNumber.trim()
@@ -167,7 +167,7 @@ class ProfileEditViewModel @Inject constructor(
                 onSuccess = {
                     setState { copy(isSaving = false, loaded = DetailsSnapshot(nid, nomineeName, nomineePhone, relation)) }
                     // Back at once: the screen closes, so a message here would only delay it.
-                    sendEffect(ProfileEditUiEffect.NavigateBack)
+                    sendEffect(MyDetailsUiEffect.NavigateBack)
                 },
                 onFailure = { error -> setState { copy(isSaving = false, generalError = mapErrorToUiText(error)) } }
             )
