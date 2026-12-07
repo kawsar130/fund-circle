@@ -50,8 +50,8 @@
   - `testutil/Fixtures.kt` has a builder for each domain model (`aCircle`, `aMember`, `anAdmin`, `aDeposit`, `anExpense`, `aTransactionItem`, `aSession`, `aKyc`), with the model's own parameters and a default for each, plus `FakeNetworkMonitor`. 165 constructor calls in 56 test files and 19 hand-made `NetworkMonitor` mocks now go through them, so a new model field changes one file.
   - New tests for the shared data-layer helpers: `MembershipWritesTest` (the leave and hand-over batches the rules check) and `FirestoreListenersTest` (mapping, errors, listener removal). Mutation checks confirmed they fail on broken code.
   - An architecture rule keeps tests on the fixtures.
-- **Phase 3, N2 renames, started:** Home is renamed (`screens/home`, `Home*`, `ScreenRoute.Home`, `NavigateToHome`) on branch `refactor/rename-home`.
-- **Still open in Phase 3:** the other N2 renames, one screen per PR: Activity (`ledger`), Entry (`detail`), New entry (`transaction`), Your circles (`hub`), My details (`profile`), and `Void*` → `Reverse*`. Phases 4–5 are open. The finding tables below still describe the state at `cbb2ae0`.
+- **Phase 3, N2 renames, started:** Home is renamed (`screens/home`, `Home*`, `ScreenRoute.Home`, `NavigateToHome`) on branch `refactor/rename-home`, and Activity (`screens/activity`, `Activity*`, `ScreenRoute.Activity`) on branch `refactor/rename-activity`. `LedgerCsvGenerator` keeps its name: it is the data layer's export, not the screen.
+- **Still open in Phase 3:** the other N2 renames, one screen per PR: Entry (`detail`), New entry (`transaction`), Your circles (`hub`), My details (`profile`), and `Void*` → `Reverse*`. Phases 4–5 are open. The finding tables below still describe the state at `cbb2ae0`.
 
 ---
 
