@@ -28,5 +28,5 @@ sealed interface AuthUiAction : UiAction {
 
 sealed interface AuthUiEffect : UiEffect {
     data object NavigateToHub : AuthUiEffect
-    data class NavigateToDashboard(val fundId: String) : AuthUiEffect
+    data class NavigateToHome(val fundId: String) : AuthUiEffect
 }

@@ -174,7 +174,7 @@ class AuthViewModelTest {
             testDispatcher.scheduler.advanceUntilIdle()
 
             val effect = awaitItem()
-            assertThat(effect).isEqualTo(AuthUiEffect.NavigateToDashboard("fund-circle-888"))
+            assertThat(effect).isEqualTo(AuthUiEffect.NavigateToHome("fund-circle-888"))
             expectNoEvents()
         }
 
@@ -243,7 +243,7 @@ class AuthViewModelTest {
         testVm.uiEffect.test {
             testDispatcher.scheduler.advanceUntilIdle()
             val effect = awaitItem()
-            assertThat(effect).isEqualTo(AuthUiEffect.NavigateToDashboard("fund-active-999"))
+            assertThat(effect).isEqualTo(AuthUiEffect.NavigateToHome("fund-active-999"))
             expectNoEvents()
         }
 

@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.dashboard
+package com.fundcircle.app.presentation.screens.home
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween

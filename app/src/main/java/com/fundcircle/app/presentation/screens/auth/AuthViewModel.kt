@@ -31,7 +31,7 @@ class AuthViewModel @Inject constructor(
             if (initialSession != null) {
                 val activeCircleId = initialSession.activeCircleId ?: getActiveCircleUseCase()
                 if (!activeCircleId.isNullOrBlank()) {
-                    sendEffect(AuthUiEffect.NavigateToDashboard(activeCircleId))
+                    sendEffect(AuthUiEffect.NavigateToHome(activeCircleId))
                 } else {
                     sendEffect(AuthUiEffect.NavigateToHub)
                 }
@@ -82,7 +82,7 @@ class AuthViewModel @Inject constructor(
                     setState { copy(isLoading = false, currentUser = session) }
                     val activeCircleId = session.activeCircleId ?: getActiveCircleUseCase()
                     if (!activeCircleId.isNullOrBlank()) {
-                        sendEffect(AuthUiEffect.NavigateToDashboard(activeCircleId))
+                        sendEffect(AuthUiEffect.NavigateToHome(activeCircleId))
                     } else {
                         sendEffect(AuthUiEffect.NavigateToHub)
                     }

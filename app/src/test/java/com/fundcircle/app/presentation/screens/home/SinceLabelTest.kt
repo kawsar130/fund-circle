@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.dashboard
+package com.fundcircle.app.presentation.screens.home
 
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText

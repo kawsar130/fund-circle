@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.dashboard
+package com.fundcircle.app.presentation.screens.home
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -40,7 +40,7 @@ import kotlinx.coroutines.launch
  * in, so the same entries stay marked new for as long as this Home is open.
  */
 @HiltViewModel
-class DashboardViewModel @Inject constructor(
+class HomeViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val observeCircleUseCase: ObserveCircleUseCase,
     private val observeRecentTransactionsUseCase: ObserveRecentTransactionsUseCase,
@@ -51,9 +51,9 @@ class DashboardViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val setActiveCircleUseCase: SetActiveCircleUseCase,
     private val clock: Clock
-) : BaseViewModel<DashboardUiState, DashboardUiAction, DashboardUiEffect>(DashboardUiState()) {
+) : BaseViewModel<HomeUiState, HomeUiAction, HomeUiEffect>(HomeUiState()) {
 
-    val fundId: String = savedStateHandle.toRoute<ScreenRoute.Dashboard>().fundId
+    val fundId: String = savedStateHandle.toRoute<ScreenRoute.Home>().fundId
 
     private var homeJob: Job? = null
 
@@ -143,18 +143,18 @@ class DashboardViewModel @Inject constructor(
         else -> toUiText(fallback = R.string.home_error_loading)
     }
 
-    override fun onAction(action: DashboardUiAction) {
+    override fun onAction(action: HomeUiAction) {
         when (action) {
-            DashboardUiAction.Refresh -> observeHome()
-            DashboardUiAction.LeftHome -> signedInUserId?.let { lastVisitRepository.markVisited(fundId, it, clock.now()) }
-            is DashboardUiAction.OpenEntry -> sendEffect(DashboardUiEffect.NavigateToEntry(fundId, action.txId, action.isExpense))
-            DashboardUiAction.AddEntry -> if (uiState.value.canAddEntries) sendEffect(DashboardUiEffect.OpenAddEntry(fundId))
-            DashboardUiAction.OpenAllActivity -> sendEffect(DashboardUiEffect.NavigateToActivity(fundId))
-            DashboardUiAction.OpenMembers -> sendEffect(DashboardUiEffect.NavigateToMembers(fundId))
-            DashboardUiAction.OpenSettings -> sendEffect(DashboardUiEffect.NavigateToSettings(fundId))
-            DashboardUiAction.GoBack -> sendEffect(DashboardUiEffect.NavigateBack)
-            DashboardUiAction.DismissError -> setState { copy(errorMessage = null) }
-            DashboardUiAction.ReturnedToHome -> setState { copy(now = clock.now()) }
+            HomeUiAction.Refresh -> observeHome()
+            HomeUiAction.LeftHome -> signedInUserId?.let { lastVisitRepository.markVisited(fundId, it, clock.now()) }
+            is HomeUiAction.OpenEntry -> sendEffect(HomeUiEffect.NavigateToEntry(fundId, action.txId, action.isExpense))
+            HomeUiAction.AddEntry -> if (uiState.value.canAddEntries) sendEffect(HomeUiEffect.OpenAddEntry(fundId))
+            HomeUiAction.OpenAllActivity -> sendEffect(HomeUiEffect.NavigateToActivity(fundId))
+            HomeUiAction.OpenMembers -> sendEffect(HomeUiEffect.NavigateToMembers(fundId))
+            HomeUiAction.OpenSettings -> sendEffect(HomeUiEffect.NavigateToSettings(fundId))
+            HomeUiAction.GoBack -> sendEffect(HomeUiEffect.NavigateBack)
+            HomeUiAction.DismissError -> setState { copy(errorMessage = null) }
+            HomeUiAction.ReturnedToHome -> setState { copy(now = clock.now()) }
         }
     }
 

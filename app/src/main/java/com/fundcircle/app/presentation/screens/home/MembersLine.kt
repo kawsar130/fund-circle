@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.dashboard
+package com.fundcircle.app.presentation.screens.home
 
 import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.presentation.common.extractInitials

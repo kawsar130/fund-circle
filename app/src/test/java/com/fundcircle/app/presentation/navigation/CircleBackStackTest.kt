@@ -33,7 +33,7 @@ class CircleBackStackTest {
             graph = createGraph(startDestination = ScreenRoute.Welcome) {
                 composable<ScreenRoute.Welcome> {}
                 composable<ScreenRoute.CircleHub> {}
-                composable<ScreenRoute.Dashboard> {}
+                composable<ScreenRoute.Home> {}
                 composable<ScreenRoute.MembersRoster> {}
                 composable<ScreenRoute.MemberDetail> {}
                 composable<ScreenRoute.TransactionsLedger> {}
@@ -47,7 +47,7 @@ class CircleBackStackTest {
     /** Route classes on the back stack, bottom first, ignoring the graph node itself. */
     private fun stack(): List<KClass<out ScreenRoute>> {
         val routes = listOf(
-            ScreenRoute.Welcome::class, ScreenRoute.CircleHub::class, ScreenRoute.Dashboard::class,
+            ScreenRoute.Welcome::class, ScreenRoute.CircleHub::class, ScreenRoute.Home::class,
             ScreenRoute.MembersRoster::class, ScreenRoute.MemberDetail::class, ScreenRoute.TransactionsLedger::class,
             ScreenRoute.TransactionDetail::class, ScreenRoute.Settings::class
         )
@@ -57,10 +57,10 @@ class CircleBackStackTest {
     }
 
     @Test
-    fun rememberedCircleOnLaunch_putsTheHubUnderTheDashboard() {
+    fun rememberedCircleOnLaunch_putsTheHubUnderHome() {
         CircleNavigation.openRememberedCircle(navController, fundId)
 
-        assertThat(stack()).containsExactly(ScreenRoute.CircleHub::class, ScreenRoute.Dashboard::class).inOrder()
+        assertThat(stack()).containsExactly(ScreenRoute.CircleHub::class, ScreenRoute.Home::class).inOrder()
 
         assertThat(navController.popBackStack()).isTrue()
         assertThat(stack()).containsExactly(ScreenRoute.CircleHub::class)
@@ -72,11 +72,11 @@ class CircleBackStackTest {
         navController.navigate(ScreenRoute.MembersRoster(fundId))
 
         assertThat(stack()).containsExactly(
-            ScreenRoute.CircleHub::class, ScreenRoute.Dashboard::class, ScreenRoute.MembersRoster::class
+            ScreenRoute.CircleHub::class, ScreenRoute.Home::class, ScreenRoute.MembersRoster::class
         ).inOrder()
 
         navController.popBackStack()
-        assertThat(stack().last()).isEqualTo(ScreenRoute.Dashboard::class)
+        assertThat(stack().last()).isEqualTo(ScreenRoute.Home::class)
         navController.popBackStack()
         assertThat(stack()).containsExactly(ScreenRoute.CircleHub::class)
         // Back from Your circles has nowhere to go, so the activity finishes (the app closes).
@@ -96,7 +96,7 @@ class CircleBackStackTest {
 
     @Test
     fun switchFundCircle_fromTheHubPath_alsoLeavesASingleHub() {
-        // Opened from the Hub (not a remembered launch): Welcome -> Hub -> Dashboard -> Settings.
+        // Opened from the Hub (not a remembered launch): Welcome -> Hub -> Home -> Settings.
         navController.navigate(ScreenRoute.CircleHub) { popUpTo(ScreenRoute.Welcome) { inclusive = true } }
         CircleNavigation.openCircle(navController, fundId)
         navController.navigate(ScreenRoute.Settings(fundId))
@@ -115,8 +115,8 @@ class CircleBackStackTest {
 
         CircleNavigation.openCircle(navController, otherFundId)
 
-        assertThat(stack()).containsExactly(ScreenRoute.CircleHub::class, ScreenRoute.Dashboard::class).inOrder()
-        val home = checkNotNull(navController.currentBackStackEntry).toRoute<ScreenRoute.Dashboard>()
+        assertThat(stack()).containsExactly(ScreenRoute.CircleHub::class, ScreenRoute.Home::class).inOrder()
+        val home = checkNotNull(navController.currentBackStackEntry).toRoute<ScreenRoute.Home>()
         assertThat(home.fundId).isEqualTo(otherFundId)
     }
 
@@ -133,13 +133,13 @@ class CircleBackStackTest {
         navController.navigate(ScreenRoute.TransactionDetail(fundId, "d1", isExpense = false))
 
         assertThat(stack()).containsExactly(
-            ScreenRoute.CircleHub::class, ScreenRoute.Dashboard::class,
+            ScreenRoute.CircleHub::class, ScreenRoute.Home::class,
             ScreenRoute.TransactionsLedger::class, ScreenRoute.TransactionDetail::class
         ).inOrder()
         navController.popBackStack()
         assertThat(stack().last()).isEqualTo(ScreenRoute.TransactionsLedger::class)
         navController.popBackStack()
-        assertThat(stack().last()).isEqualTo(ScreenRoute.Dashboard::class)
+        assertThat(stack().last()).isEqualTo(ScreenRoute.Home::class)
     }
 
     @Test
@@ -149,13 +149,13 @@ class CircleBackStackTest {
         navController.navigate(ScreenRoute.MemberDetail(fundId, "u2"))
 
         assertThat(stack()).containsExactly(
-            ScreenRoute.CircleHub::class, ScreenRoute.Dashboard::class,
+            ScreenRoute.CircleHub::class, ScreenRoute.Home::class,
             ScreenRoute.MembersRoster::class, ScreenRoute.MemberDetail::class
         ).inOrder()
         navController.popBackStack()
         assertThat(stack().last()).isEqualTo(ScreenRoute.MembersRoster::class)
         navController.popBackStack()
-        assertThat(stack().last()).isEqualTo(ScreenRoute.Dashboard::class)
+        assertThat(stack().last()).isEqualTo(ScreenRoute.Home::class)
     }
 
     @Test

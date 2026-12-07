@@ -253,7 +253,7 @@ class CircleHubViewModelTest {
             viewModel.onAction(CircleHubUiAction.CircleSelected("circle-2"))
 
             val effect = awaitItem()
-            assertThat(effect).isEqualTo(CircleHubUiEffect.NavigateToDashboard("circle-2"))
+            assertThat(effect).isEqualTo(CircleHubUiEffect.NavigateToHome("circle-2"))
             coVerify(exactly = 1) { setActiveCircleUseCase("circle-2") }
         }
     }

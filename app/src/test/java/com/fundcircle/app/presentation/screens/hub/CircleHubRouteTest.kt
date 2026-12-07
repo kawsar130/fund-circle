@@ -60,7 +60,7 @@ class CircleHubRouteTest {
         val opened = mutableListOf<String>()
         rule.setContent {
             FundCircleTheme(darkTheme = false) {
-                CircleHubRoute(onNavigateToDashboard = { opened += it }, onNavigateToCreateCircle = {}, viewModel = viewModel)
+                CircleHubRoute(onNavigateToHome = { opened += it }, onNavigateToCreateCircle = {}, viewModel = viewModel)
             }
         }
         rule.waitForIdle()

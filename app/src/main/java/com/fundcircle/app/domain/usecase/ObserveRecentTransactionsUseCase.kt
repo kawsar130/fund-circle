@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
 /**
- * Use case to observe the most recent transactions for a circle's home dashboard.
+ * Use case to observe the most recent transactions for a circle's Home.
  * Invariant 2: This use case is strictly for recent transaction feed presentation.
  * Parent totals (recordedBalance, totalDeposits, totalExpenses) are read O(1) from ObserveCircleUseCase.
  */

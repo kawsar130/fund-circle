@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.dashboard
+package com.fundcircle.app.presentation.screens.home
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -33,7 +33,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
-class DashboardScreenTest {
+class HomeScreenTest {
 
     @get:Rule
     val rule = createComposeRule()
@@ -66,16 +66,16 @@ class DashboardScreenTest {
         isAdmin: Boolean = false,
         circle: FundCircle = this.circle,
         isOffline: Boolean = false
-    ) = DashboardUiState(
+    ) = HomeUiState(
         isLoading = false, circle = circle, entries = entries, lastVisit = lastVisit,
         membersLine = MembersLineContent(listOf("NA", "RU", "TH", "FI"), count = 5),
         selfEmail = "ka@x.com", isOffline = isOffline, isAdmin = isAdmin, now = now
     )
 
-    private val actions = mutableListOf<DashboardUiAction>()
+    private val actions = mutableListOf<HomeUiAction>()
 
-    private fun show(state: DashboardUiState) {
-        rule.setContent { FundCircleTheme(darkTheme = false) { DashboardScreen(state = state, onAction = { actions += it }) } }
+    private fun show(state: HomeUiState) {
+        rule.setContent { FundCircleTheme(darkTheme = false) { HomeScreen(state = state, onAction = { actions += it }) } }
     }
 
     @Test
@@ -112,7 +112,7 @@ class DashboardScreenTest {
     fun moreNewThanShown_offersSeeAllInActivity() {
         show(state(entries = HomeEntries(sinceLastVisit = listOf(mine), hasMoreSinceLastVisit = true), lastVisit = thursday))
         rule.onNodeWithText("See all in Activity").performScrollTo().performClick()
-        assertThat(actions).contains(DashboardUiAction.OpenAllActivity)
+        assertThat(actions).contains(HomeUiAction.OpenAllActivity)
     }
 
     @Test
@@ -147,7 +147,7 @@ class DashboardScreenTest {
         // One way to add, not two: the floating button hides while the empty state offers it.
         rule.onAllNodesWithText("Add entry").assertCountEquals(0)
         rule.onNodeWithText("Add the first entry").performClick()
-        assertThat(actions).contains(DashboardUiAction.AddEntry)
+        assertThat(actions).contains(HomeUiAction.AddEntry)
     }
 
     @Test
@@ -167,10 +167,10 @@ class DashboardScreenTest {
         rule.onNodeWithText("Nasrin Akter", substring = true).performScrollTo().performClick()
 
         assertThat(actions).containsAtLeast(
-            DashboardUiAction.OpenMembers,
-            DashboardUiAction.GoBack,
-            DashboardUiAction.OpenSettings,
-            DashboardUiAction.OpenEntry(txId = "d2", isExpense = false)
+            HomeUiAction.OpenMembers,
+            HomeUiAction.GoBack,
+            HomeUiAction.OpenSettings,
+            HomeUiAction.OpenEntry(txId = "d2", isExpense = false)
         ).inOrder()
     }
 
@@ -197,7 +197,7 @@ class DashboardScreenTest {
         rule.onNodeWithText("86,500", substring = true).assertExists()
         rule.onNodeWithText("Could not reach the server").assertExists()
         rule.onNodeWithText("Try again").performClick()
-        assertThat(actions).contains(DashboardUiAction.Refresh)
+        assertThat(actions).contains(HomeUiAction.Refresh)
     }
 
     @Test
@@ -236,7 +236,7 @@ class DashboardScreenTest {
     @Test
     fun loading_isQuiet_noSpinner() {
         // Spec 10: quiet loading, not a spinner in the middle of the screen.
-        show(DashboardUiState(isLoading = true, circle = null))
+        show(HomeUiState(isLoading = true, circle = null))
         rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).assertCountEquals(0)
     }
 }

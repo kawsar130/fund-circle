@@ -1,7 +1,7 @@
 package com.fundcircle.app.domain.model
 
 /**
- * Unified ledger item representing a transaction for Dashboard recent activities and ledgers.
+ * Unified ledger item representing a transaction for Home's recent entries and Activity.
  * Invariant 1: Financial amounts are 64-bit Long integers >= 1. Zero Double or Float.
  * Invariant 4: isVoid marks reversed transactions without deleting them.
  */

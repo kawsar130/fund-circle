@@ -113,7 +113,7 @@ class CircleHubViewModel @Inject constructor(
     private fun handleCircleSelected(fundId: String) {
         viewModelScope.launch {
             setActiveCircleUseCase(fundId)
-            sendEffect(CircleHubUiEffect.NavigateToDashboard(fundId))
+            sendEffect(CircleHubUiEffect.NavigateToHome(fundId))
         }
     }
 

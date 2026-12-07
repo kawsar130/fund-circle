@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.dashboard
+package com.fundcircle.app.presentation.screens.home
 
 import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat

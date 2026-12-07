@@ -7,13 +7,13 @@ import androidx.navigation.NavOptionsBuilder
  * Back-stack moves shared by the nav graph. They keep one rule: inside a circle, system
  * Back ends at the Circle Hub, and Back from the Hub leaves the app.
  *
- *   Hub -> Dashboard -> circle screens (Activity, Members, Settings) -> detail screens
+ *   Hub -> Home -> circle screens (Activity, Members, Settings) -> detail screens
  */
 internal object CircleNavigation {
 
     /**
-     * Cold start with a remembered circle: open its dashboard with the Hub underneath, so
-     * Back from the dashboard lands on the Hub instead of closing the app.
+     * Cold start with a remembered circle: open its Home with the Hub underneath, so
+     * Back from Home lands on the Hub instead of closing the app.
      */
     fun openRememberedCircle(navController: NavController, fundId: String) {
         navController.navigate(ScreenRoute.CircleHub) {
@@ -28,7 +28,7 @@ internal object CircleNavigation {
         fundId: String,
         builder: NavOptionsBuilder.() -> Unit = {}
     ) {
-        navController.navigate(ScreenRoute.Dashboard(fundId = fundId), builder)
+        navController.navigate(ScreenRoute.Home(fundId = fundId), builder)
     }
 
     /** "Switch Fund Circle": leave the circle and show a single Hub at the root. */

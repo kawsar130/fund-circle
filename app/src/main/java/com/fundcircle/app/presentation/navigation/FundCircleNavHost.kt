@@ -10,7 +10,7 @@ import androidx.navigation.compose.rememberNavController
 import com.fundcircle.app.presentation.screens.account.DeleteAccountRoute
 import com.fundcircle.app.presentation.screens.auth.AuthScreen
 import com.fundcircle.app.presentation.screens.create.CreateCircleRoute
-import com.fundcircle.app.presentation.screens.dashboard.DashboardRoute
+import com.fundcircle.app.presentation.screens.home.HomeRoute
 import com.fundcircle.app.presentation.screens.detail.TransactionDetailRoute
 import com.fundcircle.app.presentation.screens.hub.CircleHubRoute
 import com.fundcircle.app.presentation.screens.ledger.TransactionsLedgerRoute
@@ -45,7 +45,7 @@ fun FundCircleNavHost(
                         popUpTo(ScreenRoute.Welcome) { inclusive = true }
                     }
                 },
-                onNavigateToDashboard = { fundId ->
+                onNavigateToHome = { fundId ->
                     onAccountDeletedSeen()
                     CircleNavigation.openRememberedCircle(navController, fundId)
                 }
@@ -54,7 +54,7 @@ fun FundCircleNavHost(
 
         composable<ScreenRoute.CircleHub> {
             CircleHubRoute(
-                onNavigateToDashboard = { fundId ->
+                onNavigateToHome = { fundId ->
                     CircleNavigation.openCircle(navController, fundId)
                 },
                 onNavigateToCreateCircle = {
@@ -79,7 +79,7 @@ fun FundCircleNavHost(
 
         composable<ScreenRoute.CreateCircle> {
             CreateCircleRoute(
-                onNavigateToDashboard = { fundId ->
+                onNavigateToHome = { fundId ->
                     CircleNavigation.openCircle(navController, fundId) {
                         popUpTo(ScreenRoute.CircleHub) { inclusive = false }
                     }
@@ -90,8 +90,8 @@ fun FundCircleNavHost(
             )
         }
 
-        composable<ScreenRoute.Dashboard> {
-            DashboardRoute(
+        composable<ScreenRoute.Home> {
+            HomeRoute(
                 onNavigateToActivity = { fundId -> navController.navigate(ScreenRoute.TransactionsLedger(fundId = fundId)) },
                 onNavigateToEntry = { fundId, txId, isExpense ->
                     navController.navigate(ScreenRoute.TransactionDetail(fundId = fundId, txId = txId, isExpense = isExpense))

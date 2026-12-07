@@ -120,7 +120,7 @@ class StringNamesTest {
             Family("sign_in_", "auth"),
             Family("hub_", "hub"),
             Family("delete_account_", "account"),
-            Family("home_", "dashboard"),
+            Family("home_", "home"),
             Family("activity_", "ledger"),
             Family("export_", "ledger"),
             Family("filters_", "ledger"),

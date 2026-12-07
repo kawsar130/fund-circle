@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.Flow
  */
 interface TransactionRepository {
     /**
-     * Observes the most recent transactions for the Home Dashboard.
+     * Observes the most recent transactions for Home.
      * Invariant 2: Aggregates are not calculated here (they are read O(1) from the parent circle).
      * Invariant 4: Reversed transactions (isVoid == true) are included.
      */

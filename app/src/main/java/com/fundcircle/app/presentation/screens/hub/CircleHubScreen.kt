@@ -59,7 +59,7 @@ import com.fundcircle.app.presentation.theme.FundCircleType
 
 @Composable
 fun CircleHubRoute(
-    onNavigateToDashboard: (String) -> Unit,
+    onNavigateToHome: (String) -> Unit,
     onNavigateToCreateCircle: () -> Unit,
     modifier: Modifier = Modifier,
     onNavigateToAuth: () -> Unit = {},
@@ -71,7 +71,7 @@ fun CircleHubRoute(
 
     CollectEffects(viewModel.uiEffect) { effect ->
         when (effect) {
-            is CircleHubUiEffect.NavigateToDashboard -> onNavigateToDashboard(effect.fundId)
+            is CircleHubUiEffect.NavigateToHome -> onNavigateToHome(effect.fundId)
             is CircleHubUiEffect.NavigateToCreateCircle -> onNavigateToCreateCircle()
             is CircleHubUiEffect.NavigateToAuth -> onNavigateToAuth()
             CircleHubUiEffect.NavigateToDeleteAccount -> onNavigateToDeleteAccount()
