@@ -117,10 +117,9 @@ Dependencies flow `presentation → domain ← data`. `core` may be used by all 
 - **Writes** always go through a use case. **Reads** may come from a repository's `observe*` method.
 - Failures are reported as `Result.failure(FundCircleError.…)`. Domain code never throws a raw `IllegalStateException` for a business rule.
 
-These rules are tests: [ArchitectureTest.kt](app/src/test/java/com/fundcircle/app/architecture/ArchitectureTest.kt) checks the imports of each layer, `BaseViewModel` and a Contract for every ViewModel, `operator fun invoke` on every use case, no floating-point money, `Clock` for the time, that presentation never shows `Throwable.message`, that effect handlers never wait on a snackbar, that presentation never depends on the repositories that write circle data, and the data layer's single schema, listener helpers and error mapping. Where code breaks a rule today, the test has an allow-list that may **only shrink**: a new violation fails the build, and so does an entry that has been fixed and not removed. Never add an entry to make a test pass.
+These rules are tests: [ArchitectureTest.kt](app/src/test/java/com/fundcircle/app/architecture/ArchitectureTest.kt) checks the imports of each layer, `BaseViewModel` and a Contract for every ViewModel, `operator fun invoke` on every use case, no floating-point money, `Clock` for the time, that presentation never shows `Throwable.message`, one way to collect effects, show messages, read route arguments and track the offline flag, that presentation never depends on the repositories that write circle data, and the data layer's single schema, listener helpers and error mapping. Where code breaks a rule today, the test has an allow-list that may **only shrink**: a new violation fails the build, and so does an entry that has been fixed and not removed. Never add an entry to make a test pass.
 
-**Known violations.** Don't copy them; each is tracked in [the audit](docs/audits/2026-12-06-agentic-readiness-audit.md):
-- Effects are collected 4 ways and route arguments are read 3 ways (N3).
+**Known violations.** None in the layer rules. The audit tracks the debt that is left (strings, naming, test fixtures): [the audit](docs/audits/2026-12-06-agentic-readiness-audit.md).
 
 ---
 
@@ -130,11 +129,11 @@ These rules are tests: [ArchitectureTest.kt](app/src/test/java/com/fundcircle/ap
 
 Model it on **Settings** (`presentation/screens/settings/`):
 1. `XContract.kt`: `data class XUiState : UiState`, `sealed interface XUiAction : UiAction`, `sealed interface XUiEffect : UiEffect`.
-2. `XViewModel.kt`: `@HiltViewModel class XViewModel @Inject constructor(…, savedStateHandle: SavedStateHandle) : BaseViewModel<…>(XUiState())`. Read the route argument the way `SettingsViewModel` does: `savedStateHandle.get<String>(KEY_FUND_ID) ?: runCatching { savedStateHandle.toRoute<ScreenRoute.X>().fundId }.getOrNull()`. Observe `NetworkMonitor` and set `isOffline`. Map failures to words with your screen's specific cases first, then `error.toUiText(fallback = R.string.x_error_loading)` (`presentation/common/ErrorText.kt`).
-3. `XScreen.kt`: a stateful `XRoute(viewModel = hiltViewModel(), onNavigate… )` plus a stateless `XScreen(state, onAction)`. Collect effects in `LaunchedEffect(viewModel.uiEffect)`, and **launch snackbars with `scope.launch { … }`** so navigation never waits behind them.
+2. `XViewModel.kt`: `@HiltViewModel class XViewModel @Inject constructor(…, savedStateHandle: SavedStateHandle) : BaseViewModel<…>(XUiState())`. Read the route only as `savedStateHandle.toRoute<ScreenRoute.X>()`: no `KEY_*` names and no `Init` action. A sheet is not a route, so the screen that opens it passes the circle in an `Open` action. Set the offline flag with `observeConnectivity(networkMonitor) { offline -> copy(isOffline = offline) }`. Map failures to words with your screen's specific cases first, then `error.toUiText(fallback = R.string.x_error_loading)` (`presentation/common/ErrorText.kt`).
+3. `XScreen.kt`: a stateful `XRoute(onNavigate…, viewModel = hiltViewModel())` that takes no route arguments, plus a stateless `XScreen(state, onAction)`. Carry out effects with `CollectEffects(viewModel.uiEffect) { effect -> … }`. If the screen shows messages, use `val messages = rememberScreenMessages()`, wrap the screen in `ScreenWithSnackbar(messages) { … }`, and show each message with `messages.show(text)`, which never holds up the effects behind it.
 4. Add a `@Serializable` entry to `ScreenRoute.kt` and a `composable<ScreenRoute.X>` to `FundCircleNavHost.kt`. If the back stack changes, update `CircleNavigation.kt` and `CircleBackStackTest`.
 5. Add strings to `strings.xml` with the screen's prefix. Shared words go under `common_*`; don't reuse another screen's `home_*` string.
-6. Add tests: `XViewModelTest` (MockK, Turbine, `Dispatchers.setMain`), a Robolectric `XScreenTest`, and a Roborazzi capture saved to `"$SCREENSHOTS/x_light.png"`. Record it with `./gradlew recordRoborazziDebug` and commit the image.
+6. Add tests: `XViewModelTest` (MockK, Turbine, `Dispatchers.setMain`; run it with `RobolectricTestRunner` and build the handle as `SavedStateHandle(route = ScreenRoute.X(…))`, because `toRoute` needs a real `Bundle`), a Robolectric `XScreenTest`, and a Roborazzi capture saved to `"$SCREENSHOTS/x_light.png"`. Record it with `./gradlew recordRoborazziDebug` and commit the image.
 
 ### Add a write (anything that changes Firestore)
 

@@ -124,12 +124,43 @@ class ArchitectureTest {
     )
 
     @Test
-    fun effectHandlersNeverWaitOnSnackbars() = assertViolatorsAre(
-        rule = "in an effect handler, launch the snackbar (scope.launch { showSnackbar(...) }); " +
-            "showSnackbar suspends until the message goes, so effects queued behind it (Back, navigation) run late",
-        violators = files.inLayer("presentation").filter { file ->
-            BLOCKING_SNACKBAR.containsMatchIn(file.text)
+    fun effectsAreCollectedWithCollectEffects() = assertViolatorsAre(
+        rule = "carry out a ViewModel's effects with CollectEffects(viewModel.uiEffect) { … } (presentation/common/CollectEffects.kt), " +
+            "not LaunchedEffect + collect or repeatOnLifecycle",
+        violators = files.inLayer("presentation")
+            .filter { it.path.relative() != "presentation/common/CollectEffects.kt" }
+            .filter { file -> EFFECT_COLLECTION.containsMatchIn(file.text) },
+        allowed = emptySet(),
+    )
+
+    @Test
+    fun screensShowMessagesThroughScreenWithSnackbar() = assertViolatorsAre(
+        rule = "a screen shows messages with rememberScreenMessages() and ScreenWithSnackbar (presentation/components/ScreenWithSnackbar.kt); " +
+            "messages.show(...) never holds up the effects behind it",
+        violators = files.inLayer("presentation/screens").filter { file ->
+            SNACKBAR_PLUMBING.containsMatchIn(file.text)
         },
+        allowed = emptySet(),
+    )
+
+    @Test
+    fun routeArgumentsAreReadWithToRouteInTheViewModel() = assertViolatorsAre(
+        rule = "a ViewModel reads its route with savedStateHandle.toRoute<ScreenRoute.X>(); no keys, no Init actions, " +
+            "and route composables take no route arguments",
+        violators = files.inLayer("presentation").filter { file ->
+            ROUTE_ARGUMENT_BY_KEY.containsMatchIn(file.text) ||
+                INIT_ACTION.containsMatchIn(file.text) ||
+                (!file.name.endsWith("ViewModel") && file.text.contains(".toRoute<"))
+        },
+        allowed = emptySet(),
+    )
+
+    @Test
+    fun onlyBaseViewModelObservesConnectivity() = assertViolatorsAre(
+        rule = "set the offline flag with observeConnectivity(networkMonitor) { copy(isOffline = it) } from BaseViewModel",
+        violators = files.inLayer("presentation")
+            .filter { it.path.relative() != "presentation/common/BaseViewModel.kt" }
+            .filter { it.text.contains(".isOnline") },
         allowed = emptySet(),
     )
 
@@ -214,8 +245,17 @@ class ArchitectureTest {
             """(collection|collectionGroup|document|whereEqualTo|whereArrayContains|whereGreaterThan|orderBy|getString|getLong|getBoolean)\("|"[A-Za-z_]+" to """
         )
 
-        /** A `when` branch on an effect (`is XUiEffect.Y ->`) that calls showSnackbar directly instead of launching it. */
-        val BLOCKING_SNACKBAR = Regex("""UiEffect\.\w+\s*->\s*\w*[sS]nackbar\w*\.showSnackbar\(""")
+        /** `viewModel.uiEffect.collect`, `effects.collect`, or a hand-made lifecycle-aware collector. */
+        val EFFECT_COLLECTION = Regex("""\w*[eE]ffects?\.collect\b|repeatOnLifecycle""")
+
+        /** A screen holding its own snackbar host or calling showSnackbar (which suspends) itself. */
+        val SNACKBAR_PLUMBING = Regex("""SnackbarHostState|SnackbarHost\(|showSnackbar\(""")
+
+        /** `savedStateHandle["fundId"]`, `savedStateHandle.get<String>(KEY_FUND_ID)`, or a `KEY_…` constant. */
+        val ROUTE_ARGUMENT_BY_KEY = Regex("""savedStateHandle\s*(\[|\.get\b)|const val KEY_\w+""")
+
+        /** A route screen told its arguments by an action instead of reading its route. */
+        val INIT_ACTION = Regex("""data class Init(ialize)?\(""")
 
         /** `error.message`, `e.message`, `throwable.message` and the like, or a bare `message?.` fallback. */
         val THROWABLE_MESSAGE = Regex("""\b(error|e|t|throwable|exception|cause|failure)\.message\b|^\s*else -> message\?""", RegexOption.MULTILINE)
