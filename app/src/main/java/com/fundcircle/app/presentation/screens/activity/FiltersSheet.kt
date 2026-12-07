@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.ledger
+package com.fundcircle.app.presentation.screens.activity
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -40,10 +40,10 @@ import com.fundcircle.app.presentation.theme.DesignTokens
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FiltersSheet(filters: ActivityFilters, onAction: (LedgerUiAction) -> Unit) {
+fun FiltersSheet(filters: ActivityFilters, onAction: (ActivityUiAction) -> Unit) {
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     ModalBottomSheet(
-        onDismissRequest = { onAction(LedgerUiAction.CloseFilters) },
+        onDismissRequest = { onAction(ActivityUiAction.CloseFilters) },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = DesignTokens.SheetShape,
         containerColor = MaterialTheme.colorScheme.background
@@ -52,10 +52,10 @@ fun FiltersSheet(filters: ActivityFilters, onAction: (LedgerUiAction) -> Unit) {
         FiltersContent(filters = filters, onAction = onAction, onPickDates = { showDatePicker = true })
     }
     if (showDatePicker) {
-        LedgerDateRangePickerDialog(
+        ActivityDateRangePickerDialog(
             initialRange = filters.dateRange,
             onApply = { range ->
-                onAction(LedgerUiAction.FilterByDateRange(range))
+                onAction(ActivityUiAction.FilterByDateRange(range))
                 showDatePicker = false
             },
             onDismiss = { showDatePicker = false }
@@ -65,7 +65,7 @@ fun FiltersSheet(filters: ActivityFilters, onAction: (LedgerUiAction) -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FiltersContent(filters: ActivityFilters, onAction: (LedgerUiAction) -> Unit, onPickDates: () -> Unit) {
+private fun FiltersContent(filters: ActivityFilters, onAction: (ActivityUiAction) -> Unit, onPickDates: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -74,7 +74,7 @@ private fun FiltersContent(filters: ActivityFilters, onAction: (LedgerUiAction) 
     ) {
         SheetBar(
             title = stringResource(R.string.filters_title),
-            trailing = { TopBarTextAction(text = stringResource(R.string.filters_done), onClick = { onAction(LedgerUiAction.CloseFilters) }) }
+            trailing = { TopBarTextAction(text = stringResource(R.string.filters_done), onClick = { onAction(ActivityUiAction.CloseFilters) }) }
         )
         Panel {
             FieldRow(label = stringResource(R.string.filters_date), value = dateText(filters.dateRange), onClick = onPickDates)
@@ -82,31 +82,31 @@ private fun FiltersContent(filters: ActivityFilters, onAction: (LedgerUiAction) 
 
         PanelLabel(text = stringResource(R.string.filters_method), modifier = Modifier.padding(top = 12.dp))
         ChipFlow {
-            Chip(stringResource(R.string.filters_any), selected = filters.method == null, onClick = { onAction(LedgerUiAction.FilterByPaymentMethod(null)) })
+            Chip(stringResource(R.string.filters_any), selected = filters.method == null, onClick = { onAction(ActivityUiAction.FilterByPaymentMethod(null)) })
             PaymentMethod.entries.forEach { method ->
                 Chip(
                     text = method.asUiText().asString(),
                     selected = filters.method == method,
-                    onClick = { onAction(LedgerUiAction.FilterByPaymentMethod(method)) }
+                    onClick = { onAction(ActivityUiAction.FilterByPaymentMethod(method)) }
                 )
             }
         }
 
         PanelLabel(text = stringResource(R.string.filters_category), modifier = Modifier.padding(top = 12.dp))
         ChipFlow {
-            Chip(stringResource(R.string.filters_any), selected = filters.category == null, onClick = { onAction(LedgerUiAction.FilterByCategory(null)) })
+            Chip(stringResource(R.string.filters_any), selected = filters.category == null, onClick = { onAction(ActivityUiAction.FilterByCategory(null)) })
             ExpenseCategory.entries.forEach { category ->
                 Chip(
                     text = category.asUiText().asString(),
                     selected = filters.category == category,
-                    onClick = { onAction(LedgerUiAction.FilterByCategory(category)) }
+                    onClick = { onAction(ActivityUiAction.FilterByCategory(category)) }
                 )
             }
         }
 
         if (filters.isAnyOn) {
             Panel(modifier = Modifier.padding(top = 20.dp)) {
-                LinkRow(text = stringResource(R.string.activity_clear_filters), onClick = { onAction(LedgerUiAction.ClearFilters) })
+                LinkRow(text = stringResource(R.string.activity_clear_filters), onClick = { onAction(ActivityUiAction.ClearFilters) })
             }
         }
     }
@@ -125,7 +125,7 @@ private fun ChipFlow(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun dateText(range: LedgerDateRange?): String = when {
+private fun dateText(range: ActivityDateRange?): String = when {
     range == null -> stringResource(R.string.filters_date_any)
     range.isSingleDay -> formatPickerDay(range.startUtcDay)
     else -> stringResource(R.string.filters_date_range, formatPickerDay(range.startUtcDay), formatPickerDay(range.endUtcDay))

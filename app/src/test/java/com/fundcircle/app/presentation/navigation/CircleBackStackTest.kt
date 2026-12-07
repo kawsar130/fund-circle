@@ -36,7 +36,7 @@ class CircleBackStackTest {
                 composable<ScreenRoute.Home> {}
                 composable<ScreenRoute.MembersRoster> {}
                 composable<ScreenRoute.MemberDetail> {}
-                composable<ScreenRoute.TransactionsLedger> {}
+                composable<ScreenRoute.Activity> {}
                 composable<ScreenRoute.TransactionDetail> {}
                 composable<ScreenRoute.Settings> {}
                 composable<ScreenRoute.DeleteAccount> {}
@@ -48,7 +48,7 @@ class CircleBackStackTest {
     private fun stack(): List<KClass<out ScreenRoute>> {
         val routes = listOf(
             ScreenRoute.Welcome::class, ScreenRoute.CircleHub::class, ScreenRoute.Home::class,
-            ScreenRoute.MembersRoster::class, ScreenRoute.MemberDetail::class, ScreenRoute.TransactionsLedger::class,
+            ScreenRoute.MembersRoster::class, ScreenRoute.MemberDetail::class, ScreenRoute.Activity::class,
             ScreenRoute.TransactionDetail::class, ScreenRoute.Settings::class
         )
         return navController.currentBackStack.value.mapNotNull { entry ->
@@ -109,7 +109,7 @@ class CircleBackStackTest {
     @Test
     fun openingAnotherCircleFromTheHub_putsOnlyItsHomeAboveTheHub() {
         CircleNavigation.openRememberedCircle(navController, fundId)
-        navController.navigate(ScreenRoute.TransactionsLedger(fundId))
+        navController.navigate(ScreenRoute.Activity(fundId))
         navController.popBackStack() // Activity -> Home
         navController.popBackStack() // Home -> Your circles
 
@@ -129,15 +129,15 @@ class CircleBackStackTest {
     @Test
     fun fromActivity_entryThenBack_returnsToActivity_thenHome() {
         CircleNavigation.openRememberedCircle(navController, fundId)
-        navController.navigate(ScreenRoute.TransactionsLedger(fundId))
+        navController.navigate(ScreenRoute.Activity(fundId))
         navController.navigate(ScreenRoute.TransactionDetail(fundId, "d1", isExpense = false))
 
         assertThat(stack()).containsExactly(
             ScreenRoute.CircleHub::class, ScreenRoute.Home::class,
-            ScreenRoute.TransactionsLedger::class, ScreenRoute.TransactionDetail::class
+            ScreenRoute.Activity::class, ScreenRoute.TransactionDetail::class
         ).inOrder()
         navController.popBackStack()
-        assertThat(stack().last()).isEqualTo(ScreenRoute.TransactionsLedger::class)
+        assertThat(stack().last()).isEqualTo(ScreenRoute.Activity::class)
         navController.popBackStack()
         assertThat(stack().last()).isEqualTo(ScreenRoute.Home::class)
     }

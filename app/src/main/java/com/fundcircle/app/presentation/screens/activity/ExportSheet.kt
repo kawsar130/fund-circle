@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.ledger
+package com.fundcircle.app.presentation.screens.activity
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -71,7 +71,7 @@ internal object Export {
 fun ExportSheet(
     state: ExportSheetState,
     pickableMonths: List<YearMonth>,
-    onAction: (LedgerUiAction) -> Unit,
+    onAction: (ActivityUiAction) -> Unit,
     canExport: Boolean = true,
     loadFailed: Boolean = false
 ) {
@@ -79,7 +79,7 @@ fun ExportSheet(
     val currentOnAction by rememberUpdatedState(onAction)
     ModalBottomSheet(
         // Reached only after confirmValueChange allowed the sheet to hide.
-        onDismissRequest = { onAction(LedgerUiAction.DismissExport) },
+        onDismissRequest = { onAction(ActivityUiAction.DismissExport) },
         sheetState = rememberModalBottomSheetState(
             skipPartiallyExpanded = true,
             confirmValueChange = { target ->
@@ -87,7 +87,7 @@ fun ExportSheet(
                     true
                 } else {
                     when (Export.onHideRequest(currentState)) {
-                        Export.HideRequest.BackToChoices -> { currentOnAction(LedgerUiAction.StopPickingMonth); false }
+                        Export.HideRequest.BackToChoices -> { currentOnAction(ActivityUiAction.StopPickingMonth); false }
                         Export.HideRequest.Close -> true
                         // While the file is being made the sheet stays: hiding it then would leave its window behind.
                         Export.HideRequest.Stay -> false
@@ -111,14 +111,14 @@ fun ExportSheet(
 internal fun ExportSheetContent(
     state: ExportSheetState,
     pickableMonths: List<YearMonth>,
-    onAction: (LedgerUiAction) -> Unit,
+    onAction: (ActivityUiAction) -> Unit,
     canExport: Boolean = true,
     loadFailed: Boolean = false
 ) {
     BackHandler {
         when (Export.onHideRequest(state)) {
-            Export.HideRequest.BackToChoices -> onAction(LedgerUiAction.StopPickingMonth)
-            Export.HideRequest.Close -> onAction(LedgerUiAction.DismissExport)
+            Export.HideRequest.BackToChoices -> onAction(ActivityUiAction.StopPickingMonth)
+            Export.HideRequest.Close -> onAction(ActivityUiAction.DismissExport)
             Export.HideRequest.Stay -> Unit
         }
     }
@@ -140,7 +140,7 @@ internal fun ExportSheetContent(
 private fun ExportChoicesContent(
     state: ExportSheetState,
     pickableMonths: List<YearMonth>,
-    onAction: (LedgerUiAction) -> Unit,
+    onAction: (ActivityUiAction) -> Unit,
     canExport: Boolean,
     loadFailed: Boolean
 ) {
@@ -152,7 +152,7 @@ private fun ExportChoicesContent(
                 text = stringResource(ExportChoices.label(type)),
                 selected = state.type == type,
                 showDivider = index > 0,
-                onClick = { onAction(LedgerUiAction.SelectExportType(type)) }
+                onClick = { onAction(ActivityUiAction.SelectExportType(type)) }
             )
         }
     }
@@ -179,7 +179,7 @@ private fun ExportChoicesContent(
                         ?: ExportPeriod.PickedMonth(pickableMonths.getOrNull(1) ?: pickableMonths.firstOrNull() ?: YearMonth.now())
                     else -> ExportPeriod.AllTime
                 }
-                if (chosen != period) onAction(LedgerUiAction.SelectExportPeriod(chosen))
+                if (chosen != period) onAction(ActivityUiAction.SelectExportPeriod(chosen))
             }
         )
         if (period is ExportPeriod.PickedMonth) {
@@ -187,7 +187,7 @@ private fun ExportChoicesContent(
                 FieldRow(
                     label = stringResource(R.string.export_month),
                     value = ExportChoices.monthLabel(period.month, Locale.getDefault()),
-                    onClick = { onAction(LedgerUiAction.StartPickingMonth) }
+                    onClick = { onAction(ActivityUiAction.StartPickingMonth) }
                 )
             }
         }
@@ -205,7 +205,7 @@ private fun ExportChoicesContent(
     }
     PrimaryButton(
         text = stringResource(R.string.export_button),
-        onClick = { onAction(LedgerUiAction.Export) },
+        onClick = { onAction(ActivityUiAction.Export) },
         enabled = canExport && !state.isExporting,
         modifier = Modifier.padding(start = DesignTokens.ScreenEdge, end = DesignTokens.ScreenEdge, top = 24.dp)
     )
@@ -230,7 +230,7 @@ private fun ExportChoicesContent(
             if (loadFailed) {
                 TopBarTextAction(
                     text = stringResource(R.string.common_try_again),
-                    onClick = { onAction(LedgerUiAction.Retry) },
+                    onClick = { onAction(ActivityUiAction.Retry) },
                     modifier = Modifier.padding(top = 12.dp)
                 )
             }
@@ -239,14 +239,14 @@ private fun ExportChoicesContent(
 }
 
 @Composable
-private fun MonthPicker(state: ExportSheetState, months: List<YearMonth>, onAction: (LedgerUiAction) -> Unit) {
+private fun MonthPicker(state: ExportSheetState, months: List<YearMonth>, onAction: (ActivityUiAction) -> Unit) {
     SheetBar(
         title = stringResource(R.string.export_period_pick),
         leading = {
             RoundIconButton(
                 icon = Icons.AutoMirrored.Outlined.ArrowBack,
                 contentDescription = stringResource(R.string.common_back),
-                onClick = { onAction(LedgerUiAction.StopPickingMonth) }
+                onClick = { onAction(ActivityUiAction.StopPickingMonth) }
             )
         }
     )
@@ -257,7 +257,7 @@ private fun MonthPicker(state: ExportSheetState, months: List<YearMonth>, onActi
                 text = ExportChoices.monthLabel(month, Locale.getDefault()),
                 selected = month == picked,
                 showDivider = index > 0,
-                onClick = { onAction(LedgerUiAction.SelectExportPeriod(ExportPeriod.PickedMonth(month))) }
+                onClick = { onAction(ActivityUiAction.SelectExportPeriod(ExportPeriod.PickedMonth(month))) }
             )
         }
     }

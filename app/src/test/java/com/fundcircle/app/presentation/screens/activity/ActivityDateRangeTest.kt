@@ -1,11 +1,11 @@
-package com.fundcircle.app.presentation.screens.ledger
+package com.fundcircle.app.presentation.screens.activity
 
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import java.util.Calendar
 import java.util.TimeZone
 
-class LedgerDateRangeTest {
+class ActivityDateRangeTest {
 
     private val dhaka = TimeZone.getTimeZone("Asia/Dhaka") // UTC+6
     private val losAngeles = TimeZone.getTimeZone("America/Los_Angeles") // UTC-8 in November
@@ -23,7 +23,7 @@ class LedgerDateRangeTest {
             set(year, month, day, hour, minute, 0)
         }.timeInMillis
 
-    private val nov10to12 = LedgerDateRange(
+    private val nov10to12 = ActivityDateRange(
         startUtcDay = pickerDay(2026, Calendar.NOVEMBER, 10),
         endUtcDay = pickerDay(2026, Calendar.NOVEMBER, 12)
     )
@@ -59,7 +59,7 @@ class LedgerDateRangeTest {
     @Test
     fun singleDayRange_matchesOnlyThatDay() {
         val nov10 = pickerDay(2026, Calendar.NOVEMBER, 10)
-        val oneDay = LedgerDateRange(nov10, nov10)
+        val oneDay = ActivityDateRange(nov10, nov10)
 
         assertThat(oneDay.contains(localTime(dhaka, 2026, Calendar.NOVEMBER, 10, 12, 0), dhaka)).isTrue()
         assertThat(oneDay.contains(localTime(dhaka, 2026, Calendar.NOVEMBER, 11, 12, 0), dhaka)).isFalse()
@@ -69,13 +69,13 @@ class LedgerDateRangeTest {
     fun isSingleDay_onlyWhenStartEqualsEnd() {
         val nov10 = pickerDay(2026, Calendar.NOVEMBER, 10)
 
-        assertThat(LedgerDateRange(nov10, nov10).isSingleDay).isTrue()
+        assertThat(ActivityDateRange(nov10, nov10).isSingleDay).isTrue()
         assertThat(nov10to12.isSingleDay).isFalse()
     }
 
     @Test(expected = IllegalArgumentException::class)
     fun rejectsAStartAfterTheEnd() {
-        LedgerDateRange(
+        ActivityDateRange(
             startUtcDay = pickerDay(2026, Calendar.NOVEMBER, 12),
             endUtcDay = pickerDay(2026, Calendar.NOVEMBER, 10)
         )

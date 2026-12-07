@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.ledger
+package com.fundcircle.app.presentation.screens.activity
 
 import android.content.Intent
 import androidx.activity.compose.BackHandler
@@ -71,11 +71,11 @@ import com.fundcircle.app.presentation.screens.transaction.RecordTransactionShee
 import java.util.Locale
 
 @Composable
-fun TransactionsLedgerRoute(
+fun ActivityRoute(
     onNavigateBack: () -> Unit,
     onNavigateToEntry: (fundId: String, txId: String, isExpense: Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: LedgerViewModel = hiltViewModel()
+    viewModel: ActivityViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val messages = rememberScreenMessages()
@@ -83,19 +83,19 @@ fun TransactionsLedgerRoute(
     var addEntryFundId by rememberSaveable { mutableStateOf<String?>(null) }
     val shareTitle = stringResource(R.string.export_share_title)
 
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onAction(LedgerUiAction.ReturnedToActivity) }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onAction(ActivityUiAction.ReturnedToActivity) }
     // Search matches the method and category names as shown, in the app's language.
     LaunchedEffect(Unit) {
         viewModel.onAction(
-            LedgerUiAction.SetSearchLabels(searchLabels { it.asString(context) })
+            ActivityUiAction.SetSearchLabels(searchLabels { it.asString(context) })
         )
     }
 
     CollectEffects(viewModel.uiEffect) { effect ->
         when (effect) {
-            is LedgerUiEffect.NavigateToEntry -> onNavigateToEntry(effect.fundId, effect.txId, effect.isExpense)
-            is LedgerUiEffect.OpenAddEntry -> addEntryFundId = effect.fundId
-            is LedgerUiEffect.ShareCsv -> {
+            is ActivityUiEffect.NavigateToEntry -> onNavigateToEntry(effect.fundId, effect.txId, effect.isExpense)
+            is ActivityUiEffect.OpenAddEntry -> addEntryFundId = effect.fundId
+            is ActivityUiEffect.ShareCsv -> {
                 val send = Intent(Intent.ACTION_SEND).apply {
                     type = "text/csv"
                     putExtra(Intent.EXTRA_STREAM, effect.fileUri)
@@ -106,20 +106,20 @@ fun TransactionsLedgerRoute(
                     Intent.createChooser(send, shareTitle).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 )
             }
-            is LedgerUiEffect.ShowSnackbar -> messages.show(effect.message)
-            LedgerUiEffect.NavigateBack -> onNavigateBack()
+            is ActivityUiEffect.ShowSnackbar -> messages.show(effect.message)
+            ActivityUiEffect.NavigateBack -> onNavigateBack()
         }
     }
     LaunchedEffect(state.errorMessage) {
         state.errorMessage?.let { message ->
             messages.showAndWait(message)
-            viewModel.onAction(LedgerUiAction.DismissError)
+            viewModel.onAction(ActivityUiAction.DismissError)
         }
     }
 
     // Messages sit above the floating button, so a "Saved" message never hides it.
     ScreenWithSnackbar(messages = messages, modifier = modifier, lift = animatedSnackbarLift(state.showsFloatingAddEntry)) {
-        TransactionsLedgerScreen(state = state, onAction = viewModel::onAction)
+        ActivityScreen(state = state, onAction = viewModel::onAction)
     }
 
     addEntryFundId?.let { fundId ->
@@ -133,14 +133,14 @@ fun TransactionsLedgerRoute(
 
 /** Activity (spec 6.4): every entry, newest first, grouped by month. */
 @Composable
-fun TransactionsLedgerScreen(
-    state: LedgerUiState,
-    onAction: (LedgerUiAction) -> Unit,
+fun ActivityScreen(
+    state: ActivityUiState,
+    onAction: (ActivityUiAction) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val showsFloatingAddEntry = state.showsFloatingAddEntry
     // Back while searching closes the search: one level up (spec 5).
-    BackHandler(enabled = state.isSearchActive) { onAction(LedgerUiAction.ToggleSearch) }
+    BackHandler(enabled = state.isSearchActive) { onAction(ActivityUiAction.ToggleSearch) }
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -151,8 +151,8 @@ fun TransactionsLedgerScreen(
             if (state.isSearchActive) {
                 SearchField(
                     query = state.searchQuery,
-                    onQueryChange = { onAction(LedgerUiAction.UpdateSearchQuery(it)) },
-                    onCancel = { onAction(LedgerUiAction.ToggleSearch) }
+                    onQueryChange = { onAction(ActivityUiAction.UpdateSearchQuery(it)) },
+                    onCancel = { onAction(ActivityUiAction.ToggleSearch) }
                 )
             } else {
                 TopBar(
@@ -161,19 +161,19 @@ fun TransactionsLedgerScreen(
                         RoundIconButton(
                             icon = Icons.AutoMirrored.Outlined.ArrowBack,
                             contentDescription = stringResource(R.string.common_back),
-                            onClick = { onAction(LedgerUiAction.NavigateBack) }
+                            onClick = { onAction(ActivityUiAction.NavigateBack) }
                         )
                     },
                     actions = {
                         RoundIconButton(
                             icon = Icons.Outlined.Search,
                             contentDescription = stringResource(R.string.common_search),
-                            onClick = { onAction(LedgerUiAction.ToggleSearch) }
+                            onClick = { onAction(ActivityUiAction.ToggleSearch) }
                         )
                         RoundIconButton(
                             icon = Icons.Outlined.IosShare,
                             contentDescription = stringResource(R.string.activity_export_cd),
-                            onClick = { onAction(LedgerUiAction.OpenExport) },
+                            onClick = { onAction(ActivityUiAction.OpenExport) },
                             enabled = state.canExport
                         )
                     }
@@ -197,7 +197,7 @@ fun TransactionsLedgerScreen(
             FloatingPrimaryButton(
                 text = stringResource(R.string.common_add_entry),
                 icon = Icons.Outlined.Add,
-                onClick = { onAction(LedgerUiAction.AddEntry) },
+                onClick = { onAction(ActivityUiAction.AddEntry) },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .windowInsetsPadding(WindowInsets.navigationBars)
@@ -220,7 +220,7 @@ fun TransactionsLedgerScreen(
     }
 }
 
-private fun LazyListScope.activityContent(state: LedgerUiState, onAction: (LedgerUiAction) -> Unit) {
+private fun LazyListScope.activityContent(state: ActivityUiState, onAction: (ActivityUiAction) -> Unit) {
     if (!state.isSearchActive) {
         item(key = "title") { ScreenTitle(text = stringResource(R.string.activity_title), modifier = Modifier.animateItem()) }
     }
@@ -233,7 +233,7 @@ private fun LazyListScope.activityContent(state: LedgerUiState, onAction: (Ledge
                 stringResource(R.string.common_money_out)
             ),
             selectedIndex = kinds.indexOf(state.kind),
-            onSelect = { onAction(LedgerUiAction.SelectKind(kinds[it])) },
+            onSelect = { onAction(ActivityUiAction.SelectKind(kinds[it])) },
             modifier = Modifier
                 .animateItem()
                 .horizontalScroll(rememberScrollState())
@@ -242,7 +242,7 @@ private fun LazyListScope.activityContent(state: LedgerUiState, onAction: (Ledge
                 Chip(
                     text = stringResource(R.string.activity_chip_filters),
                     selected = state.filters.isAnyOn,
-                    onClick = { onAction(LedgerUiAction.OpenFilters) }
+                    onClick = { onAction(ActivityUiAction.OpenFilters) }
                 )
             }
         )
@@ -266,7 +266,7 @@ private fun LazyListScope.activityContent(state: LedgerUiState, onAction: (Ledge
                 title = stringResource(R.string.activity_error_title),
                 message = state.loadError.asString(),
                 actionLabel = stringResource(R.string.common_try_again),
-                onAction = { onAction(LedgerUiAction.Retry) },
+                onAction = { onAction(ActivityUiAction.Retry) },
                 modifier = Modifier.animateItem()
             )
         }
@@ -281,7 +281,7 @@ private fun LazyListScope.activityContent(state: LedgerUiState, onAction: (Ledge
                     }
                 ),
                 actionLabel = if (state.canAddEntries) stringResource(R.string.common_no_entries_action) else null,
-                onAction = { onAction(LedgerUiAction.AddEntry) },
+                onAction = { onAction(ActivityUiAction.AddEntry) },
                 modifier = Modifier.animateItem()
             )
         }
@@ -299,7 +299,7 @@ private fun LazyListScope.activityContent(state: LedgerUiState, onAction: (Ledge
                 title = stringResource(R.string.activity_no_results_title),
                 message = stringResource(R.string.activity_no_results_message),
                 actionLabel = stringResource(R.string.activity_clear_filters),
-                onAction = { onAction(LedgerUiAction.ClearFilters) },
+                onAction = { onAction(ActivityUiAction.ClearFilters) },
                 modifier = Modifier.animateItem()
             )
         }
@@ -307,7 +307,7 @@ private fun LazyListScope.activityContent(state: LedgerUiState, onAction: (Ledge
     }
 }
 
-private fun LazyListScope.monthItems(month: ActivityMonth, state: LedgerUiState, onAction: (LedgerUiAction) -> Unit) {
+private fun LazyListScope.monthItems(month: ActivityMonth, state: ActivityUiState, onAction: (ActivityUiAction) -> Unit) {
     val key = "month-${month.year}-${month.month}"
     item(key = "$key-label") {
         PanelLabel(
@@ -333,7 +333,7 @@ private fun LazyListScope.monthItems(month: ActivityMonth, state: LedgerUiState,
                         isReversed = content.isReversed,
                         isPendingSync = content.isPendingSync,
                         showDivider = index > 0,
-                        onClick = { onAction(LedgerUiAction.OpenEntry(item.id, item.isExpense)) }
+                        onClick = { onAction(ActivityUiAction.OpenEntry(item.id, item.isExpense)) }
                     )
                 }
                 if (position == SegmentPosition.LAST || position == SegmentPosition.ONLY) Spacer(Modifier.height(4.dp))

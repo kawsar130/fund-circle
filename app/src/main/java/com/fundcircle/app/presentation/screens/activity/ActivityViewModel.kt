@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.ledger
+package com.fundcircle.app.presentation.screens.activity
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -40,7 +40,7 @@ import kotlinx.coroutines.launch
  * only; the balance is never computed here (Invariant 2).
  */
 @HiltViewModel
-class LedgerViewModel @Inject constructor(
+class ActivityViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val observeDepositsUseCase: ObserveDepositsUseCase,
     private val observeExpensesUseCase: ObserveExpensesUseCase,
@@ -52,9 +52,9 @@ class LedgerViewModel @Inject constructor(
     private val networkMonitor: NetworkMonitor,
     private val authRepository: AuthRepository,
     private val clock: Clock
-) : BaseViewModel<LedgerUiState, LedgerUiAction, LedgerUiEffect>(LedgerUiState()) {
+) : BaseViewModel<ActivityUiState, ActivityUiAction, ActivityUiEffect>(ActivityUiState()) {
 
-    val fundId: String = savedStateHandle.toRoute<ScreenRoute.TransactionsLedger>().fundId
+    val fundId: String = savedStateHandle.toRoute<ScreenRoute.Activity>().fundId
 
     private var circle: FundCircle? = null
     private var deposits: List<Deposit>? = null
@@ -71,47 +71,47 @@ class LedgerViewModel @Inject constructor(
         observeActivity()
     }
 
-    override fun onAction(action: LedgerUiAction) {
+    override fun onAction(action: ActivityUiAction) {
         when (action) {
-            is LedgerUiAction.SelectKind -> updateList {
+            is ActivityUiAction.SelectKind -> updateList {
                 val keepsCategory = action.kind == ActivityKind.MONEY_OUT
                 copy(kind = action.kind, filters = if (keepsCategory) filters else filters.copy(category = null))
             }
-            is LedgerUiAction.FilterByCategory -> updateList {
+            is ActivityUiAction.FilterByCategory -> updateList {
                 copy(
                     filters = filters.copy(category = action.category),
                     kind = if (action.category != null) ActivityKind.MONEY_OUT else kind
                 )
             }
-            is LedgerUiAction.FilterByPaymentMethod -> updateList { copy(filters = filters.copy(method = action.method)) }
-            is LedgerUiAction.FilterByDateRange -> updateList { copy(filters = filters.copy(dateRange = action.range)) }
-            LedgerUiAction.ClearFilters -> updateList { copy(filters = ActivityFilters(), searchQuery = "") }
-            LedgerUiAction.OpenFilters -> setState { copy(showFilters = true) }
-            LedgerUiAction.CloseFilters -> setState { copy(showFilters = false) }
-            LedgerUiAction.ToggleSearch -> updateList {
+            is ActivityUiAction.FilterByPaymentMethod -> updateList { copy(filters = filters.copy(method = action.method)) }
+            is ActivityUiAction.FilterByDateRange -> updateList { copy(filters = filters.copy(dateRange = action.range)) }
+            ActivityUiAction.ClearFilters -> updateList { copy(filters = ActivityFilters(), searchQuery = "") }
+            ActivityUiAction.OpenFilters -> setState { copy(showFilters = true) }
+            ActivityUiAction.CloseFilters -> setState { copy(showFilters = false) }
+            ActivityUiAction.ToggleSearch -> updateList {
                 if (isSearchActive) copy(isSearchActive = false, searchQuery = "") else copy(isSearchActive = true)
             }
-            is LedgerUiAction.UpdateSearchQuery -> updateList { copy(searchQuery = action.query) }
-            is LedgerUiAction.SetSearchLabels -> updateList { copy(searchLabels = action.labels) }
-            is LedgerUiAction.OpenEntry -> sendEffect(LedgerUiEffect.NavigateToEntry(fundId, action.txId, action.isExpense))
-            LedgerUiAction.AddEntry -> if (uiState.value.canAddEntries) sendEffect(LedgerUiEffect.OpenAddEntry(fundId))
+            is ActivityUiAction.UpdateSearchQuery -> updateList { copy(searchQuery = action.query) }
+            is ActivityUiAction.SetSearchLabels -> updateList { copy(searchLabels = action.labels) }
+            is ActivityUiAction.OpenEntry -> sendEffect(ActivityUiEffect.NavigateToEntry(fundId, action.txId, action.isExpense))
+            ActivityUiAction.AddEntry -> if (uiState.value.canAddEntries) sendEffect(ActivityUiEffect.OpenAddEntry(fundId))
             // The month list follows the calendar: a month that began while Activity was open is offered.
-            LedgerUiAction.OpenExport -> {
+            ActivityUiAction.OpenExport -> {
                 setState { copy(now = clock.now(), export = ExportSheetState()).withMonths() }
                 // A listener that failed while entries were on screen has no Retry of its own; opening
                 // Export loads again, so Export is never left off for good.
                 if (uiState.value.loadError != null) retryLoad()
             }
-            LedgerUiAction.DismissExport -> setState { if (export?.isExporting == true) this else copy(export = null) }
-            is LedgerUiAction.SelectExportType -> updateExport { copy(type = action.type, error = null) }
-            is LedgerUiAction.SelectExportPeriod -> updateExport { copy(period = action.period, isPickingMonth = false, error = null) }
-            LedgerUiAction.StartPickingMonth -> updateExport { copy(isPickingMonth = true) }
-            LedgerUiAction.StopPickingMonth -> updateExport { copy(isPickingMonth = false) }
-            LedgerUiAction.Export -> export()
-            LedgerUiAction.ReturnedToActivity -> setState { copy(now = clock.now()).withMonths() }
-            LedgerUiAction.Retry -> retryLoad()
-            LedgerUiAction.NavigateBack -> sendEffect(LedgerUiEffect.NavigateBack)
-            LedgerUiAction.DismissError -> setState { copy(errorMessage = null) }
+            ActivityUiAction.DismissExport -> setState { if (export?.isExporting == true) this else copy(export = null) }
+            is ActivityUiAction.SelectExportType -> updateExport { copy(type = action.type, error = null) }
+            is ActivityUiAction.SelectExportPeriod -> updateExport { copy(period = action.period, isPickingMonth = false, error = null) }
+            ActivityUiAction.StartPickingMonth -> updateExport { copy(isPickingMonth = true) }
+            ActivityUiAction.StopPickingMonth -> updateExport { copy(isPickingMonth = false) }
+            ActivityUiAction.Export -> export()
+            ActivityUiAction.ReturnedToActivity -> setState { copy(now = clock.now()).withMonths() }
+            ActivityUiAction.Retry -> retryLoad()
+            ActivityUiAction.NavigateBack -> sendEffect(ActivityUiEffect.NavigateBack)
+            ActivityUiAction.DismissError -> setState { copy(errorMessage = null) }
         }
     }
 
@@ -125,9 +125,9 @@ class LedgerViewModel @Inject constructor(
         setState { export?.let { copy(export = it.change()) } ?: this }
 
     /** Applies a change to what narrows the list, then rebuilds the months from the loaded entries. */
-    private fun updateList(change: LedgerUiState.() -> LedgerUiState) = setState { change().withMonths() }
+    private fun updateList(change: ActivityUiState.() -> ActivityUiState) = setState { change().withMonths() }
 
-    private fun LedgerUiState.withMonths(): LedgerUiState {
+    private fun ActivityUiState.withMonths(): ActivityUiState {
         val depositItems = deposits.orEmpty().map { it.toTransactionItem() }
         val expenseItems = expenses.orEmpty().map { it.toTransactionItem() }
         val earliest = (depositItems + expenseItems).minOfOrNull { it.timestamp }
@@ -151,7 +151,7 @@ class LedgerViewModel @Inject constructor(
             combine(observeCircleUseCase(fundId), authRepository.userSession) { circle, session -> circle to session }
                 .catch { error -> showLoadError(error) }
                 .collectLatest { (circle, session) ->
-                    this@LedgerViewModel.circle = circle
+                    this@ActivityViewModel.circle = circle
                     val uid = session?.uid.orEmpty()
                     val email = session?.email.orEmpty()
                     val isAdmin = uid.isNotBlank() &&
@@ -206,7 +206,7 @@ class LedgerViewModel @Inject constructor(
                 val file = reportFileManager.saveCsvToCache(circle.name, sheet.type, csv)
                 val uri = reportFileManager.getShareUri(file)
                 setState { copy(export = null) }
-                sendEffect(LedgerUiEffect.ShareCsv(uri, file.name))
+                sendEffect(ActivityUiEffect.ShareCsv(uri, file.name))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

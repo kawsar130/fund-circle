@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.ledger
+package com.fundcircle.app.presentation.screens.activity
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -70,16 +70,16 @@ class ActivityScreenTest {
         filters: ActivityFilters = ActivityFilters(),
         isSearchActive: Boolean = false,
         searchQuery: String = ""
-    ) = LedgerUiState(
+    ) = ActivityUiState(
         isLoading = false, months = months, hasAnyEntries = hasAnyEntries, currency = Currency.BDT,
         selfEmail = "ka@x.com", now = now, isAdmin = isAdmin, isLocked = isLocked, filters = filters,
         isSearchActive = isSearchActive, searchQuery = searchQuery
     )
 
-    private val actions = mutableListOf<LedgerUiAction>()
+    private val actions = mutableListOf<ActivityUiAction>()
 
-    private fun show(state: LedgerUiState) {
-        rule.setContent { FundCircleTheme(darkTheme = false) { TransactionsLedgerScreen(state = state, onAction = { actions += it }) } }
+    private fun show(state: ActivityUiState) {
+        rule.setContent { FundCircleTheme(darkTheme = false) { ActivityScreen(state = state, onAction = { actions += it }) } }
     }
 
     @Test
@@ -116,10 +116,10 @@ class ActivityScreenTest {
         rule.onNodeWithText("All").performClick()
         rule.onNodeWithText("Filters").performClick()
         assertThat(actions).containsExactly(
-            LedgerUiAction.SelectKind(ActivityKind.MONEY_IN),
-            LedgerUiAction.SelectKind(ActivityKind.MONEY_OUT),
-            LedgerUiAction.SelectKind(ActivityKind.ALL),
-            LedgerUiAction.OpenFilters
+            ActivityUiAction.SelectKind(ActivityKind.MONEY_IN),
+            ActivityUiAction.SelectKind(ActivityKind.MONEY_OUT),
+            ActivityUiAction.SelectKind(ActivityKind.ALL),
+            ActivityUiAction.OpenFilters
         ).inOrder()
     }
 
@@ -141,7 +141,7 @@ class ActivityScreenTest {
         rule.onNodeWithText("No matching entries").assertExists()
         rule.onAllNodesWithText("No entries yet").assertCountEquals(0)
         rule.onNodeWithText("Clear filters").performClick()
-        assertThat(actions).contains(LedgerUiAction.ClearFilters)
+        assertThat(actions).contains(ActivityUiAction.ClearFilters)
     }
 
     @Test
@@ -150,14 +150,14 @@ class ActivityScreenTest {
         rule.onNodeWithText("No entries yet").assertExists()
         rule.onAllNodesWithText("Add entry").assertCountEquals(0)
         rule.onNodeWithText("Add the first entry").performClick()
-        assertThat(actions).contains(LedgerUiAction.AddEntry)
+        assertThat(actions).contains(ActivityUiAction.AddEntry)
     }
 
     @Test
     fun addEntry_showsForAdmin() {
         show(state())
         rule.onNodeWithText("Add entry").performClick()
-        assertThat(actions).contains(LedgerUiAction.AddEntry)
+        assertThat(actions).contains(ActivityUiAction.AddEntry)
     }
 
     @Test
@@ -179,7 +179,7 @@ class ActivityScreenTest {
         rule.onNodeWithContentDescription("Search").performClick()
         rule.onNodeWithContentDescription("Export").performClick()
         rule.onNodeWithContentDescription("Back").performClick()
-        assertThat(actions).containsExactly(LedgerUiAction.ToggleSearch, LedgerUiAction.OpenExport, LedgerUiAction.NavigateBack).inOrder()
+        assertThat(actions).containsExactly(ActivityUiAction.ToggleSearch, ActivityUiAction.OpenExport, ActivityUiAction.NavigateBack).inOrder()
     }
 
     @Test
@@ -187,14 +187,14 @@ class ActivityScreenTest {
         show(state(isSearchActive = true))
         rule.onAllNodesWithContentDescription("Export").assertCountEquals(0)
         rule.onNodeWithText("Cancel").performClick()
-        assertThat(actions).containsExactly(LedgerUiAction.ToggleSearch)
+        assertThat(actions).containsExactly(ActivityUiAction.ToggleSearch)
     }
 
     @Test
     fun tappingARow_opensTheEntry() {
         show(state())
         rule.onNodeWithText("Nasrin Akter", substring = true).performClick()
-        assertThat(actions).contains(LedgerUiAction.OpenEntry(txId = "d2", isExpense = false))
+        assertThat(actions).contains(ActivityUiAction.OpenEntry(txId = "d2", isExpense = false))
     }
 
     @Test
@@ -228,7 +228,7 @@ class ActivityScreenTest {
         rule.onNodeWithText("Could not reach the server").assertExists()
         rule.onAllNodesWithText("No entries yet").assertCountEquals(0)
         rule.onNodeWithText("Try again").performClick()
-        assertThat(actions).contains(LedgerUiAction.Retry)
+        assertThat(actions).contains(ActivityUiAction.Retry)
     }
 
     @Test

@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.ledger
+package com.fundcircle.app.presentation.screens.activity
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -21,11 +21,11 @@ class ActivitySearchBackTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private val actions = mutableListOf<LedgerUiAction>()
+    private val actions = mutableListOf<ActivityUiAction>()
 
     private fun show(isSearchActive: Boolean) {
-        val state = LedgerUiState(isLoading = false, hasAnyEntries = true, currency = Currency.BDT, isSearchActive = isSearchActive)
-        rule.setContent { FundCircleTheme(darkTheme = false) { TransactionsLedgerScreen(state = state, onAction = { actions += it }) } }
+        val state = ActivityUiState(isLoading = false, hasAnyEntries = true, currency = Currency.BDT, isSearchActive = isSearchActive)
+        rule.setContent { FundCircleTheme(darkTheme = false) { ActivityScreen(state = state, onAction = { actions += it }) } }
         rule.waitForIdle()
     }
 
@@ -34,7 +34,7 @@ class ActivitySearchBackTest {
         show(isSearchActive = true)
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         rule.waitForIdle()
-        assertThat(actions).containsExactly(LedgerUiAction.ToggleSearch)
+        assertThat(actions).containsExactly(ActivityUiAction.ToggleSearch)
     }
 
     @Test

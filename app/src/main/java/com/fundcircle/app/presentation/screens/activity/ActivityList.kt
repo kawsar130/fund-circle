@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.ledger
+package com.fundcircle.app.presentation.screens.activity
 
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.Currency
@@ -21,7 +21,7 @@ enum class ActivityKind { ALL, MONEY_IN, MONEY_OUT }
 data class ActivityFilters(
     val method: PaymentMethod? = null,
     val category: ExpenseCategory? = null,
-    val dateRange: LedgerDateRange? = null
+    val dateRange: ActivityDateRange? = null
 ) {
     val isAnyOn: Boolean get() = method != null || category != null || dateRange != null
 }

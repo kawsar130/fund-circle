@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.ledger
+package com.fundcircle.app.presentation.screens.activity
 
 import com.fundcircle.app.R
 import com.fundcircle.app.domain.model.ReportPeriod
