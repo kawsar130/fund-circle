@@ -24,7 +24,7 @@ class ToggleMemberStatusUseCase @Inject constructor(
     /** Moves the member from [from] to [to], and the circle's member count and email list with them. */
     suspend operator fun invoke(
         fundId: String,
-        userId: String,
+        memberDocId: String,
         email: String,
         from: MemberStatus,
         to: MemberStatus
@@ -54,7 +54,7 @@ class ToggleMemberStatusUseCase @Inject constructor(
         }
 
         return memberRepository.toggleMemberStatus(
-            fundId, userId, normalized, to, MemberStatus.memberCountChange(from, to), circleChange
+            fundId, memberDocId, normalized, to, MemberStatus.memberCountChange(from, to), circleChange
         )
     }
 }

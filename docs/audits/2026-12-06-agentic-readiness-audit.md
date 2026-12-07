@@ -41,7 +41,12 @@
   - The mixed prefixes are gone: `auth_` and `sign_` became `sign_in_`, `ledger_` became `activity_`, and `dashboard_` became `home_`. Three duplicates ("Cancel" twice, "Search" once) were merged into existing strings. No visible text changed.
   - `strings.xml` is grouped by family in spec order, without the stale "Screen 07" and empty section comments.
   - `StringNamesTest` enforces it: every string has a known prefix, a screen's strings stay on that screen, and a `common_` or `error_` string is really shared.
-- **The rest of Phase 3 (naming, test fixtures) and Phases 4–5 are open.** The finding tables below still describe the state at `cbb2ae0`.
+- **Phase 3, naming step (N1), is done** on branch `refactor/phase-3-naming`:
+  - Every member ID in Kotlin now says which one it holds: `memberDocId` for the document ID (`CircleMember`, `Deposit`, `MemberKyc`, the Member route, and the repository, use-case and screen-state parameters), and `memberCode` for the "FC-001" display code. The renames were compiler-guided, so other `userId`s (the signed-in user) are untouched.
+  - The Firestore field names and the DTOs are unchanged, so stored data is unaffected.
+  - The Member page's fallback query by display code is gone: every route carries the document ID. It was the last listener outside `observeDocument`, so that allow-list is empty too.
+  - A new architecture rule forbids declaring anything called `memberId` outside the DTOs.
+- **Still open in Phase 3:** the package and route renames to the spec's words (N2, one screen per PR) and the shared test fixtures. Phases 4–5 are open. The finding tables below still describe the state at `cbb2ae0`.
 
 ---
 

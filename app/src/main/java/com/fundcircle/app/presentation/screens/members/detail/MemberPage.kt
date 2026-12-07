@@ -64,7 +64,7 @@ object MemberPage {
         kycFailed: Boolean = false
     ): MemberPageContent {
         val name = MemberNames.display(member.name).ifBlank { member.email }
-        val isCircleAdmin = member.role == MemberRole.ADMIN || member.userId == circle.adminId
+        val isCircleAdmin = member.role == MemberRole.ADMIN || member.memberDocId == circle.adminId
         return MemberPageContent(
             name = name,
             initials = extractInitials(name),
@@ -78,7 +78,7 @@ object MemberPage {
             // Your own page links to My details instead; the panel is for the admin looking at others.
             details = if (isAdmin && !isSelf) details(member, kyc, isNidRevealed) else null,
             detailsFailed = isAdmin && !isSelf && kycFailed,
-            actions = if (isAdmin && !isSelf && member.userId != circle.adminId && !circle.isLocked) actionsFor(member.status) else emptyList()
+            actions = if (isAdmin && !isSelf && member.memberDocId != circle.adminId && !circle.isLocked) actionsFor(member.status) else emptyList()
         )
     }
 
@@ -99,7 +99,7 @@ object MemberPage {
         // A mask over nothing would hide that no ID was given: with no number there is nothing to show.
         val nid = kyc?.nidNumber?.takeIf { it.isNotBlank() }?.let { number -> if (isNidRevealed) number else kyc.maskedNid }
         return listOf(
-            MemberDetailFact(R.string.member_fact_number, text(member.memberId)),
+            MemberDetailFact(R.string.member_fact_number, text(member.memberCode)),
             MemberDetailFact(R.string.member_fact_phone, text(member.phone)),
             MemberDetailFact(R.string.member_fact_nid, text(nid)),
             MemberDetailFact(R.string.member_fact_nominee, text(kyc?.nomineeName)),

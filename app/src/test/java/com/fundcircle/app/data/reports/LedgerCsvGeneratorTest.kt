@@ -68,8 +68,8 @@ class LedgerCsvGeneratorTest {
     fun `generateMemberStatementCsv escapes quotes and commas and counts deposits`() {
         val members = listOf(
             CircleMember(
-                userId = "u-1",
-                memberId = "FC-001",
+                memberDocId = "u-1",
+                memberCode = "FC-001",
                 name = "Ahmed, Kawsar",
                 email = "kawsar@example.com",
                 role = MemberRole.ADMIN,
@@ -79,8 +79,8 @@ class LedgerCsvGeneratorTest {
                 lastActiveAt = 1700000000000L
             ),
             CircleMember(
-                userId = "u-2",
-                memberId = "FC-002",
+                memberDocId = "u-2",
+                memberCode = "FC-002",
                 name = "Tariqul \"Invest\" Islam",
                 email = "tariqul@example.com",
                 role = MemberRole.MEMBER,
@@ -95,7 +95,7 @@ class LedgerCsvGeneratorTest {
             Deposit(
                 id = "dep-1",
                 fundId = "circle-1",
-                memberId = "FC-001",
+                memberDocId = "FC-001",
                 memberEmail = "kawsar@example.com",
                 memberName = "Ahmed, Kawsar",
                 amount = 150000L,
@@ -106,7 +106,7 @@ class LedgerCsvGeneratorTest {
             Deposit(
                 id = "dep-2",
                 fundId = "circle-1",
-                memberId = "FC-001",
+                memberDocId = "FC-001",
                 memberEmail = "kawsar@example.com",
                 memberName = "Ahmed, Kawsar",
                 amount = 150000L,
@@ -117,7 +117,7 @@ class LedgerCsvGeneratorTest {
             Deposit(
                 id = "dep-3",
                 fundId = "circle-1",
-                memberId = "FC-002",
+                memberDocId = "FC-002",
                 memberEmail = "tariqul@example.com",
                 memberName = "Tariqul Islam",
                 amount = 200000L,
@@ -143,7 +143,7 @@ class LedgerCsvGeneratorTest {
             Deposit(
                 id = "dep-1",
                 fundId = "circle-1",
-                memberId = "FC-001",
+                memberDocId = "FC-001",
                 memberEmail = "kawsar@example.com",
                 memberName = "Kawsar Ahmed",
                 amount = 50000L,
@@ -155,7 +155,7 @@ class LedgerCsvGeneratorTest {
             Deposit(
                 id = "dep-2",
                 fundId = "circle-1",
-                memberId = "FC-002",
+                memberDocId = "FC-002",
                 memberEmail = "tariqul@example.com",
                 memberName = "Tariqul Islam",
                 amount = 25000L,
@@ -246,7 +246,7 @@ class LedgerCsvGeneratorTest {
             Deposit(
                 id = "dep-tz",
                 fundId = "circle-1",
-                memberId = "FC-001",
+                memberDocId = "FC-001",
                 memberEmail = "kawsar@example.com",
                 memberName = "Kawsar Ahmed",
                 amount = 50000L,
@@ -264,8 +264,8 @@ class LedgerCsvGeneratorTest {
     @Test
     fun `generateMemberStatementCsv accurately counts deposits when deposit memberId matches userId`() {
         val member = CircleMember(
-            userId = "auth-uid-123",
-            memberId = "FC-099",
+            memberDocId = "auth-uid-123",
+            memberCode = "FC-099",
             name = "Test Member",
             email = "test@example.com",
             role = MemberRole.MEMBER,
@@ -280,7 +280,7 @@ class LedgerCsvGeneratorTest {
             Deposit(
                 id = "dep-1",
                 fundId = "circle-1",
-                memberId = "auth-uid-123",
+                memberDocId = "auth-uid-123",
                 memberEmail = "test@example.com",
                 memberName = "Test Member (FC-099)",
                 amount = 50000L,
@@ -292,7 +292,7 @@ class LedgerCsvGeneratorTest {
             Deposit(
                 id = "dep-2",
                 fundId = "circle-1",
-                memberId = "auth-uid-123",
+                memberDocId = "auth-uid-123",
                 memberEmail = "test@example.com",
                 memberName = "Test Member (FC-099)",
                 amount = 50000L,
@@ -311,8 +311,8 @@ class LedgerCsvGeneratorTest {
     @Test
     fun `generateDepositHistoryCsv resolves raw userId to FC display identifier when members are provided`() {
         val member = CircleMember(
-            userId = "auth-uid-123",
-            memberId = "FC-099",
+            memberDocId = "auth-uid-123",
+            memberCode = "FC-099",
             name = "Test Member",
             email = "test@example.com",
             role = MemberRole.MEMBER,
@@ -326,7 +326,7 @@ class LedgerCsvGeneratorTest {
             Deposit(
                 id = "dep-1",
                 fundId = "circle-1",
-                memberId = "auth-uid-123",
+                memberDocId = "auth-uid-123",
                 memberEmail = "test@example.com",
                 memberName = "Test Member",
                 amount = 50000L,
@@ -376,7 +376,7 @@ class LedgerCsvGeneratorTest {
         val deposit = Deposit(
             id = "dep-1",
             fundId = "circle-1",
-            memberId = "FC-001",
+            memberDocId = "FC-001",
             memberEmail = "kawsar@example.com",
             memberName = "@evil",
             amount = 500L,

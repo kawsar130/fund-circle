@@ -37,6 +37,6 @@ class LoadDeletionPlanUseCaseTest {
         val plan = LoadDeletionPlanUseCase(account, auth)().getOrThrow()
 
         assertThat(plan.map { it.circle.id to it.case }).containsExactly("mine" to DeletionCase.ONLY_YOURS, "shared" to DeletionCase.HAND_OVER).inOrder()
-        assertThat(plan.last().candidates.map { it.userId }).containsExactly("n")
+        assertThat(plan.last().candidates.map { it.memberDocId }).containsExactly("n")
     }
 }

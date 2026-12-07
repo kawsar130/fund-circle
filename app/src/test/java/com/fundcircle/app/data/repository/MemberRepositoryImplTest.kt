@@ -64,12 +64,12 @@ class MemberRepositoryImplTest {
         val result = repository.observeMembers(fundId).first()
 
         assertThat(result).hasSize(2)
-        assertThat(result[0].userId).isEqualTo("user-1")
+        assertThat(result[0].memberDocId).isEqualTo("user-1")
         assertThat(result[0].role).isEqualTo(MemberRole.ADMIN)
         assertThat(result[0].status).isEqualTo(MemberStatus.ACTIVE)
         assertThat(result[0].totalContributed).isEqualTo(200_000L)
 
-        assertThat(result[1].userId).isEqualTo("user-2")
+        assertThat(result[1].memberDocId).isEqualTo("user-2")
         assertThat(result[1].role).isEqualTo(MemberRole.MEMBER)
         assertThat(result[1].status).isEqualTo(MemberStatus.INACTIVE)
     }
@@ -91,7 +91,7 @@ class MemberRepositoryImplTest {
         val result = repository.observeMembers(fundId).first()
 
         assertThat(result).hasSize(1)
-        assertThat(result[0].userId).isEqualTo("user-1")
+        assertThat(result[0].memberDocId).isEqualTo("user-1")
     }
 
     @Test
@@ -144,7 +144,7 @@ class MemberRepositoryImplTest {
         val result = repository.observeMember(fundId, "user-1").first()
 
         assertThat(result).isNotNull()
-        assertThat(result?.userId).isEqualTo("user-1")
+        assertThat(result?.memberDocId).isEqualTo("user-1")
         assertThat(result?.name).isEqualTo("Alice")
         assertThat(result?.phone).isEqualTo("01711111111")
         assertThat(result?.role).isEqualTo(MemberRole.ADMIN)
@@ -167,7 +167,7 @@ class MemberRepositoryImplTest {
 
         assertThat(result.isSuccess).isTrue()
         val kyc = result.getOrThrow()
-        assertThat(kyc.userId).isEqualTo("user-1")
+        assertThat(kyc.memberDocId).isEqualTo("user-1")
         assertThat(kyc.maskedNid).isEqualTo("•••• •••• 0123")
         assertThat(kyc.nomineeName).isEqualTo("Nasrin Akter")
         assertThat(kyc.nomineeRelation).isEqualTo("Spouse")
@@ -176,7 +176,7 @@ class MemberRepositoryImplTest {
     @Test
     fun updateMemberKyc_success_delegatesToDataSource() = runTest(testDispatcher) {
         val kyc = com.fundcircle.app.domain.model.MemberKyc(
-            userId = "user-1",
+            memberDocId = "user-1",
             nidNumber = "19882692015000123",
             maskedNid = "•••• •••• 0123",
             nomineeName = "Nasrin Akter",
@@ -201,7 +201,7 @@ class MemberRepositoryImplTest {
             name = "Tariqul Islam",
             phone = "01712345678",
             email = "tariqul@gmail.com",
-            memberId = "FC-005"
+            memberCode = "FC-005"
         )
 
         assertThat(result.isSuccess).isTrue()

@@ -3,25 +3,23 @@ package com.fundcircle.app.data.datasource.remote
 import com.fundcircle.app.core.common.Clock
 import com.fundcircle.app.core.common.WriteRejections
 import com.fundcircle.app.core.network.NetworkMonitor
-import com.fundcircle.app.domain.model.WriteKind
+import com.fundcircle.app.data.datasource.remote.FirestoreSchema.Fund
+import com.fundcircle.app.data.datasource.remote.FirestoreSchema.Member
 import com.fundcircle.app.data.dto.CircleMemberDto
 import com.fundcircle.app.data.dto.MemberKycDto
 import com.fundcircle.app.domain.model.MemberStatus
+import com.fundcircle.app.domain.model.WriteKind
 import com.fundcircle.app.domain.model.normalizedEmail
-import com.fundcircle.app.data.datasource.remote.FirestoreSchema.Fund
-import com.fundcircle.app.data.datasource.remote.FirestoreSchema.Member
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.tasks.await
 
 @Singleton
 class MemberRemoteDataSourceImpl @Inject constructor(
@@ -36,52 +34,25 @@ class MemberRemoteDataSourceImpl @Inject constructor(
             .observeList { it.toCircleMemberDto() }
             .map { members -> members.sortedBy { it.memberId } }
 
-    override fun observeMember(fundId: String, userId: String): Flow<CircleMemberDto?> = callbackFlow {
-        val memberDocRef = members(fundId).document(userId)
+    override fun observeMember(fundId: String, memberDocId: String): Flow<CircleMemberDto?> =
+        members(fundId).document(memberDocId)
+            .observeDocument { snapshot -> snapshot?.takeIf { it.exists() }?.toCircleMemberDto() }
 
-        val registration = memberDocRef.addSnapshotListener { snapshot, error ->
-            if (error != null) {
-                close(error)
-                return@addSnapshotListener
-            }
-            if (snapshot != null && snapshot.exists()) {
-                trySend(snapshot.toCircleMemberDto())
-            } else {
-                // Fallback check by sequential memberId (e.g. "FC-002")
-                members(fundId)
-                    .whereEqualTo(Member.MEMBER_ID, userId)
-                    .limit(1)
-                    .get()
-                    .addOnSuccessListener { querySnapshot ->
-                        val found = querySnapshot.documents.firstOrNull()?.toCircleMemberDto()
-                        trySend(found)
-                    }
-                    .addOnFailureListener {
-                        trySend(null)
-                    }
-            }
-        }
-
-        awaitClose {
-            registration.remove()
-        }
-    }
-
-    override suspend fun getMemberKyc(fundId: String, userId: String): Result<MemberKycDto> = try {
+    override suspend fun getMemberKyc(fundId: String, memberDocId: String): Result<MemberKycDto> = try {
         val snapshot = firestore.collection(FirestoreSchema.FUNDS)
             .document(fundId)
             .collection(FirestoreSchema.MEMBERS)
-            .document(userId)
+            .document(memberDocId)
             .collection(FirestoreSchema.KYC)
             .document(FirestoreSchema.KYC_IDENTITY)
             .get()
             .await()
 
         val kycDto = if (snapshot.exists()) {
-            snapshot.toObject(MemberKycDto::class.java)?.let { it.copy(userId = it.userId.ifBlank { userId }) }
-                ?: MemberKycDto(userId = userId)
+            snapshot.toObject(MemberKycDto::class.java)?.let { it.copy(userId = it.userId.ifBlank { memberDocId }) }
+                ?: MemberKycDto(userId = memberDocId)
         } else {
-            MemberKycDto(userId = userId)
+            MemberKycDto(userId = memberDocId)
         }
         Result.success(kycDto)
     } catch (e: CancellationException) {
@@ -185,7 +156,7 @@ class MemberRemoteDataSourceImpl @Inject constructor(
 
     override suspend fun toggleMemberStatus(
         fundId: String,
-        userId: String,
+        memberDocId: String,
         email: String,
         status: String,
         memberCountChange: Int,
@@ -193,7 +164,7 @@ class MemberRemoteDataSourceImpl @Inject constructor(
     ): Result<Unit> = try {
         val batch = firestore.batch()
         val fundRef = firestore.collection(FirestoreSchema.FUNDS).document(fundId)
-        val memberRef = fundRef.collection(FirestoreSchema.MEMBERS).document(userId)
+        val memberRef = fundRef.collection(FirestoreSchema.MEMBERS).document(memberDocId)
         val now = clock.now()
         val storedEmail = email.normalizedEmail()
 

@@ -48,7 +48,7 @@ class NewEntrySheetTest {
     val rule = createAndroidComposeRule<ComponentActivity>()
 
     private fun member(id: String, name: String) = CircleMember(
-        userId = id, memberId = "FC-00$id", email = "$id@x.com", name = name, role = MemberRole.MEMBER,
+        memberDocId = id, memberCode = "FC-00$id", email = "$id@x.com", name = name, role = MemberRole.MEMBER,
         status = MemberStatus.ACTIVE, totalContributed = 0L, joinedAt = 1L, lastActiveAt = 1L
     )
 
@@ -204,7 +204,7 @@ class NewEntrySheetTest {
 
     @Test
     fun fromPage_showsEachMembersEmail_soSameNamesDiffer() {
-        val twin = nasrin.copy(userId = "3", email = "nasrin.dhaka@x.com")
+        val twin = nasrin.copy(memberDocId = "3", email = "nasrin.dhaka@x.com")
         show(depositState.copy(members = listOf(nasrin, twin)), startPage = NewEntryPage.FROM)
         rule.onNodeWithText("1@x.com").assertExists()
         rule.onNodeWithText("nasrin.dhaka@x.com").performClick()

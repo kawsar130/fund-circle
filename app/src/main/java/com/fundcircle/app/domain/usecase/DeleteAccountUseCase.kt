@@ -52,7 +52,7 @@ class DeleteAccountUseCase @Inject constructor(
 
     private fun chosenAdmin(item: CircleInDeletion, newAdmins: Map<String, CircleMember>): CircleMember? {
         val chosen = newAdmins[item.circle.id] ?: return null
-        return item.candidates.firstOrNull { it.userId == chosen.userId }
+        return item.candidates.firstOrNull { it.memberDocId == chosen.memberDocId }
     }
 
     private suspend fun handle(item: CircleInDeletion, newAdmins: Map<String, CircleMember>, email: String) {
@@ -68,16 +68,16 @@ class DeleteAccountUseCase @Inject constructor(
             DeletionCase.ONLY_YOURS -> Unit
             DeletionCase.HAND_OVER -> {
                 val next = checkNotNull(chosenAdmin(item, newAdmins))
-                accountRepository.handOver(circle.id, self.userId, next.userId, next.email).getOrThrow()
+                accountRepository.handOver(circle.id, self.memberDocId, next.memberDocId, next.email).getOrThrow()
                 // You're a member now: leave as members do.
                 leave(circle.id, self, email)
             }
             DeletionCase.LAST_ONE -> {
                 item.pendingInvites.forEach { invite ->
-                    accountRepository.cancelInvite(circle.id, invite.userId, invite.email).getOrThrow()
+                    accountRepository.cancelInvite(circle.id, invite.memberDocId, invite.email).getOrThrow()
                 }
                 accountRepository.leaveAsLastAdmin(
-                    circle.id, self.userId, email, MemberStatus.memberCountChange(self.status, MemberStatus.LEFT)
+                    circle.id, self.memberDocId, email, MemberStatus.memberCountChange(self.status, MemberStatus.LEFT)
                 ).getOrThrow()
             }
             DeletionCase.LEAVE -> leave(circle.id, self, email)
@@ -85,7 +85,7 @@ class DeleteAccountUseCase @Inject constructor(
     }
 
     private suspend fun leave(fundId: String, self: CircleMember, email: String) =
-        accountRepository.leaveCircle(fundId, self.userId, email, MemberStatus.memberCountChange(self.status, MemberStatus.LEFT)).getOrThrow()
+        accountRepository.leaveCircle(fundId, self.memberDocId, email, MemberStatus.memberCountChange(self.status, MemberStatus.LEFT)).getOrThrow()
 }
 
 /** runCatching that lets cancellation through. */

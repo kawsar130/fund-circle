@@ -96,12 +96,12 @@ class LedgerCsvGenerator @Inject constructor() : ReportGenerator {
 
         members.forEach { member ->
             val count = activeDeposits.count { deposit ->
-                deposit.memberId == member.memberId ||
-                        deposit.memberId == member.userId ||
+                deposit.memberDocId == member.memberCode ||
+                        deposit.memberDocId == member.memberDocId ||
                         deposit.memberEmail.equals(member.email, ignoreCase = true)
             }
             val row = listOf(
-                escapeCsv(member.memberId),
+                escapeCsv(member.memberCode),
                 escapeCsv(member.name),
                 escapeCsv(member.email),
                 member.totalContributed.toString(),
@@ -131,15 +131,15 @@ class LedgerCsvGenerator @Inject constructor() : ReportGenerator {
             this.timeZone = timeZone
         }
 
-        val memberMap = members.associateBy { it.userId }
+        val memberMap = members.associateBy { it.memberDocId }
 
         deposits.forEach { deposit ->
             val status = if (deposit.isVoid) "REVERSED" else "POSTED"
             val voidReason = deposit.voidMetadata?.reason.orEmpty()
             val dateStr = dateFormat.format(Date(deposit.depositDate))
-            val resolvedMemberId = memberMap[deposit.memberId]?.memberId
-                ?: members.firstOrNull { it.email.equals(deposit.memberEmail, ignoreCase = true) }?.memberId
-                ?: deposit.memberId
+            val resolvedMemberId = memberMap[deposit.memberDocId]?.memberCode
+                ?: members.firstOrNull { it.email.equals(deposit.memberEmail, ignoreCase = true) }?.memberCode
+                ?: deposit.memberDocId
 
             val row = listOf(
                 escapeCsv(deposit.id),

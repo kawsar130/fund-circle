@@ -19,7 +19,7 @@ sealed interface MemberLine {
 }
 
 data class MemberRowContent(
-    val userId: String,
+    val memberDocId: String,
     val name: UiText,
     val initials: String,
     val line: MemberLine,
@@ -53,14 +53,14 @@ object MembersList {
     }
 
     private fun CircleMember.matches(needle: String): Boolean =
-        listOf(name, phone, email, memberId).any { it.contains(needle, ignoreCase = true) }
+        listOf(name, phone, email, memberCode).any { it.contains(needle, ignoreCase = true) }
 
     private fun CircleMember.toRow(selfUid: String?, selfEmail: String?, adminId: String): MemberRowContent {
-        val isSelf = (selfUid != null && userId == selfUid) ||
+        val isSelf = (selfUid != null && memberDocId == selfUid) ||
             (selfEmail != null && email.equals(selfEmail, ignoreCase = true))
         val shownName = MemberNames.display(name).ifBlank { email }
         return MemberRowContent(
-            userId = userId,
+            memberDocId = memberDocId,
             name = if (isSelf) UiText.StringResource(R.string.entry_row_you) else UiText.DynamicString(shownName),
             initials = extractInitials(shownName),
             line = when {
@@ -69,7 +69,7 @@ object MembersList {
                 else -> MemberLine.Totals(totalContributed, depositCount)
             },
             isSelf = isSelf,
-            isAdmin = role == MemberRole.ADMIN || userId == adminId
+            isAdmin = role == MemberRole.ADMIN || memberDocId == adminId
         )
     }
 }

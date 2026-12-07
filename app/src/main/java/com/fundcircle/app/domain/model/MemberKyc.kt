@@ -3,10 +3,10 @@ package com.fundcircle.app.domain.model
 /**
  * Domain entity representing strictly admin-scoped and self-scoped KYC PII.
  * Conforms to API Specification § 3.3.
- * Invariant 3: Multi-tenant physical isolation under /funds/{fundId}/members/{userId}/kyc/identity.
+ * Invariant 3: Multi-tenant physical isolation under /funds/{fundId}/members/{memberDocId}/kyc/identity.
  */
 data class MemberKyc(
-    val userId: String,
+    val memberDocId: String,
     val nidNumber: String,
     val maskedNid: String,
     val nomineeName: String,

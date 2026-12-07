@@ -57,7 +57,7 @@ class GenerateMonthlyReportUseCaseTest {
             Deposit(
                 id = "dep-oct",
                 fundId = "circle-1",
-                memberId = "FC-001",
+                memberDocId = "FC-001",
                 memberEmail = "admin@example.com",
                 memberName = "Admin",
                 amount = 1000000L,
@@ -68,7 +68,7 @@ class GenerateMonthlyReportUseCaseTest {
             Deposit(
                 id = "dep-nov-1",
                 fundId = "circle-1",
-                memberId = "FC-001",
+                memberDocId = "FC-001",
                 memberEmail = "admin@example.com",
                 memberName = "Admin",
                 amount = 500000L,
@@ -79,7 +79,7 @@ class GenerateMonthlyReportUseCaseTest {
             Deposit(
                 id = "dep-nov-void",
                 fundId = "circle-1",
-                memberId = "FC-001",
+                memberDocId = "FC-001",
                 memberEmail = "admin@example.com",
                 memberName = "Admin",
                 amount = 200000L,
@@ -148,7 +148,7 @@ class GenerateMonthlyReportUseCaseTest {
             Deposit(
                 id = "dep-jan",
                 fundId = "circle-1",
-                memberId = "FC-001",
+                memberDocId = "FC-001",
                 memberEmail = "admin@example.com",
                 memberName = "Admin",
                 amount = 500000L,
@@ -180,7 +180,7 @@ class GenerateMonthlyReportUseCaseTest {
             Deposit(
                 id = "dep-1",
                 fundId = "circle-1",
-                memberId = "FC-001",
+                memberDocId = "FC-001",
                 memberEmail = "admin@example.com",
                 memberName = "Admin",
                 amount = 1000000L,
@@ -191,7 +191,7 @@ class GenerateMonthlyReportUseCaseTest {
             Deposit(
                 id = "dep-2",
                 fundId = "circle-1",
-                memberId = "FC-001",
+                memberDocId = "FC-001",
                 memberEmail = "admin@example.com",
                 memberName = "Admin",
                 amount = 500000L,

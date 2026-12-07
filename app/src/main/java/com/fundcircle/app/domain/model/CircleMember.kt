@@ -6,8 +6,13 @@ package com.fundcircle.app.domain.model
  * Both totals are read from the member document, never summed from the ledger (Invariant 2).
  */
 data class CircleMember(
-    val userId: String,
-    val memberId: String,
+    /**
+     * The member document's ID: the Firebase uid for the circle's creator, a random UUID for anyone
+     * added later (kept after they sign in; people are matched by email). Stored as `userId`.
+     */
+    val memberDocId: String,
+    /** The display code, such as "FC-001": not an ID to read or write by. Stored as `memberId`. */
+    val memberCode: String,
     val email: String,
     val name: String,
     val phone: String = "",

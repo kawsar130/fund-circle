@@ -11,8 +11,8 @@ import kotlinx.coroutines.flow.Flow
  */
 interface MemberRemoteDataSource {
     fun observeMembers(fundId: String): Flow<List<CircleMemberDto>>
-    fun observeMember(fundId: String, userId: String): Flow<CircleMemberDto?>
-    suspend fun getMemberKyc(fundId: String, userId: String): Result<MemberKycDto>
+    fun observeMember(fundId: String, memberDocId: String): Flow<CircleMemberDto?>
+    suspend fun getMemberKyc(fundId: String, memberDocId: String): Result<MemberKycDto>
     suspend fun updateMemberKyc(fundId: String, kyc: MemberKycDto): Result<Unit>
     /** Adds the member and their email to the circle, and raises their circle count, in one batch. */
     suspend fun inviteMember(fundId: String, member: CircleMemberDto): Result<Unit>
@@ -34,7 +34,7 @@ interface MemberRemoteDataSource {
      */
     suspend fun toggleMemberStatus(
         fundId: String,
-        userId: String,
+        memberDocId: String,
         email: String,
         status: String,
         memberCountChange: Int,

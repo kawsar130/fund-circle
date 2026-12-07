@@ -90,13 +90,13 @@ class MemberDetailViewModelTest {
     )
 
     private val sampleKyc = com.fundcircle.app.domain.model.MemberKyc(
-        userId = targetUserId, nidNumber = "1234567890", maskedNid = "******7890", nomineeName = "Nasrin Akter",
+        memberDocId = targetUserId, nidNumber = "1234567890", maskedNid = "******7890", nomineeName = "Nasrin Akter",
         nomineePhone = "01812345678", nomineeRelation = "Spouse"
     )
 
     private val sampleMember = CircleMember(
-        userId = targetUserId,
-        memberId = "FC-002",
+        memberDocId = targetUserId,
+        memberCode = "FC-002",
         email = "rahim@example.com",
         name = "Rahim Uddin",
         phone = "01722222222",
@@ -111,7 +111,7 @@ class MemberDetailViewModelTest {
         Deposit(
             id = "dep-1",
             fundId = fundId,
-            memberId = targetUserId,
+            memberDocId = targetUserId,
             memberEmail = "rahim@example.com",
             memberName = "Rahim Uddin",
             amount = 150_000L,
@@ -124,7 +124,7 @@ class MemberDetailViewModelTest {
         Deposit(
             id = "dep-2",
             fundId = fundId,
-            memberId = targetUserId,
+            memberDocId = targetUserId,
             memberEmail = "rahim@example.com",
             memberName = "Rahim Uddin",
             amount = 100_000L,
@@ -155,7 +155,7 @@ class MemberDetailViewModelTest {
     }
 
     private fun createViewModel(): MemberDetailViewModel {
-        val savedStateHandle = SavedStateHandle(route = ScreenRoute.MemberDetail(fundId = fundId, memberId = targetUserId))
+        val savedStateHandle = SavedStateHandle(route = ScreenRoute.MemberDetail(fundId = fundId, memberDocId = targetUserId))
         return MemberDetailViewModel(
             observeMemberUseCase = observeMemberUseCase,
             observeCircleUseCase = observeCircleUseCase,
@@ -344,7 +344,7 @@ class MemberDetailViewModelTest {
 
     @Test
     fun confirmStatusChange_circleAdminIsNeverChanged() = runTest {
-        val savedStateHandle = SavedStateHandle(route = ScreenRoute.MemberDetail(fundId = fundId, memberId = "usr-admin"))
+        val savedStateHandle = SavedStateHandle(route = ScreenRoute.MemberDetail(fundId = fundId, memberDocId = "usr-admin"))
         val viewModel = MemberDetailViewModel(
             observeMemberUseCase = observeMemberUseCase,
             observeCircleUseCase = observeCircleUseCase,

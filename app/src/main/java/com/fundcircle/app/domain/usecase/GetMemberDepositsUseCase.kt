@@ -20,7 +20,7 @@ class GetMemberDepositsUseCase @Inject constructor(
     ): Flow<List<Deposit>> {
         return transactionRepository.observeDeposits(fundId).map { deposits ->
             deposits.filter { deposit ->
-                deposit.memberId == memberIdentifier ||
+                deposit.memberDocId == memberIdentifier ||
                         deposit.memberEmail.equals(memberIdentifier, ignoreCase = true) ||
                         (memberEmail != null && deposit.memberEmail.equals(memberEmail, ignoreCase = true))
             }.sortedByDescending { it.depositDate }

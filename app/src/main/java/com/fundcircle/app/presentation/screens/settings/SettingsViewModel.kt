@@ -77,13 +77,13 @@ class SettingsViewModel @Inject constructor(
                 val currentUid = session?.uid.orEmpty()
                 val currentEmail = session?.email.orEmpty()
                 val currentMember = members.firstOrNull { member ->
-                    (currentUid.isNotBlank() && member.userId == currentUid) || member.email.equals(currentEmail, ignoreCase = true)
+                    (currentUid.isNotBlank() && member.memberDocId == currentUid) || member.email.equals(currentEmail, ignoreCase = true)
                 }
                 val isAdmin = (currentUid.isNotBlank() && circle.adminId == currentUid) ||
                     circle.adminEmail.equals(currentEmail, ignoreCase = true)
                 // Who can take over: active members other than you.
                 val activeMembers = members.filter { member ->
-                    member.status == MemberStatus.ACTIVE && member.userId != currentUid && member.userId != currentMember?.userId
+                    member.status == MemberStatus.ACTIVE && member.memberDocId != currentUid && member.memberDocId != currentMember?.memberDocId
                 }
                 setState {
                     copy(
@@ -168,8 +168,8 @@ class SettingsViewModel @Inject constructor(
                 fundId = fundId,
                 // Your member document ID, not your Auth UID: an admin who received the role by
                 // transfer was invited by email, so their document and circle.adminId hold a generated ID.
-                currentAdminUserId = state.currentMember?.userId ?: state.currentUserId,
-                newAdminUserId = newAdmin.userId,
+                currentAdminUserId = state.currentMember?.memberDocId ?: state.currentUserId,
+                newAdminUserId = newAdmin.memberDocId,
                 newAdminEmail = newAdmin.email,
                 circle = circle
             )

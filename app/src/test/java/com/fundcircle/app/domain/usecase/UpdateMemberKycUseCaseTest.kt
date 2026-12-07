@@ -102,7 +102,7 @@ class UpdateMemberKycUseCaseTest {
         nomineePhone: String = "01812345678",
         nomineeRelation: String = "Spouse"
     ) = MemberKyc(
-        userId = "usr-1",
+        memberDocId = "usr-1",
         nidNumber = nid,
         maskedNid = "•••• •••• 0123",
         nomineeName = nomineeName,

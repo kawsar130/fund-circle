@@ -84,7 +84,7 @@ class DashboardViewModelTest {
     )
 
     private fun circleMember(name: String, email: String, joinedAt: Long) = CircleMember(
-        userId = email, memberId = "FC", email = email, name = name, role = MemberRole.MEMBER,
+        memberDocId = email, memberCode = "FC", email = email, name = name, role = MemberRole.MEMBER,
         status = MemberStatus.ACTIVE, totalContributed = 0L, joinedAt = joinedAt, lastActiveAt = 0L
     )
 

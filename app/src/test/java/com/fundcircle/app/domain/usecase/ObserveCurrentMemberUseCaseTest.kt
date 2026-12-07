@@ -19,8 +19,8 @@ class ObserveCurrentMemberUseCaseTest {
     private val fundId = "fund-1"
 
     private fun member(docId: String, email: String) = CircleMember(
-        userId = docId,
-        memberId = "FC-00${docId.length}",
+        memberDocId = docId,
+        memberCode = "FC-00${docId.length}",
         email = email,
         name = "Name",
         phone = "01700000000",

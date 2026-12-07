@@ -21,9 +21,11 @@ What Fund Circle stores in Firestore and how the app writes it: fields, guarding
 | ID | Meaning |
 |---|---|
 | `fundId` | UUID v4 = document ID (`FundRepositoryImpl.createCircle`) |
-| Member document ID (`userId` field) | Creator: Firebase uid. Anyone added: a **random UUID** (`MemberRepositoryImpl.inviteMember`), kept even after they sign in. People are matched by email. |
-| `memberId` on a member | Display code `FC-001`; creator is `FC-001`, then highest + 1 (`AddMemberUseCase.computeNextMemberId`) |
-| `memberId` on a deposit | The contributor's member **document ID**, not the display code |
+| Member document ID (`userId` field; `memberDocId` in Kotlin) | Creator: Firebase uid. Anyone added: a **random UUID** (`MemberRepositoryImpl.inviteMember`), kept even after they sign in. People are matched by email. |
+| `memberId` on a member (`memberCode` in Kotlin) | Display code `FC-001`; creator is `FC-001`, then highest + 1 (`AddMemberUseCase.computeNextMemberCode`) |
+| `memberId` on a deposit (`memberDocId` in Kotlin) | The contributor's member **document ID**, not the display code |
+
+The Firestore field names stay as they are; only the DTOs in `data/dto/` use them. Everywhere else the Kotlin names say which ID they hold, and an architecture rule forbids declaring anything called `memberId`.
 | `depositId` / `expenseId` | UUID v4 = document ID, made once per tap on save (`RecordTransactionViewModel`) |
 | `adminId` | Creator's uid; after a hand-over, the new admin's member document ID; `""` after the last admin leaves. Rules accept a caller as admin by `uid == adminId` **or** email `== adminEmail`. |
 
@@ -211,10 +213,10 @@ Then: blank `name`, `phone` and KYC fields on every member record with your emai
 | New since last visit | `observeDepositsChangedSince` / `observeExpensesChangedSince` | `createdAt > t` order `createdAt` desc, limit n; same on `voidedAt` |
 | Activity, member page, exports | `observeDeposits` / `observeExpenses` | order by date desc, no limit |
 | Members | `observeMembers` | whole collection |
-| Member fallback | `observeMember` | `memberId ==` value, limit 1, when the document is missing |
+| One member | `observeMember` | the member document by ID |
 | Account deletion | `AccountRemoteDataSourceImpl` | `funds` array-contains; collection group `members` where `email ==`; whole subcollections to delete (all from the server) |
 
-All are snapshot listeners except the fallback and account deletion.
+All are snapshot listeners except account deletion.
 
 **Indexes** ([firestore.indexes.json](../firestore.indexes.json)): all of these run on automatic single-field indexes, except the collection-group `members.email` query, served by the `fieldOverrides` entry for `members.email`. The composite indexes `deposits (memberId, depositDate desc)` and `expenses (category, expenseDate desc)` **match no query**: member deposits are filtered in memory (`GetMemberDepositsUseCase`) and there is no category query.
 

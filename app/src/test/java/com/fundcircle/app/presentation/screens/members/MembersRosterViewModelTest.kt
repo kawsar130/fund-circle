@@ -77,8 +77,8 @@ class MembersRosterViewModelTest {
 
     private val sampleMembers = listOf(
         CircleMember(
-            userId = "usr-admin",
-            memberId = "FC-001",
+            memberDocId = "usr-admin",
+            memberCode = "FC-001",
             email = "admin@example.com",
             name = "Kawsar Admin",
             phone = "01711111111",
@@ -89,8 +89,8 @@ class MembersRosterViewModelTest {
             lastActiveAt = 2000L
         ),
         CircleMember(
-            userId = "usr-2",
-            memberId = "FC-002",
+            memberDocId = "usr-2",
+            memberCode = "FC-002",
             email = "rahim@example.com",
             name = "Rahim Uddin",
             phone = "01722222222",
@@ -147,7 +147,7 @@ class MembersRosterViewModelTest {
         advanceUntilIdle()
 
         viewModel.onAction(MembersRosterUiAction.SearchQueryChanged("Rahim"))
-        assertThat(viewModel.uiState.value.content.active.map { it.userId }).containsExactly("usr-2")
+        assertThat(viewModel.uiState.value.content.active.map { it.memberDocId }).containsExactly("usr-2")
 
         viewModel.onAction(MembersRosterUiAction.SearchQueryChanged(""))
         assertThat(viewModel.uiState.value.content.active).hasSize(2)
@@ -155,13 +155,13 @@ class MembersRosterViewModelTest {
 
     @Test
     fun search_showsOnlyAboveEightMembers() = runTest {
-        val eight = (1..8).map { sampleMembers[1].copy(userId = "u$it", memberId = "FC-00$it", email = "u$it@x.com") }
+        val eight = (1..8).map { sampleMembers[1].copy(memberDocId = "u$it", memberCode = "FC-00$it", email = "u$it@x.com") }
         every { observeCircleMembersUseCase(fundId) } returns flowOf(eight)
         val viewModel = createViewModel()
         advanceUntilIdle()
         assertThat(viewModel.uiState.value.showSearch).isFalse()
 
-        every { observeCircleMembersUseCase(fundId) } returns flowOf(eight + eight[0].copy(userId = "u9", email = "u9@x.com"))
+        every { observeCircleMembersUseCase(fundId) } returns flowOf(eight + eight[0].copy(memberDocId = "u9", email = "u9@x.com"))
         viewModel.onAction(MembersRosterUiAction.Refresh)
         advanceUntilIdle()
         assertThat(viewModel.uiState.value.showSearch).isTrue()

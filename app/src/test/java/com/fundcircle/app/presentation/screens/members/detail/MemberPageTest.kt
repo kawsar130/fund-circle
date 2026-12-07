@@ -31,18 +31,18 @@ class MemberPageTest {
     )
 
     private val nasrin = CircleMember(
-        userId = "u2", memberId = "FC-002", email = "na@x.com", name = "Nasrin Akter (FC-002)", phone = "01711111111",
+        memberDocId = "u2", memberCode = "FC-002", email = "na@x.com", name = "Nasrin Akter (FC-002)", phone = "01711111111",
         role = MemberRole.MEMBER, status = MemberStatus.ACTIVE, totalContributed = 25_000L, depositCount = 3L,
         joinedAt = at(11, 21), lastActiveAt = 1L
     )
 
     private val kyc = MemberKyc(
-        userId = "u2", nidNumber = "1234567890", maskedNid = "******7890", nomineeName = "Rahim Uddin",
+        memberDocId = "u2", nidNumber = "1234567890", maskedNid = "******7890", nomineeName = "Rahim Uddin",
         nomineePhone = "", nomineeRelation = "Brother"
     )
 
     private val deposit = Deposit(
-        id = "d1", fundId = "f1", memberId = "u2", memberEmail = "na@x.com", memberName = "Nasrin Akter",
+        id = "d1", fundId = "f1", memberDocId = "u2", memberEmail = "na@x.com", memberName = "Nasrin Akter",
         amount = 10_000L, depositDate = at(11, 24), paymentMethod = PaymentMethod.CASH, note = null
     )
 
@@ -80,7 +80,7 @@ class MemberPageTest {
 
     @Test
     fun actions_noneForCircleAdmin() {
-        assertThat(build(member = nasrin.copy(userId = "admin")).actions).isEmpty()
+        assertThat(build(member = nasrin.copy(memberDocId = "admin")).actions).isEmpty()
     }
 
     @Test

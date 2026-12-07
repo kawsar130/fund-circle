@@ -51,8 +51,8 @@ class RecordTransactionViewModelTest {
     private val testFundId = "fund-202"
 
     private val sampleMember = CircleMember(
-        userId = "user-1",
-        memberId = "FC-001",
+        memberDocId = "user-1",
+        memberCode = "FC-001",
         email = "member@fundcircle.app",
         name = "Rahim Uddin",
         role = MemberRole.MEMBER,
@@ -268,7 +268,7 @@ class RecordTransactionViewModelTest {
     @Test
     fun open_withNewFundId_reloadsCircleAndMembers() = runTest {
         val newFundId = "fund-999"
-        val newMember = sampleMember.copy(userId = "user-999", name = "New Member")
+        val newMember = sampleMember.copy(memberDocId = "user-999", name = "New Member")
         val newCircle = sampleCircle.copy(id = newFundId, currency = Currency.USD)
 
         every { observeCircleUseCase(newFundId) } returns MutableStateFlow(newCircle)
@@ -346,7 +346,7 @@ class RecordTransactionViewModelTest {
 
     @Test
     fun open_withNewSessionKey_resetsEveryFieldIncludingSelections() = runTest {
-        val secondMember = sampleMember.copy(userId = "mem-2", memberId = "FC-002", name = "Second")
+        val secondMember = sampleMember.copy(memberDocId = "mem-2", memberCode = "FC-002", name = "Second")
         membersFlow.value = listOf(sampleMember, secondMember)
         advanceUntilIdle()
         viewModel.onAction(RecordTransactionUiAction.Open(testFundId, sessionKey = "sheet-1"))

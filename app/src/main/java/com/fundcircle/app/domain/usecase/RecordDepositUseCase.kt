@@ -37,7 +37,7 @@ class RecordDepositUseCase @Inject constructor(
             return Result.failure(FundCircleError.Validation.FutureDateNotAllowed(deposit.depositDate))
         }
 
-        if (deposit.memberId.isBlank()) {
+        if (deposit.memberDocId.isBlank()) {
             return Result.failure(FundCircleError.Validation.MemberRequired)
         }
 

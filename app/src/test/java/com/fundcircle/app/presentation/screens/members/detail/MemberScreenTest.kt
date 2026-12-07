@@ -63,20 +63,20 @@ class MemberScreenTest {
         isLocked = false, createdAt = 1L
     )
     private val member = CircleMember(
-        userId = "u2", memberId = "FC-002", email = "na@x.com", name = "Nasrin Akter", phone = "01711111111",
+        memberDocId = "u2", memberCode = "FC-002", email = "na@x.com", name = "Nasrin Akter", phone = "01711111111",
         role = MemberRole.MEMBER, status = MemberStatus.ACTIVE, totalContributed = 25_000L, depositCount = 3L,
         joinedAt = 1_795_000_000_000L, lastActiveAt = 1L
     )
-    private val kyc = MemberKyc(userId = "u2", nidNumber = "1234567890", maskedNid = "******7890", nomineeName = "", nomineePhone = "", nomineeRelation = "")
+    private val kyc = MemberKyc(memberDocId = "u2", nidNumber = "1234567890", maskedNid = "******7890", nomineeName = "", nomineePhone = "", nomineeRelation = "")
     private val deposit = Deposit(
-        id = "d1", fundId = "f1", memberId = "u2", memberEmail = "na@x.com", memberName = "Nasrin Akter",
+        id = "d1", fundId = "f1", memberDocId = "u2", memberEmail = "na@x.com", memberName = "Nasrin Akter",
         amount = 10_000L, depositDate = 1_795_100_000_000L, paymentMethod = PaymentMethod.CASH, note = null
     )
 
     private fun state(isAdmin: Boolean = true, isSelf: Boolean = false, deposits: List<Deposit> = listOf(deposit), pending: MemberAction? = null, updating: Boolean = false): MemberDetailUiState {
         val page = MemberPage.build(member, circle, deposits, kyc, false, isAdmin, isSelf, if (isSelf) "na@x.com" else "admin@x.com", 1_796_000_000_000L, TimeZone.getDefault(), Locale.UK)
         return MemberDetailUiState(
-            isLoading = false, fundId = "f1", userId = "u2", circle = circle, member = member, deposits = deposits,
+            isLoading = false, fundId = "f1", memberDocId = "u2", circle = circle, member = member, deposits = deposits,
             isAdmin = isAdmin, isSelf = isSelf, page = page, pendingAction = pending, isUpdatingStatus = updating
         )
     }
@@ -192,7 +192,7 @@ class MemberScreenTest {
     fun detailsThatFailedToLoad_sayTryAgain_notNotProvided() {
         val page = MemberPage.build(member, circle, listOf(deposit), null, false, true, false, "admin@x.com",
             1_796_000_000_000L, TimeZone.getDefault(), Locale.UK, kycFailed = true)
-        show(MemberDetailUiState(isLoading = false, fundId = "f1", userId = "u2", circle = circle, member = member,
+        show(MemberDetailUiState(isLoading = false, fundId = "f1", memberDocId = "u2", circle = circle, member = member,
             isAdmin = true, page = page, kycFailed = true))
         scrollTo(text(R.string.member_details_failed))
 
@@ -213,7 +213,7 @@ class MemberScreenTest {
     private fun failedDetails(retrying: Boolean = false): MemberDetailUiState {
         val page = MemberPage.build(member, circle, listOf(deposit), null, false, true, false, "admin@x.com",
             1_796_000_000_000L, TimeZone.getDefault(), Locale.UK, kycFailed = true)
-        return MemberDetailUiState(isLoading = false, fundId = "f1", userId = "u2", circle = circle, member = member,
+        return MemberDetailUiState(isLoading = false, fundId = "f1", memberDocId = "u2", circle = circle, member = member,
             isAdmin = true, page = page, kycFailed = true, kycLoading = retrying)
     }
 

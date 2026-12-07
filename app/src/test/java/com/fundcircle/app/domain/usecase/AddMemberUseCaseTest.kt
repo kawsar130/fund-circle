@@ -112,29 +112,29 @@ class AddMemberUseCaseTest {
     }
 
     @Test
-    fun computeNextMemberId_emptyList_returnsFC001() {
-        val nextId = AddMemberUseCase.computeNextMemberId(emptyList())
+    fun computeNextMemberCode_emptyList_returnsFC001() {
+        val nextId = AddMemberUseCase.computeNextMemberCode(emptyList())
         assertThat(nextId).isEqualTo("FC-001")
     }
 
     @Test
-    fun computeNextMemberId_sequentialList_returnsIncrementedId() {
+    fun computeNextMemberCode_sequentialList_returnsIncrementedId() {
         val members = listOf(
             createMember("FC-001"),
             createMember("FC-002"),
             createMember("FC-003")
         )
-        val nextId = AddMemberUseCase.computeNextMemberId(members)
+        val nextId = AddMemberUseCase.computeNextMemberCode(members)
         assertThat(nextId).isEqualTo("FC-004")
     }
 
     @Test
-    fun computeNextMemberId_nonContiguousList_takesMaxPlusOne() {
+    fun computeNextMemberCode_nonContiguousList_takesMaxPlusOne() {
         val members = listOf(
             createMember("FC-001"),
             createMember("FC-009")
         )
-        val nextId = AddMemberUseCase.computeNextMemberId(members)
+        val nextId = AddMemberUseCase.computeNextMemberCode(members)
         assertThat(nextId).isEqualTo("FC-010")
     }
 
@@ -199,7 +199,7 @@ class AddMemberUseCaseTest {
     }
 
     @Test
-    fun invoke_validInputs_allocatesNextMemberIdAndInvites() = runTest {
+    fun invoke_validInputs_allocatesNextMemberCodeAndInvites() = runTest {
         every { memberRepository.observeMembers(fundId) } returns flowOf(
             listOf(createMember("FC-001"), createMember("FC-002"))
         )
@@ -251,7 +251,7 @@ class AddMemberUseCaseTest {
 
     // Someone who was in the circle and left: their record stays, with their number and history.
     private val rahimWhoLeft = CircleMember(
-        userId = "invite-7", memberId = "FC-002", email = "rahim@gmail.com", name = "Rahim", role = MemberRole.MEMBER,
+        memberDocId = "invite-7", memberCode = "FC-002", email = "rahim@gmail.com", name = "Rahim", role = MemberRole.MEMBER,
         status = MemberStatus.LEFT, totalContributed = 5_000L, joinedAt = 1000L, lastActiveAt = 2000L
     )
 
@@ -313,8 +313,8 @@ class AddMemberUseCaseTest {
     }
 
     private fun createMember(memberId: String) = CircleMember(
-        userId = "usr-$memberId",
-        memberId = memberId,
+        memberDocId = "usr-$memberId",
+        memberCode = memberId,
         email = "member@example.com",
         name = "Member $memberId",
         role = MemberRole.MEMBER,

@@ -68,7 +68,7 @@ class PeopleScreenshotTest {
 
     private fun member(n: Int, name: String, status: MemberStatus = MemberStatus.ACTIVE, role: MemberRole = MemberRole.MEMBER, total: Long = 0L, deposits: Long = 0L) =
         CircleMember(
-            userId = "u$n", memberId = "FC-00$n", email = "m$n@x.com", name = name, phone = "0171000000$n", role = role,
+            memberDocId = "u$n", memberCode = "FC-00$n", email = "m$n@x.com", name = name, phone = "0171000000$n", role = role,
             status = status, totalContributed = total, depositCount = deposits, joinedAt = at(11, 2), lastActiveAt = 1L
         )
 
@@ -93,14 +93,14 @@ class PeopleScreenshotTest {
     )
 
     private val nasrinDeposits = listOf(
-        Deposit(id = "d1", fundId = "f1", memberId = "u2", memberEmail = "m2@x.com", memberName = "Nasrin Akter (FC-002)",
+        Deposit(id = "d1", fundId = "f1", memberDocId = "u2", memberEmail = "m2@x.com", memberName = "Nasrin Akter (FC-002)",
             amount = 10_000L, depositDate = at(11, 24), paymentMethod = PaymentMethod.BANK_TRANSFER, note = null),
-        Deposit(id = "d2", fundId = "f1", memberId = "u2", memberEmail = "m2@x.com", memberName = "Nasrin Akter",
+        Deposit(id = "d2", fundId = "f1", memberDocId = "u2", memberEmail = "m2@x.com", memberName = "Nasrin Akter",
             amount = 10_000L, depositDate = at(11, 3), paymentMethod = PaymentMethod.CASH, note = null)
     )
 
     private fun memberState(target: CircleMember, isSelf: Boolean, pending: MemberAction? = null) = MemberDetailUiState(
-        isLoading = false, fundId = "f1", userId = target.userId, circle = circle, member = target, isAdmin = true, isSelf = isSelf,
+        isLoading = false, fundId = "f1", memberDocId = target.memberDocId, circle = circle, member = target, isAdmin = true, isSelf = isSelf,
         pendingAction = pending,
         page = MemberPage.build(
             target, circle, nasrinDeposits, MemberKyc("u2", "1234567890", "******7890", "Rahim Uddin", "", "Brother"),

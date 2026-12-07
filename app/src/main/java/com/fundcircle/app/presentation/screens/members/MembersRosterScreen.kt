@@ -72,7 +72,7 @@ fun MembersRosterRoute(
 
     CollectEffects(viewModel.uiEffect) { effect ->
         when (effect) {
-            is MembersRosterUiEffect.NavigateToMemberDetail -> onNavigateToMemberDetail(effect.fundId, effect.userId)
+            is MembersRosterUiEffect.NavigateToMemberDetail -> onNavigateToMemberDetail(effect.fundId, effect.memberDocId)
             MembersRosterUiEffect.NavigateBack -> onNavigateBack()
         }
     }
@@ -200,7 +200,7 @@ private fun LazyListScope.membersContent(state: MembersRosterUiState, onAction: 
                 item(key = "active") {
                     Panel(modifier = Modifier.animateItem().padding(top = 8.dp)) {
                         content.active.forEachIndexed { index, row ->
-                            MemberRow(row, currency, onClick = { onAction(MembersRosterUiAction.ClickMember(row.userId)) }, showDivider = index > 0)
+                            MemberRow(row, currency, onClick = { onAction(MembersRosterUiAction.ClickMember(row.memberDocId)) }, showDivider = index > 0)
                         }
                     }
                 }
@@ -211,7 +211,7 @@ private fun LazyListScope.membersContent(state: MembersRosterUiState, onAction: 
                         PanelLabel(text = stringResource(R.string.members_no_longer_active))
                         Panel {
                             content.noLongerActive.forEachIndexed { index, row ->
-                                MemberRow(row, currency, onClick = { onAction(MembersRosterUiAction.ClickMember(row.userId)) }, showDivider = index > 0)
+                                MemberRow(row, currency, onClick = { onAction(MembersRosterUiAction.ClickMember(row.memberDocId)) }, showDivider = index > 0)
                             }
                         }
                     }

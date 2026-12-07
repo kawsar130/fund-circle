@@ -49,7 +49,7 @@ class MembersRosterViewModel @Inject constructor(
                 sendEffect(
                     MembersRosterUiEffect.NavigateToMemberDetail(
                         fundId = uiState.value.fundId,
-                        userId = action.userId
+                        memberDocId = action.memberDocId
                     )
                 )
             }
@@ -83,7 +83,7 @@ class MembersRosterViewModel @Inject constructor(
                 val currentEmail = session?.email.orEmpty()
                 val isAdmin = circle.adminId == currentUid ||
                         circle.adminEmail.equals(currentEmail, ignoreCase = true) ||
-                        members.any { it.userId == currentUid && it.role == MemberRole.ADMIN }
+                        members.any { it.memberDocId == currentUid && it.role == MemberRole.ADMIN }
 
                 // Totals come from each member document (Invariant 2), not from scanning deposits.
                 setState {

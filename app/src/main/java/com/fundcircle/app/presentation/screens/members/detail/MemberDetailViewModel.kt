@@ -46,7 +46,7 @@ class MemberDetailViewModel @Inject constructor(
 
     init {
         val route = savedStateHandle.toRoute<ScreenRoute.MemberDetail>()
-        loadMember(route.fundId, route.memberId)
+        loadMember(route.fundId, route.memberDocId)
         observeConnectivity(networkMonitor) { offline -> copy(isOffline = offline) }
     }
 
@@ -56,22 +56,22 @@ class MemberDetailViewModel @Inject constructor(
                 MemberDetailUiEffect.NavigateToTransactionDetail(uiState.value.fundId, action.txId, isExpense = false)
             )
             MemberDetailUiAction.ToggleRevealNid -> setState { copy(isNidRevealed = !isNidRevealed).withPage() }
-            MemberDetailUiAction.RetryDetails -> uiState.value.member?.let { loadKyc(uiState.value.fundId, it.userId, retry = true) }
+            MemberDetailUiAction.RetryDetails -> uiState.value.member?.let { loadKyc(uiState.value.fundId, it.memberDocId, retry = true) }
             MemberDetailUiAction.NavigateToProfileEdit -> sendEffect(MemberDetailUiEffect.NavigateToProfileEdit(uiState.value.fundId))
             is MemberDetailUiAction.RequestStatusChange -> setState { copy(pendingAction = action.action) }
             MemberDetailUiAction.DismissStatusChangeDialog -> if (!uiState.value.isUpdatingStatus) setState { copy(pendingAction = null) }
             MemberDetailUiAction.ConfirmStatusChange -> confirmStatusChange()
-            MemberDetailUiAction.Refresh -> uiState.value.let { loadMember(it.fundId, it.userId) }
+            MemberDetailUiAction.Refresh -> uiState.value.let { loadMember(it.fundId, it.memberDocId) }
             MemberDetailUiAction.NavigateBack -> sendEffect(MemberDetailUiEffect.NavigateBack)
         }
     }
 
-    private fun loadMember(fundId: String, userId: String) {
-        if (fundId.isBlank() || userId.isBlank()) return
+    private fun loadMember(fundId: String, memberDocId: String) {
+        if (fundId.isBlank() || memberDocId.isBlank()) return
         // Another member's details must never show while this one's load.
-        val sameMember = userId == uiState.value.userId
+        val sameMember = memberDocId == uiState.value.memberDocId
         setState {
-            val fresh = copy(fundId = fundId, userId = userId, isLoading = true, loadError = null, memberMissing = false)
+            val fresh = copy(fundId = fundId, memberDocId = memberDocId, isLoading = true, loadError = null, memberMissing = false)
             if (sameMember) fresh else fresh.copy(kyc = null, kycFailed = false, kycLoading = false, isNidRevealed = false).withPage()
         }
         kycLoadedFor = null
@@ -81,7 +81,7 @@ class MemberDetailViewModel @Inject constructor(
         dataCollectionJob = viewModelScope.launch {
             combine(
                 observeCircleUseCase(fundId),
-                observeMemberUseCase(fundId, userId),
+                observeMemberUseCase(fundId, memberDocId),
                 authRepository.userSession
             ) { circle, member, session -> Triple(circle, member, session) }
                 .catch {
@@ -92,7 +92,7 @@ class MemberDetailViewModel @Inject constructor(
                     val currentEmail = session?.email.orEmpty()
                     val isAdmin = circle.adminId == currentUid || circle.adminEmail.equals(currentEmail, ignoreCase = true)
                     val isSelf = member != null &&
-                        (member.userId == currentUid || member.email.equals(currentEmail, ignoreCase = true))
+                        (member.memberDocId == currentUid || member.email.equals(currentEmail, ignoreCase = true))
                     setState {
                         copy(
                             isLoading = false,
@@ -107,42 +107,42 @@ class MemberDetailViewModel @Inject constructor(
                         ).withPage()
                     }
                     if (member != null) {
-                        loadDeposits(fundId, member.userId, member.email)
+                        loadDeposits(fundId, member.memberDocId, member.email)
                         // Only the admin looking at someone else sees the Details panel, so only then is the
                         // National ID read; on their own page the admin uses My details.
-                        if (isAdmin && !isSelf) loadKyc(fundId, member.userId)
+                        if (isAdmin && !isSelf) loadKyc(fundId, member.memberDocId)
                     }
                 }
         }
     }
 
     /** [retry] is Try again: it loads even if loaded before, and the row says so while it runs. */
-    private fun loadKyc(fundId: String, memberUserId: String, retry: Boolean = false) {
+    private fun loadKyc(fundId: String, memberDocId: String, retry: Boolean = false) {
         if (kycJob?.isActive == true) return
-        if (!retry && kycLoadedFor == memberUserId) return
+        if (!retry && kycLoadedFor == memberDocId) return
         // Loading again after a failure, by Try again or on its own, says so on the row.
         if (retry || uiState.value.kycFailed) setState { copy(kycLoading = true) }
         kycJob = viewModelScope.launch {
-            getMemberKycUseCase(fundId, memberUserId).fold(
+            getMemberKycUseCase(fundId, memberDocId).fold(
                 onSuccess = { kyc ->
-                    kycLoadedFor = memberUserId
+                    kycLoadedFor = memberDocId
                     setState { copy(kyc = kyc, kycFailed = false, kycLoading = false).withPage() }
                 },
                 onFailure = { error ->
                     // No details document just means none given yet; anything else is a failed load,
                     // which the panel says instead of reading "Not provided yet".
                     val nothingGiven = error is FundCircleError.NotFound
-                    if (nothingGiven) kycLoadedFor = memberUserId
+                    if (nothingGiven) kycLoadedFor = memberDocId
                     setState { copy(kyc = null, kycFailed = !nothingGiven, kycLoading = false).withPage() }
                 }
             )
         }
     }
 
-    private fun loadDeposits(fundId: String, memberUserId: String, memberEmail: String?) {
+    private fun loadDeposits(fundId: String, memberDocId: String, memberEmail: String?) {
         if (depositsJob?.isActive == true) return
         depositsJob = viewModelScope.launch {
-            getMemberDepositsUseCase(fundId, memberUserId, memberEmail)
+            getMemberDepositsUseCase(fundId, memberDocId, memberEmail)
                 .catch { /* The list stays empty; the totals still come from the member document. */ }
                 .collect { deposits -> setState { copy(deposits = deposits, now = clock.now()).withPage() } }
         }
@@ -164,7 +164,7 @@ class MemberDetailViewModel @Inject constructor(
         val action = state.pendingAction ?: return
         if (state.isUpdatingStatus) return
         // The page never offers these, but a stale dialog must not change the circle's admin or a locked circle.
-        if (state.userId == state.circle?.adminId) {
+        if (state.memberDocId == state.circle?.adminId) {
             setState { copy(pendingAction = null) }
             return
         }
@@ -183,7 +183,7 @@ class MemberDetailViewModel @Inject constructor(
 
         setState { copy(isUpdatingStatus = true) }
         viewModelScope.launch {
-            toggleMemberStatusUseCase(state.fundId, state.userId, member.email, member.status, action.target).fold(
+            toggleMemberStatusUseCase(state.fundId, state.memberDocId, member.email, member.status, action.target).fold(
                 onSuccess = {
                     setState { copy(isUpdatingStatus = false, pendingAction = null) }
                     sendEffect(MemberDetailUiEffect.ShowSnackbar(UiText.StringResource(doneMessage(action))))

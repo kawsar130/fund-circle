@@ -9,7 +9,7 @@ import org.junit.Test
 class MembersLineTest {
 
     private fun member(name: String, email: String, joinedAt: Long, status: MemberStatus = MemberStatus.ACTIVE) = CircleMember(
-        userId = email, memberId = "FC", email = email, name = name, role = MemberRole.MEMBER, status = status,
+        memberDocId = email, memberCode = "FC", email = email, name = name, role = MemberRole.MEMBER, status = status,
         totalContributed = 0L, joinedAt = joinedAt, lastActiveAt = 0L
     )
 

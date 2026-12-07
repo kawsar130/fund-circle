@@ -87,7 +87,7 @@ class ActivityScreenshotTest {
     )
 
     private val depositEntry = Deposit(
-        id = "dep-7f3a91", fundId = "f1", memberId = "m1", memberEmail = "na@x.com", memberName = "Nasrin Akter",
+        id = "dep-7f3a91", fundId = "f1", memberDocId = "m1", memberEmail = "na@x.com", memberName = "Nasrin Akter",
         amount = 10_000L, depositDate = at(11, 24), paymentMethod = PaymentMethod.BANK_TRANSFER, note = "First part of the land payment",
         createdAt = at(11, 24, 15)
     )
