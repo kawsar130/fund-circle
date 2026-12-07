@@ -1,4 +1,4 @@
-package com.fundcircle.app.data.datasource.remote
+package com.fundcircle.app.core.auth
 
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialProviderConfigurationException

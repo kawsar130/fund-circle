@@ -1,4 +1,4 @@
-package com.fundcircle.app.data.datasource.remote
+package com.fundcircle.app.core.auth
 
 import android.app.Activity
 import android.content.Context

@@ -6,6 +6,7 @@ import com.fundcircle.app.domain.model.Expense
 import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.MonthlyFinancialReport
 import com.fundcircle.app.domain.model.ReportType
+import com.fundcircle.app.domain.repository.ReportGenerator
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -22,16 +23,16 @@ import javax.inject.Singleton
  * Invariant 5: 100% on-device pure Kotlin with zero external server dependencies.
  */
 @Singleton
-class LedgerCsvGenerator @Inject constructor() {
+class LedgerCsvGenerator @Inject constructor() : ReportGenerator {
 
-    fun generateCsv(
+    override fun generateCsv(
         reportType: ReportType,
         circle: FundCircle,
-        monthlyReport: MonthlyFinancialReport? = null,
-        members: List<CircleMember> = emptyList(),
-        deposits: List<Deposit> = emptyList(),
-        expenses: List<Expense> = emptyList(),
-        timeZone: TimeZone = TimeZone.getDefault()
+        monthlyReport: MonthlyFinancialReport?,
+        members: List<CircleMember>,
+        deposits: List<Deposit>,
+        expenses: List<Expense>,
+        timeZone: TimeZone
     ): String = when (reportType) {
         ReportType.MONTHLY_SUMMARY -> generateMonthlySummaryCsv(circle, monthlyReport)
         ReportType.MEMBER_STATEMENT -> generateMemberStatementCsv(members, deposits)

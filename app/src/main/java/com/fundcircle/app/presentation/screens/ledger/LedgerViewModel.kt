@@ -7,7 +7,7 @@ import com.fundcircle.app.R
 import com.fundcircle.app.core.common.Clock
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.core.network.NetworkMonitor
-import com.fundcircle.app.data.reports.ReportFileManager
+import com.fundcircle.app.core.files.ReportFileManager
 import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Deposit
 import com.fundcircle.app.domain.model.Expense

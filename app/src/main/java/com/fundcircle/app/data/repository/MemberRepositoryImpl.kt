@@ -1,5 +1,6 @@
 package com.fundcircle.app.data.repository
 
+import com.fundcircle.app.core.common.Clock
 import com.fundcircle.app.core.common.IoDispatcher
 import com.fundcircle.app.data.datasource.remote.MemberRemoteDataSource
 import com.fundcircle.app.data.dto.CircleMemberDto
@@ -29,7 +30,8 @@ import javax.inject.Singleton
 @Singleton
 class MemberRepositoryImpl @Inject constructor(
     private val memberRemoteDataSource: MemberRemoteDataSource,
-    @IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val clock: Clock = Clock.SYSTEM
 ) : MemberRepository {
 
     override fun observeMembers(fundId: String): Flow<List<CircleMember>> =
@@ -81,7 +83,7 @@ class MemberRepositoryImpl @Inject constructor(
     ): Result<Unit> = withContext(ioDispatcher) {
         try {
             val userId = UUID.randomUUID().toString()
-            val now = System.currentTimeMillis()
+            val now = clock.now()
             val memberDto = CircleMemberDto(
                 userId = userId,
                 memberId = memberId,

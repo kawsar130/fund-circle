@@ -15,6 +15,7 @@ import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.model.UserSession
 import com.fundcircle.app.domain.repository.AuthRepository
 import com.fundcircle.app.domain.repository.FundRepository
+import com.fundcircle.app.domain.usecase.ToggleCircleLockUseCase
 import com.fundcircle.app.domain.usecase.LeaveCircleUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleMembersUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
@@ -135,7 +136,7 @@ class SettingsViewModelTest {
             savedStateHandle = savedStateHandle,
             observeCircleUseCase = observeCircleUseCase,
             observeCircleMembersUseCase = observeCircleMembersUseCase,
-            fundRepository = fundRepository,
+            toggleCircleLockUseCase = ToggleCircleLockUseCase(fundRepository),
             leaveCircleUseCase = leaveCircleUseCase,
             transferAdminOwnershipUseCase = transferAdminOwnershipUseCase,
             authRepository = authRepository,
@@ -402,7 +403,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `Toggle circle lock calls fundRepository and updates isCircleLocked`() = runTest {
+    fun `Toggle circle lock goes through the use case and updates isCircleLocked`() = runTest {
         coEvery { fundRepository.toggleCircleLock(testFundId, true) } returns Result.success(Unit)
 
         val viewModel = createViewModel()

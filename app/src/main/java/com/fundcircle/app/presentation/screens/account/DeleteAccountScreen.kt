@@ -35,8 +35,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.fundcircle.app.R
-import com.fundcircle.app.data.datasource.remote.GoogleAuthClient
-import com.fundcircle.app.data.datasource.remote.GoogleSignInResult
+import com.fundcircle.app.core.auth.GoogleAuthClient
+import com.fundcircle.app.core.auth.GoogleSignInResult
 import com.fundcircle.app.domain.model.CircleInDeletion
 import com.fundcircle.app.domain.model.DeletionCase
 import com.fundcircle.app.domain.model.MemberNames

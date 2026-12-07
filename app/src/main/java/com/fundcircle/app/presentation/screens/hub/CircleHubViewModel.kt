@@ -5,7 +5,7 @@ import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.core.network.NetworkMonitor
-import com.fundcircle.app.data.datasource.local.SessionLocalDataSource
+import com.fundcircle.app.domain.usecase.ObserveAuthStateUseCase
 import com.fundcircle.app.domain.usecase.ObserveUserCirclesUseCase
 import com.fundcircle.app.domain.usecase.SetActiveCircleUseCase
 import com.fundcircle.app.domain.usecase.SignOutUseCase
@@ -23,7 +23,7 @@ import javax.inject.Inject
 @HiltViewModel
 class CircleHubViewModel @Inject constructor(
     private val observeUserCirclesUseCase: ObserveUserCirclesUseCase,
-    private val sessionLocalDataSource: SessionLocalDataSource,
+    private val observeAuthStateUseCase: ObserveAuthStateUseCase,
     private val setActiveCircleUseCase: SetActiveCircleUseCase,
     private val networkMonitor: NetworkMonitor,
     private val signOutUseCase: SignOutUseCase
@@ -50,7 +50,7 @@ class CircleHubViewModel @Inject constructor(
             setState { copy(isLoading = true, errorMessage = null) }
             combine(
                 observeUserCirclesUseCase(),
-                sessionLocalDataSource.observeUserSession()
+                observeAuthStateUseCase()
             ) { circles, userSession ->
                 val currentUserId = userSession?.uid.orEmpty()
                 val currentEmail = userSession?.email.orEmpty()

@@ -1,5 +1,6 @@
 package com.fundcircle.app.data.datasource.remote
 
+import com.fundcircle.app.core.common.Clock
 import com.fundcircle.app.core.common.WriteRejections
 import com.fundcircle.app.core.network.NetworkMonitor
 import com.fundcircle.app.domain.model.WriteKind
@@ -26,7 +27,8 @@ import javax.inject.Singleton
 class MemberRemoteDataSourceImpl @Inject constructor(
     private val firestore: FirebaseFirestore,
     private val networkMonitor: NetworkMonitor,
-    private val writeRejections: WriteRejections
+    private val writeRejections: WriteRejections,
+    private val clock: Clock = Clock.SYSTEM
 ) : MemberRemoteDataSource {
 
     override fun observeMembers(fundId: String): Flow<List<CircleMemberDto>> =
@@ -117,7 +119,7 @@ class MemberRemoteDataSourceImpl @Inject constructor(
                 Fund.MEMBER_EMAILS to FieldValue.arrayUnion(member.email),
                 // Someone else is on the circle now: it is shared for good (rules require it).
                 Fund.HAD_OTHER_MEMBERS to true,
-                Fund.UPDATED_AT to System.currentTimeMillis()
+                Fund.UPDATED_AT to clock.now()
             )
         )
 
@@ -142,7 +144,7 @@ class MemberRemoteDataSourceImpl @Inject constructor(
         val batch = firestore.batch()
         val fundRef = firestore.collection(FirestoreSchema.FUNDS).document(fundId)
         val memberRef = fundRef.collection(FirestoreSchema.MEMBERS).document(memberDocId)
-        val now = System.currentTimeMillis()
+        val now = clock.now()
 
         batch.update(
             memberRef,
@@ -192,7 +194,7 @@ class MemberRemoteDataSourceImpl @Inject constructor(
         val batch = firestore.batch()
         val fundRef = firestore.collection(FirestoreSchema.FUNDS).document(fundId)
         val memberRef = fundRef.collection(FirestoreSchema.MEMBERS).document(userId)
-        val now = System.currentTimeMillis()
+        val now = clock.now()
         val storedEmail = email.normalizedEmail()
 
         batch.update(
@@ -241,7 +243,7 @@ class MemberRemoteDataSourceImpl @Inject constructor(
         memberCountChange: Int
     ): Result<Unit> = try {
         val batch = firestore.batch()
-        MembershipWrites.leave(firestore, batch, fundId, memberDocId, email, memberCountChange, now = System.currentTimeMillis())
+        MembershipWrites.leave(firestore, batch, fundId, memberDocId, email, memberCountChange, now = clock.now())
         batch.commit().awaitSyncOrQueue(networkMonitor, writeRejections, WriteKind.LEAVE)
         Result.success(Unit)
     } catch (e: CancellationException) {

@@ -3,6 +3,7 @@ package com.fundcircle.app.presentation.screens.profile
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.fundcircle.app.R
+import com.fundcircle.app.core.common.Clock
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.core.security.PrivacyMaskUtils
 import com.fundcircle.app.domain.model.FundCircleError
@@ -27,7 +28,8 @@ class ProfileEditViewModel @Inject constructor(
     private val observeCircleUseCase: ObserveCircleUseCase,
     private val observeCurrentMemberUseCase: ObserveCurrentMemberUseCase,
     private val authRepository: AuthRepository,
-    savedStateHandle: SavedStateHandle
+    savedStateHandle: SavedStateHandle,
+    private val clock: Clock = Clock.SYSTEM
 ) : BaseViewModel<ProfileEditUiState, ProfileEditUiAction, ProfileEditUiEffect>(
     ProfileEditUiState()
 ) {
@@ -157,7 +159,7 @@ class ProfileEditViewModel @Inject constructor(
             nomineeName = nomineeName,
             nomineePhone = nomineePhone,
             nomineeRelation = relation,
-            updatedAt = System.currentTimeMillis()
+            updatedAt = clock.now()
         )
         viewModelScope.launch {
             updateMemberKycUseCase(current.fundId, updated).fold(

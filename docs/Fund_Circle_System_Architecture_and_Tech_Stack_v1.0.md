@@ -145,12 +145,7 @@ flowchart LR
 
 **Intended rule.** Presentation depends on domain and core. Data implements domain interfaces and depends on core. Domain is pure Kotlin with no Android SDK and no dependency on data or presentation; it may use pure-Kotlin parts of core (for example `DateUtils` and the `NetworkMonitor` interface). Hilt modules in core are the only place that knows both an interface and its implementation.
 
-**Known violations** (tracked in [the agentic-readiness audit](audits/2026-12-06-agentic-readiness-audit.md)):
-
-- **A1:** `domain/usecase/GenerateReportCsvUseCase.kt` imports `data.reports.LedgerCsvGenerator`.
-- **A2:** presentation imports data in `AuthScreen.kt` and `DeleteAccountScreen.kt` (`GoogleAuthClient`), `CircleHubViewModel.kt` (`SessionLocalDataSource`) and `LedgerViewModel.kt` (`ReportFileManager`).
-
-Do not copy these imports into new code. The use cases (31 today) are the files in [domain/usecase/](../app/src/main/java/com/fundcircle/app/domain/usecase/); that folder is the list.
+These rules hold with no exceptions, and `ArchitectureTest` fails the build on a new violation. Android platform helpers that screens call directly live in core, not data: `core/auth/GoogleAuthClient` (the Credential Manager picker) and `core/files/ReportFileManager` (the export cache and share URI). Report text is built behind the domain interface `ReportGenerator`, implemented by `data/reports/LedgerCsvGenerator`. The use cases (31 today) are the files in [domain/usecase/](../app/src/main/java/com/fundcircle/app/domain/usecase/); that folder is the list.
 
 ### 5.2 Dependency injection
 

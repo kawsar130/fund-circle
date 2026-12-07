@@ -29,7 +29,7 @@
         errorLine1="            val googleIdOption = GetGoogleIdOption.Builder()"
         errorLine2="                                 ~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/fundcircle/app/data/datasource/remote/GoogleAuthClient.kt"
+            file="src/main/java/com/fundcircle/app/core/auth/GoogleAuthClient.kt"
             line="59"
             column="34"/>
     </issue>

@@ -1,9 +1,10 @@
-package com.fundcircle.app.data.reports
+package com.fundcircle.app.core.files
 
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
+import com.fundcircle.app.core.common.Clock
 import com.fundcircle.app.domain.model.ReportType
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -16,7 +17,8 @@ import javax.inject.Singleton
  */
 @Singleton
 class ReportFileManager @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val clock: Clock = Clock.SYSTEM
 ) {
 
     /**
@@ -24,7 +26,7 @@ class ReportFileManager @Inject constructor(
      */
     fun saveCsvToCache(circleName: String, reportType: ReportType, csvContent: String): File {
         val sanitizedName = circleName.replace(Regex("[^a-zA-Z0-9_-]"), "_")
-        val timestamp = System.currentTimeMillis()
+        val timestamp = clock.now()
         val fileName = "FundCircle_${sanitizedName}_${reportType.name}_${timestamp}.csv"
 
         val reportsDir = File(context.cacheDir, "reports")

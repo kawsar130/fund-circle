@@ -1,5 +1,6 @@
 package com.fundcircle.app.domain.usecase
 
+import com.fundcircle.app.core.common.Clock
 import com.fundcircle.app.core.common.DateUtils
 import com.fundcircle.app.domain.model.Deposit
 import com.fundcircle.app.domain.model.FundCircleError
@@ -19,18 +20,20 @@ import javax.inject.Inject
  */
 class RecordDepositUseCase @Inject constructor(
     private val transactionRepository: TransactionRepository,
-    private val fundRepository: FundRepository
+    private val fundRepository: FundRepository,
+    private val clock: Clock = Clock.SYSTEM
 ) {
     suspend operator fun invoke(
         fundId: String,
         deposit: Deposit,
-        currentTimeMillis: Long = System.currentTimeMillis()
+        /** Tests may fix "now"; otherwise it comes from [clock]. Not a default reading [clock]: mocks would hit a null field. */
+        currentTimeMillis: Long? = null
     ): Result<WriteStatus> {
         if (deposit.amount < 1L) {
             return Result.failure(FundCircleError.Validation.InvalidAmount(deposit.amount))
         }
 
-        if (DateUtils.isDateInFuture(deposit.depositDate, currentTimeMillis)) {
+        if (DateUtils.isDateInFuture(deposit.depositDate, currentTimeMillis ?: clock.now())) {
             return Result.failure(FundCircleError.Validation.FutureDateNotAllowed(deposit.depositDate))
         }
 

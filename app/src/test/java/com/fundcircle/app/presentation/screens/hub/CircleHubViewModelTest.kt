@@ -4,10 +4,10 @@ import app.cash.turbine.test
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.core.network.NetworkMonitor
-import com.fundcircle.app.data.datasource.local.SessionLocalDataSource
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.UserSession
+import com.fundcircle.app.domain.usecase.ObserveAuthStateUseCase
 import com.fundcircle.app.domain.usecase.ObserveUserCirclesUseCase
 import com.fundcircle.app.domain.usecase.SetActiveCircleUseCase
 import com.fundcircle.app.domain.usecase.SignOutUseCase
@@ -31,7 +31,7 @@ import org.junit.Test
 class CircleHubViewModelTest {
 
     private val observeUserCirclesUseCase: ObserveUserCirclesUseCase = mockk(relaxed = true)
-    private val sessionLocalDataSource: SessionLocalDataSource = mockk(relaxed = true)
+    private val observeAuthStateUseCase: ObserveAuthStateUseCase = mockk(relaxed = true)
     private val setActiveCircleUseCase: SetActiveCircleUseCase = mockk(relaxed = true)
     private val networkMonitor: NetworkMonitor = mockk(relaxed = true)
     private val signOutUseCase: SignOutUseCase = mockk(relaxed = true)
@@ -89,14 +89,14 @@ class CircleHubViewModelTest {
         Dispatchers.setMain(testDispatcher)
         every { networkMonitor.isOnline } returns isOnlineFlow
         every { observeUserCirclesUseCase() } returns circlesFlow
-        every { sessionLocalDataSource.observeUserSession() } returns userSessionFlow
+        every { observeAuthStateUseCase() } returns userSessionFlow
 
         userSessionFlow.value = sampleUser
         circlesFlow.value = listOf(managedCircle, joinedCircle)
 
         viewModel = CircleHubViewModel(
             observeUserCirclesUseCase = observeUserCirclesUseCase,
-            sessionLocalDataSource = sessionLocalDataSource,
+            observeAuthStateUseCase = observeAuthStateUseCase,
             setActiveCircleUseCase = setActiveCircleUseCase,
             networkMonitor = networkMonitor,
             signOutUseCase = signOutUseCase
