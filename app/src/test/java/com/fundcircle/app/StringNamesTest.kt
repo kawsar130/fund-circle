@@ -76,7 +76,7 @@ class StringNamesTest {
         assertThat(familyOf("entry_summary_deposit")?.screen).isEqualTo("entry")
         assertThat(familyOf("members_title")?.screen).isEqualTo("members")
         assertThat(familyOf("member_joined")?.screen).isEqualTo("members/detail")
-        assertThat(familyOf("new_entry_title")?.screen).isEqualTo("transaction")
+        assertThat(familyOf("new_entry_title")?.screen).isEqualTo("newentry")
         assertThat(familyOf("new_circle_title")?.screen).isEqualTo("create")
         assertThat(familyOf("stakeholder_title")).isNull()
         assertThat(areaOf("app/src/main/java/com/fundcircle/app/presentation/screens/members/detail/MemberDetailScreen.kt"))
@@ -126,7 +126,7 @@ class StringNamesTest {
             Family("filters_", "activity"),
             Family("entry_", "entry"),
             Family("reverse_", "entry"),
-            Family("new_entry_", "transaction"),
+            Family("new_entry_", "newentry"),
             Family("members_", "members"),
             Family("member_", "members/detail"),
             Family("add_member_", "members"),

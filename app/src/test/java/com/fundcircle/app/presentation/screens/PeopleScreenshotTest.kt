@@ -23,10 +23,10 @@ import com.fundcircle.app.presentation.screens.members.detail.MemberAction
 import com.fundcircle.app.presentation.screens.members.detail.MemberDetailScreen
 import com.fundcircle.app.presentation.screens.members.detail.MemberDetailUiState
 import com.fundcircle.app.presentation.screens.members.detail.MemberPage
-import com.fundcircle.app.presentation.screens.transaction.NewEntryContent
-import com.fundcircle.app.presentation.screens.transaction.NewEntryPage
-import com.fundcircle.app.presentation.screens.transaction.RecordTransactionMode
-import com.fundcircle.app.presentation.screens.transaction.RecordTransactionUiState
+import com.fundcircle.app.presentation.screens.newentry.NewEntryContent
+import com.fundcircle.app.presentation.screens.newentry.NewEntryPage
+import com.fundcircle.app.presentation.screens.newentry.NewEntryMode
+import com.fundcircle.app.presentation.screens.newentry.NewEntryUiState
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.fundcircle.app.testutil.SCREENSHOTS
@@ -109,7 +109,7 @@ class PeopleScreenshotTest {
         )
     )
 
-    private val newEntry = RecordTransactionUiState(
+    private val newEntry = NewEntryUiState(
         amountInput = "5000", members = members.take(4), selectedMember = members[1], dateEpochMs = now, currency = Currency.BDT
     )
 
@@ -147,15 +147,15 @@ class PeopleScreenshotTest {
         NewEntryContent(newEntry, NewEntryPage.FORM, {}, {}, {})
     }
     @Test fun new_entry_out_light() = captureSheet("new_entry_out_light", false) {
-        NewEntryContent(newEntry.copy(mode = RecordTransactionMode.EXPENSE, description = "Land survey fee"), NewEntryPage.FORM, {}, {}, {})
+        NewEntryContent(newEntry.copy(mode = NewEntryMode.EXPENSE, description = "Land survey fee"), NewEntryPage.FORM, {}, {}, {})
     }
     @Test fun new_entry_out_dark() = captureSheet("new_entry_out_dark", true) {
-        NewEntryContent(newEntry.copy(mode = RecordTransactionMode.EXPENSE), NewEntryPage.FORM, {}, {}, {})
+        NewEntryContent(newEntry.copy(mode = NewEntryMode.EXPENSE), NewEntryPage.FORM, {}, {}, {})
     }
     @Test fun new_entry_errors_light() = captureSheet("new_entry_errors_light", false) {
         NewEntryContent(
             newEntry.copy(
-                mode = RecordTransactionMode.EXPENSE, amountInput = "",
+                mode = NewEntryMode.EXPENSE, amountInput = "",
                 amountError = UiText.StringResource(R.string.new_entry_error_amount),
                 descriptionError = UiText.StringResource(R.string.new_entry_error_what_for_short),
                 generalError = UiText.StringResource(R.string.error_save_failed)

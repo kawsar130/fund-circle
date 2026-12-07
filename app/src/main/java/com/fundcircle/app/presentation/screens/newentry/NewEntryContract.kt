@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.transaction
+package com.fundcircle.app.presentation.screens.newentry
 
 import androidx.annotation.StringRes
 import com.fundcircle.app.R
@@ -12,13 +12,13 @@ import com.fundcircle.app.presentation.common.UiAction
 import com.fundcircle.app.presentation.common.UiEffect
 import com.fundcircle.app.presentation.common.UiState
 
-enum class RecordTransactionMode {
+enum class NewEntryMode {
     DEPOSIT,
     EXPENSE
 }
 
-data class RecordTransactionUiState(
-    val mode: RecordTransactionMode = RecordTransactionMode.DEPOSIT,
+data class NewEntryUiState(
+    val mode: NewEntryMode = NewEntryMode.DEPOSIT,
     val amountInput: String = "",
     val dateEpochMs: Long = System.currentTimeMillis(),
     val paymentMethod: PaymentMethod = PaymentMethod.CASH,
@@ -46,12 +46,12 @@ data class RecordTransactionUiState(
     /** "Save deposit" or "Save expense". */
     @get:StringRes
     val saveLabel: Int get() = when (mode) {
-        RecordTransactionMode.DEPOSIT -> R.string.new_entry_save_deposit
-        RecordTransactionMode.EXPENSE -> R.string.new_entry_save_expense
+        NewEntryMode.DEPOSIT -> R.string.new_entry_save_deposit
+        NewEntryMode.EXPENSE -> R.string.new_entry_save_expense
     }
 }
 
-sealed interface RecordTransactionUiAction : UiAction {
+sealed interface NewEntryUiAction : UiAction {
     /**
      * Opens a fresh form. [sessionKey] identifies one opening of the sheet and survives
      * configuration changes, so re-sending the same key (e.g. after rotation) keeps the
@@ -59,28 +59,28 @@ sealed interface RecordTransactionUiAction : UiAction {
      */
     data class Open(
         val fundId: String,
-        val initialMode: RecordTransactionMode = RecordTransactionMode.DEPOSIT,
+        val initialMode: NewEntryMode = NewEntryMode.DEPOSIT,
         val sessionKey: String? = null
-    ) : RecordTransactionUiAction
-    data class SelectMode(val mode: RecordTransactionMode) : RecordTransactionUiAction
-    data class UpdateAmount(val amount: String) : RecordTransactionUiAction
-    data class UpdateDate(val epochMs: Long) : RecordTransactionUiAction
-    data class SelectPaymentMethod(val method: PaymentMethod) : RecordTransactionUiAction
+    ) : NewEntryUiAction
+    data class SelectMode(val mode: NewEntryMode) : NewEntryUiAction
+    data class UpdateAmount(val amount: String) : NewEntryUiAction
+    data class UpdateDate(val epochMs: Long) : NewEntryUiAction
+    data class SelectPaymentMethod(val method: PaymentMethod) : NewEntryUiAction
     // Deposit
-    data class SelectMember(val member: CircleMember) : RecordTransactionUiAction
-    data class UpdateNote(val note: String) : RecordTransactionUiAction
+    data class SelectMember(val member: CircleMember) : NewEntryUiAction
+    data class UpdateNote(val note: String) : NewEntryUiAction
     // Expense
-    data class SelectCategory(val category: ExpenseCategory) : RecordTransactionUiAction
-    data class UpdateDescription(val description: String) : RecordTransactionUiAction
-    data class UpdatePaidBy(val paidBy: String) : RecordTransactionUiAction
+    data class SelectCategory(val category: ExpenseCategory) : NewEntryUiAction
+    data class UpdateDescription(val description: String) : NewEntryUiAction
+    data class UpdatePaidBy(val paidBy: String) : NewEntryUiAction
     // Submit & Dismiss
-    data object Submit : RecordTransactionUiAction
-    data object DismissError : RecordTransactionUiAction
-    data object Dismiss : RecordTransactionUiAction
+    data object Submit : NewEntryUiAction
+    data object DismissError : NewEntryUiAction
+    data object Dismiss : NewEntryUiAction
 }
 
-sealed interface RecordTransactionUiEffect : UiEffect {
-    data class ShowSnackbar(val message: UiText) : RecordTransactionUiEffect
-    data object TransactionSaved : RecordTransactionUiEffect
-    data object DismissSheet : RecordTransactionUiEffect
+sealed interface NewEntryUiEffect : UiEffect {
+    data class ShowSnackbar(val message: UiText) : NewEntryUiEffect
+    data object TransactionSaved : NewEntryUiEffect
+    data object DismissSheet : NewEntryUiEffect
 }
