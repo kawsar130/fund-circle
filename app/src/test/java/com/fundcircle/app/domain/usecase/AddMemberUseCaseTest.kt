@@ -1,13 +1,13 @@
 package com.fundcircle.app.domain.usecase
 
-import com.fundcircle.app.domain.model.CircleMember
+import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
-import com.fundcircle.app.domain.model.Currency
-import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.repository.FundRepository
 import com.fundcircle.app.domain.repository.MemberRepository
+import com.fundcircle.app.testutil.aCircle
+import com.fundcircle.app.testutil.aMember
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -250,12 +250,12 @@ class AddMemberUseCaseTest {
     }
 
     // Someone who was in the circle and left: their record stays, with their number and history.
-    private val rahimWhoLeft = CircleMember(
+    private val rahimWhoLeft = aMember(
         memberDocId = "invite-7", memberCode = "FC-002", email = "rahim@gmail.com", name = "Rahim", role = MemberRole.MEMBER,
         status = MemberStatus.LEFT, totalContributed = 5_000L, joinedAt = 1000L, lastActiveAt = 2000L
     )
 
-    private fun circle(emails: List<String>) = FundCircle(
+    private fun circle(emails: List<String>) = aCircle(
         id = fundId, name = "Circle", description = null, currency = Currency.BDT, adminId = "u1", adminEmail = "admin@gmail.com",
         memberEmails = emails, memberCount = emails.size, totalDeposits = 0L, totalExpenses = 0L, recordedBalance = 0L,
         isLocked = false, createdAt = 1L
@@ -312,7 +312,7 @@ class AddMemberUseCaseTest {
         coVerify(exactly = 0) { memberRepository.rejoinMember(any(), any(), any(), any(), any(), any()) }
     }
 
-    private fun createMember(memberId: String) = CircleMember(
+    private fun createMember(memberId: String) = aMember(
         memberDocId = "usr-$memberId",
         memberCode = memberId,
         email = "member@example.com",

@@ -1,20 +1,21 @@
 package com.fundcircle.app.domain.usecase
 
-import com.fundcircle.app.domain.model.WriteStatus
 import com.fundcircle.app.domain.model.Expense
 import com.fundcircle.app.domain.model.ExpenseCategory
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.PaymentMethod
+import com.fundcircle.app.domain.model.WriteStatus
 import com.fundcircle.app.domain.repository.TransactionRepository
+import com.fundcircle.app.testutil.anExpense
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.slot
+import java.util.UUID
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
-import java.util.UUID
 
 class RecordExpenseUseCaseTest {
 
@@ -31,7 +32,7 @@ class RecordExpenseUseCaseTest {
 
     @Test
     fun invoke_rejectsZeroOrNegativeAmount() = runTest {
-        val zeroExpense = Expense(
+        val zeroExpense = anExpense(
             id = "",
             fundId = fundId,
             amount = 0L,
@@ -58,7 +59,7 @@ class RecordExpenseUseCaseTest {
 
     @Test
     fun invoke_rejectsFutureDate() = runTest {
-        val futureExpense = Expense(
+        val futureExpense = anExpense(
             id = "",
             fundId = fundId,
             amount = 10_000L,
@@ -80,7 +81,7 @@ class RecordExpenseUseCaseTest {
 
     @Test
     fun invoke_rejectsDescriptionTooShort() = runTest {
-        val shortExpense = Expense(
+        val shortExpense = anExpense(
             id = "",
             fundId = fundId,
             amount = 10_000L,
@@ -102,7 +103,7 @@ class RecordExpenseUseCaseTest {
 
     @Test
     fun invoke_rejectsDescriptionTooLong() = runTest {
-        val longExpense = Expense(
+        val longExpense = anExpense(
             id = "",
             fundId = fundId,
             amount = 10_000L,
@@ -125,7 +126,7 @@ class RecordExpenseUseCaseTest {
     @Test
     fun invoke_rejectsExpense_whenCircleIsLocked() = runTest {
         useCase = RecordExpenseUseCase(transactionRepository, fundRepositoryWith(fundId, isLocked = true))
-        val expense = Expense(
+        val expense = anExpense(
             id = "",
             fundId = fundId,
             amount = 15_000L,
@@ -149,7 +150,7 @@ class RecordExpenseUseCaseTest {
         val expenseSlot = slot<Expense>()
         coEvery { transactionRepository.recordExpense(fundId, capture(expenseSlot)) } returns Result.success(WriteStatus.SYNCED)
 
-        val expenseWithoutId = Expense(
+        val expenseWithoutId = anExpense(
             id = "",
             fundId = fundId,
             amount = 15_000L,
@@ -178,7 +179,7 @@ class RecordExpenseUseCaseTest {
         val expenseSlot = slot<Expense>()
         coEvery { transactionRepository.recordExpense(fundId, capture(expenseSlot)) } returns Result.success(WriteStatus.SYNCED)
 
-        val expenseWithId = Expense(
+        val expenseWithId = anExpense(
             id = existingId,
             fundId = fundId,
             amount = 15_000L,

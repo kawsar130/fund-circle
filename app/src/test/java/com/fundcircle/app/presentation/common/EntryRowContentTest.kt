@@ -8,11 +8,12 @@ import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.PaymentMethod
 import com.fundcircle.app.domain.model.TransactionItem
 import com.fundcircle.app.presentation.components.RowLeading
+import com.fundcircle.app.testutil.aTransactionItem
 import com.google.common.truth.Truth.assertThat
-import org.junit.Test
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
+import org.junit.Test
 
 class EntryRowContentTest {
 
@@ -20,12 +21,12 @@ class EntryRowContentTest {
     private fun at(day: Int): Long = Calendar.getInstance(dhaka).apply { clear(); set(2026, 10, day, 12, 0) }.timeInMillis
     private val now = at(30)
 
-    private fun deposit(email: String, name: String, day: Int = 30, voidReason: String? = null) = TransactionItem(
+    private fun deposit(email: String, name: String, day: Int = 30, voidReason: String? = null) = aTransactionItem(
         id = "d", fundId = "f", isExpense = false, title = name, amount = 5_000L, timestamp = at(day),
         paymentMethod = PaymentMethod.CASH, isVoid = voidReason != null, voidReason = voidReason, memberEmail = email
     )
 
-    private fun expense(paidBy: String?, day: Int = 29) = TransactionItem(
+    private fun expense(paidBy: String?, day: Int = 29) = aTransactionItem(
         id = "e", fundId = "f", isExpense = true, title = "Land survey fee", amount = 8_500L, timestamp = at(day),
         paymentMethod = PaymentMethod.BANK_TRANSFER, isVoid = false, paidBy = paidBy
     )

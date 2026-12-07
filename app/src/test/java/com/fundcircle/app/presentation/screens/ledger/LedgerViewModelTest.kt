@@ -1,23 +1,16 @@
 package com.fundcircle.app.presentation.screens.ledger
 
-import org.robolectric.RobolectricTestRunner
-import org.junit.runner.RunWith
-import com.fundcircle.app.presentation.navigation.ScreenRoute
-import androidx.navigation.testing.invoke
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
+import androidx.navigation.testing.invoke
 import app.cash.turbine.test
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.Clock
 import com.fundcircle.app.core.common.UiText
-import com.fundcircle.app.core.network.NetworkMonitor
 import com.fundcircle.app.core.files.ReportFileManager
 import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Currency
-import com.fundcircle.app.domain.model.Deposit
-import com.fundcircle.app.domain.model.Expense
 import com.fundcircle.app.domain.model.ExpenseCategory
-import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.MonthlyFinancialReport
 import com.fundcircle.app.domain.model.PaymentMethod
 import com.fundcircle.app.domain.model.ReportPeriod
@@ -30,10 +23,19 @@ import com.fundcircle.app.domain.usecase.ObserveCircleMembersUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
 import com.fundcircle.app.domain.usecase.ObserveDepositsUseCase
 import com.fundcircle.app.domain.usecase.ObserveExpensesUseCase
+import com.fundcircle.app.presentation.navigation.ScreenRoute
+import com.fundcircle.app.testutil.FakeNetworkMonitor
+import com.fundcircle.app.testutil.aCircle
+import com.fundcircle.app.testutil.aDeposit
+import com.fundcircle.app.testutil.aSession
+import com.fundcircle.app.testutil.anExpense
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import java.io.File
+import java.time.YearMonth
+import java.util.Calendar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,9 +48,8 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
-import java.io.File
-import java.time.YearMonth
-import java.util.Calendar
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /** Activity (spec 6.4): one merged list, chips, filters, search and the export sheet. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -63,7 +64,7 @@ class LedgerViewModelTest {
     private val generateMonthlyReportUseCase: GenerateMonthlyReportUseCase = mockk()
     private val generateReportCsvUseCase: GenerateReportCsvUseCase = mockk()
     private val reportFileManager: ReportFileManager = mockk()
-    private val networkMonitor: NetworkMonitor = mockk()
+    private val networkMonitor = FakeNetworkMonitor()
     private val authRepository: AuthRepository = mockk(relaxed = true)
 
     private val testDispatcher = StandardTestDispatcher()
@@ -76,21 +77,21 @@ class LedgerViewModelTest {
     private var now = at(11, 30)
     private val clock = Clock { now }
 
-    private val admin = UserSession(uid = "admin-1", email = "admin@x.com", displayName = "Admin", photoUrl = null, idToken = "t", activeCircleId = fundId)
+    private val admin = aSession(uid = "admin-1", email = "admin@x.com", displayName = "Admin", photoUrl = null, idToken = "t", activeCircleId = fundId)
     private val member = admin.copy(uid = "member-1", email = "na@x.com")
 
-    private val circle = FundCircle(
+    private val circle = aCircle(
         id = fundId, name = "Uttara land fund", description = null, currency = Currency.BDT,
         adminId = "admin-1", adminEmail = "admin@x.com", memberEmails = emptyList(), memberCount = 2,
         totalDeposits = 15_000L, totalExpenses = 8_500L, recordedBalance = 6_500L, isLocked = false, createdAt = 1L
     )
 
-    private val deposit = Deposit(
+    private val deposit = aDeposit(
         id = "d1", fundId = fundId, memberDocId = "m1", memberEmail = "na@x.com", memberName = "Nasrin Akter",
         amount = 10_000L, depositDate = at(11, 24), paymentMethod = PaymentMethod.CASH, note = null
     )
     private val olderDeposit = deposit.copy(id = "d2", amount = 5_000L, depositDate = at(9, 14))
-    private val expense = Expense(
+    private val expense = anExpense(
         id = "e1", fundId = fundId, amount = 8_500L, expenseDate = at(11, 28), category = ExpenseCategory.OTHERS,
         description = "Land survey fee", paymentMethod = PaymentMethod.CASH, paidBy = "Rahim",
         createdBy = "admin-1", creatorEmail = "admin@x.com"
@@ -108,7 +109,6 @@ class LedgerViewModelTest {
         every { observeDepositsUseCase(fundId) } returns flowOf(listOf(deposit, olderDeposit))
         every { observeExpensesUseCase(fundId) } returns flowOf(listOf(expense))
         every { observeCircleMembersUseCase(fundId) } returns flowOf(members)
-        every { networkMonitor.isOnline } returns flowOf(true)
         every { authRepository.userSession } returns session
         every { generateMonthlyReportUseCase(any(), any(), any(), any()) } returns report
         every { generateReportCsvUseCase(any(), any(), any(), any(), any(), any()) } returns "csv"

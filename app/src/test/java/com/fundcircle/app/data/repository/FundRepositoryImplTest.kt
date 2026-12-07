@@ -2,25 +2,25 @@ package com.fundcircle.app.data.repository
 
 import com.fundcircle.app.data.datasource.local.SessionLocalDataSource
 import com.fundcircle.app.data.datasource.remote.FundRemoteDataSource
-import com.fundcircle.app.data.dto.FundCircleDto
 import com.fundcircle.app.data.dto.CircleMemberDto
+import com.fundcircle.app.data.dto.FundCircleDto
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.MemberRole
-import com.fundcircle.app.domain.model.UserSession
+import com.fundcircle.app.testutil.aSession
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
-import java.util.UUID
 
 class FundRepositoryImplTest {
 
@@ -30,7 +30,7 @@ class FundRepositoryImplTest {
 
     private lateinit var repository: FundRepositoryImpl
 
-    private val sampleSession = UserSession(
+    private val sampleSession = aSession(
         uid = "usr_101",
         email = "kawsar@fundcircle.app",
         displayName = "Kawsar",

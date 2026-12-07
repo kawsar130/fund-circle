@@ -12,20 +12,22 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.PaymentMethod
-import com.fundcircle.app.domain.model.TransactionItem
 import com.fundcircle.app.presentation.theme.FundCircleTheme
+import com.fundcircle.app.testutil.aCircle
+import com.fundcircle.app.testutil.aTransactionItem
 import com.google.common.truth.Truth.assertThat
+import java.util.Calendar
+import java.util.TimeZone
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.util.Calendar
-import java.util.TimeZone
 
 /** Home as it renders for a given state (spec 6.3). */
 @RunWith(RobolectricTestRunner::class)
@@ -43,17 +45,17 @@ class DashboardScreenTest {
     private val now = at(30, 10)   // Monday 30 Nov 2026
     private val thursday = at(26)
 
-    private val circle = FundCircle(
+    private val circle = aCircle(
         id = "f1", name = "Uttara land fund", description = null, currency = Currency.BDT,
         adminId = "admin", adminEmail = "admin@x.com", memberEmails = emptyList(), memberCount = 5,
         totalDeposits = 95_000L, totalExpenses = 8_500L, recordedBalance = 86_500L, isLocked = false, createdAt = 1L
     )
 
-    private val mine = TransactionItem(
+    private val mine = aTransactionItem(
         id = "d1", fundId = "f1", isExpense = false, title = "Kawsar Ahmed", amount = 5_000L, timestamp = now,
         paymentMethod = PaymentMethod.CASH, isVoid = false, memberEmail = "ka@x.com", createdAt = now
     )
-    private val nasrin = TransactionItem(
+    private val nasrin = aTransactionItem(
         id = "d2", fundId = "f1", isExpense = false, title = "Nasrin Akter", amount = 10_000L, timestamp = at(24),
         paymentMethod = PaymentMethod.BANK_TRANSFER, isVoid = false, memberEmail = "na@x.com", createdAt = at(24)
     )

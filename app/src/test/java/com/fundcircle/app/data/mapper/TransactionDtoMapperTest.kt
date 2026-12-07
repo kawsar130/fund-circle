@@ -8,14 +8,11 @@ import com.fundcircle.app.data.dto.MemberKycDto
 import com.fundcircle.app.data.dto.toDomain
 import com.fundcircle.app.data.dto.toDto
 import com.fundcircle.app.data.dto.toTransactionItem
-import com.fundcircle.app.domain.model.CircleMember
-import com.fundcircle.app.domain.model.Deposit
-import com.fundcircle.app.domain.model.Expense
 import com.fundcircle.app.domain.model.ExpenseCategory
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.model.PaymentMethod
-import com.fundcircle.app.domain.model.VoidMetadata
+import com.fundcircle.app.testutil.anExpense
 import com.google.common.truth.Truth.assertThat
 import com.google.firebase.firestore.util.CustomClassMapper
 import org.junit.Test
@@ -278,7 +275,7 @@ class TransactionDtoMapperTest {
 
     @Test
     fun domainToDto_writesWireValuesNotEnumNames() {
-        val expense = Expense(
+        val expense = anExpense(
             id = "exp-1",
             fundId = "fund-1",
             amount = 500L,

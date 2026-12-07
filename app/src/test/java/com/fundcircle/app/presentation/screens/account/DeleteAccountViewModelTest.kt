@@ -3,26 +3,24 @@ package com.fundcircle.app.presentation.screens.account
 import app.cash.turbine.test
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
-import com.fundcircle.app.core.network.NetworkMonitor
 import com.fundcircle.app.domain.model.CircleInDeletion
-import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.DeletionCase
-import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.repository.LocalDataEraser
 import com.fundcircle.app.domain.usecase.DeleteAccountUseCase
 import com.fundcircle.app.domain.usecase.LoadDeletionPlanUseCase
+import com.fundcircle.app.testutil.FakeNetworkMonitor
+import com.fundcircle.app.testutil.aCircle
+import com.fundcircle.app.testutil.aMember
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -38,12 +36,11 @@ class DeleteAccountViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val loadPlan: LoadDeletionPlanUseCase = mockk()
     private val deleteAccount: DeleteAccountUseCase = mockk()
-    private val online = MutableStateFlow(true)
     private val eraser: LocalDataEraser = mockk(relaxed = true)
-    private val network: NetworkMonitor = mockk { every { isOnline } returns online }
+    private val network = FakeNetworkMonitor()
 
-    private fun circle(id: String) = FundCircle(id, id, null, Currency.BDT, "me", "me@x.com", listOf("me@x.com"), 1, 0L, 0L, 0L, false, 1L)
-    private val nasrin = CircleMember("n", "FC-n", "n@x.com", "Nasrin", role = MemberRole.MEMBER, status = MemberStatus.ACTIVE,
+    private fun circle(id: String) = aCircle(id, id, null, Currency.BDT, "me", "me@x.com", listOf("me@x.com"), 1, 0L, 0L, 0L, false, 1L)
+    private val nasrin = aMember("n", "FC-n", "n@x.com", "Nasrin", role = MemberRole.MEMBER, status = MemberStatus.ACTIVE,
         totalContributed = 0L, joinedAt = 1L, lastActiveAt = 1L)
     private val plan = listOf(
         CircleInDeletion(circle("mine"), DeletionCase.ONLY_YOURS, null),
@@ -79,7 +76,7 @@ class DeleteAccountViewModelTest {
         val vm = viewModel()
         vm.onAction(DeleteAccountUiAction.PickAdmin("shared"))
         vm.onAction(DeleteAccountUiAction.AdminChosen(nasrin))
-        online.value = false
+        network.online.value = false
         advanceUntilIdle()
 
         assertThat(vm.uiState.value.canDelete).isFalse()

@@ -1,14 +1,15 @@
 package com.fundcircle.app.data.repository
 
-import com.fundcircle.app.domain.model.WriteStatus
 import com.fundcircle.app.data.datasource.remote.TransactionRemoteDataSource
 import com.fundcircle.app.data.dto.DepositDto
 import com.fundcircle.app.data.dto.ExpenseDto
-import com.fundcircle.app.domain.model.Deposit
 import com.fundcircle.app.domain.model.Expense
 import com.fundcircle.app.domain.model.ExpenseCategory
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.PaymentMethod
+import com.fundcircle.app.domain.model.WriteStatus
+import com.fundcircle.app.testutil.aDeposit
+import com.fundcircle.app.testutil.anExpense
 import com.google.common.truth.Truth.assertThat
 import com.google.firebase.firestore.FirebaseFirestoreException
 import io.mockk.coEvery
@@ -320,7 +321,7 @@ class TransactionRepositoryImplTest {
         val depositSlot = slot<DepositDto>()
         coEvery { remoteDataSource.recordDeposit(fundId, capture(depositSlot)) } returns Result.success(WriteStatus.SYNCED)
 
-        val deposit = Deposit(
+        val deposit = aDeposit(
             id = "uuid-dep-1",
             fundId = fundId,
             memberDocId = "mem-1",
@@ -346,7 +347,7 @@ class TransactionRepositoryImplTest {
         val expenseSlot = slot<ExpenseDto>()
         coEvery { remoteDataSource.recordExpense(fundId, capture(expenseSlot)) } returns Result.success(WriteStatus.SYNCED)
 
-        val expense = Expense(
+        val expense = anExpense(
             id = "uuid-exp-1",
             fundId = fundId,
             amount = 15_000L,
@@ -376,7 +377,7 @@ class TransactionRepositoryImplTest {
         )
         coEvery { remoteDataSource.recordDeposit(any(), any()) } returns Result.failure(exception)
 
-        val deposit = Deposit(
+        val deposit = aDeposit(
             id = "dep-err",
             fundId = fundId,
             memberDocId = "mem-1",

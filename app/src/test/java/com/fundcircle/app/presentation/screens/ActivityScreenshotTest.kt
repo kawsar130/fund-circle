@@ -8,7 +8,6 @@ import com.fundcircle.app.domain.model.Deposit
 import com.fundcircle.app.domain.model.Expense
 import com.fundcircle.app.domain.model.ExpenseCategory
 import com.fundcircle.app.domain.model.PaymentMethod
-import com.fundcircle.app.domain.model.TransactionItem
 import com.fundcircle.app.domain.model.VoidMetadata
 import com.fundcircle.app.presentation.screens.detail.EntryFacts
 import com.fundcircle.app.presentation.screens.detail.ReverseEntrySheet
@@ -25,19 +24,22 @@ import com.fundcircle.app.presentation.screens.ledger.TransactionsLedgerScreen
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.fundcircle.app.testutil.SCREENSHOTS
 import com.fundcircle.app.testutil.SCREENSHOT_OPTIONS
+import com.fundcircle.app.testutil.aDeposit
+import com.fundcircle.app.testutil.aTransactionItem
+import com.fundcircle.app.testutil.anExpense
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import java.time.YearMonth
+import java.util.Calendar
+import java.util.Locale
+import java.util.TimeZone
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.time.YearMonth
-import java.util.Calendar
-import java.util.Locale
-import java.util.TimeZone
 
 /**
  * Activity, its sheets, Entry and Reverse entry, in light and dark. Record with
@@ -60,11 +62,11 @@ class ActivityScreenshotTest {
     private val now = at(11, 30, 10)
 
     private fun deposit(id: String, name: String, email: String, amount: Long, month: Int, day: Int, method: PaymentMethod) =
-        TransactionItem(id = id, fundId = "f1", isExpense = false, title = name, amount = amount, timestamp = at(month, day),
+        aTransactionItem(id = id, fundId = "f1", isExpense = false, title = name, amount = amount, timestamp = at(month, day),
             paymentMethod = method, isVoid = false, memberEmail = email)
 
     private fun expense(id: String, what: String, amount: Long, month: Int, day: Int, paidBy: String? = null, reason: String? = null) =
-        TransactionItem(id = id, fundId = "f1", isExpense = true, title = what, amount = amount, timestamp = at(month, day),
+        aTransactionItem(id = id, fundId = "f1", isExpense = true, title = what, amount = amount, timestamp = at(month, day),
             paymentMethod = PaymentMethod.CASH, isVoid = reason != null, voidReason = reason, paidBy = paidBy,
             category = ExpenseCategory.LEGAL_AND_DOCUMENTATION)
 
@@ -86,12 +88,12 @@ class ActivityScreenshotTest {
         hasAnyEntries = true, currency = Currency.BDT, selfEmail = "ka@x.com", now = now, isAdmin = true
     )
 
-    private val depositEntry = Deposit(
+    private val depositEntry = aDeposit(
         id = "dep-7f3a91", fundId = "f1", memberDocId = "m1", memberEmail = "na@x.com", memberName = "Nasrin Akter",
         amount = 10_000L, depositDate = at(11, 24), paymentMethod = PaymentMethod.BANK_TRANSFER, note = "First part of the land payment",
         createdAt = at(11, 24, 15)
     )
-    private val reversedExpense = Expense(
+    private val reversedExpense = anExpense(
         id = "exp-22c0", fundId = "f1", amount = 2_000L, expenseDate = at(11, 22), category = ExpenseCategory.LEGAL_AND_DOCUMENTATION,
         description = "Registration fee", paymentMethod = PaymentMethod.CASH, paidBy = "Rahim", createdBy = "a",
         creatorEmail = "ka@x.com", createdAt = at(11, 22, 9),

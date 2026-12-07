@@ -3,7 +3,7 @@ package com.fundcircle.app.data.repository
 import com.fundcircle.app.data.datasource.local.SessionLocalDataSource
 import com.fundcircle.app.data.datasource.remote.AuthRemoteDataSource
 import com.fundcircle.app.domain.model.FundCircleError
-import com.fundcircle.app.domain.model.UserSession
+import com.fundcircle.app.testutil.aSession
 import com.google.common.truth.Truth.assertThat
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
@@ -27,7 +27,7 @@ class AuthRepositoryImplTest {
 
     private lateinit var repository: AuthRepositoryImpl
 
-    private val remoteSession = UserSession(
+    private val remoteSession = aSession(
         uid = "uid-101",
         email = "test@fundcircle.app",
         displayName = "Investor A",

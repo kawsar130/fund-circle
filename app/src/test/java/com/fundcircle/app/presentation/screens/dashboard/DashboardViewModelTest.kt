@@ -1,23 +1,16 @@
 package com.fundcircle.app.presentation.screens.dashboard
 
-import org.robolectric.RobolectricTestRunner
-import org.junit.runner.RunWith
-import com.fundcircle.app.presentation.navigation.ScreenRoute
-import androidx.navigation.testing.invoke
 import androidx.lifecycle.SavedStateHandle
+import androidx.navigation.testing.invoke
 import app.cash.turbine.test
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.Clock
 import com.fundcircle.app.core.common.UiText
-import com.fundcircle.app.core.network.NetworkMonitor
-import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Currency
-import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.model.PaymentMethod
-import com.fundcircle.app.domain.model.TransactionItem
 import com.fundcircle.app.domain.model.UserSession
 import com.fundcircle.app.domain.repository.AuthRepository
 import com.fundcircle.app.domain.repository.LastVisitRepository
@@ -26,6 +19,12 @@ import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
 import com.fundcircle.app.domain.usecase.ObserveEntriesChangedSinceUseCase
 import com.fundcircle.app.domain.usecase.ObserveRecentTransactionsUseCase
 import com.fundcircle.app.domain.usecase.SetActiveCircleUseCase
+import com.fundcircle.app.presentation.navigation.ScreenRoute
+import com.fundcircle.app.testutil.FakeNetworkMonitor
+import com.fundcircle.app.testutil.aCircle
+import com.fundcircle.app.testutil.aMember
+import com.fundcircle.app.testutil.aSession
+import com.fundcircle.app.testutil.aTransactionItem
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coVerify
 import io.mockk.every
@@ -43,6 +42,8 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 @OptIn(ExperimentalCoroutinesApi::class)
 /** Robolectric: the ViewModel reads its route with toRoute, which needs a real Bundle. */
@@ -54,23 +55,23 @@ class DashboardViewModelTest {
     private val observeEntriesChangedSinceUseCase: ObserveEntriesChangedSinceUseCase = mockk(relaxed = true)
     private val observeCircleMembersUseCase: ObserveCircleMembersUseCase = mockk(relaxed = true)
     private val lastVisitRepository: LastVisitRepository = mockk(relaxed = true)
-    private val networkMonitor: NetworkMonitor = mockk(relaxed = true)
+    private val networkMonitor = FakeNetworkMonitor()
     private val authRepository: AuthRepository = mockk(relaxed = true)
     private val clock = Clock { NOW }
 
     private val testDispatcher = StandardTestDispatcher()
     private val testFundId = "fund-circle-101"
 
-    private val admin = UserSession(
+    private val admin = aSession(
         uid = "usr_admin_1", email = "admin@fundcircle.app", displayName = "Admin User",
         photoUrl = null, idToken = "token-admin", activeCircleId = testFundId
     )
-    private val member = UserSession(
+    private val member = aSession(
         uid = "usr_member_2", email = "member@fundcircle.app", displayName = "Member",
         photoUrl = null, idToken = "token-member", activeCircleId = testFundId
     )
 
-    private val circle = FundCircle(
+    private val circle = aCircle(
         id = testFundId, name = "Uttara land fund", description = null, currency = Currency.BDT,
         adminId = "usr_admin_1", adminEmail = "admin@fundcircle.app",
         memberEmails = listOf("admin@fundcircle.app", "member@fundcircle.app"), memberCount = 2,
@@ -78,17 +79,16 @@ class DashboardViewModelTest {
         isLocked = false, createdAt = 1L
     )
 
-    private fun entry(id: String, createdAt: Long) = TransactionItem(
+    private fun entry(id: String, createdAt: Long) = aTransactionItem(
         id = id, fundId = testFundId, isExpense = false, title = "Nasrin Akter", amount = 5_000L,
         timestamp = createdAt, paymentMethod = PaymentMethod.CASH, isVoid = false, createdAt = createdAt
     )
 
-    private fun circleMember(name: String, email: String, joinedAt: Long) = CircleMember(
+    private fun circleMember(name: String, email: String, joinedAt: Long) = aMember(
         memberDocId = email, memberCode = "FC", email = email, name = name, role = MemberRole.MEMBER,
         status = MemberStatus.ACTIVE, totalContributed = 0L, joinedAt = joinedAt, lastActiveAt = 0L
     )
 
-    private val isOnlineFlow = MutableStateFlow(true)
     private val circleFlow = MutableStateFlow(circle)
     private val recentFlow = MutableStateFlow(listOf(entry("old", 500L)))
     private val changedFlow = MutableStateFlow(listOf(entry("fresh", 2_000L)))
@@ -100,7 +100,6 @@ class DashboardViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        every { networkMonitor.isOnline } returns isOnlineFlow
         every { authRepository.userSession } returns sessionFlow
         every { observeCircleUseCase(testFundId) } returns circleFlow
         every { observeRecentTransactionsUseCase(testFundId, 5) } returns recentFlow
@@ -175,7 +174,7 @@ class DashboardViewModelTest {
     fun offlineTransition_updatesState() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
-        isOnlineFlow.value = false
+        networkMonitor.online.value = false
         advanceUntilIdle()
         assertThat(viewModel.uiState.value.isOffline).isTrue()
     }

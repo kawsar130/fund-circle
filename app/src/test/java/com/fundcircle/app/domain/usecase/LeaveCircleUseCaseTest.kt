@@ -1,11 +1,11 @@
 package com.fundcircle.app.domain.usecase
 
-import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Currency
-import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.repository.MemberRepository
+import com.fundcircle.app.testutil.aCircle
+import com.fundcircle.app.testutil.aMember
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -19,7 +19,7 @@ class LeaveCircleUseCaseTest {
     private val memberRepository: MemberRepository = mockk(relaxed = true)
     private lateinit var useCase: LeaveCircleUseCase
 
-    private val sampleCircle = FundCircle(
+    private val sampleCircle = aCircle(
         id = "fund-101",
         name = "Green Valley Syndicate",
         currency = Currency.BDT,
@@ -35,7 +35,7 @@ class LeaveCircleUseCaseTest {
         createdAt = 1700000000000L
     )
 
-    private val adminMember = CircleMember(
+    private val adminMember = aMember(
         memberDocId = "user-admin-1",
         memberCode = "FC-001",
         email = "admin@fundcircle.app",

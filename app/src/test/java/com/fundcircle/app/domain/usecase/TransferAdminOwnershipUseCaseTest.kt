@@ -1,8 +1,8 @@
 package com.fundcircle.app.domain.usecase
 
 import com.fundcircle.app.domain.model.Currency
-import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.repository.FundRepository
+import com.fundcircle.app.testutil.aCircle
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -16,7 +16,7 @@ class TransferAdminOwnershipUseCaseTest {
     private val fundRepository: FundRepository = mockk(relaxed = true)
     private lateinit var useCase: TransferAdminOwnershipUseCase
 
-    private val sampleCircle = FundCircle(
+    private val sampleCircle = aCircle(
         id = "fund-101",
         name = "Green Valley Syndicate",
         currency = Currency.BDT,

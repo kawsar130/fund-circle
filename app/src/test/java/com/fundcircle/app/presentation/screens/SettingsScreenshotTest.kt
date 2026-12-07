@@ -5,9 +5,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
-import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Currency
-import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.presentation.screens.auth.AuthUiState
@@ -22,6 +20,8 @@ import com.fundcircle.app.presentation.screens.settings.SettingsUiState
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.fundcircle.app.testutil.SCREENSHOTS
 import com.fundcircle.app.testutil.SCREENSHOT_OPTIONS
+import com.fundcircle.app.testutil.aCircle
+import com.fundcircle.app.testutil.aMember
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -45,12 +45,12 @@ class SettingsScreenshotTest {
     @get:Rule
     val rule = createComposeRule()
 
-    private val circle = FundCircle(
+    private val circle = aCircle(
         id = "f1", name = "Land fund", description = null, currency = Currency.BDT, adminId = "u1", adminEmail = "a@x.com",
         memberEmails = emptyList(), memberCount = 3, totalDeposits = 0L, totalExpenses = 0L, recordedBalance = 0L,
         isLocked = false, createdAt = 1L
     )
-    private fun member(n: Int, name: String) = CircleMember(
+    private fun member(n: Int, name: String) = aMember(
         memberDocId = "u$n", memberCode = "FC-00$n", email = "${name.substringBefore(' ').lowercase()}@gmail.com", name = name,
         role = MemberRole.MEMBER, status = MemberStatus.ACTIVE, totalContributed = 0L, joinedAt = 1L, lastActiveAt = 1L
     )

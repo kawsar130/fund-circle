@@ -27,25 +27,26 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
-import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.Deposit
-import com.fundcircle.app.domain.model.FundCircle
-import com.fundcircle.app.domain.model.MemberKyc
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.model.PaymentMethod
 import com.fundcircle.app.presentation.components.CHEVRON_TEST_TAG
 import com.fundcircle.app.presentation.theme.FundCircleTheme
+import com.fundcircle.app.testutil.aCircle
+import com.fundcircle.app.testutil.aDeposit
+import com.fundcircle.app.testutil.aKyc
+import com.fundcircle.app.testutil.aMember
 import com.google.common.truth.Truth.assertThat
+import java.util.Locale
+import java.util.TimeZone
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.util.Locale
-import java.util.TimeZone
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -57,18 +58,18 @@ class MemberScreenTest {
 
     private val actions = mutableListOf<MemberDetailUiAction>()
 
-    private val circle = FundCircle(
+    private val circle = aCircle(
         id = "f1", name = "Test", description = null, currency = Currency.BDT, adminId = "admin", adminEmail = "admin@x.com",
         memberEmails = emptyList(), memberCount = 2, totalDeposits = 0L, totalExpenses = 0L, recordedBalance = 0L,
         isLocked = false, createdAt = 1L
     )
-    private val member = CircleMember(
+    private val member = aMember(
         memberDocId = "u2", memberCode = "FC-002", email = "na@x.com", name = "Nasrin Akter", phone = "01711111111",
         role = MemberRole.MEMBER, status = MemberStatus.ACTIVE, totalContributed = 25_000L, depositCount = 3L,
         joinedAt = 1_795_000_000_000L, lastActiveAt = 1L
     )
-    private val kyc = MemberKyc(memberDocId = "u2", nidNumber = "1234567890", maskedNid = "******7890", nomineeName = "", nomineePhone = "", nomineeRelation = "")
-    private val deposit = Deposit(
+    private val kyc = aKyc(memberDocId = "u2", nidNumber = "1234567890", maskedNid = "******7890", nomineeName = "", nomineePhone = "", nomineeRelation = "")
+    private val deposit = aDeposit(
         id = "d1", fundId = "f1", memberDocId = "u2", memberEmail = "na@x.com", memberName = "Nasrin Akter",
         amount = 10_000L, depositDate = 1_795_100_000_000L, paymentMethod = PaymentMethod.CASH, note = null
     )

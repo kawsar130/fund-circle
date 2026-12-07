@@ -1,14 +1,11 @@
 package com.fundcircle.app.data.datasource.remote
 
 import com.fundcircle.app.core.common.WriteRejections
-import com.fundcircle.app.core.network.NetworkMonitor
 import com.fundcircle.app.domain.model.WriteKind
 import com.fundcircle.app.domain.model.WriteStatus
+import com.fundcircle.app.testutil.FakeNetworkMonitor
 import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.common.truth.Truth.assertThat
-import io.mockk.every
-import io.mockk.mockk
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeoutOrNull
@@ -16,8 +13,7 @@ import org.junit.Test
 
 class FirestoreWritesTest {
 
-    private val online = MutableStateFlow(true)
-    private val networkMonitor: NetworkMonitor = mockk { every { isOnline } returns online }
+    private val networkMonitor = FakeNetworkMonitor()
     private val rejections = WriteRejections()
     private val commit = TaskCompletionSource<Void>()
 
@@ -25,7 +21,7 @@ class FirestoreWritesTest {
 
     @Test
     fun aWriteQueuedOffline_thatTheServerLaterRefuses_isReported() = runTest {
-        online.value = false
+        networkMonitor.online.value = false
 
         val status = commit.task.awaitSyncOrQueue(networkMonitor, rejections, WriteKind.DEPOSIT)
         commit.setException(IllegalStateException("PERMISSION_DENIED"))
@@ -45,7 +41,7 @@ class FirestoreWritesTest {
 
     @Test
     fun aWriteQueuedOffline_thatTheServerLaterAccepts_isNotReported() = runTest {
-        online.value = false
+        networkMonitor.online.value = false
 
         commit.task.awaitSyncOrQueue(networkMonitor, rejections, WriteKind.EXPENSE)
         commit.setResult(null)

@@ -5,11 +5,12 @@ import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.ExpenseCategory
 import com.fundcircle.app.domain.model.PaymentMethod
 import com.fundcircle.app.domain.model.TransactionItem
+import com.fundcircle.app.testutil.aTransactionItem
 import com.google.common.truth.Truth.assertThat
-import org.junit.Test
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
+import org.junit.Test
 
 class ActivityListTest {
 
@@ -20,13 +21,13 @@ class ActivityListTest {
 
     private fun deposit(id: String, amount: Long, time: Long, name: String = "Nasrin Akter", email: String = "na@x.com",
                         note: String? = null, method: PaymentMethod = PaymentMethod.CASH, isVoid: Boolean = false) =
-        TransactionItem(id = id, fundId = "f1", isExpense = false, title = name, amount = amount, timestamp = time,
+        aTransactionItem(id = id, fundId = "f1", isExpense = false, title = name, amount = amount, timestamp = time,
             paymentMethod = method, isVoid = isVoid, memberEmail = email, note = note)
 
     private fun expense(id: String, amount: Long, time: Long, title: String = "Land survey fee", paidBy: String? = null,
                         category: ExpenseCategory = ExpenseCategory.LEGAL_AND_DOCUMENTATION,
                         method: PaymentMethod = PaymentMethod.CASH, isVoid: Boolean = false) =
-        TransactionItem(id = id, fundId = "f1", isExpense = true, title = title, amount = amount, timestamp = time,
+        aTransactionItem(id = id, fundId = "f1", isExpense = true, title = title, amount = amount, timestamp = time,
             paymentMethod = method, isVoid = isVoid, category = category, paidBy = paidBy)
 
     private fun build(

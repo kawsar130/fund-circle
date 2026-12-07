@@ -3,9 +3,7 @@ package com.fundcircle.app.presentation.screens
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.fundcircle.app.domain.model.Currency
-import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.PaymentMethod
-import com.fundcircle.app.domain.model.TransactionItem
 import com.fundcircle.app.presentation.screens.dashboard.DashboardScreen
 import com.fundcircle.app.presentation.screens.dashboard.DashboardUiState
 import com.fundcircle.app.presentation.screens.dashboard.HomeEntries
@@ -16,14 +14,16 @@ import com.fundcircle.app.presentation.screens.hub.CircleListItem
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.fundcircle.app.testutil.SCREENSHOTS
 import com.fundcircle.app.testutil.SCREENSHOT_OPTIONS
+import com.fundcircle.app.testutil.aCircle
+import com.fundcircle.app.testutil.aTransactionItem
 import com.github.takahirom.roborazzi.captureRoboImage
+import java.util.Calendar
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.util.Calendar
 
 /**
  * Home and Your circles with the mockup's content, in light and dark. Record with
@@ -43,20 +43,20 @@ class HomeScreenshotTest {
 
     private val now = at(30, 10)
 
-    private val circle = FundCircle(
+    private val circle = aCircle(
         id = "f1", name = "Uttara land fund", description = null, currency = Currency.BDT,
         adminId = "admin", adminEmail = "ka@x.com", memberEmails = emptyList(), memberCount = 5,
         totalDeposits = 95_000L, totalExpenses = 8_500L, recordedBalance = 86_500L, isLocked = false, createdAt = 1L
     )
 
     private fun deposit(id: String, name: String, email: String, amount: Long, day: Int, method: PaymentMethod, reason: String? = null) =
-        TransactionItem(
+        aTransactionItem(
             id = id, fundId = "f1", isExpense = false, title = name, amount = amount, timestamp = at(day),
             paymentMethod = method, isVoid = reason != null, voidReason = reason, memberEmail = email, createdAt = at(day)
         )
 
     private fun expense(id: String, what: String, amount: Long, day: Int, paidBy: String? = null, reason: String? = null) =
-        TransactionItem(
+        aTransactionItem(
             id = id, fundId = "f1", isExpense = true, title = what, amount = amount, timestamp = at(day),
             paymentMethod = PaymentMethod.CASH, isVoid = reason != null, voidReason = reason, paidBy = paidBy, createdAt = at(day)
         )

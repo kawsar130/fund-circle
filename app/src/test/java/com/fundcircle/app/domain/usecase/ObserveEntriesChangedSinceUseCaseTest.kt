@@ -1,8 +1,8 @@
 package com.fundcircle.app.domain.usecase
 
 import com.fundcircle.app.domain.model.PaymentMethod
-import com.fundcircle.app.domain.model.TransactionItem
 import com.fundcircle.app.domain.repository.TransactionRepository
+import com.fundcircle.app.testutil.aTransactionItem
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.mockk
@@ -15,7 +15,7 @@ class ObserveEntriesChangedSinceUseCaseTest {
 
     @Test
     fun delegatesToRepository() = runTest {
-        val item = TransactionItem(
+        val item = aTransactionItem(
             id = "d1", fundId = "f1", isExpense = false, title = "M", amount = 1L, timestamp = 1L,
             paymentMethod = PaymentMethod.CASH, isVoid = false, createdAt = 2_000L
         )

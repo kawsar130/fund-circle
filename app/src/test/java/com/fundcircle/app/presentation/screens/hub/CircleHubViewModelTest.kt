@@ -3,7 +3,6 @@ package com.fundcircle.app.presentation.screens.hub
 import app.cash.turbine.test
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
-import com.fundcircle.app.core.network.NetworkMonitor
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.UserSession
@@ -11,6 +10,9 @@ import com.fundcircle.app.domain.usecase.ObserveAuthStateUseCase
 import com.fundcircle.app.domain.usecase.ObserveUserCirclesUseCase
 import com.fundcircle.app.domain.usecase.SetActiveCircleUseCase
 import com.fundcircle.app.domain.usecase.SignOutUseCase
+import com.fundcircle.app.testutil.FakeNetworkMonitor
+import com.fundcircle.app.testutil.aCircle
+import com.fundcircle.app.testutil.aSession
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -33,17 +35,16 @@ class CircleHubViewModelTest {
     private val observeUserCirclesUseCase: ObserveUserCirclesUseCase = mockk(relaxed = true)
     private val observeAuthStateUseCase: ObserveAuthStateUseCase = mockk(relaxed = true)
     private val setActiveCircleUseCase: SetActiveCircleUseCase = mockk(relaxed = true)
-    private val networkMonitor: NetworkMonitor = mockk(relaxed = true)
+    private val networkMonitor = FakeNetworkMonitor()
     private val signOutUseCase: SignOutUseCase = mockk(relaxed = true)
 
-    private val isOnlineFlow = MutableStateFlow(true)
     private val circlesFlow = MutableStateFlow<List<FundCircle>>(emptyList())
     private val userSessionFlow = MutableStateFlow<UserSession?>(null)
     private val testDispatcher = StandardTestDispatcher()
 
     private lateinit var viewModel: CircleHubViewModel
 
-    private val sampleUser = UserSession(
+    private val sampleUser = aSession(
         uid = "uid_admin",
         email = "kawsar@example.com",
         displayName = "Kawsar",
@@ -52,7 +53,7 @@ class CircleHubViewModelTest {
         activeCircleId = "circle-1"
     )
 
-    private val managedCircle = FundCircle(
+    private val managedCircle = aCircle(
         id = "circle-1",
         name = "Apex Syndicate",
         description = "Managed circle",
@@ -68,7 +69,7 @@ class CircleHubViewModelTest {
         createdAt = 1000L
     )
 
-    private val joinedCircle = FundCircle(
+    private val joinedCircle = aCircle(
         id = "circle-2",
         name = "Friend Syndicate",
         description = "Joined circle",
@@ -87,7 +88,6 @@ class CircleHubViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        every { networkMonitor.isOnline } returns isOnlineFlow
         every { observeUserCirclesUseCase() } returns circlesFlow
         every { observeAuthStateUseCase() } returns userSessionFlow
 
@@ -237,7 +237,7 @@ class CircleHubViewModelTest {
 
     @Test
     fun networkOffline_updatesIsOfflineState() = runTest {
-        isOnlineFlow.value = false
+        networkMonitor.online.value = false
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.isOffline).isTrue()

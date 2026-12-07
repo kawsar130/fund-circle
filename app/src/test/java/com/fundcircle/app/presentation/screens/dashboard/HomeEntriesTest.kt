@@ -1,13 +1,13 @@
 package com.fundcircle.app.presentation.screens.dashboard
 
 import com.fundcircle.app.domain.model.PaymentMethod
-import com.fundcircle.app.domain.model.TransactionItem
+import com.fundcircle.app.testutil.aTransactionItem
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 class HomeEntriesTest {
 
-    private fun entry(id: String, createdAt: Long, voidedAt: Long? = null, timestamp: Long = createdAt) = TransactionItem(
+    private fun entry(id: String, createdAt: Long, voidedAt: Long? = null, timestamp: Long = createdAt) = aTransactionItem(
         id = id, fundId = "f1", isExpense = false, title = id, amount = 1L, timestamp = timestamp,
         paymentMethod = PaymentMethod.CASH, isVoid = voidedAt != null, createdAt = createdAt, voidedAt = voidedAt
     )

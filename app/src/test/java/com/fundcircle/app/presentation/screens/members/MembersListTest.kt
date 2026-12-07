@@ -5,6 +5,7 @@ import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
+import com.fundcircle.app.testutil.aMember
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
@@ -18,7 +19,7 @@ class MembersListTest {
         total: Long = 1_000L,
         deposits: Long = 1L,
         phone: String = "0171000000$n"
-    ) = CircleMember(
+    ) = aMember(
         memberDocId = "u$n", memberCode = "FC-00$n", email = "m$n@x.com", name = name, phone = phone, role = role,
         status = status, totalContributed = total, depositCount = deposits, joinedAt = 1L, lastActiveAt = 1L
     )

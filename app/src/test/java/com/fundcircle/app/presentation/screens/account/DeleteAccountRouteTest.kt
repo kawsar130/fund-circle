@@ -2,26 +2,24 @@ package com.fundcircle.app.presentation.screens.account
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.fundcircle.app.core.network.NetworkMonitor
+import com.fundcircle.app.core.auth.GoogleAuthClient
+import com.fundcircle.app.core.auth.GoogleSignInResult
 import com.fundcircle.app.domain.repository.LocalDataEraser
 import com.fundcircle.app.domain.usecase.DeleteAccountUseCase
 import com.fundcircle.app.domain.usecase.LoadDeletionPlanUseCase
 import com.fundcircle.app.presentation.theme.FundCircleTheme
+import com.fundcircle.app.testutil.FakeNetworkMonitor
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
-import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.flow.MutableStateFlow
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import com.fundcircle.app.core.auth.GoogleAuthClient
-import com.fundcircle.app.core.auth.GoogleSignInResult
 import kotlinx.coroutines.awaitCancellation
 import org.junit.Rule
 import org.junit.Test
@@ -48,7 +46,7 @@ class DeleteAccountRouteTest {
     fun aDeletionFinishedInTheBackground_restartsOnlyOnceTheScreenIsBack() {
         val load: LoadDeletionPlanUseCase = mockk { coEvery { this@mockk.invoke() } returns Result.success(emptyList()) }
         val delete: DeleteAccountUseCase = mockk { coEvery { this@mockk.invoke(any(), any()) } returns Result.success(Unit) }
-        val network: NetworkMonitor = mockk { every { isOnline } returns MutableStateFlow(true) }
+        val network = FakeNetworkMonitor()
         val viewModel = DeleteAccountViewModel(load, delete, mockk<LocalDataEraser>(relaxed = true), network)
         val owner = Owner()
         var restarted = 0
@@ -75,7 +73,7 @@ class DeleteAccountRouteTest {
     private fun viewModel(): DeleteAccountViewModel {
         val load: LoadDeletionPlanUseCase = mockk { coEvery { this@mockk.invoke() } returns Result.success(emptyList()) }
         val delete: DeleteAccountUseCase = mockk { coEvery { this@mockk.invoke(any(), any()) } returns Result.failure(RuntimeException("x")) }
-        val network: NetworkMonitor = mockk { every { isOnline } returns MutableStateFlow(true) }
+        val network = FakeNetworkMonitor()
         return DeleteAccountViewModel(load, delete, mockk<LocalDataEraser>(relaxed = true), network)
     }
 

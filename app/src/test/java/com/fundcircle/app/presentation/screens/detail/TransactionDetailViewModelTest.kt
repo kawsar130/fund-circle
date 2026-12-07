@@ -1,21 +1,14 @@
 package com.fundcircle.app.presentation.screens.detail
 
-import org.robolectric.RobolectricTestRunner
-import org.junit.runner.RunWith
-import com.fundcircle.app.presentation.navigation.ScreenRoute
-import androidx.navigation.testing.invoke
 import androidx.lifecycle.SavedStateHandle
+import androidx.navigation.testing.invoke
 import app.cash.turbine.test
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.Clock
 import com.fundcircle.app.core.common.UiText
-import com.fundcircle.app.core.network.NetworkMonitor
 import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Currency
-import com.fundcircle.app.domain.model.Deposit
-import com.fundcircle.app.domain.model.Expense
 import com.fundcircle.app.domain.model.ExpenseCategory
-import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.PaymentMethod
 import com.fundcircle.app.domain.model.UserSession
@@ -27,6 +20,12 @@ import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
 import com.fundcircle.app.domain.usecase.ObserveDepositUseCase
 import com.fundcircle.app.domain.usecase.ObserveExpenseUseCase
 import com.fundcircle.app.domain.usecase.VoidTransactionUseCase
+import com.fundcircle.app.presentation.navigation.ScreenRoute
+import com.fundcircle.app.testutil.FakeNetworkMonitor
+import com.fundcircle.app.testutil.aCircle
+import com.fundcircle.app.testutil.aDeposit
+import com.fundcircle.app.testutil.aSession
+import com.fundcircle.app.testutil.anExpense
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.every
@@ -43,6 +42,8 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 @OptIn(ExperimentalCoroutinesApi::class)
 /** Robolectric: the ViewModel reads its route with toRoute, which needs a real Bundle. */
@@ -55,7 +56,7 @@ class TransactionDetailViewModelTest {
     private val voidTransactionUseCase: VoidTransactionUseCase = mockk(relaxed = true)
     private val observeCircleMembersUseCase: ObserveCircleMembersUseCase = mockk()
     private val clock = Clock { 3_000L }
-    private val networkMonitor: NetworkMonitor = mockk(relaxed = true)
+    private val networkMonitor = FakeNetworkMonitor()
     private val authRepository: AuthRepository = mockk(relaxed = true)
 
     private val testDispatcher = StandardTestDispatcher()
@@ -64,10 +65,9 @@ class TransactionDetailViewModelTest {
     private val depositId = "dep-101"
     private val expenseId = "exp-202"
 
-    private val isOnlineFlow = MutableStateFlow(true)
     private val userSessionFlow = MutableStateFlow<UserSession?>(null)
 
-    private val sampleAdminUser = UserSession(
+    private val sampleAdminUser = aSession(
         uid = "admin-uid-1",
         email = "admin@fundcircle.app",
         displayName = "Circle Admin",
@@ -76,7 +76,7 @@ class TransactionDetailViewModelTest {
         activeCircleId = fundId
     )
 
-    private val sampleMemberUser = UserSession(
+    private val sampleMemberUser = aSession(
         uid = "member-uid-2",
         email = "member@fundcircle.app",
         displayName = "Regular Member",
@@ -85,7 +85,7 @@ class TransactionDetailViewModelTest {
         activeCircleId = fundId
     )
 
-    private val sampleCircle = FundCircle(
+    private val sampleCircle = aCircle(
         id = fundId,
         name = "Capital Alpha",
         description = "Investment Pool",
@@ -101,7 +101,7 @@ class TransactionDetailViewModelTest {
         createdAt = 1_000L
     )
 
-    private val sampleDeposit = Deposit(
+    private val sampleDeposit = aDeposit(
         id = depositId,
         fundId = fundId,
         memberDocId = "mem-1",
@@ -114,7 +114,7 @@ class TransactionDetailViewModelTest {
         isVoid = false
     )
 
-    private val sampleExpense = Expense(
+    private val sampleExpense = anExpense(
         id = expenseId,
         fundId = fundId,
         amount = 25_000L,
@@ -131,7 +131,6 @@ class TransactionDetailViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        every { networkMonitor.isOnline } returns isOnlineFlow
         every { authRepository.userSession } returns userSessionFlow
         every { observeCircleUseCase(fundId) } returns flowOf(sampleCircle)
         every { observeCircleMembersUseCase(fundId) } returns flowOf(emptyList())
@@ -290,7 +289,7 @@ class TransactionDetailViewModelTest {
 
         assertThat(viewModel.uiState.value.isOffline).isFalse()
 
-        isOnlineFlow.value = false
+        networkMonitor.online.value = false
         advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.isOffline).isTrue()

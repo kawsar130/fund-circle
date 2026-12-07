@@ -11,9 +11,6 @@ import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Currency
-import com.fundcircle.app.domain.model.Deposit
-import com.fundcircle.app.domain.model.FundCircle
-import com.fundcircle.app.domain.model.MemberKyc
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.model.PaymentMethod
@@ -34,18 +31,22 @@ import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.fundcircle.app.testutil.SCREENSHOTS
 import com.fundcircle.app.testutil.SCREENSHOT_OPTIONS
+import com.fundcircle.app.testutil.aCircle
+import com.fundcircle.app.testutil.aDeposit
+import com.fundcircle.app.testutil.aKyc
+import com.fundcircle.app.testutil.aMember
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import java.util.Calendar
+import java.util.Locale
+import java.util.TimeZone
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.util.Calendar
-import java.util.Locale
-import java.util.TimeZone
 
 /**
  * New entry, Members, Member and Add member, in light and dark. Record with
@@ -67,7 +68,7 @@ class PeopleScreenshotTest {
     private val now = at(11, 30)
 
     private fun member(n: Int, name: String, status: MemberStatus = MemberStatus.ACTIVE, role: MemberRole = MemberRole.MEMBER, total: Long = 0L, deposits: Long = 0L) =
-        CircleMember(
+        aMember(
             memberDocId = "u$n", memberCode = "FC-00$n", email = "m$n@x.com", name = name, phone = "0171000000$n", role = role,
             status = status, totalContributed = total, depositCount = deposits, joinedAt = at(11, 2), lastActiveAt = 1L
         )
@@ -81,7 +82,7 @@ class PeopleScreenshotTest {
         member(6, "Karim Mia", status = MemberStatus.LEFT, total = 10_000L, deposits = 1L)
     )
 
-    private val circle = FundCircle(
+    private val circle = aCircle(
         id = "f1", name = "Land fund", description = null, currency = Currency.BDT, adminId = "u1", adminEmail = "m1@x.com",
         memberEmails = emptyList(), memberCount = 6, totalDeposits = 60_000L, totalExpenses = 0L, recordedBalance = 60_000L,
         isLocked = false, createdAt = 1L
@@ -93,9 +94,9 @@ class PeopleScreenshotTest {
     )
 
     private val nasrinDeposits = listOf(
-        Deposit(id = "d1", fundId = "f1", memberDocId = "u2", memberEmail = "m2@x.com", memberName = "Nasrin Akter (FC-002)",
+        aDeposit(id = "d1", fundId = "f1", memberDocId = "u2", memberEmail = "m2@x.com", memberName = "Nasrin Akter (FC-002)",
             amount = 10_000L, depositDate = at(11, 24), paymentMethod = PaymentMethod.BANK_TRANSFER, note = null),
-        Deposit(id = "d2", fundId = "f1", memberDocId = "u2", memberEmail = "m2@x.com", memberName = "Nasrin Akter",
+        aDeposit(id = "d2", fundId = "f1", memberDocId = "u2", memberEmail = "m2@x.com", memberName = "Nasrin Akter",
             amount = 10_000L, depositDate = at(11, 3), paymentMethod = PaymentMethod.CASH, note = null)
     )
 
@@ -103,7 +104,7 @@ class PeopleScreenshotTest {
         isLoading = false, fundId = "f1", memberDocId = target.memberDocId, circle = circle, member = target, isAdmin = true, isSelf = isSelf,
         pendingAction = pending,
         page = MemberPage.build(
-            target, circle, nasrinDeposits, MemberKyc("u2", "1234567890", "******7890", "Rahim Uddin", "", "Brother"),
+            target, circle, nasrinDeposits, aKyc("u2", "1234567890", "******7890", "Rahim Uddin", "", "Brother"),
             false, true, isSelf, "m1@x.com", now, zone, Locale.UK
         )
     )

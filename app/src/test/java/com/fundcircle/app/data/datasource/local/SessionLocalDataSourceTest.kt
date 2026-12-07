@@ -2,7 +2,7 @@ package com.fundcircle.app.data.datasource.local
 
 import android.content.SharedPreferences
 import com.fundcircle.app.core.security.SessionKeys
-import com.fundcircle.app.domain.model.UserSession
+import com.fundcircle.app.testutil.aSession
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
@@ -84,7 +84,7 @@ class SessionLocalDataSourceTest {
 
     @Test
     fun saveUserSession_persistsAllSessionKeysAndUpdatesFlow() {
-        val session = UserSession(
+        val session = aSession(
             uid = "uid-123",
             email = "karim@fundcircle.app",
             displayName = "Karim Khan",
@@ -108,7 +108,7 @@ class SessionLocalDataSourceTest {
     fun saveUserSession_withNullPhotoUrl_removesPhotoUrlKeyFromStorage() {
         storage[SessionKeys.KEY_PHOTO_URL] = "https://example.com/old.png"
 
-        val sessionWithoutPhoto = UserSession(
+        val sessionWithoutPhoto = aSession(
             uid = "uid-123",
             email = "karim@fundcircle.app",
             displayName = "Karim Khan",
@@ -125,7 +125,7 @@ class SessionLocalDataSourceTest {
 
     @Test
     fun clearSession_clearsAllStorageAndEmitsNull() {
-        val session = UserSession(
+        val session = aSession(
             uid = "uid-123",
             email = "karim@fundcircle.app",
             displayName = "Karim Khan",
@@ -144,7 +144,7 @@ class SessionLocalDataSourceTest {
 
     @Test
     fun setActiveCircleId_persistsAndUpdatesActiveSession() {
-        val session = UserSession(
+        val session = aSession(
             uid = "uid-123",
             email = "karim@fundcircle.app",
             displayName = "Karim Khan",

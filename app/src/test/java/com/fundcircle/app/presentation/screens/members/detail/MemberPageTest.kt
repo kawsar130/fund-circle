@@ -10,11 +10,15 @@ import com.fundcircle.app.domain.model.MemberKyc
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.model.PaymentMethod
+import com.fundcircle.app.testutil.aCircle
+import com.fundcircle.app.testutil.aDeposit
+import com.fundcircle.app.testutil.aKyc
+import com.fundcircle.app.testutil.aMember
 import com.google.common.truth.Truth.assertThat
-import org.junit.Test
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
+import org.junit.Test
 
 class MemberPageTest {
 
@@ -24,24 +28,24 @@ class MemberPageTest {
         Calendar.getInstance(zone).apply { clear(); set(2026, month - 1, day, 12, 0) }.timeInMillis
     private val now = at(11, 30)
 
-    private val circle = FundCircle(
+    private val circle = aCircle(
         id = "f1", name = "Test", description = null, currency = Currency.BDT, adminId = "admin", adminEmail = "admin@x.com",
         memberEmails = emptyList(), memberCount = 2, totalDeposits = 0L, totalExpenses = 0L, recordedBalance = 0L,
         isLocked = false, createdAt = 1L
     )
 
-    private val nasrin = CircleMember(
+    private val nasrin = aMember(
         memberDocId = "u2", memberCode = "FC-002", email = "na@x.com", name = "Nasrin Akter (FC-002)", phone = "01711111111",
         role = MemberRole.MEMBER, status = MemberStatus.ACTIVE, totalContributed = 25_000L, depositCount = 3L,
         joinedAt = at(11, 21), lastActiveAt = 1L
     )
 
-    private val kyc = MemberKyc(
+    private val kyc = aKyc(
         memberDocId = "u2", nidNumber = "1234567890", maskedNid = "******7890", nomineeName = "Rahim Uddin",
         nomineePhone = "", nomineeRelation = "Brother"
     )
 
-    private val deposit = Deposit(
+    private val deposit = aDeposit(
         id = "d1", fundId = "f1", memberDocId = "u2", memberEmail = "na@x.com", memberName = "Nasrin Akter",
         amount = 10_000L, depositDate = at(11, 24), paymentMethod = PaymentMethod.CASH, note = null
     )
