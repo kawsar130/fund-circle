@@ -1,9 +1,13 @@
 package com.fundcircle.app.data.datasource.remote
 
+import com.fundcircle.app.data.datasource.remote.FirestoreSchema.Fund
+import com.fundcircle.app.data.datasource.remote.FirestoreSchema.Kyc
+import com.fundcircle.app.data.datasource.remote.FirestoreSchema.Member
 import com.fundcircle.app.data.dto.CircleMemberDto
 import com.fundcircle.app.data.dto.FundCircleDto
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.MemberStatus
+import com.fundcircle.app.domain.model.normalizedEmail
 import com.fundcircle.app.domain.repository.MemberRecordRef
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
@@ -12,7 +16,6 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
 import kotlinx.coroutines.tasks.await
-import java.util.Locale
 import javax.inject.Inject
 
 /**
@@ -31,14 +34,14 @@ class AccountRemoteDataSourceImpl @Inject constructor(
     }
 
     override suspend fun loadMyCircles(email: String): List<FundCircleDto> =
-        firestore.collection(FUNDS)
-            .whereArrayContains("memberEmails", email.trim().lowercase(Locale.ROOT))
+        firestore.collection(FirestoreSchema.FUNDS)
+            .whereArrayContains(Fund.MEMBER_EMAILS, email.normalizedEmail())
             .get(Source.SERVER).await()
             .documents
             .mapNotNull { doc -> doc.toObject(FundCircleDto::class.java)?.let { if (it.fundId.isBlank()) it.copy(fundId = doc.id) else it } }
 
     override suspend fun loadMembers(fundId: String): List<CircleMemberDto> =
-        firestore.collection(FUNDS).document(fundId).collection(MEMBERS)
+        firestore.collection(FirestoreSchema.FUNDS).document(fundId).collection(FirestoreSchema.MEMBERS)
             .get(Source.SERVER).await()
             .documents
             .mapNotNull { doc -> doc.toObject(CircleMemberDto::class.java)?.let { if (it.userId.isBlank()) it.copy(userId = doc.id) else it } }
@@ -46,45 +49,29 @@ class AccountRemoteDataSourceImpl @Inject constructor(
     // The same writes as Transfer admin role, Leave circle and the admin's mark-Left, so they pass the
     // same rules; but awaited on the server rather than queued, as the whole deletion is.
     override suspend fun handOver(fundId: String, currentAdminDocId: String, newAdminDocId: String, newAdminEmail: String) {
-        val fundRef = firestore.collection(FUNDS).document(fundId)
-        val now = System.currentTimeMillis()
         val batch = firestore.batch()
-        batch.update(fundRef, mapOf("adminId" to newAdminDocId, "adminEmail" to newAdminEmail, UPDATED_AT to now))
-        batch.update(fundRef.collection(MEMBERS).document(currentAdminDocId), mapOf("role" to "MEMBER", UPDATED_AT to now))
-        batch.update(fundRef.collection(MEMBERS).document(newAdminDocId), mapOf("role" to "ADMIN", UPDATED_AT to now))
+        MembershipWrites.handOver(firestore, batch, fundId, currentAdminDocId, newAdminDocId, newAdminEmail, now = System.currentTimeMillis())
         batch.commit().await()
     }
 
     override suspend fun leaveCircle(fundId: String, memberDocId: String, email: String, memberCountChange: Int) {
-        val fundRef = firestore.collection(FUNDS).document(fundId)
-        val now = System.currentTimeMillis()
-        val emails = listOf(email.trim().lowercase(Locale.ROOT), email.trim()).distinct()
         val batch = firestore.batch()
-        batch.update(fundRef.collection(MEMBERS).document(memberDocId), mapOf("status" to MemberStatus.LEFT.name, "lastActiveAt" to now))
-        batch.update(
-            fundRef,
-            buildMap<String, Any> {
-                put("memberEmails", FieldValue.arrayRemove(*emails.toTypedArray()))
-                if (memberCountChange != 0) put("memberCount", FieldValue.increment(memberCountChange.toLong()))
-                put(UPDATED_AT, now)
-            }
-        )
-        CircleCounts.move(firestore, batch, email, fundId, change = -1)
+        MembershipWrites.leave(firestore, batch, fundId, memberDocId, email, memberCountChange, now = System.currentTimeMillis())
         batch.commit().await()
     }
 
     override suspend fun cancelInvite(fundId: String, memberDocId: String, email: String) {
-        val fundRef = firestore.collection(FUNDS).document(fundId)
+        val fundRef = firestore.collection(FirestoreSchema.FUNDS).document(fundId)
         val now = System.currentTimeMillis()
-        val stored = email.trim().lowercase(Locale.ROOT)
+        val stored = email.normalizedEmail()
         val batch = firestore.batch()
-        batch.update(fundRef.collection(MEMBERS).document(memberDocId), mapOf("status" to MemberStatus.LEFT.name, "lastActiveAt" to now))
+        batch.update(fundRef.collection(FirestoreSchema.MEMBERS).document(memberDocId), mapOf(Member.STATUS to MemberStatus.LEFT.name, Member.LAST_ACTIVE_AT to now))
         batch.update(
             fundRef,
             mapOf(
-                "memberCount" to FieldValue.increment(MemberStatus.memberCountChange(MemberStatus.PENDING, MemberStatus.LEFT).toLong()),
-                "memberEmails" to FieldValue.arrayRemove(stored),
-                UPDATED_AT to now
+                Fund.MEMBER_COUNT to FieldValue.increment(MemberStatus.memberCountChange(MemberStatus.PENDING, MemberStatus.LEFT).toLong()),
+                Fund.MEMBER_EMAILS to FieldValue.arrayRemove(stored),
+                Fund.UPDATED_AT to now
             )
         )
         CircleCounts.move(firestore, batch, stored, fundId, change = -1)
@@ -92,16 +79,16 @@ class AccountRemoteDataSourceImpl @Inject constructor(
     }
 
     override suspend fun deleteOnlyYoursCircle(fundId: String, email: String) {
-        val fundRef = firestore.collection(FUNDS).document(fundId)
+        val fundRef = firestore.collection(FirestoreSchema.FUNDS).document(fundId)
         if (!fundRef.get(Source.SERVER).await().exists()) return
 
         // Children first: their rules read the circle, which must still exist.
         val children = mutableListOf<DocumentReference>()
-        for (name in listOf(DEPOSITS, EXPENSES, AUDIT_LOGS)) {
+        for (name in listOf(FirestoreSchema.DEPOSITS, FirestoreSchema.EXPENSES, FirestoreSchema.AUDIT_LOGS)) {
             children += fundRef.collection(name).get(Source.SERVER).await().documents.map { it.reference }
         }
-        for (member in fundRef.collection(MEMBERS).get(Source.SERVER).await().documents) {
-            children += member.reference.collection(KYC).document(IDENTITY)
+        for (member in fundRef.collection(FirestoreSchema.MEMBERS).get(Source.SERVER).await().documents) {
+            children += member.reference.collection(FirestoreSchema.KYC).document(FirestoreSchema.KYC_IDENTITY)
             children += member.reference
         }
         children.chunked(MAX_BATCH_WRITES).forEach { chunk ->
@@ -118,64 +105,64 @@ class AccountRemoteDataSourceImpl @Inject constructor(
     }
 
     override suspend fun eraseMyDetails(fundId: String, memberDocId: String) {
-        val memberRef = firestore.collection(FUNDS).document(fundId).collection(MEMBERS).document(memberDocId)
+        val memberRef = firestore.collection(FirestoreSchema.FUNDS).document(fundId).collection(FirestoreSchema.MEMBERS).document(memberDocId)
         val now = System.currentTimeMillis()
-        memberRef.update(mapOf(NAME to "", PHONE to "", UPDATED_AT to now)).await()
+        memberRef.update(mapOf(Member.NAME to "", Member.PHONE to "", Member.UPDATED_AT to now)).await()
 
-        val kycRef = memberRef.collection(KYC).document(IDENTITY)
+        val kycRef = memberRef.collection(FirestoreSchema.KYC).document(FirestoreSchema.KYC_IDENTITY)
         if (kycRef.get(Source.SERVER).await().exists()) {
             kycRef.update(
                 mapOf(
-                    "nidNumber" to "",
-                    "nomineeName" to "",
-                    "nomineePhone" to "",
-                    "nomineeRelation" to "",
-                    "verifiedByAdmin" to false,
-                    UPDATED_AT to now
+                    Kyc.NID_NUMBER to "",
+                    Kyc.NOMINEE_NAME to "",
+                    Kyc.NOMINEE_PHONE to "",
+                    Kyc.NOMINEE_RELATION to "",
+                    Kyc.VERIFIED_BY_ADMIN to false,
+                    Kyc.UPDATED_AT to now
                 )
             ).await()
         }
     }
 
     override suspend fun leaveAsLastAdmin(fundId: String, memberDocId: String, email: String, memberCountChange: Int) {
-        val fundRef = firestore.collection(FUNDS).document(fundId)
+        val fundRef = firestore.collection(FirestoreSchema.FUNDS).document(fundId)
         val now = System.currentTimeMillis()
-        val emails = listOf(email.trim().lowercase(Locale.ROOT), email.trim()).distinct()
+        val emails = listOf(email.normalizedEmail(), email.trim()).distinct()
         val batch = firestore.batch()
         batch.update(
             fundRef,
             mapOf(
-                "memberEmails" to FieldValue.arrayRemove(*emails.toTypedArray()),
-                "memberCount" to FieldValue.increment(memberCountChange.toLong()),
-                "isLocked" to true,
-                "adminId" to "",
-                "adminEmail" to "",
-                UPDATED_AT to now
+                Fund.MEMBER_EMAILS to FieldValue.arrayRemove(*emails.toTypedArray()),
+                Fund.MEMBER_COUNT to FieldValue.increment(memberCountChange.toLong()),
+                Fund.IS_LOCKED to true,
+                Fund.ADMIN_ID to "",
+                Fund.ADMIN_EMAIL to "",
+                Fund.UPDATED_AT to now
             )
         )
         batch.update(
-            fundRef.collection(MEMBERS).document(memberDocId),
-            mapOf("status" to MemberStatus.LEFT.name, "lastActiveAt" to now)
+            fundRef.collection(FirestoreSchema.MEMBERS).document(memberDocId),
+            mapOf(Member.STATUS to MemberStatus.LEFT.name, Member.LAST_ACTIVE_AT to now)
         )
         CircleCounts.move(firestore, batch, email, fundId, change = -1)
         batch.commit().await()
     }
 
     override suspend fun findMyMemberRecords(email: String): List<MemberRecordRef> =
-        firestore.collectionGroup(MEMBERS)
-            .whereEqualTo("email", email.trim().lowercase(Locale.ROOT))
+        firestore.collectionGroup(FirestoreSchema.MEMBERS)
+            .whereEqualTo(Member.EMAIL, email.normalizedEmail())
             .get(Source.SERVER).await()
             .documents
             .mapNotNull { doc ->
                 val circle = doc.reference.parent.parent ?: return@mapNotNull null
-                if (circle.parent.id != FUNDS) return@mapNotNull null
+                if (circle.parent.id != FirestoreSchema.FUNDS) return@mapNotNull null
                 MemberRecordRef(fundId = circle.id, memberDocId = doc.id)
             }
 
     override suspend fun deleteProfile(uid: String) {
-        val userRef = firestore.collection(USERS).document(uid)
+        val userRef = firestore.collection(FirestoreSchema.USERS).document(uid)
         val batch = firestore.batch()
-        userRef.collection(INVITATIONS).get(Source.SERVER).await().documents.forEach { batch.delete(it.reference) }
+        userRef.collection(FirestoreSchema.INVITATIONS).get(Source.SERVER).await().documents.forEach { batch.delete(it.reference) }
         batch.delete(userRef)
         batch.commit().await()
     }
@@ -192,18 +179,7 @@ class AccountRemoteDataSourceImpl @Inject constructor(
     }
 
     private companion object {
-        const val FUNDS = "funds"
-        const val MEMBERS = "members"
-        const val KYC = "kyc"
-        const val IDENTITY = "identity"
-        const val DEPOSITS = "deposits"
-        const val EXPENSES = "expenses"
-        const val AUDIT_LOGS = "audit_logs"
-        const val USERS = "users"
-        const val INVITATIONS = "invitations"
-        const val NAME = "name"
-        const val PHONE = "phone"
-        const val UPDATED_AT = "updatedAt"
+        /** Firestore's limit on writes in one batch. */
         const val MAX_BATCH_WRITES = 500
     }
 }

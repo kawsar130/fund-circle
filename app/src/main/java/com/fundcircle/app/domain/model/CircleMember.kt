@@ -18,4 +18,9 @@ data class CircleMember(
     val depositCount: Long = 0L,
     val joinedAt: Long,
     val lastActiveAt: Long
-)
+) {
+    companion object {
+        /** The display code of a circle's creator; later members count up from it. */
+        const val FIRST_CODE = "FC-001"
+    }
+}

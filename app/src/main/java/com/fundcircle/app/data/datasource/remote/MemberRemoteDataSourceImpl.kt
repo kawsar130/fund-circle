@@ -6,6 +6,10 @@ import com.fundcircle.app.domain.model.WriteKind
 import com.fundcircle.app.data.dto.CircleMemberDto
 import com.fundcircle.app.data.dto.MemberKycDto
 import com.fundcircle.app.domain.model.MemberStatus
+import com.fundcircle.app.domain.model.normalizedEmail
+import com.fundcircle.app.data.datasource.remote.FirestoreSchema.Fund
+import com.fundcircle.app.data.datasource.remote.FirestoreSchema.Member
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
@@ -13,6 +17,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -24,35 +29,13 @@ class MemberRemoteDataSourceImpl @Inject constructor(
     private val writeRejections: WriteRejections
 ) : MemberRemoteDataSource {
 
-    override fun observeMembers(fundId: String): Flow<List<CircleMemberDto>> = callbackFlow {
-        val registration = firestore.collection(COLLECTION_FUNDS)
-            .document(fundId)
-            .collection(COLLECTION_MEMBERS)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    close(error)
-                    return@addSnapshotListener
-                }
-                val members = snapshot?.documents?.mapNotNull { doc ->
-                    doc.toObject(CircleMemberDto::class.java)?.let { dto ->
-                        dto.copy(
-                            userId = if (dto.userId.isBlank()) doc.id else dto.userId
-                        )
-                    }
-                }.orEmpty().sortedBy { it.memberId }
-                trySend(members)
-            }
-
-        awaitClose {
-            registration.remove()
-        }
-    }
+    override fun observeMembers(fundId: String): Flow<List<CircleMemberDto>> =
+        members(fundId)
+            .observeList { it.toCircleMemberDto() }
+            .map { members -> members.sortedBy { it.memberId } }
 
     override fun observeMember(fundId: String, userId: String): Flow<CircleMemberDto?> = callbackFlow {
-        val memberDocRef = firestore.collection(COLLECTION_FUNDS)
-            .document(fundId)
-            .collection(COLLECTION_MEMBERS)
-            .document(userId)
+        val memberDocRef = members(fundId).document(userId)
 
         val registration = memberDocRef.addSnapshotListener { snapshot, error ->
             if (error != null) {
@@ -60,24 +43,15 @@ class MemberRemoteDataSourceImpl @Inject constructor(
                 return@addSnapshotListener
             }
             if (snapshot != null && snapshot.exists()) {
-                val dto = snapshot.toObject(CircleMemberDto::class.java)?.let {
-                    it.copy(userId = if (it.userId.isBlank()) snapshot.id else it.userId)
-                }
-                trySend(dto)
+                trySend(snapshot.toCircleMemberDto())
             } else {
                 // Fallback check by sequential memberId (e.g. "FC-002")
-                firestore.collection(COLLECTION_FUNDS)
-                    .document(fundId)
-                    .collection(COLLECTION_MEMBERS)
-                    .whereEqualTo("memberId", userId)
+                members(fundId)
+                    .whereEqualTo(Member.MEMBER_ID, userId)
                     .limit(1)
                     .get()
                     .addOnSuccessListener { querySnapshot ->
-                        val found = querySnapshot.documents.firstOrNull()?.let { doc ->
-                            doc.toObject(CircleMemberDto::class.java)?.let {
-                                it.copy(userId = if (it.userId.isBlank()) doc.id else it.userId)
-                            }
-                        }
+                        val found = querySnapshot.documents.firstOrNull()?.toCircleMemberDto()
                         trySend(found)
                     }
                     .addOnFailureListener {
@@ -92,19 +66,18 @@ class MemberRemoteDataSourceImpl @Inject constructor(
     }
 
     override suspend fun getMemberKyc(fundId: String, userId: String): Result<MemberKycDto> = try {
-        val snapshot = firestore.collection(COLLECTION_FUNDS)
+        val snapshot = firestore.collection(FirestoreSchema.FUNDS)
             .document(fundId)
-            .collection(COLLECTION_MEMBERS)
+            .collection(FirestoreSchema.MEMBERS)
             .document(userId)
-            .collection(COLLECTION_KYC)
-            .document(DOCUMENT_IDENTITY)
+            .collection(FirestoreSchema.KYC)
+            .document(FirestoreSchema.KYC_IDENTITY)
             .get()
             .await()
 
         val kycDto = if (snapshot.exists()) {
-            snapshot.toObject(MemberKycDto::class.java)?.copy(
-                userId = if (snapshot.getString("userId").isNullOrBlank()) userId else snapshot.getString("userId") ?: userId
-            ) ?: MemberKycDto(userId = userId)
+            snapshot.toObject(MemberKycDto::class.java)?.let { it.copy(userId = it.userId.ifBlank { userId }) }
+                ?: MemberKycDto(userId = userId)
         } else {
             MemberKycDto(userId = userId)
         }
@@ -116,12 +89,12 @@ class MemberRemoteDataSourceImpl @Inject constructor(
     }
 
     override suspend fun updateMemberKyc(fundId: String, kyc: MemberKycDto): Result<Unit> = try {
-        firestore.collection(COLLECTION_FUNDS)
+        firestore.collection(FirestoreSchema.FUNDS)
             .document(fundId)
-            .collection(COLLECTION_MEMBERS)
+            .collection(FirestoreSchema.MEMBERS)
             .document(kyc.userId)
-            .collection(COLLECTION_KYC)
-            .document(DOCUMENT_IDENTITY)
+            .collection(FirestoreSchema.KYC)
+            .document(FirestoreSchema.KYC_IDENTITY)
             .set(kyc, SetOptions.merge())
             .awaitSyncOrQueue(networkMonitor, writeRejections, WriteKind.MY_DETAILS)
         Result.success(Unit)
@@ -133,18 +106,18 @@ class MemberRemoteDataSourceImpl @Inject constructor(
 
     override suspend fun inviteMember(fundId: String, member: CircleMemberDto): Result<Unit> = try {
         val batch = firestore.batch()
-        val fundRef = firestore.collection(COLLECTION_FUNDS).document(fundId)
-        val memberRef = fundRef.collection(COLLECTION_MEMBERS).document(member.userId)
+        val fundRef = firestore.collection(FirestoreSchema.FUNDS).document(fundId)
+        val memberRef = fundRef.collection(FirestoreSchema.MEMBERS).document(member.userId)
 
         batch.set(memberRef, member)
         batch.update(
             fundRef,
             mapOf(
-                FIELD_MEMBER_COUNT to FieldValue.increment(1),
-                FIELD_MEMBER_EMAILS to FieldValue.arrayUnion(member.email),
+                Fund.MEMBER_COUNT to FieldValue.increment(1),
+                Fund.MEMBER_EMAILS to FieldValue.arrayUnion(member.email),
                 // Someone else is on the circle now: it is shared for good (rules require it).
-                FIELD_HAD_OTHER_MEMBERS to true,
-                FIELD_UPDATED_AT to System.currentTimeMillis()
+                Fund.HAD_OTHER_MEMBERS to true,
+                Fund.UPDATED_AT to System.currentTimeMillis()
             )
         )
 
@@ -167,26 +140,26 @@ class MemberRemoteDataSourceImpl @Inject constructor(
         emailInCircle: Boolean
     ): Result<Unit> = try {
         val batch = firestore.batch()
-        val fundRef = firestore.collection(COLLECTION_FUNDS).document(fundId)
-        val memberRef = fundRef.collection(COLLECTION_MEMBERS).document(memberDocId)
+        val fundRef = firestore.collection(FirestoreSchema.FUNDS).document(fundId)
+        val memberRef = fundRef.collection(FirestoreSchema.MEMBERS).document(memberDocId)
         val now = System.currentTimeMillis()
 
         batch.update(
             memberRef,
             mapOf(
-                FIELD_STATUS to MemberStatus.ACTIVE.name,
-                FIELD_NAME to name,
-                FIELD_PHONE to phone,
-                FIELD_LAST_ACTIVE_AT to now
+                Member.STATUS to MemberStatus.ACTIVE.name,
+                Member.NAME to name,
+                Member.PHONE to phone,
+                Member.LAST_ACTIVE_AT to now
             )
         )
         val fundUpdate = buildMap<String, Any> {
-            put(FIELD_MEMBER_COUNT, FieldValue.increment(1))
+            put(Fund.MEMBER_COUNT, FieldValue.increment(1))
             if (!emailInCircle) {
-                put(FIELD_MEMBER_EMAILS, FieldValue.arrayUnion(email))
-                put(FIELD_HAD_OTHER_MEMBERS, true)
+                put(Fund.MEMBER_EMAILS, FieldValue.arrayUnion(email))
+                put(Fund.HAD_OTHER_MEMBERS, true)
             }
-            put(FIELD_UPDATED_AT, now)
+            put(Fund.UPDATED_AT, now)
         }
         batch.update(fundRef, fundUpdate)
         if (!emailInCircle) CircleCounts.move(firestore, batch, email, fundId, change = 1)
@@ -201,7 +174,7 @@ class MemberRemoteDataSourceImpl @Inject constructor(
 
     override suspend fun getCircleCount(email: String): Result<Int> = try {
         val snapshot = CircleCounts.ref(firestore, email).get().await()
-        Result.success(if (snapshot.exists()) snapshot.getLong(CircleCounts.FIELD_COUNT)?.toInt() ?: 0 else 0)
+        Result.success(if (snapshot.exists()) snapshot.getLong(FirestoreSchema.CircleCount.COUNT)?.toInt() ?: 0 else 0)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Throwable) {
@@ -217,29 +190,29 @@ class MemberRemoteDataSourceImpl @Inject constructor(
         circleChange: Int
     ): Result<Unit> = try {
         val batch = firestore.batch()
-        val fundRef = firestore.collection(COLLECTION_FUNDS).document(fundId)
-        val memberRef = fundRef.collection(COLLECTION_MEMBERS).document(userId)
+        val fundRef = firestore.collection(FirestoreSchema.FUNDS).document(fundId)
+        val memberRef = fundRef.collection(FirestoreSchema.MEMBERS).document(userId)
         val now = System.currentTimeMillis()
-        val storedEmail = email.trim().lowercase()
+        val storedEmail = email.normalizedEmail()
 
         batch.update(
             memberRef,
             mapOf(
-                FIELD_STATUS to status,
-                FIELD_LAST_ACTIVE_AT to now
+                Member.STATUS to status,
+                Member.LAST_ACTIVE_AT to now
             )
         )
         // Your circles shows memberCount, and memberEmails decides who can open the circle and
         // whose five it counts toward, so both move with the status in the same write.
         if (memberCountChange != 0 || circleChange != 0) {
             val fundUpdate = buildMap<String, Any> {
-                if (memberCountChange != 0) put(FIELD_MEMBER_COUNT, FieldValue.increment(memberCountChange.toLong()))
-                if (circleChange < 0) put(FIELD_MEMBER_EMAILS, FieldValue.arrayRemove(storedEmail))
+                if (memberCountChange != 0) put(Fund.MEMBER_COUNT, FieldValue.increment(memberCountChange.toLong()))
+                if (circleChange < 0) put(Fund.MEMBER_EMAILS, FieldValue.arrayRemove(storedEmail))
                 if (circleChange > 0) {
-                    put(FIELD_MEMBER_EMAILS, FieldValue.arrayUnion(storedEmail))
-                    put(FIELD_HAD_OTHER_MEMBERS, true)
+                    put(Fund.MEMBER_EMAILS, FieldValue.arrayUnion(storedEmail))
+                    put(Fund.HAD_OTHER_MEMBERS, true)
                 }
-                put(FIELD_UPDATED_AT, now)
+                put(Fund.UPDATED_AT, now)
             }
             batch.update(fundRef, fundUpdate)
         }
@@ -268,27 +241,7 @@ class MemberRemoteDataSourceImpl @Inject constructor(
         memberCountChange: Int
     ): Result<Unit> = try {
         val batch = firestore.batch()
-        val fundRef = firestore.collection(COLLECTION_FUNDS).document(fundId)
-        val memberRef = fundRef.collection(COLLECTION_MEMBERS).document(memberDocId)
-        val now = System.currentTimeMillis()
-        // memberEmails holds lower-cased emails; remove the stored form and the given one.
-        val emails = listOf(email.trim().lowercase(), email.trim()).distinct()
-
-        batch.update(
-            memberRef,
-            mapOf(
-                FIELD_STATUS to MemberStatus.LEFT.name,
-                FIELD_LAST_ACTIVE_AT to now
-            )
-        )
-        val fundUpdate = buildMap<String, Any> {
-            put(FIELD_MEMBER_EMAILS, FieldValue.arrayRemove(*emails.toTypedArray()))
-            if (memberCountChange != 0) put(FIELD_MEMBER_COUNT, FieldValue.increment(memberCountChange.toLong()))
-            put(FIELD_UPDATED_AT, now)
-        }
-        batch.update(fundRef, fundUpdate)
-        CircleCounts.move(firestore, batch, email, fundId, change = -1)
-
+        MembershipWrites.leave(firestore, batch, fundId, memberDocId, email, memberCountChange, now = System.currentTimeMillis())
         batch.commit().awaitSyncOrQueue(networkMonitor, writeRejections, WriteKind.LEAVE)
         Result.success(Unit)
     } catch (e: CancellationException) {
@@ -297,19 +250,10 @@ class MemberRemoteDataSourceImpl @Inject constructor(
         Result.failure(e)
     }
 
-    companion object {
-        private const val COLLECTION_FUNDS = "funds"
-        private const val COLLECTION_MEMBERS = "members"
-        private const val COLLECTION_KYC = "kyc"
-        private const val DOCUMENT_IDENTITY = "identity"
+    private fun members(fundId: String) =
+        firestore.collection(FirestoreSchema.FUNDS).document(fundId).collection(FirestoreSchema.MEMBERS)
 
-        private const val FIELD_MEMBER_COUNT = "memberCount"
-        private const val FIELD_MEMBER_EMAILS = "memberEmails"
-        private const val FIELD_HAD_OTHER_MEMBERS = "hadOtherMembers"
-        private const val FIELD_UPDATED_AT = "updatedAt"
-        private const val FIELD_STATUS = "status"
-        private const val FIELD_LAST_ACTIVE_AT = "lastActiveAt"
-        private const val FIELD_NAME = "name"
-        private const val FIELD_PHONE = "phone"
-    }
+    /** The stored userId wins; older documents without it take the document ID. */
+    private fun DocumentSnapshot.toCircleMemberDto(): CircleMemberDto? =
+        toObject(CircleMemberDto::class.java)?.let { dto -> dto.copy(userId = dto.userId.ifBlank { id }) }
 }

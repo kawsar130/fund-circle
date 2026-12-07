@@ -7,15 +7,17 @@ import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.WriteKind
 import com.fundcircle.app.data.dto.ExpenseDto
 import com.fundcircle.app.domain.model.WriteStatus
+import com.fundcircle.app.data.datasource.remote.FirestoreSchema.Entry
+import com.fundcircle.app.data.datasource.remote.FirestoreSchema.Fund
+import com.fundcircle.app.data.datasource.remote.FirestoreSchema.Member
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -27,265 +29,112 @@ class TransactionRemoteDataSourceImpl @Inject constructor(
     private val writeRejections: WriteRejections
 ) : TransactionRemoteDataSource {
 
-    override fun observeRecentDeposits(fundId: String, limit: Int): Flow<List<DepositDto>> = callbackFlow {
-        val registration = firestore.collection(COLLECTION_FUNDS)
-            .document(fundId)
-            .collection(COLLECTION_DEPOSITS)
-            .orderBy(FIELD_DEPOSIT_DATE, Query.Direction.DESCENDING)
+    private fun entries(fundId: String, collection: String): Query =
+        firestore.collection(FirestoreSchema.FUNDS).document(fundId).collection(collection)
+
+    // Every entry listener includes metadata changes, so "Waiting to sync" clears when the server confirms.
+    override fun observeRecentDeposits(fundId: String, limit: Int): Flow<List<DepositDto>> =
+        entries(fundId, FirestoreSchema.DEPOSITS)
+            .orderBy(Entry.DEPOSIT_DATE, Query.Direction.DESCENDING)
             .limit(limit.toLong())
-            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
-                if (error != null) {
-                    close(error)
-                    return@addSnapshotListener
-                }
-                val deposits = snapshot?.documents?.mapNotNull { doc ->
-                    doc.toObject(DepositDto::class.java)?.let { dto ->
-                        dto.copy(
-                            depositId = if (dto.depositId.isBlank()) doc.id else dto.depositId,
-                            fundId = if (dto.fundId.isBlank()) fundId else dto.fundId,
-                            isPendingSync = doc.metadata.hasPendingWrites()
-                        )
-                    }
-                }.orEmpty()
-                trySend(deposits)
-            }
+            .observeList(MetadataChanges.INCLUDE) { it.toDepositDto(fundId) }
 
-        awaitClose {
-            registration.remove()
-        }
-    }
-
-    override fun observeRecentExpenses(fundId: String, limit: Int): Flow<List<ExpenseDto>> = callbackFlow {
-        val registration = firestore.collection(COLLECTION_FUNDS)
-            .document(fundId)
-            .collection(COLLECTION_EXPENSES)
-            .orderBy(FIELD_EXPENSE_DATE, Query.Direction.DESCENDING)
+    override fun observeRecentExpenses(fundId: String, limit: Int): Flow<List<ExpenseDto>> =
+        entries(fundId, FirestoreSchema.EXPENSES)
+            .orderBy(Entry.EXPENSE_DATE, Query.Direction.DESCENDING)
             .limit(limit.toLong())
-            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
-                if (error != null) {
-                    close(error)
-                    return@addSnapshotListener
-                }
-                val expenses = snapshot?.documents?.mapNotNull { doc ->
-                    doc.toObject(ExpenseDto::class.java)?.let { dto ->
-                        dto.copy(
-                            expenseId = if (dto.expenseId.isBlank()) doc.id else dto.expenseId,
-                            fundId = if (dto.fundId.isBlank()) fundId else dto.fundId,
-                            isPendingSync = doc.metadata.hasPendingWrites()
-                        )
-                    }
-                }.orEmpty()
-                trySend(expenses)
-            }
-
-        awaitClose {
-            registration.remove()
-        }
-    }
+            .observeList(MetadataChanges.INCLUDE) { it.toExpenseDto(fundId) }
 
     override fun observeDepositsChangedSince(
         fundId: String,
         field: String,
         since: Long,
         limit: Int
-    ): Flow<List<DepositDto>> = callbackFlow {
-        val registration = firestore.collection(COLLECTION_FUNDS)
-            .document(fundId)
-            .collection(COLLECTION_DEPOSITS)
+    ): Flow<List<DepositDto>> =
+        entries(fundId, FirestoreSchema.DEPOSITS)
             .whereGreaterThan(field, since)
             .orderBy(field, Query.Direction.DESCENDING)
             .limit(limit.toLong())
-            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
-                if (error != null) {
-                    close(error)
-                    return@addSnapshotListener
-                }
-                val deposits = snapshot?.documents?.mapNotNull { doc ->
-                    doc.toObject(DepositDto::class.java)?.let { dto ->
-                        dto.copy(
-                            depositId = if (dto.depositId.isBlank()) doc.id else dto.depositId,
-                            fundId = if (dto.fundId.isBlank()) fundId else dto.fundId,
-                            isPendingSync = doc.metadata.hasPendingWrites()
-                        )
-                    }
-                }.orEmpty()
-                trySend(deposits)
-            }
-
-        awaitClose {
-            registration.remove()
-        }
-    }
+            .observeList(MetadataChanges.INCLUDE) { it.toDepositDto(fundId) }
 
     override fun observeExpensesChangedSince(
         fundId: String,
         field: String,
         since: Long,
         limit: Int
-    ): Flow<List<ExpenseDto>> = callbackFlow {
-        val registration = firestore.collection(COLLECTION_FUNDS)
-            .document(fundId)
-            .collection(COLLECTION_EXPENSES)
+    ): Flow<List<ExpenseDto>> =
+        entries(fundId, FirestoreSchema.EXPENSES)
             .whereGreaterThan(field, since)
             .orderBy(field, Query.Direction.DESCENDING)
             .limit(limit.toLong())
-            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
-                if (error != null) {
-                    close(error)
-                    return@addSnapshotListener
-                }
-                val expenses = snapshot?.documents?.mapNotNull { doc ->
-                    doc.toObject(ExpenseDto::class.java)?.let { dto ->
-                        dto.copy(
-                            expenseId = if (dto.expenseId.isBlank()) doc.id else dto.expenseId,
-                            fundId = if (dto.fundId.isBlank()) fundId else dto.fundId,
-                            isPendingSync = doc.metadata.hasPendingWrites()
-                        )
-                    }
-                }.orEmpty()
-                trySend(expenses)
+            .observeList(MetadataChanges.INCLUDE) { it.toExpenseDto(fundId) }
+
+    override fun observeDeposits(fundId: String): Flow<List<DepositDto>> =
+        entries(fundId, FirestoreSchema.DEPOSITS)
+            .orderBy(Entry.DEPOSIT_DATE, Query.Direction.DESCENDING)
+            .observeList(MetadataChanges.INCLUDE) { it.toDepositDto(fundId) }
+
+    override fun observeExpenses(fundId: String): Flow<List<ExpenseDto>> =
+        entries(fundId, FirestoreSchema.EXPENSES)
+            .orderBy(Entry.EXPENSE_DATE, Query.Direction.DESCENDING)
+            .observeList(MetadataChanges.INCLUDE) { it.toExpenseDto(fundId) }
+
+    override fun observeDeposit(fundId: String, depositId: String): Flow<DepositDto?> =
+        firestore.collection(FirestoreSchema.FUNDS).document(fundId)
+            .collection(FirestoreSchema.DEPOSITS).document(depositId)
+            .observeDocument(MetadataChanges.INCLUDE) { snapshot ->
+                if (snapshot != null && snapshot.exists()) snapshot.toDepositDto(fundId) else null
             }
 
-        awaitClose {
-            registration.remove()
-        }
-    }
-
-    override fun observeDeposits(fundId: String): Flow<List<DepositDto>> = callbackFlow {
-        val registration = firestore.collection(COLLECTION_FUNDS)
-            .document(fundId)
-            .collection(COLLECTION_DEPOSITS)
-            .orderBy(FIELD_DEPOSIT_DATE, Query.Direction.DESCENDING)
-            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
-                if (error != null) {
-                    close(error)
-                    return@addSnapshotListener
-                }
-                val deposits = snapshot?.documents?.mapNotNull { doc ->
-                    doc.toObject(DepositDto::class.java)?.let { dto ->
-                        dto.copy(
-                            depositId = if (dto.depositId.isBlank()) doc.id else dto.depositId,
-                            fundId = if (dto.fundId.isBlank()) fundId else dto.fundId,
-                            isPendingSync = doc.metadata.hasPendingWrites()
-                        )
-                    }
-                }.orEmpty()
-                trySend(deposits)
+    override fun observeExpense(fundId: String, expenseId: String): Flow<ExpenseDto?> =
+        firestore.collection(FirestoreSchema.FUNDS).document(fundId)
+            .collection(FirestoreSchema.EXPENSES).document(expenseId)
+            .observeDocument(MetadataChanges.INCLUDE) { snapshot ->
+                if (snapshot != null && snapshot.exists()) snapshot.toExpenseDto(fundId) else null
             }
 
-        awaitClose {
-            registration.remove()
+    /** The stored ID and circle win; older documents without them take the path's. */
+    private fun DocumentSnapshot.toDepositDto(fundId: String): DepositDto? =
+        toObject(DepositDto::class.java)?.let { dto ->
+            dto.copy(
+                depositId = dto.depositId.ifBlank { id },
+                fundId = dto.fundId.ifBlank { fundId },
+                isPendingSync = metadata.hasPendingWrites()
+            )
         }
-    }
 
-    override fun observeExpenses(fundId: String): Flow<List<ExpenseDto>> = callbackFlow {
-        val registration = firestore.collection(COLLECTION_FUNDS)
-            .document(fundId)
-            .collection(COLLECTION_EXPENSES)
-            .orderBy(FIELD_EXPENSE_DATE, Query.Direction.DESCENDING)
-            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
-                if (error != null) {
-                    close(error)
-                    return@addSnapshotListener
-                }
-                val expenses = snapshot?.documents?.mapNotNull { doc ->
-                    doc.toObject(ExpenseDto::class.java)?.let { dto ->
-                        dto.copy(
-                            expenseId = if (dto.expenseId.isBlank()) doc.id else dto.expenseId,
-                            fundId = if (dto.fundId.isBlank()) fundId else dto.fundId,
-                            isPendingSync = doc.metadata.hasPendingWrites()
-                        )
-                    }
-                }.orEmpty()
-                trySend(expenses)
-            }
-
-        awaitClose {
-            registration.remove()
+    private fun DocumentSnapshot.toExpenseDto(fundId: String): ExpenseDto? =
+        toObject(ExpenseDto::class.java)?.let { dto ->
+            dto.copy(
+                expenseId = dto.expenseId.ifBlank { id },
+                fundId = dto.fundId.ifBlank { fundId },
+                isPendingSync = metadata.hasPendingWrites()
+            )
         }
-    }
-
-    override fun observeDeposit(fundId: String, depositId: String): Flow<DepositDto?> = callbackFlow {
-        val registration = firestore.collection(COLLECTION_FUNDS)
-            .document(fundId)
-            .collection(COLLECTION_DEPOSITS)
-            .document(depositId)
-            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
-                if (error != null) {
-                    close(error)
-                    return@addSnapshotListener
-                }
-                val deposit = if (snapshot != null && snapshot.exists()) {
-                    snapshot.toObject(DepositDto::class.java)?.let { dto ->
-                        dto.copy(
-                            depositId = if (dto.depositId.isBlank()) snapshot.id else dto.depositId,
-                            fundId = if (dto.fundId.isBlank()) fundId else dto.fundId,
-                            isPendingSync = snapshot.metadata.hasPendingWrites()
-                        )
-                    }
-                } else {
-                    null
-                }
-                trySend(deposit)
-            }
-
-        awaitClose {
-            registration.remove()
-        }
-    }
-
-    override fun observeExpense(fundId: String, expenseId: String): Flow<ExpenseDto?> = callbackFlow {
-        val registration = firestore.collection(COLLECTION_FUNDS)
-            .document(fundId)
-            .collection(COLLECTION_EXPENSES)
-            .document(expenseId)
-            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
-                if (error != null) {
-                    close(error)
-                    return@addSnapshotListener
-                }
-                val expense = if (snapshot != null && snapshot.exists()) {
-                    snapshot.toObject(ExpenseDto::class.java)?.let { dto ->
-                        dto.copy(
-                            expenseId = if (dto.expenseId.isBlank()) snapshot.id else dto.expenseId,
-                            fundId = if (dto.fundId.isBlank()) fundId else dto.fundId,
-                            isPendingSync = snapshot.metadata.hasPendingWrites()
-                        )
-                    }
-                } else {
-                    null
-                }
-                trySend(expense)
-            }
-
-        awaitClose {
-            registration.remove()
-        }
-    }
 
     override suspend fun recordDeposit(fundId: String, deposit: DepositDto): Result<WriteStatus> = try {
         val batch = firestore.batch()
-        val fundRef = firestore.collection(COLLECTION_FUNDS).document(fundId)
-        val depositRef = fundRef.collection(COLLECTION_DEPOSITS).document(deposit.depositId)
-        val memberRef = fundRef.collection(COLLECTION_MEMBERS).document(deposit.memberId)
+        val fundRef = firestore.collection(FirestoreSchema.FUNDS).document(fundId)
+        val depositRef = fundRef.collection(FirestoreSchema.DEPOSITS).document(deposit.depositId)
+        val memberRef = fundRef.collection(FirestoreSchema.MEMBERS).document(deposit.memberId)
         val now = System.currentTimeMillis()
 
         batch.set(depositRef, deposit.copy(createdAt = now))
         batch.update(
             fundRef,
             mapOf(
-                FIELD_TOTAL_DEPOSITS to FieldValue.increment(deposit.amount),
-                FIELD_RECORDED_BALANCE to FieldValue.increment(deposit.amount),
-                FIELD_UPDATED_AT to now,
-                FIELD_LAST_TX_ID to deposit.depositId
+                Fund.TOTAL_DEPOSITS to FieldValue.increment(deposit.amount),
+                Fund.RECORDED_BALANCE to FieldValue.increment(deposit.amount),
+                Fund.UPDATED_AT to now,
+                Fund.LAST_TX_ID to deposit.depositId
             )
         )
         // Per-member aggregates, so the roster and reports never scan the ledger (Invariant 2)
         batch.update(
             memberRef,
             mapOf(
-                FIELD_TOTAL_CONTRIBUTED to FieldValue.increment(deposit.amount),
-                FIELD_DEPOSIT_COUNT to FieldValue.increment(1L)
+                Member.TOTAL_CONTRIBUTED to FieldValue.increment(deposit.amount),
+                Member.DEPOSIT_COUNT to FieldValue.increment(1L)
             )
         )
 
@@ -298,18 +147,18 @@ class TransactionRemoteDataSourceImpl @Inject constructor(
 
     override suspend fun recordExpense(fundId: String, expense: ExpenseDto): Result<WriteStatus> = try {
         val batch = firestore.batch()
-        val fundRef = firestore.collection(COLLECTION_FUNDS).document(fundId)
-        val expenseRef = fundRef.collection(COLLECTION_EXPENSES).document(expense.expenseId)
+        val fundRef = firestore.collection(FirestoreSchema.FUNDS).document(fundId)
+        val expenseRef = fundRef.collection(FirestoreSchema.EXPENSES).document(expense.expenseId)
         val now = System.currentTimeMillis()
 
         batch.set(expenseRef, expense.copy(createdAt = now))
         batch.update(
             fundRef,
             mapOf(
-                FIELD_TOTAL_EXPENSES to FieldValue.increment(expense.amount),
-                FIELD_RECORDED_BALANCE to FieldValue.increment(-expense.amount),
-                FIELD_UPDATED_AT to now,
-                FIELD_LAST_TX_ID to expense.expenseId
+                Fund.TOTAL_EXPENSES to FieldValue.increment(expense.amount),
+                Fund.RECORDED_BALANCE to FieldValue.increment(-expense.amount),
+                Fund.UPDATED_AT to now,
+                Fund.LAST_TX_ID to expense.expenseId
             )
         )
 
@@ -333,8 +182,8 @@ class TransactionRemoteDataSourceImpl @Inject constructor(
         voidReason: String,
         adminEmail: String
     ): Result<WriteStatus> = try {
-        val fundRef = firestore.collection(COLLECTION_FUNDS).document(fundId)
-        val subCollectionName = if (isExpense) COLLECTION_EXPENSES else COLLECTION_DEPOSITS
+        val fundRef = firestore.collection(FirestoreSchema.FUNDS).document(fundId)
+        val subCollectionName = if (isExpense) FirestoreSchema.EXPENSES else FirestoreSchema.DEPOSITS
         val txRef = fundRef.collection(subCollectionName).document(transactionId)
 
         val source = if (networkMonitor.isOnlineNow()) Source.DEFAULT else Source.CACHE
@@ -345,12 +194,12 @@ class TransactionRemoteDataSourceImpl @Inject constructor(
             throw FundCircleError.NotFound.ResourceNotFound
         }
 
-        val alreadyVoid = txSnapshot.getBoolean(FIELD_IS_VOID) ?: false
+        val alreadyVoid = txSnapshot.getBoolean(Entry.IS_VOID) ?: false
         if (alreadyVoid) {
             throw FundCircleError.Conflict.TransactionAlreadyVoided(transactionId)
         }
 
-        val docAmount = txSnapshot.getLong(FIELD_AMOUNT)
+        val docAmount = txSnapshot.getLong(Entry.AMOUNT)
         val effectiveAmount = if (docAmount != null && docAmount > 0L) docAmount else originalAmount
 
         val now = System.currentTimeMillis()
@@ -358,38 +207,38 @@ class TransactionRemoteDataSourceImpl @Inject constructor(
         batch.update(
             txRef,
             mapOf<String, Any>(
-                FIELD_IS_VOID to true,
-                FIELD_VOID_REASON to voidReason,
-                FIELD_VOIDED_BY to adminEmail,
-                FIELD_VOIDED_AT to now
+                Entry.IS_VOID to true,
+                Entry.VOID_REASON to voidReason,
+                Entry.VOIDED_BY to adminEmail,
+                Entry.VOIDED_AT to now
             )
         )
 
         val parentUpdates = if (isExpense) {
             mapOf<String, Any>(
-                FIELD_TOTAL_EXPENSES to FieldValue.increment(-effectiveAmount),
-                FIELD_RECORDED_BALANCE to FieldValue.increment(effectiveAmount),
-                FIELD_UPDATED_AT to now,
-                FIELD_LAST_TX_ID to transactionId
+                Fund.TOTAL_EXPENSES to FieldValue.increment(-effectiveAmount),
+                Fund.RECORDED_BALANCE to FieldValue.increment(effectiveAmount),
+                Fund.UPDATED_AT to now,
+                Fund.LAST_TX_ID to transactionId
             )
         } else {
             mapOf<String, Any>(
-                FIELD_TOTAL_DEPOSITS to FieldValue.increment(-effectiveAmount),
-                FIELD_RECORDED_BALANCE to FieldValue.increment(-effectiveAmount),
-                FIELD_UPDATED_AT to now,
-                FIELD_LAST_TX_ID to transactionId
+                Fund.TOTAL_DEPOSITS to FieldValue.increment(-effectiveAmount),
+                Fund.RECORDED_BALANCE to FieldValue.increment(-effectiveAmount),
+                Fund.UPDATED_AT to now,
+                Fund.LAST_TX_ID to transactionId
             )
         }
         batch.update(fundRef, parentUpdates)
 
         if (!isExpense) {
-            val memberId = txSnapshot.getString(FIELD_MEMBER_ID).orEmpty()
+            val memberId = txSnapshot.getString(Entry.MEMBER_ID).orEmpty()
             if (memberId.isNotBlank()) {
                 batch.update(
-                    fundRef.collection(COLLECTION_MEMBERS).document(memberId),
+                    fundRef.collection(FirestoreSchema.MEMBERS).document(memberId),
                     mapOf<String, Any>(
-                        FIELD_TOTAL_CONTRIBUTED to FieldValue.increment(-effectiveAmount),
-                        FIELD_DEPOSIT_COUNT to FieldValue.increment(-1L)
+                        Member.TOTAL_CONTRIBUTED to FieldValue.increment(-effectiveAmount),
+                        Member.DEPOSIT_COUNT to FieldValue.increment(-1L)
                     )
                 )
             }
@@ -400,29 +249,5 @@ class TransactionRemoteDataSourceImpl @Inject constructor(
         throw e
     } catch (e: Throwable) {
         Result.failure(e)
-    }
-
-    companion object {
-        private const val COLLECTION_FUNDS = "funds"
-        private const val COLLECTION_DEPOSITS = "deposits"
-        private const val COLLECTION_EXPENSES = "expenses"
-        private const val COLLECTION_MEMBERS = "members"
-        private const val FIELD_DEPOSIT_DATE = "depositDate"
-        private const val FIELD_EXPENSE_DATE = "expenseDate"
-        private const val FIELD_TOTAL_DEPOSITS = "totalDeposits"
-        private const val FIELD_TOTAL_EXPENSES = "totalExpenses"
-        private const val FIELD_RECORDED_BALANCE = "recordedBalance"
-        private const val FIELD_UPDATED_AT = "updatedAt"
-        private const val FIELD_AMOUNT = "amount"
-        private const val FIELD_MEMBER_ID = "memberId"
-        private const val FIELD_TOTAL_CONTRIBUTED = "totalContributed"
-        private const val FIELD_DEPOSIT_COUNT = "depositCount"
-
-        /** Names the ledger document behind each aggregate change; firestore.rules verifies the pairing. */
-        private const val FIELD_LAST_TX_ID = "lastTxId"
-        private const val FIELD_IS_VOID = "isVoid"
-        private const val FIELD_VOID_REASON = "voidReason"
-        private const val FIELD_VOIDED_BY = "voidedBy"
-        private const val FIELD_VOIDED_AT = "voidedAt"
     }
 }

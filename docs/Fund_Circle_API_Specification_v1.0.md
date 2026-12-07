@@ -89,7 +89,7 @@ Money shapes need the circle unlocked. **Delete:** only by the admin when `membe
 
 ### 3.2 `/funds/{fundId}/members/{memberDocId}`
 
-DTOs `CircleMemberDto.kt` and `MemberDto.kt` (the creator; no `phone`).
+DTO `CircleMemberDto.kt` (also used for the creator's record, written with `role` ADMIN and code `FC-001`).
 
 | Field | Type | Rules |
 |---|---|---|
@@ -261,18 +261,20 @@ All are snapshot listeners except the fallback and account deletion.
 | `NotFound.ResourceNotFound` | Firestore `NOT_FOUND`; circle or entry missing |
 | `Network.Timeout`, `Offline` | Network exception, `UNAVAILABLE`, `DEADLINE_EXCEEDED`; account deletion started offline |
 | `Unexpected(code)` | Any other Firestore code, such as `FAILED_PRECONDITION` (often a missing index) |
-| `NotCircleMember`, `CurrencyLocked`, `CannotDeleteActiveFund`, `OfflineNoCache` | Never raised (a currency change fails as `PERMISSION_DENIED`) |
+| `Network.OfflineNoCache` | Add member could not read the circle's members or the circle (offline, nothing cached) |
+| `NotCircleMember`, `CurrencyLocked`, `CannotDeleteActiveFund` | Never raised (a currency change fails as `PERMISSION_DENIED`) |
 
-Each repository has its own private `toDomainError()`:
+Every repository maps Firebase failures with the one `toDomainError()` in `data/repository/DomainErrors.kt` (an architecture test forbids local copies):
 
-| Source error | Fund, Transaction | Member | Account | Auth |
-|---|---|---|---|---|
-| `PERMISSION_DENIED`, `NOT_FOUND` | NotAuthorized, ResourceNotFound | same | raw | n/a |
-| `ALREADY_EXISTS` | DuplicateEntry | Unexpected | raw | n/a |
-| `UNAVAILABLE`, `DEADLINE_EXCEEDED`, network | Timeout | Timeout | raw | Timeout (network) |
-| `FirebaseAuthException` | n/a | n/a | two cases above, else raw | AuthenticationFailed |
+| Source error | Fund, Member, Transaction, Account | Auth |
+|---|---|---|
+| `PERMISSION_DENIED`, `NOT_FOUND` | NotAuthorized, ResourceNotFound | n/a |
+| `ALREADY_EXISTS` | DuplicateEntry | n/a |
+| `UNAVAILABLE`, `DEADLINE_EXCEEDED`, network | Timeout | Timeout (network) |
+| Other Firestore codes | Unexpected(code) | n/a |
+| `FirebaseAuthException` | Account: RecentSignInRequired, WrongAccount, else as above | AuthenticationFailed |
 
-**Known inconsistency, tracked in [the audit](audits/2026-12-06-agentic-readiness-audit.md) (A6):** `MemberRepositoryImpl` lacks `ALREADY_EXISTS`; `AccountRepositoryImpl` passes most Firebase errors through raw; `LeaveCircleUseCase`, `TransferAdminOwnershipUseCase` and `DeleteAccountUseCase` can fail with plain `IllegalStateException`/`IllegalArgumentException`; four subtypes are never raised.
+**Known inconsistency, tracked in [the audit](audits/2026-12-06-agentic-readiness-audit.md) (A6):** `LeaveCircleUseCase`, `TransferAdminOwnershipUseCase` and `DeleteAccountUseCase` can still fail with plain `IllegalStateException`/`IllegalArgumentException`; three subtypes are never raised.
 
 ---
 

@@ -3,7 +3,7 @@ package com.fundcircle.app.data.repository
 import com.fundcircle.app.data.datasource.local.SessionLocalDataSource
 import com.fundcircle.app.data.datasource.remote.FundRemoteDataSource
 import com.fundcircle.app.data.dto.FundCircleDto
-import com.fundcircle.app.data.dto.MemberDto
+import com.fundcircle.app.data.dto.CircleMemberDto
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.MemberRole
@@ -53,7 +53,7 @@ class FundRepositoryImplTest {
     @Test
     fun createCircle_success_initializes0LAggregatesAndAdminMemberAndGeneratesUUID() = runTest {
         val circleSlot = slot<FundCircleDto>()
-        val memberSlot = slot<MemberDto>()
+        val memberSlot = slot<CircleMemberDto>()
 
         coEvery { fundRemoteDataSource.observeUserCircles(sampleSession.email) } returns flowOf(emptyList())
         coEvery { fundRemoteDataSource.createCircle(capture(circleSlot), capture(memberSlot)) } returns Result.success(Unit)

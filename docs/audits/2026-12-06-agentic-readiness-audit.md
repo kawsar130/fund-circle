@@ -15,7 +15,16 @@
   - **B4:** a shared `toUiText()` helper replaces the four screens that showed `Throwable.message`, and an architecture rule now forbids showing it.
   - **B5:** waiting for Google is state, and `AuthRouteTest` reproduces the rotation.
   - `setState` is atomic.
-- **Phases 3–5 are open.** The finding tables below still describe the state at `cbb2ae0`.
+- **Phase 3, data step, is done** on branch `refactor/phase-3-data`:
+  - **A5:** `FirestoreSchema` now holds every Firestore name.
+  - **A7:** `observeList` and `observeDocument` replace 11 hand-written listeners.
+  - **A4:** `MembershipWrites` builds the leave and hand-over batches for both flows.
+  - **A6 (data half):** `DomainErrors.toDomainError()` replaces three drifted copies, and Account maps through it too.
+  - **N7:** `MemberDto` is deleted.
+  - Emails are normalised everywhere with `normalizedEmail()`.
+
+  New architecture rules keep all of this in place. Still open: A8 (one DTO → domain → item path) and use cases that throw raw exceptions.
+- **The rest of Phase 3 and Phases 4–5 are open.** The finding tables below still describe the state at `cbb2ae0`.
 
 ---
 

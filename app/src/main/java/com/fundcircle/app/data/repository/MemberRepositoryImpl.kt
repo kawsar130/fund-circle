@@ -161,17 +161,4 @@ class MemberRepositoryImpl @Inject constructor(
             Result.failure(e.toDomainError())
         }
     }
-
-    private fun Throwable.toDomainError(): Throwable = when (this) {
-        is CancellationException -> this
-        is FirebaseNetworkException -> FundCircleError.Network.Timeout
-        is FirebaseFirestoreException -> when (code) {
-            FirebaseFirestoreException.Code.PERMISSION_DENIED -> FundCircleError.Authorization.NotAuthorized
-            FirebaseFirestoreException.Code.NOT_FOUND -> FundCircleError.NotFound.ResourceNotFound
-            FirebaseFirestoreException.Code.UNAVAILABLE,
-            FirebaseFirestoreException.Code.DEADLINE_EXCEEDED -> FundCircleError.Network.Timeout
-            else -> FundCircleError.Unexpected(code.name)
-        }
-        else -> this
-    }
 }

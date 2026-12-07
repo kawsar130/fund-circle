@@ -1,7 +1,7 @@
 package com.fundcircle.app.data.datasource.remote
 
 import com.fundcircle.app.data.dto.FundCircleDto
-import com.fundcircle.app.data.dto.MemberDto
+import com.fundcircle.app.data.dto.CircleMemberDto
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -15,7 +15,7 @@ interface FundRemoteDataSource {
     fun observeCircle(fundId: String): Flow<FundCircleDto?>
 
     /** Atomically creates fund circle document and initial admin member record */
-    suspend fun createCircle(fundCircle: FundCircleDto, adminMember: MemberDto): Result<Unit>
+    suspend fun createCircle(fundCircle: FundCircleDto, adminMember: CircleMemberDto): Result<Unit>
 
     /** Updates circle lock status */
     suspend fun toggleCircleLock(fundId: String, isLocked: Boolean): Result<Unit>
