@@ -46,7 +46,7 @@ The UI wording follows the redesign spec. The code still uses older names. **Use
 | Your circles | `hub`, `CircleHub*` | n/a |
 | Home | `home`, `Home*` (`HomeScreen`, `HomeViewModel`, `ScreenRoute.Home`, `HomeEntries`, `HomeLayout`) | circle doc totals |
 | Activity | `activity`, `Activity*` (`ActivityScreen`, `ActivityViewModel`, `ScreenRoute.Activity`, `ActivityList`); the CSV export is `LedgerCsvGenerator` | `deposits`, `expenses` |
-| Entry | `Transaction*`, `TransactionItem`, `detail`, `EntryFacts` | a deposit or expense doc |
+| Entry | `entry`, `Entry*` (`EntryScreen`, `EntryViewModel`, `ScreenRoute.Entry`, `EntryFacts`); a list row is still `TransactionItem` | a deposit or expense doc |
 | New entry | `transaction`, `RecordTransactionSheet`, `RecordDeposit/ExpenseUseCase` | n/a |
 | Deposit / Expense | `Deposit`, `Expense` | `deposits/{id}`, `expenses/{id}` |
 | Reverse entry, "Reversed" | `void`, `VoidTransactionUseCase`, `isVoid`, `WriteKind.REVERSAL` | `isVoid`, `voidReason`, `voidedAt`, `voidedBy` |
@@ -100,7 +100,7 @@ presentation/
   components/  shared composables (rows, buttons, chips, sheets, TopBar, StatusLine …)
   navigation/  ScreenRoute, FundCircleNavHost, CircleNavigation (back-stack rules)
   theme/       Color, Type, Shape, DesignTokens, Theme
-  screens/     account activity auth create detail home hub members members/detail profile settings transaction
+  screens/     account activity auth create entry home hub members members/detail profile settings transaction
 ```
 
 Tests mirror this tree under `app/src/test/java/…`; shared test helpers (`Fixtures.kt`, `Screenshots.kt`) are in `testutil/`. Firestore rules tests live in `firestore-tests/`.

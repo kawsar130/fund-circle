@@ -49,7 +49,7 @@ sealed interface MemberDetailUiAction : UiAction {
 }
 
 sealed interface MemberDetailUiEffect : UiEffect {
-    data class NavigateToTransactionDetail(val fundId: String, val txId: String, val isExpense: Boolean) : MemberDetailUiEffect
+    data class NavigateToEntry(val fundId: String, val txId: String, val isExpense: Boolean) : MemberDetailUiEffect
     data class NavigateToProfileEdit(val fundId: String) : MemberDetailUiEffect
     data object NavigateBack : MemberDetailUiEffect
     data class ShowSnackbar(val message: UiText) : MemberDetailUiEffect

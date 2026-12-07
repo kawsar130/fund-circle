@@ -11,7 +11,7 @@ import com.fundcircle.app.presentation.screens.account.DeleteAccountRoute
 import com.fundcircle.app.presentation.screens.auth.AuthScreen
 import com.fundcircle.app.presentation.screens.create.CreateCircleRoute
 import com.fundcircle.app.presentation.screens.home.HomeRoute
-import com.fundcircle.app.presentation.screens.detail.TransactionDetailRoute
+import com.fundcircle.app.presentation.screens.entry.EntryRoute
 import com.fundcircle.app.presentation.screens.hub.CircleHubRoute
 import com.fundcircle.app.presentation.screens.activity.ActivityRoute
 import com.fundcircle.app.presentation.screens.members.MembersRosterRoute
@@ -94,7 +94,7 @@ fun FundCircleNavHost(
             HomeRoute(
                 onNavigateToActivity = { fundId -> navController.navigate(ScreenRoute.Activity(fundId = fundId)) },
                 onNavigateToEntry = { fundId, txId, isExpense ->
-                    navController.navigate(ScreenRoute.TransactionDetail(fundId = fundId, txId = txId, isExpense = isExpense))
+                    navController.navigate(ScreenRoute.Entry(fundId = fundId, txId = txId, isExpense = isExpense))
                 },
                 onNavigateToMembers = { fundId -> navController.navigate(ScreenRoute.MembersRoster(fundId = fundId)) },
                 onNavigateToSettings = { fundId -> navController.navigate(ScreenRoute.Settings(fundId = fundId)) },
@@ -106,13 +106,13 @@ fun FundCircleNavHost(
             ActivityRoute(
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToEntry = { fundId, txId, isExpense ->
-                    navController.navigate(ScreenRoute.TransactionDetail(fundId = fundId, txId = txId, isExpense = isExpense))
+                    navController.navigate(ScreenRoute.Entry(fundId = fundId, txId = txId, isExpense = isExpense))
                 }
             )
         }
 
-        composable<ScreenRoute.TransactionDetail> {
-            TransactionDetailRoute(
+        composable<ScreenRoute.Entry> {
+            EntryRoute(
                 onNavigateBack = {
                     navController.popBackStack()
                 }
@@ -149,9 +149,9 @@ fun FundCircleNavHost(
                 onNavigateBack = {
                     navController.popBackStack()
                 },
-                onNavigateToTransactionDetail = { fundId, txId, isExpense ->
+                onNavigateToEntry = { fundId, txId, isExpense ->
                     navController.navigate(
-                        ScreenRoute.TransactionDetail(fundId = fundId, txId = txId, isExpense = isExpense)
+                        ScreenRoute.Entry(fundId = fundId, txId = txId, isExpense = isExpense)
                     )
                 },
                 onNavigateToProfileEdit = { fundId ->

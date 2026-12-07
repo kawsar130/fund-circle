@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.detail
+package com.fundcircle.app.presentation.screens.entry
 
 import androidx.annotation.StringRes
 import com.fundcircle.app.R

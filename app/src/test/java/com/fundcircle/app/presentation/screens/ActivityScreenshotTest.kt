@@ -9,10 +9,10 @@ import com.fundcircle.app.domain.model.Expense
 import com.fundcircle.app.domain.model.ExpenseCategory
 import com.fundcircle.app.domain.model.PaymentMethod
 import com.fundcircle.app.domain.model.VoidMetadata
-import com.fundcircle.app.presentation.screens.detail.EntryFacts
-import com.fundcircle.app.presentation.screens.detail.ReverseEntrySheet
-import com.fundcircle.app.presentation.screens.detail.TransactionDetailScreen
-import com.fundcircle.app.presentation.screens.detail.TransactionDetailUiState
+import com.fundcircle.app.presentation.screens.entry.EntryFacts
+import com.fundcircle.app.presentation.screens.entry.ReverseEntrySheet
+import com.fundcircle.app.presentation.screens.entry.EntryScreen
+import com.fundcircle.app.presentation.screens.entry.EntryUiState
 import com.fundcircle.app.presentation.screens.activity.ActivityFilters
 import com.fundcircle.app.presentation.screens.activity.ActivityMonth
 import com.fundcircle.app.presentation.screens.activity.ExportPeriod
@@ -100,7 +100,7 @@ class ActivityScreenshotTest {
         isVoid = true, voidMetadata = VoidMetadata("Entered twice", at(11, 23, 18), "ka@x.com")
     )
 
-    private fun entryState(deposit: Deposit? = null, expense: Expense? = null) = TransactionDetailUiState(
+    private fun entryState(deposit: Deposit? = null, expense: Expense? = null) = EntryUiState(
         isLoading = false, isExpense = expense != null, deposit = deposit, expense = expense, currency = Currency.BDT,
         isAdmin = true, now = now,
         facts = deposit?.let { EntryFacts.build(it, emptyList(), Currency.BDT, now, zone, Locale.UK) }
@@ -134,13 +134,13 @@ class ActivityScreenshotTest {
         ExportSheet(state = ExportSheetState(), pickableMonths = emptyList(), onAction = {})
     }
     @Test fun entry_deposit_light() = capture("entry_deposit_light", false) {
-        TransactionDetailScreen(state = entryState(deposit = depositEntry), onAction = {})
+        EntryScreen(state = entryState(deposit = depositEntry), onAction = {})
     }
     @Test fun entry_deposit_dark() = capture("entry_deposit_dark", true) {
-        TransactionDetailScreen(state = entryState(deposit = depositEntry), onAction = {})
+        EntryScreen(state = entryState(deposit = depositEntry), onAction = {})
     }
     @Test fun entry_reversed_light() = capture("entry_reversed_light", false) {
-        TransactionDetailScreen(state = entryState(expense = reversedExpense), onAction = {})
+        EntryScreen(state = entryState(expense = reversedExpense), onAction = {})
     }
     @Test fun reverse_sheet_light() = captureSheet("reverse_sheet_light", false) {
         ReverseEntrySheet(isReversing = false, error = null, onConfirm = {}, onDismiss = {})

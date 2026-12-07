@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.detail
+package com.fundcircle.app.presentation.screens.entry
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -30,7 +30,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @HiltViewModel
-class TransactionDetailViewModel @Inject constructor(
+class EntryViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val observeDepositUseCase: ObserveDepositUseCase,
     private val observeExpenseUseCase: ObserveExpenseUseCase,
@@ -40,11 +40,11 @@ class TransactionDetailViewModel @Inject constructor(
     private val networkMonitor: NetworkMonitor,
     private val authRepository: AuthRepository,
     private val clock: Clock
-) : BaseViewModel<TransactionDetailUiState, TransactionDetailUiAction, TransactionDetailUiEffect>(
-    TransactionDetailUiState()
+) : BaseViewModel<EntryUiState, EntryUiAction, EntryUiEffect>(
+    EntryUiState()
 ) {
 
-    private val route = savedStateHandle.toRoute<ScreenRoute.TransactionDetail>()
+    private val route = savedStateHandle.toRoute<ScreenRoute.Entry>()
     val fundId: String = route.fundId
     val txId: String = route.txId
     val isExpense: Boolean = route.isExpense
@@ -52,9 +52,9 @@ class TransactionDetailViewModel @Inject constructor(
     init {
         setState {
             copy(
-                fundId = this@TransactionDetailViewModel.fundId,
-                txId = this@TransactionDetailViewModel.txId,
-                isExpense = this@TransactionDetailViewModel.isExpense,
+                fundId = this@EntryViewModel.fundId,
+                txId = this@EntryViewModel.txId,
+                isExpense = this@EntryViewModel.isExpense,
                 now = clock.now()
             )
         }
@@ -64,31 +64,31 @@ class TransactionDetailViewModel @Inject constructor(
         observeTransactionData()
     }
 
-    override fun onAction(action: TransactionDetailUiAction) {
+    override fun onAction(action: EntryUiAction) {
         when (action) {
-            is TransactionDetailUiAction.ClickBack -> {
-                sendEffect(TransactionDetailUiEffect.NavigateBack)
+            is EntryUiAction.ClickBack -> {
+                sendEffect(EntryUiEffect.NavigateBack)
             }
-            is TransactionDetailUiAction.OpenReverseSheet -> {
+            is EntryUiAction.OpenReverseSheet -> {
                 if (uiState.value.isAdmin && !uiState.value.isCircleLocked && !uiState.value.isVoid) {
                     setState { copy(showReverseSheet = true, reverseError = null) }
                 }
             }
-            is TransactionDetailUiAction.DismissReverseSheet -> {
+            is EntryUiAction.DismissReverseSheet -> {
                 if (!uiState.value.isReversing) {
                     setState { copy(showReverseSheet = false, reverseError = null) }
                 }
             }
-            is TransactionDetailUiAction.CopiedEntryId -> {
-                sendEffect(TransactionDetailUiEffect.ShowSnackbar(UiText.StringResource(R.string.entry_id_copied)))
+            is EntryUiAction.CopiedEntryId -> {
+                sendEffect(EntryUiEffect.ShowSnackbar(UiText.StringResource(R.string.entry_id_copied)))
             }
-            is TransactionDetailUiAction.ConfirmReversal -> {
+            is EntryUiAction.ConfirmReversal -> {
                 executeReversal(action.reason)
             }
-            is TransactionDetailUiAction.DismissError -> {
+            is EntryUiAction.DismissError -> {
                 setState { copy(errorMessage = null) }
             }
-            TransactionDetailUiAction.Retry -> {
+            EntryUiAction.Retry -> {
                 setState { copy(isLoading = true, loadProblem = null, errorMessage = null) }
                 observeTransactionData()
             }
@@ -105,7 +105,7 @@ class TransactionDetailViewModel @Inject constructor(
         }
     }
 
-    private fun TransactionDetailUiState.withFacts(): TransactionDetailUiState {
+    private fun EntryUiState.withFacts(): EntryUiState {
         val zone = TimeZone.getDefault()
         val locale = Locale.getDefault()
         val facts = when {
@@ -160,7 +160,7 @@ class TransactionDetailViewModel @Inject constructor(
     )
 
     /** A failure before the entry was shown fills the screen. */
-    private fun TransactionDetailUiState.failedWith(problem: EntryLoadProblem): TransactionDetailUiState =
+    private fun EntryUiState.failedWith(problem: EntryLoadProblem): EntryUiState =
         copy(isLoading = false, loadProblem = problem, errorMessage = messageFor(problem))
 
     /** A failure after the entry was shown leaves it on screen and says so once, with Try again. */
@@ -171,7 +171,7 @@ class TransactionDetailViewModel @Inject constructor(
             return
         }
         setState { copy(isLoading = false, loadProblem = problem) }
-        sendEffect(TransactionDetailUiEffect.ShowSnackbar(messageFor(problem), retry = problem == EntryLoadProblem.FAILED))
+        sendEffect(EntryUiEffect.ShowSnackbar(messageFor(problem), retry = problem == EntryLoadProblem.FAILED))
     }
 
     private fun observeTransactionData() {
@@ -236,7 +236,7 @@ class TransactionDetailViewModel @Inject constructor(
                         WriteStatus.SYNCED -> R.string.reverse_done
                         WriteStatus.PENDING_SYNC -> R.string.reverse_done_pending
                     }
-                    sendEffect(TransactionDetailUiEffect.ShowSnackbar(UiText.StringResource(message)))
+                    sendEffect(EntryUiEffect.ShowSnackbar(UiText.StringResource(message)))
                 },
                 onFailure = { error ->
                     val errorUiText = when (error) {

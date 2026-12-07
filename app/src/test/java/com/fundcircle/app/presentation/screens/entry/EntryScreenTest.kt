@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.detail
+package com.fundcircle.app.presentation.screens.entry
 
 import android.content.Context
 import androidx.compose.ui.test.assertCountEquals
@@ -62,20 +62,20 @@ class EntryScreenTest {
         isVoid = true, voidMetadata = VoidMetadata("Entered twice", at(11, 21), "admin@x.com")
     )
 
-    private fun depositState(isAdmin: Boolean = true, isLocked: Boolean = false, d: Deposit = deposit) = TransactionDetailUiState(
+    private fun depositState(isAdmin: Boolean = true, isLocked: Boolean = false, d: Deposit = deposit) = EntryUiState(
         isLoading = false, txId = d.id, deposit = d, currency = Currency.BDT, isAdmin = isAdmin, isCircleLocked = isLocked, now = now,
         facts = EntryFacts.build(d, emptyList(), Currency.BDT, now, zone, Locale.getDefault())
     )
 
-    private fun expenseState() = TransactionDetailUiState(
+    private fun expenseState() = EntryUiState(
         isLoading = false, txId = expense.id, isExpense = true, expense = expense, currency = Currency.BDT, isAdmin = true, now = now,
         facts = EntryFacts.build(expense, emptyList(), Currency.BDT, now, zone, Locale.getDefault())
     )
 
-    private val actions = mutableListOf<TransactionDetailUiAction>()
+    private val actions = mutableListOf<EntryUiAction>()
 
-    private fun show(state: TransactionDetailUiState) {
-        rule.setContent { FundCircleTheme(darkTheme = false) { TransactionDetailScreen(state = state, onAction = { actions += it }) } }
+    private fun show(state: EntryUiState) {
+        rule.setContent { FundCircleTheme(darkTheme = false) { EntryScreen(state = state, onAction = { actions += it }) } }
     }
 
     @Test
@@ -104,7 +104,7 @@ class EntryScreenTest {
     fun admin_seesReverseEntry_andOpensTheSheet() {
         show(depositState())
         rule.onNodeWithText("Reverse entry").performScrollTo().performClick()
-        assertThat(actions).contains(TransactionDetailUiAction.OpenReverseSheet)
+        assertThat(actions).contains(EntryUiAction.OpenReverseSheet)
     }
 
     @Test
@@ -136,7 +136,7 @@ class EntryScreenTest {
     fun back_sendsClickBack() {
         show(depositState())
         rule.onNodeWithContentDescription("Back").performClick()
-        assertThat(actions).contains(TransactionDetailUiAction.ClickBack)
+        assertThat(actions).contains(EntryUiAction.ClickBack)
     }
 
     @Test
@@ -149,16 +149,16 @@ class EntryScreenTest {
 
     @Test
     fun aFailedLoad_saysSo_andOffersTryAgain() {
-        show(TransactionDetailUiState(isLoading = false, loadProblem = EntryLoadProblem.FAILED))
+        show(EntryUiState(isLoading = false, loadProblem = EntryLoadProblem.FAILED))
 
         rule.onNodeWithText(text(R.string.entry_error_load_title)).assertExists()
         rule.onNodeWithText(text(R.string.common_try_again)).performClick()
-        assertThat(actions).contains(TransactionDetailUiAction.Retry)
+        assertThat(actions).contains(EntryUiAction.Retry)
     }
 
     @Test
     fun aMissingEntry_isNotAvailable_withNoTryAgain() {
-        show(TransactionDetailUiState(isLoading = false, loadProblem = EntryLoadProblem.NOT_FOUND))
+        show(EntryUiState(isLoading = false, loadProblem = EntryLoadProblem.NOT_FOUND))
 
         rule.onNodeWithText(text(R.string.entry_unavailable_title)).assertExists()
         rule.onNodeWithText(text(R.string.common_try_again)).assertDoesNotExist()

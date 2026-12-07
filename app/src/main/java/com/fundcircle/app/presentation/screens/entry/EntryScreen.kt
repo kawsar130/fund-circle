@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.detail
+package com.fundcircle.app.presentation.screens.entry
 
 import android.os.Build
 import androidx.compose.foundation.background
@@ -57,36 +57,36 @@ import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
 
 @Composable
-fun TransactionDetailRoute(
+fun EntryRoute(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: TransactionDetailViewModel = hiltViewModel()
+    viewModel: EntryViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val messages = rememberScreenMessages()
 
     CollectEffects(viewModel.uiEffect) { effect ->
         when (effect) {
-            TransactionDetailUiEffect.NavigateBack -> onNavigateBack()
+            EntryUiEffect.NavigateBack -> onNavigateBack()
             // A failed load can offer Try again.
-            is TransactionDetailUiEffect.ShowSnackbar -> messages.show(
+            is EntryUiEffect.ShowSnackbar -> messages.show(
                 message = effect.message,
                 action = if (effect.retry) UiText.StringResource(R.string.common_try_again) else null,
-                onAction = { viewModel.onAction(TransactionDetailUiAction.Retry) }
+                onAction = { viewModel.onAction(EntryUiAction.Retry) }
             )
         }
     }
 
     ScreenWithSnackbar(messages = messages, modifier = modifier) {
-        TransactionDetailScreen(state = state, onAction = viewModel::onAction)
+        EntryScreen(state = state, onAction = viewModel::onAction)
     }
 }
 
 /** Entry (spec 6.5): the amount, its facts, and for the admin a quiet way to reverse it. */
 @Composable
-fun TransactionDetailScreen(
-    state: TransactionDetailUiState,
-    onAction: (TransactionDetailUiAction) -> Unit,
+fun EntryScreen(
+    state: EntryUiState,
+    onAction: (EntryUiAction) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val facts = state.facts
@@ -101,7 +101,7 @@ fun TransactionDetailScreen(
                 RoundIconButton(
                     icon = Icons.AutoMirrored.Outlined.ArrowBack,
                     contentDescription = stringResource(R.string.common_back),
-                    onClick = { onAction(TransactionDetailUiAction.ClickBack) }
+                    onClick = { onAction(EntryUiAction.ClickBack) }
                 )
             }
         )
@@ -111,7 +111,7 @@ fun TransactionDetailScreen(
                 title = stringResource(R.string.entry_error_load_title),
                 message = stringResource(R.string.error_check_connection),
                 actionLabel = stringResource(R.string.common_try_again),
-                onAction = { onAction(TransactionDetailUiAction.Retry) },
+                onAction = { onAction(EntryUiAction.Retry) },
                 modifier = Modifier.padding(top = 48.dp)
             )
             state.loadProblem != null -> EmptyState(
@@ -129,17 +129,17 @@ fun TransactionDetailScreen(
         ReverseEntrySheet(
             isReversing = state.isReversing,
             error = state.reverseError,
-            onConfirm = { onAction(TransactionDetailUiAction.ConfirmReversal(it)) },
-            onDismiss = { onAction(TransactionDetailUiAction.DismissReverseSheet) }
+            onConfirm = { onAction(EntryUiAction.ConfirmReversal(it)) },
+            onDismiss = { onAction(EntryUiAction.DismissReverseSheet) }
         )
     }
 }
 
 @Composable
 private fun EntryContent(
-    state: TransactionDetailUiState,
+    state: EntryUiState,
     facts: EntryFactsContent,
-    onAction: (TransactionDetailUiAction) -> Unit,
+    onAction: (EntryUiAction) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -173,7 +173,7 @@ private fun EntryContent(
             facts.facts.forEachIndexed { index, fact ->
                 FieldRow(label = stringResource(fact.label), value = fact.value.asString(), showDivider = index > 0)
             }
-            EntryIdRow(id = facts.entryId, onCopied = { onAction(TransactionDetailUiAction.CopiedEntryId) })
+            EntryIdRow(id = facts.entryId, onCopied = { onAction(EntryUiAction.CopiedEntryId) })
         }
 
         if (facts.reversal.isNotEmpty()) {
@@ -189,7 +189,7 @@ private fun EntryContent(
             Panel(modifier = Modifier.padding(top = 24.dp)) {
                 LinkRow(
                     text = stringResource(R.string.reverse_entry),
-                    onClick = { onAction(TransactionDetailUiAction.OpenReverseSheet) },
+                    onClick = { onAction(EntryUiAction.OpenReverseSheet) },
                     isDanger = true
                 )
             }

@@ -53,7 +53,7 @@ class MemberDetailViewModel @Inject constructor(
     override fun onAction(action: MemberDetailUiAction) {
         when (action) {
             is MemberDetailUiAction.ClickDeposit -> sendEffect(
-                MemberDetailUiEffect.NavigateToTransactionDetail(uiState.value.fundId, action.txId, isExpense = false)
+                MemberDetailUiEffect.NavigateToEntry(uiState.value.fundId, action.txId, isExpense = false)
             )
             MemberDetailUiAction.ToggleRevealNid -> setState { copy(isNidRevealed = !isNidRevealed).withPage() }
             MemberDetailUiAction.RetryDetails -> uiState.value.member?.let { loadKyc(uiState.value.fundId, it.memberDocId, retry = true) }

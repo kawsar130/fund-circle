@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.detail
+package com.fundcircle.app.presentation.screens.entry
 
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.CircleMember
@@ -15,7 +15,7 @@ import com.fundcircle.app.presentation.common.UiState
 /** Why Entry has nothing to show: the entry is gone, you can't see it, or loading failed. */
 enum class EntryLoadProblem { NOT_FOUND, NOT_ALLOWED, FAILED }
 
-data class TransactionDetailUiState(
+data class EntryUiState(
     val isLoading: Boolean = true,
     val fundId: String = "",
     val txId: String = "",
@@ -56,19 +56,19 @@ data class TransactionDetailUiState(
         get() = if (isExpense) expense?.amount ?: 0L else deposit?.amount ?: 0L
 }
 
-sealed interface TransactionDetailUiAction : UiAction {
-    data object ClickBack : TransactionDetailUiAction
-    data object OpenReverseSheet : TransactionDetailUiAction
-    data object DismissReverseSheet : TransactionDetailUiAction
+sealed interface EntryUiAction : UiAction {
+    data object ClickBack : EntryUiAction
+    data object OpenReverseSheet : EntryUiAction
+    data object DismissReverseSheet : EntryUiAction
     /** The entry ID was copied on a device that shows no confirmation of its own. */
-    data object CopiedEntryId : TransactionDetailUiAction
-    data class ConfirmReversal(val reason: String) : TransactionDetailUiAction
-    data object DismissError : TransactionDetailUiAction
-    data object Retry : TransactionDetailUiAction
+    data object CopiedEntryId : EntryUiAction
+    data class ConfirmReversal(val reason: String) : EntryUiAction
+    data object DismissError : EntryUiAction
+    data object Retry : EntryUiAction
 }
 
-sealed interface TransactionDetailUiEffect : UiEffect {
-    data object NavigateBack : TransactionDetailUiEffect
+sealed interface EntryUiEffect : UiEffect {
+    data object NavigateBack : EntryUiEffect
     /** [retry] adds Try again, for a load that failed while the entry was on screen. */
-    data class ShowSnackbar(val message: UiText, val retry: Boolean = false) : TransactionDetailUiEffect
+    data class ShowSnackbar(val message: UiText, val retry: Boolean = false) : EntryUiEffect
 }
