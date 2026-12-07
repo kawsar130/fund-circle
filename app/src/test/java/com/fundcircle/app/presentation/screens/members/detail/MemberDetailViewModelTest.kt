@@ -204,7 +204,7 @@ class MemberDetailViewModelTest {
     }
 
     @Test
-    fun clickDeposit_emitsNavigateToTransactionDetailEffect() = runTest {
+    fun clickDeposit_emitsNavigateToEntryEffect() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
@@ -212,7 +212,7 @@ class MemberDetailViewModelTest {
             viewModel.onAction(MemberDetailUiAction.ClickDeposit("dep-1"))
             val effect = awaitItem()
             assertThat(effect).isEqualTo(
-                MemberDetailUiEffect.NavigateToTransactionDetail(fundId, "dep-1", isExpense = false)
+                MemberDetailUiEffect.NavigateToEntry(fundId, "dep-1", isExpense = false)
             )
         }
     }

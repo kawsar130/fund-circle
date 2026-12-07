@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.detail
+package com.fundcircle.app.presentation.screens.entry
 
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.semantics.SemanticsProperties

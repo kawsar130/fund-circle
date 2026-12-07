@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.detail
+package com.fundcircle.app.presentation.screens.entry
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.testing.invoke
@@ -48,7 +48,7 @@ import org.robolectric.RobolectricTestRunner
 @OptIn(ExperimentalCoroutinesApi::class)
 /** Robolectric: the ViewModel reads its route with toRoute, which needs a real Bundle. */
 @RunWith(RobolectricTestRunner::class)
-class TransactionDetailViewModelTest {
+class EntryViewModelTest {
 
     private val observeDepositUseCase: ObserveDepositUseCase = mockk(relaxed = true)
     private val observeExpenseUseCase: ObserveExpenseUseCase = mockk(relaxed = true)
@@ -144,9 +144,9 @@ class TransactionDetailViewModelTest {
     private fun createViewModel(
         isExpense: Boolean = false,
         txId: String = if (isExpense) expenseId else depositId
-    ): TransactionDetailViewModel {
-        val savedStateHandle = SavedStateHandle(route = ScreenRoute.TransactionDetail(fundId = fundId, txId = txId, isExpense = isExpense))
-        return TransactionDetailViewModel(
+    ): EntryViewModel {
+        val savedStateHandle = SavedStateHandle(route = ScreenRoute.Entry(fundId = fundId, txId = txId, isExpense = isExpense))
+        return EntryViewModel(
             savedStateHandle = savedStateHandle,
             observeDepositUseCase = observeDepositUseCase,
             observeExpenseUseCase = observeExpenseUseCase,
@@ -221,7 +221,7 @@ class TransactionDetailViewModelTest {
         assertThat(viewModel.uiState.value.loadProblem).isEqualTo(EntryLoadProblem.FAILED)
 
         every { observeDepositUseCase(fundId, depositId) } returns flowOf(sampleDeposit)
-        viewModel.onAction(TransactionDetailUiAction.Retry)
+        viewModel.onAction(EntryUiAction.Retry)
         advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.loadProblem).isNull()
@@ -239,7 +239,7 @@ class TransactionDetailViewModelTest {
         viewModel.uiEffect.test {
             advanceUntilIdle()
             assertThat(awaitItem()).isEqualTo(
-                TransactionDetailUiEffect.ShowSnackbar(UiText.StringResource(R.string.entry_error_loading), retry = true)
+                EntryUiEffect.ShowSnackbar(UiText.StringResource(R.string.entry_error_loading), retry = true)
             )
         }
         assertThat(viewModel.uiState.value.facts).isNotNull()
@@ -301,9 +301,9 @@ class TransactionDetailViewModelTest {
         val viewModel = createViewModel()
 
         viewModel.uiEffect.test {
-            viewModel.onAction(TransactionDetailUiAction.ClickBack)
+            viewModel.onAction(EntryUiAction.ClickBack)
             val effect = awaitItem()
-            assertThat(effect).isEqualTo(TransactionDetailUiEffect.NavigateBack)
+            assertThat(effect).isEqualTo(EntryUiEffect.NavigateBack)
         }
     }
 
@@ -317,10 +317,10 @@ class TransactionDetailViewModelTest {
 
         assertThat(viewModel.uiState.value.showReverseSheet).isFalse()
 
-        viewModel.onAction(TransactionDetailUiAction.OpenReverseSheet)
+        viewModel.onAction(EntryUiAction.OpenReverseSheet)
         assertThat(viewModel.uiState.value.showReverseSheet).isTrue()
 
-        viewModel.onAction(TransactionDetailUiAction.DismissReverseSheet)
+        viewModel.onAction(EntryUiAction.DismissReverseSheet)
         assertThat(viewModel.uiState.value.showReverseSheet).isFalse()
     }
 
@@ -332,7 +332,7 @@ class TransactionDetailViewModelTest {
         val viewModel = createViewModel(isExpense = false)
         advanceUntilIdle()
 
-        viewModel.onAction(TransactionDetailUiAction.OpenReverseSheet)
+        viewModel.onAction(EntryUiAction.OpenReverseSheet)
         assertThat(viewModel.uiState.value.showReverseSheet).isFalse()
     }
 
@@ -346,7 +346,7 @@ class TransactionDetailViewModelTest {
         val viewModel = createViewModel(isExpense = false)
         advanceUntilIdle()
 
-        viewModel.onAction(TransactionDetailUiAction.OpenReverseSheet)
+        viewModel.onAction(EntryUiAction.OpenReverseSheet)
         assertThat(viewModel.uiState.value.showReverseSheet).isFalse()
     }
 
@@ -359,7 +359,7 @@ class TransactionDetailViewModelTest {
         val viewModel = createViewModel(isExpense = false)
         advanceUntilIdle()
 
-        viewModel.onAction(TransactionDetailUiAction.OpenReverseSheet)
+        viewModel.onAction(EntryUiAction.OpenReverseSheet)
         assertThat(viewModel.uiState.value.showReverseSheet).isFalse()
     }
 
@@ -381,15 +381,15 @@ class TransactionDetailViewModelTest {
         val viewModel = createViewModel(isExpense = false)
         advanceUntilIdle()
 
-        viewModel.onAction(TransactionDetailUiAction.OpenReverseSheet)
+        viewModel.onAction(EntryUiAction.OpenReverseSheet)
         assertThat(viewModel.uiState.value.showReverseSheet).isTrue()
 
         viewModel.uiEffect.test {
-            viewModel.onAction(TransactionDetailUiAction.ConfirmReversal("Wrong entry recorded"))
+            viewModel.onAction(EntryUiAction.ConfirmReversal("Wrong entry recorded"))
             advanceUntilIdle()
 
             val effect = awaitItem()
-            assertThat(effect).isInstanceOf(TransactionDetailUiEffect.ShowSnackbar::class.java)
+            assertThat(effect).isInstanceOf(EntryUiEffect.ShowSnackbar::class.java)
         }
 
         assertThat(viewModel.uiState.value.showReverseSheet).isFalse()
@@ -413,8 +413,8 @@ class TransactionDetailViewModelTest {
         val viewModel = createViewModel(isExpense = false)
         advanceUntilIdle()
 
-        viewModel.onAction(TransactionDetailUiAction.OpenReverseSheet)
-        viewModel.onAction(TransactionDetailUiAction.ConfirmReversal("Wrong entry"))
+        viewModel.onAction(EntryUiAction.OpenReverseSheet)
+        viewModel.onAction(EntryUiAction.ConfirmReversal("Wrong entry"))
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -432,15 +432,15 @@ class TransactionDetailViewModelTest {
         val viewModel = createViewModel(isExpense = false)
         advanceUntilIdle()
 
-        viewModel.onAction(TransactionDetailUiAction.OpenReverseSheet)
-        viewModel.onAction(TransactionDetailUiAction.ConfirmReversal("abcd"))
+        viewModel.onAction(EntryUiAction.OpenReverseSheet)
+        viewModel.onAction(EntryUiAction.ConfirmReversal("abcd"))
         advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.showReverseSheet).isTrue()
         assertThat(viewModel.uiState.value.reverseError).isEqualTo(UiText.StringResource(R.string.reverse_reason_error))
 
-        viewModel.onAction(TransactionDetailUiAction.DismissReverseSheet)
-        viewModel.onAction(TransactionDetailUiAction.OpenReverseSheet)
+        viewModel.onAction(EntryUiAction.DismissReverseSheet)
+        viewModel.onAction(EntryUiAction.OpenReverseSheet)
         assertThat(viewModel.uiState.value.reverseError).isNull()
     }
 
@@ -452,11 +452,11 @@ class TransactionDetailViewModelTest {
         val viewModel = createViewModel(isExpense = false)
         advanceUntilIdle()
 
-        viewModel.onAction(TransactionDetailUiAction.OpenReverseSheet)
+        viewModel.onAction(EntryUiAction.OpenReverseSheet)
         viewModel.uiEffect.test {
-            viewModel.onAction(TransactionDetailUiAction.ConfirmReversal("Entered twice"))
+            viewModel.onAction(EntryUiAction.ConfirmReversal("Entered twice"))
             advanceUntilIdle()
-            assertThat(awaitItem()).isEqualTo(TransactionDetailUiEffect.ShowSnackbar(UiText.StringResource(R.string.reverse_done_pending)))
+            assertThat(awaitItem()).isEqualTo(EntryUiEffect.ShowSnackbar(UiText.StringResource(R.string.reverse_done_pending)))
         }
         assertThat(viewModel.uiState.value.showReverseSheet).isFalse()
     }
@@ -501,8 +501,8 @@ class TransactionDetailViewModelTest {
         val viewModel = createViewModel(isExpense = false)
         advanceUntilIdle()
         viewModel.uiEffect.test {
-            viewModel.onAction(TransactionDetailUiAction.CopiedEntryId)
-            assertThat(awaitItem()).isEqualTo(TransactionDetailUiEffect.ShowSnackbar(UiText.StringResource(R.string.entry_id_copied)))
+            viewModel.onAction(EntryUiAction.CopiedEntryId)
+            assertThat(awaitItem()).isEqualTo(EntryUiEffect.ShowSnackbar(UiText.StringResource(R.string.entry_id_copied)))
         }
     }
 
@@ -513,8 +513,8 @@ class TransactionDetailViewModelTest {
         stubReversal("Entered twice", Result.failure(FundCircleError.Business.CircleLocked))
         val viewModel = createViewModel(isExpense = false)
         advanceUntilIdle()
-        viewModel.onAction(TransactionDetailUiAction.OpenReverseSheet)
-        viewModel.onAction(TransactionDetailUiAction.ConfirmReversal("Entered twice"))
+        viewModel.onAction(EntryUiAction.OpenReverseSheet)
+        viewModel.onAction(EntryUiAction.ConfirmReversal("Entered twice"))
         advanceUntilIdle()
         assertThat(viewModel.uiState.value.reverseError).isEqualTo(UiText.StringResource(R.string.reverse_error_locked))
     }
@@ -526,8 +526,8 @@ class TransactionDetailViewModelTest {
         stubReversal("Entered twice", Result.failure(IllegalStateException()))
         val viewModel = createViewModel(isExpense = false)
         advanceUntilIdle()
-        viewModel.onAction(TransactionDetailUiAction.OpenReverseSheet)
-        viewModel.onAction(TransactionDetailUiAction.ConfirmReversal("Entered twice"))
+        viewModel.onAction(EntryUiAction.OpenReverseSheet)
+        viewModel.onAction(EntryUiAction.ConfirmReversal("Entered twice"))
         advanceUntilIdle()
         assertThat(viewModel.uiState.value.reverseError).isEqualTo(UiText.StringResource(R.string.error_unexpected))
     }

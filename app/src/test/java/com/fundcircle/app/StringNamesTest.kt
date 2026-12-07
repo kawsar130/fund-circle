@@ -73,7 +73,7 @@ class StringNamesTest {
     @Test
     fun theLongestPrefixWins() {
         assertThat(familyOf("entry_row_reversed")?.screen).isNull()
-        assertThat(familyOf("entry_summary_deposit")?.screen).isEqualTo("detail")
+        assertThat(familyOf("entry_summary_deposit")?.screen).isEqualTo("entry")
         assertThat(familyOf("members_title")?.screen).isEqualTo("members")
         assertThat(familyOf("member_joined")?.screen).isEqualTo("members/detail")
         assertThat(familyOf("new_entry_title")?.screen).isEqualTo("transaction")
@@ -124,8 +124,8 @@ class StringNamesTest {
             Family("activity_", "activity"),
             Family("export_", "activity"),
             Family("filters_", "activity"),
-            Family("entry_", "detail"),
-            Family("reverse_", "detail"),
+            Family("entry_", "entry"),
+            Family("reverse_", "entry"),
             Family("new_entry_", "transaction"),
             Family("members_", "members"),
             Family("member_", "members/detail"),
