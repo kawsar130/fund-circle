@@ -1,7 +1,6 @@
 package com.fundcircle.app.presentation.screens.transaction
 
 import com.fundcircle.app.domain.model.WriteStatus
-import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
@@ -102,15 +101,15 @@ class RecordTransactionViewModelTest {
         every { observeCircleMembersUseCase(testFundId) } returns membersFlow
         every { authRepository.userSession } returns userSessionFlow
 
-        val savedStateHandle = SavedStateHandle(mapOf(RecordTransactionViewModel.KEY_FUND_ID to testFundId))
         viewModel = RecordTransactionViewModel(
-            savedStateHandle = savedStateHandle,
             observeCircleUseCase = observeCircleUseCase,
             observeCircleMembersUseCase = observeCircleMembersUseCase,
             recordDepositUseCase = recordDepositUseCase,
             recordExpenseUseCase = recordExpenseUseCase,
             authRepository = authRepository
         )
+        // A sheet is not a route: the screen that opens it passes the circle in.
+        viewModel.onAction(RecordTransactionUiAction.Open(testFundId))
     }
 
     @After
@@ -267,7 +266,7 @@ class RecordTransactionViewModelTest {
     }
 
     @Test
-    fun initialize_withNewFundId_reloadsCircleAndMembers() = runTest {
+    fun open_withNewFundId_reloadsCircleAndMembers() = runTest {
         val newFundId = "fund-999"
         val newMember = sampleMember.copy(userId = "user-999", name = "New Member")
         val newCircle = sampleCircle.copy(id = newFundId, currency = Currency.USD)
@@ -275,7 +274,7 @@ class RecordTransactionViewModelTest {
         every { observeCircleUseCase(newFundId) } returns MutableStateFlow(newCircle)
         every { observeCircleMembersUseCase(newFundId) } returns MutableStateFlow(listOf(newMember))
 
-        viewModel.onAction(RecordTransactionUiAction.Initialize(newFundId))
+        viewModel.onAction(RecordTransactionUiAction.Open(newFundId))
         advanceUntilIdle()
 
         assertThat(viewModel.fundId).isEqualTo(newFundId)
@@ -302,7 +301,7 @@ class RecordTransactionViewModelTest {
     }
 
     @Test
-    fun initialize_withExpenseModeOnSameFund_switchesModeAndResetsTransientFields() = runTest {
+    fun open_withExpenseModeOnSameFund_switchesModeAndResetsTransientFields() = runTest {
         advanceUntilIdle()
 
         viewModel.onAction(RecordTransactionUiAction.UpdateAmount("5000"))
@@ -312,7 +311,7 @@ class RecordTransactionViewModelTest {
         viewModel.onAction(RecordTransactionUiAction.Submit) // triggers descriptionError
 
         viewModel.onAction(
-            RecordTransactionUiAction.Initialize(
+            RecordTransactionUiAction.Open(
                 fundId = testFundId,
                 initialMode = RecordTransactionMode.EXPENSE
             )
@@ -331,14 +330,14 @@ class RecordTransactionViewModelTest {
     }
 
     @Test
-    fun initialize_againWithSameSessionKey_afterRotation_keepsFormInput() = runTest {
+    fun open_againWithSameSessionKey_afterRotation_keepsFormInput() = runTest {
         advanceUntilIdle()
-        viewModel.onAction(RecordTransactionUiAction.Initialize(testFundId, sessionKey = "sheet-1"))
+        viewModel.onAction(RecordTransactionUiAction.Open(testFundId, sessionKey = "sheet-1"))
         viewModel.onAction(RecordTransactionUiAction.UpdateAmount("7500"))
         viewModel.onAction(RecordTransactionUiAction.UpdateNote("Half of March"))
 
         // Activity recreation re-runs the sheet's LaunchedEffect with the saved key.
-        viewModel.onAction(RecordTransactionUiAction.Initialize(testFundId, sessionKey = "sheet-1"))
+        viewModel.onAction(RecordTransactionUiAction.Open(testFundId, sessionKey = "sheet-1"))
         advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.amountInput).isEqualTo("7500")
@@ -346,17 +345,17 @@ class RecordTransactionViewModelTest {
     }
 
     @Test
-    fun initialize_withNewSessionKey_resetsEveryFieldIncludingSelections() = runTest {
+    fun open_withNewSessionKey_resetsEveryFieldIncludingSelections() = runTest {
         val secondMember = sampleMember.copy(userId = "mem-2", memberId = "FC-002", name = "Second")
         membersFlow.value = listOf(sampleMember, secondMember)
         advanceUntilIdle()
-        viewModel.onAction(RecordTransactionUiAction.Initialize(testFundId, sessionKey = "sheet-1"))
+        viewModel.onAction(RecordTransactionUiAction.Open(testFundId, sessionKey = "sheet-1"))
         viewModel.onAction(RecordTransactionUiAction.UpdateAmount("7500"))
         viewModel.onAction(RecordTransactionUiAction.SelectMember(secondMember))
         viewModel.onAction(RecordTransactionUiAction.SelectPaymentMethod(PaymentMethod.BANK_TRANSFER))
         viewModel.onAction(RecordTransactionUiAction.SelectCategory(ExpenseCategory.TRAVEL_AND_TRANSPORTATION))
 
-        viewModel.onAction(RecordTransactionUiAction.Initialize(testFundId, sessionKey = "sheet-2"))
+        viewModel.onAction(RecordTransactionUiAction.Open(testFundId, sessionKey = "sheet-2"))
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -380,7 +379,7 @@ class RecordTransactionViewModelTest {
     }
 
     @Test
-    fun initialize_whileASaveIsInFlight_doesNotReEnableSubmit() = runTest {
+    fun open_whileASaveIsInFlight_doesNotReEnableSubmit() = runTest {
         advanceUntilIdle()
         val gate = CompletableDeferred<Result<WriteStatus>>()
         coEvery { recordDepositUseCase(any(), any(), any()) } coAnswers { gate.await() }
@@ -388,7 +387,7 @@ class RecordTransactionViewModelTest {
         viewModel.onAction(RecordTransactionUiAction.UpdateAmount("50000"))
         viewModel.onAction(RecordTransactionUiAction.Submit)
         advanceUntilIdle()
-        viewModel.onAction(RecordTransactionUiAction.Initialize(testFundId, sessionKey = "sheet-9"))
+        viewModel.onAction(RecordTransactionUiAction.Open(testFundId, sessionKey = "sheet-9"))
 
         assertThat(viewModel.uiState.value.isSubmitting).isTrue()
         gate.complete(Result.success(WriteStatus.SYNCED))

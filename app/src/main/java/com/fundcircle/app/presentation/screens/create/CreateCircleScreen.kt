@@ -20,7 +20,6 @@ import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +34,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fundcircle.app.R
 import com.fundcircle.app.domain.model.Currency
+import com.fundcircle.app.presentation.common.CollectEffects
 import com.fundcircle.app.presentation.components.CharactersLeft
 import com.fundcircle.app.presentation.components.ChoiceSheet
 import com.fundcircle.app.presentation.components.FieldInputRow
@@ -64,12 +64,10 @@ fun CreateCircleRoute(
     viewModel: CreateCircleViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel.uiEffect) {
-        viewModel.uiEffect.collect { effect ->
-            when (effect) {
-                is CreateCircleUiEffect.NavigateToDashboard -> onNavigateToDashboard(effect.fundId)
-                CreateCircleUiEffect.NavigateBack -> onNavigateBack()
-            }
+    CollectEffects(viewModel.uiEffect) { effect ->
+        when (effect) {
+            is CreateCircleUiEffect.NavigateToDashboard -> onNavigateToDashboard(effect.fundId)
+            CreateCircleUiEffect.NavigateBack -> onNavigateBack()
         }
     }
     NewCircleScreen(state = state, onAction = viewModel::onAction, modifier = modifier)

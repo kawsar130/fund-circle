@@ -1,5 +1,9 @@
 package com.fundcircle.app.presentation.screens.members
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
+import com.fundcircle.app.presentation.navigation.ScreenRoute
+import androidx.navigation.testing.invoke
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.R
 import kotlinx.coroutines.flow.flow
@@ -32,6 +36,8 @@ import org.junit.Before
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
+/** Robolectric: the ViewModel reads its route with toRoute, which needs a real Bundle. */
+@RunWith(RobolectricTestRunner::class)
 class MembersRosterViewModelTest {
 
     private val observeCircleMembersUseCase: ObserveCircleMembersUseCase = mockk(relaxed = true)
@@ -112,7 +118,7 @@ class MembersRosterViewModelTest {
     }
 
     private fun createViewModel(initialFundId: String = fundId): MembersRosterViewModel {
-        val savedStateHandle = SavedStateHandle(mapOf("fundId" to initialFundId))
+        val savedStateHandle = SavedStateHandle(route = ScreenRoute.MembersRoster(fundId = initialFundId))
         return MembersRosterViewModel(
             observeCircleMembersUseCase = observeCircleMembersUseCase,
             observeCircleUseCase = observeCircleUseCase,
@@ -233,18 +239,5 @@ class MembersRosterViewModelTest {
         advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.isOffline).isTrue()
-    }
-
-    @Test
-    fun init_again_sameFund_keepsTheListAndDoesNotReload() = runTest {
-        val viewModel = createViewModel()
-        advanceUntilIdle()
-
-        // The route sends Init each time Members comes back on screen.
-        viewModel.onAction(MembersRosterUiAction.Init(fundId))
-
-        assertThat(viewModel.uiState.value.isLoading).isFalse()
-        assertThat(viewModel.uiState.value.content.active).hasSize(2)
-        io.mockk.verify(exactly = 1) { observeCircleMembersUseCase(fundId) }
     }
 }

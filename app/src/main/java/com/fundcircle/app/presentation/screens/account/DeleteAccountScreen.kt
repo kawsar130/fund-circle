@@ -30,21 +30,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.fundcircle.app.R
 import com.fundcircle.app.core.auth.GoogleAuthClient
 import com.fundcircle.app.core.auth.GoogleSignInResult
 import com.fundcircle.app.domain.model.CircleInDeletion
 import com.fundcircle.app.domain.model.DeletionCase
 import com.fundcircle.app.domain.model.MemberNames
+import com.fundcircle.app.presentation.common.CollectEffects
 import com.fundcircle.app.presentation.components.ButtonTone
 import com.fundcircle.app.presentation.components.ChoiceSheet
 import com.fundcircle.app.presentation.components.ConfirmDialog
 import com.fundcircle.app.presentation.components.EmptyState
-import com.fundcircle.app.presentation.components.FieldRow
 import com.fundcircle.app.presentation.components.LinkRow
 import com.fundcircle.app.presentation.components.Panel
 import com.fundcircle.app.presentation.components.PanelLabel
@@ -71,17 +68,13 @@ fun DeleteAccountRoute(
         googleAuthClient ?: GoogleAuthClient(CredentialManager.create(context))
     }
 
-    val lifecycleOwner = LocalLifecycleOwner.current
-    // Only while the screen is visible: Android refuses to start the app afresh from the background,
-    // so a deletion that finishes while the person is elsewhere restarts it when they come back.
-    LaunchedEffect(viewModel.uiEffect, lifecycleOwner) {
-        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            viewModel.uiEffect.collect { effect ->
-                when (effect) {
-                    DeleteAccountUiEffect.NavigateBack -> onNavigateBack()
-                    DeleteAccountUiEffect.AccountDeleted -> onAccountDeleted()
-                }
-            }
+    // CollectEffects takes effects only while the screen is started: Android refuses to start the app
+    // afresh from the background, so a deletion that finishes while the person is elsewhere restarts
+    // it when they come back.
+    CollectEffects(viewModel.uiEffect) { effect ->
+        when (effect) {
+            DeleteAccountUiEffect.NavigateBack -> onNavigateBack()
+            DeleteAccountUiEffect.AccountDeleted -> onAccountDeleted()
         }
     }
 

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -24,20 +23,15 @@ import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -47,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fundcircle.app.R
+import com.fundcircle.app.presentation.common.CollectEffects
 import com.fundcircle.app.presentation.common.extractInitials
 import com.fundcircle.app.presentation.components.Avatar
 import com.fundcircle.app.presentation.components.ConfirmDialog
@@ -54,12 +49,13 @@ import com.fundcircle.app.presentation.components.EmptyState
 import com.fundcircle.app.presentation.components.LinkRow
 import com.fundcircle.app.presentation.components.LoadingPlaceholder
 import com.fundcircle.app.presentation.components.Panel
+import com.fundcircle.app.presentation.components.ScreenWithSnackbar
 import com.fundcircle.app.presentation.components.SheetBarsFollowTheme
 import com.fundcircle.app.presentation.components.StatusLine
 import com.fundcircle.app.presentation.components.TopBar
+import com.fundcircle.app.presentation.components.rememberScreenMessages
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
-import kotlinx.coroutines.launch
 
 @Composable
 fun CircleHubRoute(
@@ -71,37 +67,26 @@ fun CircleHubRoute(
     viewModel: CircleHubViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val messages = rememberScreenMessages()
 
-    LaunchedEffect(viewModel.uiEffect) {
-        viewModel.uiEffect.collect { effect ->
-            when (effect) {
-                is CircleHubUiEffect.NavigateToDashboard -> onNavigateToDashboard(effect.fundId)
-                is CircleHubUiEffect.NavigateToCreateCircle -> onNavigateToCreateCircle()
-                is CircleHubUiEffect.NavigateToAuth -> onNavigateToAuth()
-                CircleHubUiEffect.NavigateToDeleteAccount -> onNavigateToDeleteAccount()
-                // Never wait on a message here: navigation queued behind it would run late, after Back.
-                is CircleHubUiEffect.ShowSnackbar -> scope.launch { snackbarHostState.showSnackbar(effect.message.asString(context)) }
-            }
+    CollectEffects(viewModel.uiEffect) { effect ->
+        when (effect) {
+            is CircleHubUiEffect.NavigateToDashboard -> onNavigateToDashboard(effect.fundId)
+            is CircleHubUiEffect.NavigateToCreateCircle -> onNavigateToCreateCircle()
+            is CircleHubUiEffect.NavigateToAuth -> onNavigateToAuth()
+            CircleHubUiEffect.NavigateToDeleteAccount -> onNavigateToDeleteAccount()
+            is CircleHubUiEffect.ShowSnackbar -> messages.show(effect.message)
         }
     }
     LaunchedEffect(state.errorMessage) {
         state.errorMessage?.let { error ->
-            snackbarHostState.showSnackbar(error.asString(context))
+            messages.showAndWait(error)
             viewModel.onAction(CircleHubUiAction.DismissError)
         }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    ScreenWithSnackbar(messages = messages, modifier = modifier) {
         CircleHubScreen(state = state, onAction = viewModel::onAction)
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .windowInsetsPadding(WindowInsets.navigationBars)
-        )
     }
 }
 

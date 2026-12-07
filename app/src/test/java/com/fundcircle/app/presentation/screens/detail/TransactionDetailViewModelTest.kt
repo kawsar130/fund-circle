@@ -1,5 +1,9 @@
 package com.fundcircle.app.presentation.screens.detail
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
+import com.fundcircle.app.presentation.navigation.ScreenRoute
+import androidx.navigation.testing.invoke
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.fundcircle.app.R
@@ -41,6 +45,8 @@ import org.junit.Before
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
+/** Robolectric: the ViewModel reads its route with toRoute, which needs a real Bundle. */
+@RunWith(RobolectricTestRunner::class)
 class TransactionDetailViewModelTest {
 
     private val observeDepositUseCase: ObserveDepositUseCase = mockk(relaxed = true)
@@ -140,13 +146,7 @@ class TransactionDetailViewModelTest {
         isExpense: Boolean = false,
         txId: String = if (isExpense) expenseId else depositId
     ): TransactionDetailViewModel {
-        val savedStateHandle = SavedStateHandle(
-            mapOf(
-                TransactionDetailViewModel.KEY_FUND_ID to fundId,
-                TransactionDetailViewModel.KEY_TX_ID to txId,
-                TransactionDetailViewModel.KEY_IS_EXPENSE to isExpense
-            )
-        )
+        val savedStateHandle = SavedStateHandle(route = ScreenRoute.TransactionDetail(fundId = fundId, txId = txId, isExpense = isExpense))
         return TransactionDetailViewModel(
             savedStateHandle = savedStateHandle,
             observeDepositUseCase = observeDepositUseCase,

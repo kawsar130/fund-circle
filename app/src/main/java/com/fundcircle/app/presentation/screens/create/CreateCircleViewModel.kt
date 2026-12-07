@@ -10,10 +10,8 @@ import com.fundcircle.app.domain.usecase.SetActiveCircleUseCase
 import com.fundcircle.app.presentation.common.BaseViewModel
 import com.fundcircle.app.presentation.common.limitedEdit
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 @HiltViewModel
 class CreateCircleViewModel @Inject constructor(
@@ -23,9 +21,7 @@ class CreateCircleViewModel @Inject constructor(
 ) : BaseViewModel<CreateCircleUiState, CreateCircleUiAction, CreateCircleUiEffect>(CreateCircleUiState()) {
 
     init {
-        networkMonitor.isOnline
-            .onEach { isOnline -> setState { copy(isOffline = !isOnline) } }
-            .launchIn(viewModelScope)
+        observeConnectivity(networkMonitor) { offline -> copy(isOffline = offline) }
     }
 
     override fun onAction(action: CreateCircleUiAction) {

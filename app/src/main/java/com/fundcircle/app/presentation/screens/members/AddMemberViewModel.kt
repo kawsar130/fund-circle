@@ -1,6 +1,5 @@
 package com.fundcircle.app.presentation.screens.members
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
@@ -8,25 +7,19 @@ import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.usecase.AddMemberUseCase
 import com.fundcircle.app.presentation.common.BaseViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 @HiltViewModel
 class AddMemberViewModel @Inject constructor(
-    private val addMemberUseCase: AddMemberUseCase,
-    savedStateHandle: SavedStateHandle
+    private val addMemberUseCase: AddMemberUseCase
 ) : BaseViewModel<AddMemberUiState, AddMemberUiAction, AddMemberUiEffect>(AddMemberUiState()) {
-
-    init {
-        savedStateHandle.get<String>(KEY_FUND_ID)?.takeIf { it.isNotBlank() }?.let { fundId ->
-            setState { copy(fundId = fundId) }
-        }
-    }
 
     override fun onAction(action: AddMemberUiAction) {
         when (action) {
-            // Each opening of the sheet starts empty; the view model outlives the sheet.
-            is AddMemberUiAction.Init -> if (action.fundId.isNotBlank() && !uiState.value.isSubmitting) {
+            // A sheet is not a route, so Members passes the circle in. Each opening of the sheet
+            // starts empty; the view model outlives the sheet.
+            is AddMemberUiAction.Open -> if (action.fundId.isNotBlank() && !uiState.value.isSubmitting) {
                 setState { AddMemberUiState(fundId = action.fundId) }
             }
             // Editing a row clears that row's message; no new message appears before Add member.
@@ -79,7 +72,6 @@ class AddMemberViewModel @Inject constructor(
     }
 
     companion object {
-        const val KEY_FUND_ID = "fundId"
         private const val PHONE_DIGITS = 11
         private val EMAIL = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
     }

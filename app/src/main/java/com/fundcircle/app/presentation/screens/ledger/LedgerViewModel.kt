@@ -6,13 +6,12 @@ import androidx.navigation.toRoute
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.Clock
 import com.fundcircle.app.core.common.UiText
-import com.fundcircle.app.core.network.NetworkMonitor
 import com.fundcircle.app.core.files.ReportFileManager
+import com.fundcircle.app.core.network.NetworkMonitor
 import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Deposit
 import com.fundcircle.app.domain.model.Expense
 import com.fundcircle.app.domain.model.FundCircle
-import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.ReportType
 import com.fundcircle.app.domain.model.toTransactionItem
 import com.fundcircle.app.domain.repository.AuthRepository
@@ -23,17 +22,17 @@ import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
 import com.fundcircle.app.domain.usecase.ObserveDepositsUseCase
 import com.fundcircle.app.domain.usecase.ObserveExpensesUseCase
 import com.fundcircle.app.presentation.common.BaseViewModel
-import com.fundcircle.app.presentation.navigation.ScreenRoute
 import com.fundcircle.app.presentation.common.toUiText
+import com.fundcircle.app.presentation.navigation.ScreenRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.TimeZone
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import java.util.TimeZone
-import javax.inject.Inject
 
 /**
  * Activity (spec 6.4): deposits and expenses in one list, grouped by month, with the chips,
@@ -55,9 +54,7 @@ class LedgerViewModel @Inject constructor(
     private val clock: Clock
 ) : BaseViewModel<LedgerUiState, LedgerUiAction, LedgerUiEffect>(LedgerUiState()) {
 
-    val fundId: String = savedStateHandle.get<String>(KEY_FUND_ID)
-        ?: runCatching { savedStateHandle.toRoute<ScreenRoute.TransactionsLedger>().fundId }.getOrNull()
-            .orEmpty()
+    val fundId: String = savedStateHandle.toRoute<ScreenRoute.TransactionsLedger>().fundId
 
     private var circle: FundCircle? = null
     private var deposits: List<Deposit>? = null
@@ -70,7 +67,7 @@ class LedgerViewModel @Inject constructor(
 
     init {
         setState { copy(now = clock.now()) }
-        observeNetworkState()
+        observeConnectivity(networkMonitor) { offline -> copy(isOffline = offline) }
         observeActivity()
     }
 
@@ -140,12 +137,6 @@ class LedgerViewModel @Inject constructor(
             pickableMonths = ExportChoices.pickableMonths(earliest, now, zone),
             isLoading = loadError == null && (deposits == null || expenses == null)
         )
-    }
-
-    private fun observeNetworkState() {
-        viewModelScope.launch {
-            networkMonitor.isOnline.collectLatest { isOnline -> setState { copy(isOffline = !isOnline) } }
-        }
     }
 
     private fun observeActivity() {
@@ -231,7 +222,4 @@ class LedgerViewModel @Inject constructor(
         setState { copy(isLoading = false, loadError = message, errorMessage = if (hasAnyEntries) message else null) }
     }
 
-    companion object {
-        const val KEY_FUND_ID = "fundId"
-    }
 }

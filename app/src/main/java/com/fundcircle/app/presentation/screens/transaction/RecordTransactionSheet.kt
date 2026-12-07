@@ -55,6 +55,7 @@ import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.ExpenseCategory
 import com.fundcircle.app.domain.model.MemberNames
 import com.fundcircle.app.domain.model.PaymentMethod
+import com.fundcircle.app.presentation.common.CollectEffects
 import com.fundcircle.app.presentation.common.RelativeDate
 import com.fundcircle.app.presentation.common.asUiText
 import com.fundcircle.app.presentation.components.AmountField
@@ -131,16 +132,14 @@ fun RecordTransactionSheet(
     val sheetSessionKey = rememberSaveable { UUID.randomUUID().toString() }
     LaunchedEffect(fundId, initialMode) {
         if (fundId.isNotBlank()) {
-            viewModel.onAction(RecordTransactionUiAction.Initialize(fundId, initialMode, sheetSessionKey))
+            viewModel.onAction(RecordTransactionUiAction.Open(fundId, initialMode, sheetSessionKey))
         }
     }
-    LaunchedEffect(viewModel.uiEffect) {
-        viewModel.uiEffect.collect { effect ->
-            when (effect) {
-                is RecordTransactionUiEffect.ShowSnackbar -> onSaved(effect.message)
-                RecordTransactionUiEffect.TransactionSaved -> onDismiss()
-                RecordTransactionUiEffect.DismissSheet -> onDismiss()
-            }
+    CollectEffects(viewModel.uiEffect) { effect ->
+        when (effect) {
+            is RecordTransactionUiEffect.ShowSnackbar -> onSaved(effect.message)
+            RecordTransactionUiEffect.TransactionSaved -> onDismiss()
+            RecordTransactionUiEffect.DismissSheet -> onDismiss()
         }
     }
 

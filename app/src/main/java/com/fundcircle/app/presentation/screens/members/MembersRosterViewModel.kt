@@ -2,6 +2,7 @@ package com.fundcircle.app.presentation.screens.members
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.core.network.NetworkMonitor
@@ -10,12 +11,13 @@ import com.fundcircle.app.domain.repository.AuthRepository
 import com.fundcircle.app.domain.usecase.ObserveCircleMembersUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
 import com.fundcircle.app.presentation.common.BaseViewModel
+import com.fundcircle.app.presentation.navigation.ScreenRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
 class MembersRosterViewModel @Inject constructor(
@@ -30,20 +32,12 @@ class MembersRosterViewModel @Inject constructor(
     private var dataCollectionJob: Job? = null
 
     init {
-        val fundId: String? = savedStateHandle[KEY_FUND_ID]
-        if (!fundId.isNullOrBlank()) {
-            loadMembers(fundId)
-        }
-        observeNetwork()
+        loadMembers(savedStateHandle.toRoute<ScreenRoute.MembersRoster>().fundId)
+        observeConnectivity(networkMonitor) { offline -> copy(isOffline = offline) }
     }
 
     override fun onAction(action: MembersRosterUiAction) {
         when (action) {
-            // Init comes again each time Members returns to the screen; the live listener is
-            // already running, so reloading would only blank the list and lose the scroll place.
-            is MembersRosterUiAction.Init -> if (action.fundId != uiState.value.fundId || dataCollectionJob == null) {
-                loadMembers(action.fundId)
-            }
             is MembersRosterUiAction.SearchQueryChanged -> {
                 setState { copy(searchQuery = action.query).withContent() }
             }
@@ -119,15 +113,4 @@ class MembersRosterViewModel @Inject constructor(
         content = MembersList.build(members, selfUid, selfEmail, circle?.adminId.orEmpty(), searchQuery)
     )
 
-    private fun observeNetwork() {
-        viewModelScope.launch {
-            networkMonitor.isOnline.collect { isOnline ->
-                setState { copy(isOffline = !isOnline) }
-            }
-        }
-    }
-
-    companion object {
-        const val KEY_FUND_ID = "fundId"
-    }
 }

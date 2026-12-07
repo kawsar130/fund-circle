@@ -1,6 +1,10 @@
 package com.fundcircle.app.presentation.screens.settings
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.navigation.testing.invoke
+import com.fundcircle.app.presentation.navigation.ScreenRoute
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import app.cash.turbine.test
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
@@ -40,6 +44,7 @@ import org.junit.Before
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
 class SettingsViewModelTest {
 
     private val observeCircleUseCase: ObserveCircleUseCase = mockk(relaxed = true)
@@ -131,7 +136,7 @@ class SettingsViewModelTest {
     }
 
     private fun createViewModel(): SettingsViewModel {
-        val savedStateHandle = SavedStateHandle(mapOf("fundId" to testFundId))
+        val savedStateHandle = SavedStateHandle(route = ScreenRoute.Settings(fundId = testFundId))
         return SettingsViewModel(
             savedStateHandle = savedStateHandle,
             observeCircleUseCase = observeCircleUseCase,

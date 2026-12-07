@@ -29,14 +29,10 @@ import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,6 +46,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fundcircle.app.R
+import com.fundcircle.app.presentation.common.CollectEffects
 import com.fundcircle.app.presentation.common.asText
 import com.fundcircle.app.presentation.common.toEntryRowContent
 import com.fundcircle.app.presentation.components.Chip
@@ -58,19 +55,19 @@ import com.fundcircle.app.presentation.components.EmptyState
 import com.fundcircle.app.presentation.components.EntryRow
 import com.fundcircle.app.presentation.components.FloatingPrimaryButton
 import com.fundcircle.app.presentation.components.LoadingPlaceholder
-import com.fundcircle.app.presentation.components.Panel
 import com.fundcircle.app.presentation.components.PanelLabel
 import com.fundcircle.app.presentation.components.PanelSegment
 import com.fundcircle.app.presentation.components.RoundIconButton
 import com.fundcircle.app.presentation.components.ScreenTitle
+import com.fundcircle.app.presentation.components.ScreenWithSnackbar
 import com.fundcircle.app.presentation.components.SearchField
 import com.fundcircle.app.presentation.components.SegmentPosition
 import com.fundcircle.app.presentation.components.StatusLine
 import com.fundcircle.app.presentation.components.TopBar
+import com.fundcircle.app.presentation.components.rememberScreenMessages
 import com.fundcircle.app.presentation.screens.dashboard.HomeLayout
 import com.fundcircle.app.presentation.screens.dashboard.animatedSnackbarLift
 import com.fundcircle.app.presentation.screens.transaction.RecordTransactionSheet
-import kotlinx.coroutines.launch
 import java.util.Locale
 
 @Composable
@@ -81,8 +78,7 @@ fun TransactionsLedgerRoute(
     viewModel: LedgerViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
+    val messages = rememberScreenMessages()
     val context = LocalContext.current
     var addEntryFundId by rememberSaveable { mutableStateOf<String?>(null) }
     val shareTitle = stringResource(R.string.export_share_title)
@@ -95,52 +91,42 @@ fun TransactionsLedgerRoute(
         )
     }
 
-    LaunchedEffect(viewModel.uiEffect) {
-        viewModel.uiEffect.collect { effect ->
-            when (effect) {
-                is LedgerUiEffect.NavigateToEntry -> onNavigateToEntry(effect.fundId, effect.txId, effect.isExpense)
-                is LedgerUiEffect.OpenAddEntry -> addEntryFundId = effect.fundId
-                is LedgerUiEffect.ShareCsv -> {
-                    val send = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/csv"
-                        putExtra(Intent.EXTRA_STREAM, effect.fileUri)
-                        putExtra(Intent.EXTRA_SUBJECT, effect.fileName)
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }
-                    context.startActivity(
-                        Intent.createChooser(send, shareTitle).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    )
+    CollectEffects(viewModel.uiEffect) { effect ->
+        when (effect) {
+            is LedgerUiEffect.NavigateToEntry -> onNavigateToEntry(effect.fundId, effect.txId, effect.isExpense)
+            is LedgerUiEffect.OpenAddEntry -> addEntryFundId = effect.fundId
+            is LedgerUiEffect.ShareCsv -> {
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/csv"
+                    putExtra(Intent.EXTRA_STREAM, effect.fileUri)
+                    putExtra(Intent.EXTRA_SUBJECT, effect.fileName)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
-                // Never wait on a message here: navigation queued behind it would run late, after Back.
-                is LedgerUiEffect.ShowSnackbar -> scope.launch { snackbarHostState.showSnackbar(effect.message.asString(context)) }
-                LedgerUiEffect.NavigateBack -> onNavigateBack()
+                context.startActivity(
+                    Intent.createChooser(send, shareTitle).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
             }
+            is LedgerUiEffect.ShowSnackbar -> messages.show(effect.message)
+            LedgerUiEffect.NavigateBack -> onNavigateBack()
         }
     }
     LaunchedEffect(state.errorMessage) {
         state.errorMessage?.let { message ->
-            snackbarHostState.showSnackbar(message.asString(context))
+            messages.showAndWait(message)
             viewModel.onAction(LedgerUiAction.DismissError)
         }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    // Messages sit above the floating button, so a "Saved" message never hides it.
+    ScreenWithSnackbar(messages = messages, modifier = modifier, lift = animatedSnackbarLift(state.showsFloatingAddEntry)) {
         TransactionsLedgerScreen(state = state, onAction = viewModel::onAction)
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                // Above the floating button, so a "Saved" message never hides it.
-                .padding(bottom = animatedSnackbarLift(state.showsFloatingAddEntry))
-        )
     }
 
     addEntryFundId?.let { fundId ->
         RecordTransactionSheet(
             fundId = fundId,
             onDismiss = { addEntryFundId = null },
-            onSaved = { message -> scope.launch { snackbarHostState.showSnackbar(message.asString(context)) } }
+            onSaved = messages::show
         )
     }
 }

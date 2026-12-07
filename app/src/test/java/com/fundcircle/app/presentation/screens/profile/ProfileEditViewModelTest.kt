@@ -1,5 +1,9 @@
 package com.fundcircle.app.presentation.screens.profile
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
+import com.fundcircle.app.presentation.navigation.ScreenRoute
+import androidx.navigation.testing.invoke
 import com.fundcircle.app.domain.model.FundCircleError
 import io.mockk.coVerify
 import com.fundcircle.app.core.common.UiText
@@ -37,6 +41,8 @@ import org.junit.Before
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
+/** Robolectric: the ViewModel reads its route with toRoute, which needs a real Bundle. */
+@RunWith(RobolectricTestRunner::class)
 class ProfileEditViewModelTest {
 
     private val getMemberKycUseCase: GetMemberKycUseCase = mockk(relaxed = true)
@@ -112,7 +118,7 @@ class ProfileEditViewModelTest {
     }
 
     private fun createViewModel(): ProfileEditViewModel {
-        val savedStateHandle = SavedStateHandle(mapOf("fundId" to fundId))
+        val savedStateHandle = SavedStateHandle(route = ScreenRoute.ProfileEdit(fundId = fundId))
         return ProfileEditViewModel(
             getMemberKycUseCase = getMemberKycUseCase,
             updateMemberKycUseCase = updateMemberKycUseCase,

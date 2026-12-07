@@ -1,5 +1,9 @@
 package com.fundcircle.app.presentation.screens.dashboard
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
+import com.fundcircle.app.presentation.navigation.ScreenRoute
+import androidx.navigation.testing.invoke
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.fundcircle.app.R
@@ -41,6 +45,8 @@ import org.junit.Before
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
+/** Robolectric: the ViewModel reads its route with toRoute, which needs a real Bundle. */
+@RunWith(RobolectricTestRunner::class)
 class DashboardViewModelTest {
 
     private val observeCircleUseCase: ObserveCircleUseCase = mockk(relaxed = true)
@@ -109,7 +115,7 @@ class DashboardViewModelTest {
     }
 
     private fun createViewModel(fundId: String = testFundId) = DashboardViewModel(
-        savedStateHandle = SavedStateHandle(mapOf(DashboardViewModel.KEY_FUND_ID to fundId)),
+        savedStateHandle = SavedStateHandle(route = ScreenRoute.Dashboard(fundId = fundId)),
         observeCircleUseCase = observeCircleUseCase,
         observeRecentTransactionsUseCase = observeRecentTransactionsUseCase,
         observeEntriesChangedSinceUseCase = observeEntriesChangedSinceUseCase,
@@ -240,7 +246,7 @@ class DashboardViewModelTest {
     fun returningToHome_refreshesTodaysDate() = runTest {
         var time = NOW
         val viewModel = DashboardViewModel(
-            savedStateHandle = SavedStateHandle(mapOf(DashboardViewModel.KEY_FUND_ID to testFundId)),
+            savedStateHandle = SavedStateHandle(route = ScreenRoute.Dashboard(fundId = testFundId)),
             observeCircleUseCase = observeCircleUseCase,
             observeRecentTransactionsUseCase = observeRecentTransactionsUseCase,
             observeEntriesChangedSinceUseCase = observeEntriesChangedSinceUseCase,

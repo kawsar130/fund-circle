@@ -1,6 +1,5 @@
 package com.fundcircle.app.presentation.screens.members
 
-import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
@@ -39,10 +38,8 @@ class AddMemberViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel() = AddMemberViewModel(
-        addMemberUseCase = addMemberUseCase,
-        savedStateHandle = SavedStateHandle(mapOf("fundId" to fundId))
-    )
+    private fun createViewModel() = AddMemberViewModel(addMemberUseCase = addMemberUseCase)
+        .apply { onAction(AddMemberUiAction.Open(fundId)) }
 
     private fun AddMemberViewModel.fill(name: String = "Tariqul Islam", phone: String = "01712345678", email: String = "tariqul@gmail.com") {
         onAction(AddMemberUiAction.NameChanged(name))
@@ -180,7 +177,7 @@ class AddMemberViewModelTest {
         val viewModel = createViewModel()
         viewModel.fill(name = "A")
         viewModel.onAction(AddMemberUiAction.Submit) // leaves row errors behind
-        viewModel.onAction(AddMemberUiAction.Init(fundId))
+        viewModel.onAction(AddMemberUiAction.Open(fundId))
 
         val state = viewModel.uiState.value
         assertThat(state.name).isEmpty()

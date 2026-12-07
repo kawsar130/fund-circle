@@ -10,11 +10,9 @@ import com.fundcircle.app.domain.usecase.ObserveAuthStateUseCase
 import com.fundcircle.app.domain.usecase.SignInWithGoogleUseCase
 import com.fundcircle.app.presentation.common.BaseViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 @HiltViewModel
 class AuthViewModel @Inject constructor(
@@ -25,11 +23,7 @@ class AuthViewModel @Inject constructor(
 ) : BaseViewModel<AuthUiState, AuthUiAction, AuthUiEffect>(AuthUiState()) {
 
     init {
-        networkMonitor.isOnline
-            .onEach { isOnline ->
-                setState { copy(isOffline = !isOnline) }
-            }
-            .launchIn(viewModelScope)
+        observeConnectivity(networkMonitor) { offline -> copy(isOffline = offline) }
 
         viewModelScope.launch {
             val initialSession = observeAuthStateUseCase().first()

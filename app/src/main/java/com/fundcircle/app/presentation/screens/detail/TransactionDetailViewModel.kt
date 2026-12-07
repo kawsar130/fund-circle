@@ -16,18 +16,18 @@ import com.fundcircle.app.domain.usecase.ObserveDepositUseCase
 import com.fundcircle.app.domain.usecase.ObserveExpenseUseCase
 import com.fundcircle.app.domain.usecase.VoidTransactionUseCase
 import com.fundcircle.app.presentation.common.BaseViewModel
-import com.fundcircle.app.presentation.navigation.ScreenRoute
 import com.fundcircle.app.presentation.common.toUiText
+import com.fundcircle.app.presentation.navigation.ScreenRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.Locale
+import java.util.TimeZone
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import java.util.Locale
-import java.util.TimeZone
-import javax.inject.Inject
 
 @HiltViewModel
 class TransactionDetailViewModel @Inject constructor(
@@ -44,18 +44,10 @@ class TransactionDetailViewModel @Inject constructor(
     TransactionDetailUiState()
 ) {
 
-    private val navArgs: ScreenRoute.TransactionDetail? = runCatching {
-        savedStateHandle.toRoute<ScreenRoute.TransactionDetail>()
-    }.getOrNull()
-
-    val fundId: String = navArgs?.fundId
-        ?: savedStateHandle.get<String>(KEY_FUND_ID).orEmpty()
-
-    val txId: String = navArgs?.txId
-        ?: savedStateHandle.get<String>(KEY_TX_ID).orEmpty()
-
-    val isExpense: Boolean = navArgs?.isExpense
-        ?: savedStateHandle.get<Boolean>(KEY_IS_EXPENSE) ?: false
+    private val route = savedStateHandle.toRoute<ScreenRoute.TransactionDetail>()
+    val fundId: String = route.fundId
+    val txId: String = route.txId
+    val isExpense: Boolean = route.isExpense
 
     init {
         setState {
@@ -66,7 +58,7 @@ class TransactionDetailViewModel @Inject constructor(
                 now = clock.now()
             )
         }
-        observeNetworkState()
+        observeConnectivity(networkMonitor) { offline -> copy(isOffline = offline) }
         observeMembers()
         observeCircleAndAuth()
         observeTransactionData()
@@ -121,14 +113,6 @@ class TransactionDetailViewModel @Inject constructor(
             else -> deposit?.let { EntryFacts.build(it, members, currency, now, zone, locale) }
         }
         return copy(facts = facts)
-    }
-
-    private fun observeNetworkState() {
-        viewModelScope.launch {
-            networkMonitor.isOnline.collectLatest { isOnline ->
-                setState { copy(isOffline = !isOnline) }
-            }
-        }
     }
 
     private fun observeCircleAndAuth() {
@@ -277,9 +261,4 @@ class TransactionDetailViewModel @Inject constructor(
         }
     }
 
-    companion object {
-        const val KEY_FUND_ID = "fundId"
-        const val KEY_TX_ID = "txId"
-        const val KEY_IS_EXPENSE = "isExpense"
-    }
 }

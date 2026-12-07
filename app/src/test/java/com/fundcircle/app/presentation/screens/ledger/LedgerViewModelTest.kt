@@ -1,5 +1,9 @@
 package com.fundcircle.app.presentation.screens.ledger
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
+import com.fundcircle.app.presentation.navigation.ScreenRoute
+import androidx.navigation.testing.invoke
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
@@ -48,6 +52,8 @@ import java.util.Calendar
 
 /** Activity (spec 6.4): one merged list, chips, filters, search and the export sheet. */
 @OptIn(ExperimentalCoroutinesApi::class)
+/** Robolectric: the ViewModel reads its route with toRoute, which needs a real Bundle. */
+@RunWith(RobolectricTestRunner::class)
 class LedgerViewModelTest {
 
     private val observeDepositsUseCase: ObserveDepositsUseCase = mockk()
@@ -114,7 +120,7 @@ class LedgerViewModelTest {
     }
 
     private fun createViewModel(circleId: String = fundId) = LedgerViewModel(
-        savedStateHandle = SavedStateHandle(mapOf(LedgerViewModel.KEY_FUND_ID to circleId)),
+        savedStateHandle = SavedStateHandle(route = ScreenRoute.TransactionsLedger(fundId = circleId)),
         observeDepositsUseCase = observeDepositsUseCase,
         observeExpensesUseCase = observeExpensesUseCase,
         observeCircleUseCase = observeCircleUseCase,
@@ -420,7 +426,7 @@ class LedgerViewModelTest {
     fun returnedToActivity_refreshesToday() = runTest {
         var time = now
         val vm = LedgerViewModel(
-            SavedStateHandle(mapOf(LedgerViewModel.KEY_FUND_ID to fundId)), observeDepositsUseCase, observeExpensesUseCase,
+            SavedStateHandle(route = ScreenRoute.TransactionsLedger(fundId = fundId)), observeDepositsUseCase, observeExpensesUseCase,
             observeCircleUseCase, observeCircleMembersUseCase, generateMonthlyReportUseCase, generateReportCsvUseCase,
             reportFileManager, networkMonitor, authRepository, Clock { time }
         )
