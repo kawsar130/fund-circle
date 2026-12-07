@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.transaction
+package com.fundcircle.app.presentation.screens.newentry
 
 import app.cash.turbine.test
 import com.fundcircle.app.R
@@ -40,7 +40,7 @@ import org.junit.Before
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class RecordTransactionViewModelTest {
+class NewEntryViewModelTest {
 
     private val observeCircleUseCase: ObserveCircleUseCase = mockk(relaxed = true)
     private val observeCircleMembersUseCase: ObserveCircleMembersUseCase = mockk(relaxed = true)
@@ -92,7 +92,7 @@ class RecordTransactionViewModelTest {
     private val membersFlow = MutableStateFlow(listOf(sampleMember))
     private val userSessionFlow = MutableStateFlow<UserSession?>(sampleUser)
 
-    private lateinit var viewModel: RecordTransactionViewModel
+    private lateinit var viewModel: NewEntryViewModel
 
     @Before
     fun setUp() {
@@ -102,7 +102,7 @@ class RecordTransactionViewModelTest {
         every { observeCircleMembersUseCase(testFundId) } returns membersFlow
         every { authRepository.userSession } returns userSessionFlow
 
-        viewModel = RecordTransactionViewModel(
+        viewModel = NewEntryViewModel(
             observeCircleUseCase = observeCircleUseCase,
             observeCircleMembersUseCase = observeCircleMembersUseCase,
             recordDepositUseCase = recordDepositUseCase,
@@ -110,7 +110,7 @@ class RecordTransactionViewModelTest {
             authRepository = authRepository
         )
         // A sheet is not a route: the screen that opens it passes the circle in.
-        viewModel.onAction(RecordTransactionUiAction.Open(testFundId))
+        viewModel.onAction(NewEntryUiAction.Open(testFundId))
     }
 
     @After
@@ -126,30 +126,30 @@ class RecordTransactionViewModelTest {
         assertThat(state.currency).isEqualTo(Currency.BDT)
         assertThat(state.members).containsExactly(sampleMember)
         assertThat(state.selectedMember).isEqualTo(sampleMember)
-        assertThat(state.mode).isEqualTo(RecordTransactionMode.DEPOSIT)
+        assertThat(state.mode).isEqualTo(NewEntryMode.DEPOSIT)
     }
 
     @Test
     fun updateAmount_restrictsToDigitsOnly_rejectingDecimalsAndSymbols() = runTest {
-        viewModel.onAction(RecordTransactionUiAction.UpdateAmount("100.50"))
+        viewModel.onAction(NewEntryUiAction.UpdateAmount("100.50"))
         assertThat(viewModel.uiState.value.amountInput).isEqualTo("100")
 
-        viewModel.onAction(RecordTransactionUiAction.UpdateAmount("abc75000xyz"))
+        viewModel.onAction(NewEntryUiAction.UpdateAmount("abc75000xyz"))
         assertThat(viewModel.uiState.value.amountInput).isEqualTo("75000")
     }
 
     @Test
     fun updateDate_future_setsNoErrorUntilSave() = runTest {
         advanceUntilIdle()
-        viewModel.onAction(RecordTransactionUiAction.UpdateAmount("500"))
-        viewModel.onAction(RecordTransactionUiAction.UpdateDate(System.currentTimeMillis() + 86_400_000L))
+        viewModel.onAction(NewEntryUiAction.UpdateAmount("500"))
+        viewModel.onAction(NewEntryUiAction.UpdateDate(System.currentTimeMillis() + 86_400_000L))
         assertThat(viewModel.uiState.value.dateError).isNull()
 
-        viewModel.onAction(RecordTransactionUiAction.Submit)
+        viewModel.onAction(NewEntryUiAction.Submit)
         assertThat(viewModel.uiState.value.dateError)
             .isEqualTo(UiText.StringResource(R.string.new_entry_error_future_date))
 
-        viewModel.onAction(RecordTransactionUiAction.UpdateDate(System.currentTimeMillis() - 100_000L))
+        viewModel.onAction(NewEntryUiAction.UpdateDate(System.currentTimeMillis() - 100_000L))
         assertThat(viewModel.uiState.value.dateError).isNull()
     }
 
@@ -157,15 +157,15 @@ class RecordTransactionViewModelTest {
     fun selectMode_keepsAmountDateAndText_clearsErrors() = runTest {
         advanceUntilIdle()
         val yesterday = System.currentTimeMillis() - 86_400_000L
-        viewModel.onAction(RecordTransactionUiAction.SelectMode(RecordTransactionMode.EXPENSE))
-        viewModel.onAction(RecordTransactionUiAction.UpdateAmount("5000"))
-        viewModel.onAction(RecordTransactionUiAction.UpdateDate(yesterday))
-        viewModel.onAction(RecordTransactionUiAction.UpdateDescription("ab"))
-        viewModel.onAction(RecordTransactionUiAction.Submit)
+        viewModel.onAction(NewEntryUiAction.SelectMode(NewEntryMode.EXPENSE))
+        viewModel.onAction(NewEntryUiAction.UpdateAmount("5000"))
+        viewModel.onAction(NewEntryUiAction.UpdateDate(yesterday))
+        viewModel.onAction(NewEntryUiAction.UpdateDescription("ab"))
+        viewModel.onAction(NewEntryUiAction.Submit)
         assertThat(viewModel.uiState.value.descriptionError).isNotNull()
 
-        viewModel.onAction(RecordTransactionUiAction.SelectMode(RecordTransactionMode.DEPOSIT))
-        viewModel.onAction(RecordTransactionUiAction.SelectMode(RecordTransactionMode.EXPENSE))
+        viewModel.onAction(NewEntryUiAction.SelectMode(NewEntryMode.DEPOSIT))
+        viewModel.onAction(NewEntryUiAction.SelectMode(NewEntryMode.EXPENSE))
 
         val state = viewModel.uiState.value
         assertThat(state.amountInput).isEqualTo("5000")
@@ -179,14 +179,14 @@ class RecordTransactionViewModelTest {
     fun submit_emptyAmount_showsAmountError() = runTest {
         advanceUntilIdle()
 
-        viewModel.onAction(RecordTransactionUiAction.UpdateAmount(""))
-        viewModel.onAction(RecordTransactionUiAction.Submit)
+        viewModel.onAction(NewEntryUiAction.UpdateAmount(""))
+        viewModel.onAction(NewEntryUiAction.Submit)
 
         assertThat(viewModel.uiState.value.amountError)
             .isEqualTo(UiText.StringResource(R.string.new_entry_error_amount))
 
-        viewModel.onAction(RecordTransactionUiAction.UpdateAmount("0"))
-        viewModel.onAction(RecordTransactionUiAction.Submit)
+        viewModel.onAction(NewEntryUiAction.UpdateAmount("0"))
+        viewModel.onAction(NewEntryUiAction.Submit)
 
         assertThat(viewModel.uiState.value.amountError)
             .isEqualTo(UiText.StringResource(R.string.new_entry_error_amount))
@@ -200,18 +200,18 @@ class RecordTransactionViewModelTest {
         coEvery { recordDepositUseCase(any(), any()) } returns Result.success(WriteStatus.SYNCED)
 
         viewModel.uiEffect.test {
-            viewModel.onAction(RecordTransactionUiAction.UpdateAmount("50000"))
-            viewModel.onAction(RecordTransactionUiAction.SelectMember(sampleMember))
-            viewModel.onAction(RecordTransactionUiAction.SelectPaymentMethod(PaymentMethod.BANK_TRANSFER))
-            viewModel.onAction(RecordTransactionUiAction.UpdateNote("Tranche 1"))
-            viewModel.onAction(RecordTransactionUiAction.Submit)
+            viewModel.onAction(NewEntryUiAction.UpdateAmount("50000"))
+            viewModel.onAction(NewEntryUiAction.SelectMember(sampleMember))
+            viewModel.onAction(NewEntryUiAction.SelectPaymentMethod(PaymentMethod.BANK_TRANSFER))
+            viewModel.onAction(NewEntryUiAction.UpdateNote("Tranche 1"))
+            viewModel.onAction(NewEntryUiAction.Submit)
             advanceUntilIdle()
 
             val snackbarEffect = awaitItem()
-            assertThat(snackbarEffect).isInstanceOf(RecordTransactionUiEffect.ShowSnackbar::class.java)
+            assertThat(snackbarEffect).isInstanceOf(NewEntryUiEffect.ShowSnackbar::class.java)
 
             val savedEffect = awaitItem()
-            assertThat(savedEffect).isEqualTo(RecordTransactionUiEffect.TransactionSaved)
+            assertThat(savedEffect).isEqualTo(NewEntryUiEffect.TransactionSaved)
         }
 
         assertThat(viewModel.uiState.value.isSubmitting).isFalse()
@@ -221,10 +221,10 @@ class RecordTransactionViewModelTest {
     fun submit_shortWhatFor_showsWhatForError() = runTest {
         advanceUntilIdle()
 
-        viewModel.onAction(RecordTransactionUiAction.SelectMode(RecordTransactionMode.EXPENSE))
-        viewModel.onAction(RecordTransactionUiAction.UpdateAmount("12000"))
-        viewModel.onAction(RecordTransactionUiAction.UpdateDescription("ab")) // 2 chars
-        viewModel.onAction(RecordTransactionUiAction.Submit)
+        viewModel.onAction(NewEntryUiAction.SelectMode(NewEntryMode.EXPENSE))
+        viewModel.onAction(NewEntryUiAction.UpdateAmount("12000"))
+        viewModel.onAction(NewEntryUiAction.UpdateDescription("ab")) // 2 chars
+        viewModel.onAction(NewEntryUiAction.Submit)
 
         assertThat(viewModel.uiState.value.descriptionError)
             .isEqualTo(UiText.StringResource(R.string.new_entry_error_what_for_short))
@@ -238,20 +238,20 @@ class RecordTransactionViewModelTest {
         coEvery { recordExpenseUseCase(any(), any()) } returns Result.success(WriteStatus.SYNCED)
 
         viewModel.uiEffect.test {
-            viewModel.onAction(RecordTransactionUiAction.SelectMode(RecordTransactionMode.EXPENSE))
-            viewModel.onAction(RecordTransactionUiAction.UpdateAmount("25000"))
-            viewModel.onAction(RecordTransactionUiAction.SelectCategory(ExpenseCategory.OFFICE_AND_ADMINISTRATION))
-            viewModel.onAction(RecordTransactionUiAction.UpdateDescription("Office printing papers"))
-            viewModel.onAction(RecordTransactionUiAction.UpdatePaidBy("Apex Paper Mills"))
-            viewModel.onAction(RecordTransactionUiAction.SelectPaymentMethod(PaymentMethod.CASH))
-            viewModel.onAction(RecordTransactionUiAction.Submit)
+            viewModel.onAction(NewEntryUiAction.SelectMode(NewEntryMode.EXPENSE))
+            viewModel.onAction(NewEntryUiAction.UpdateAmount("25000"))
+            viewModel.onAction(NewEntryUiAction.SelectCategory(ExpenseCategory.OFFICE_AND_ADMINISTRATION))
+            viewModel.onAction(NewEntryUiAction.UpdateDescription("Office printing papers"))
+            viewModel.onAction(NewEntryUiAction.UpdatePaidBy("Apex Paper Mills"))
+            viewModel.onAction(NewEntryUiAction.SelectPaymentMethod(PaymentMethod.CASH))
+            viewModel.onAction(NewEntryUiAction.Submit)
             advanceUntilIdle()
 
             val snackbarEffect = awaitItem()
-            assertThat(snackbarEffect).isInstanceOf(RecordTransactionUiEffect.ShowSnackbar::class.java)
+            assertThat(snackbarEffect).isInstanceOf(NewEntryUiEffect.ShowSnackbar::class.java)
 
             val savedEffect = awaitItem()
-            assertThat(savedEffect).isEqualTo(RecordTransactionUiEffect.TransactionSaved)
+            assertThat(savedEffect).isEqualTo(NewEntryUiEffect.TransactionSaved)
         }
 
         assertThat(viewModel.uiState.value.isSubmitting).isFalse()
@@ -260,9 +260,9 @@ class RecordTransactionViewModelTest {
     @Test
     fun dismiss_emitsDismissSheetEffect() = runTest {
         viewModel.uiEffect.test {
-            viewModel.onAction(RecordTransactionUiAction.Dismiss)
+            viewModel.onAction(NewEntryUiAction.Dismiss)
             val effect = awaitItem()
-            assertThat(effect).isEqualTo(RecordTransactionUiEffect.DismissSheet)
+            assertThat(effect).isEqualTo(NewEntryUiEffect.DismissSheet)
         }
     }
 
@@ -275,7 +275,7 @@ class RecordTransactionViewModelTest {
         every { observeCircleUseCase(newFundId) } returns MutableStateFlow(newCircle)
         every { observeCircleMembersUseCase(newFundId) } returns MutableStateFlow(listOf(newMember))
 
-        viewModel.onAction(RecordTransactionUiAction.Open(newFundId))
+        viewModel.onAction(NewEntryUiAction.Open(newFundId))
         advanceUntilIdle()
 
         assertThat(viewModel.fundId).isEqualTo(newFundId)
@@ -293,8 +293,8 @@ class RecordTransactionViewModelTest {
 
         assertThat(viewModel.uiState.value.isCircleLocked).isTrue()
 
-        viewModel.onAction(RecordTransactionUiAction.UpdateAmount("50000"))
-        viewModel.onAction(RecordTransactionUiAction.Submit)
+        viewModel.onAction(NewEntryUiAction.UpdateAmount("50000"))
+        viewModel.onAction(NewEntryUiAction.Submit)
         advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.generalError)
@@ -305,23 +305,23 @@ class RecordTransactionViewModelTest {
     fun open_withExpenseModeOnSameFund_switchesModeAndResetsTransientFields() = runTest {
         advanceUntilIdle()
 
-        viewModel.onAction(RecordTransactionUiAction.UpdateAmount("5000"))
-        viewModel.onAction(RecordTransactionUiAction.UpdateNote("Previous note"))
-        viewModel.onAction(RecordTransactionUiAction.UpdateDescription("ab"))
-        viewModel.onAction(RecordTransactionUiAction.SelectMode(RecordTransactionMode.EXPENSE))
-        viewModel.onAction(RecordTransactionUiAction.Submit) // triggers descriptionError
+        viewModel.onAction(NewEntryUiAction.UpdateAmount("5000"))
+        viewModel.onAction(NewEntryUiAction.UpdateNote("Previous note"))
+        viewModel.onAction(NewEntryUiAction.UpdateDescription("ab"))
+        viewModel.onAction(NewEntryUiAction.SelectMode(NewEntryMode.EXPENSE))
+        viewModel.onAction(NewEntryUiAction.Submit) // triggers descriptionError
 
         viewModel.onAction(
-            RecordTransactionUiAction.Open(
+            NewEntryUiAction.Open(
                 fundId = testFundId,
-                initialMode = RecordTransactionMode.EXPENSE
+                initialMode = NewEntryMode.EXPENSE
             )
         )
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
         assertThat(viewModel.fundId).isEqualTo(testFundId)
-        assertThat(state.mode).isEqualTo(RecordTransactionMode.EXPENSE)
+        assertThat(state.mode).isEqualTo(NewEntryMode.EXPENSE)
         assertThat(state.amountInput).isEmpty()
         assertThat(state.note).isEmpty()
         assertThat(state.description).isEmpty()
@@ -333,12 +333,12 @@ class RecordTransactionViewModelTest {
     @Test
     fun open_againWithSameSessionKey_afterRotation_keepsFormInput() = runTest {
         advanceUntilIdle()
-        viewModel.onAction(RecordTransactionUiAction.Open(testFundId, sessionKey = "sheet-1"))
-        viewModel.onAction(RecordTransactionUiAction.UpdateAmount("7500"))
-        viewModel.onAction(RecordTransactionUiAction.UpdateNote("Half of March"))
+        viewModel.onAction(NewEntryUiAction.Open(testFundId, sessionKey = "sheet-1"))
+        viewModel.onAction(NewEntryUiAction.UpdateAmount("7500"))
+        viewModel.onAction(NewEntryUiAction.UpdateNote("Half of March"))
 
         // Activity recreation re-runs the sheet's LaunchedEffect with the saved key.
-        viewModel.onAction(RecordTransactionUiAction.Open(testFundId, sessionKey = "sheet-1"))
+        viewModel.onAction(NewEntryUiAction.Open(testFundId, sessionKey = "sheet-1"))
         advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.amountInput).isEqualTo("7500")
@@ -350,13 +350,13 @@ class RecordTransactionViewModelTest {
         val secondMember = sampleMember.copy(memberDocId = "mem-2", memberCode = "FC-002", name = "Second")
         membersFlow.value = listOf(sampleMember, secondMember)
         advanceUntilIdle()
-        viewModel.onAction(RecordTransactionUiAction.Open(testFundId, sessionKey = "sheet-1"))
-        viewModel.onAction(RecordTransactionUiAction.UpdateAmount("7500"))
-        viewModel.onAction(RecordTransactionUiAction.SelectMember(secondMember))
-        viewModel.onAction(RecordTransactionUiAction.SelectPaymentMethod(PaymentMethod.BANK_TRANSFER))
-        viewModel.onAction(RecordTransactionUiAction.SelectCategory(ExpenseCategory.TRAVEL_AND_TRANSPORTATION))
+        viewModel.onAction(NewEntryUiAction.Open(testFundId, sessionKey = "sheet-1"))
+        viewModel.onAction(NewEntryUiAction.UpdateAmount("7500"))
+        viewModel.onAction(NewEntryUiAction.SelectMember(secondMember))
+        viewModel.onAction(NewEntryUiAction.SelectPaymentMethod(PaymentMethod.BANK_TRANSFER))
+        viewModel.onAction(NewEntryUiAction.SelectCategory(ExpenseCategory.TRAVEL_AND_TRANSPORTATION))
 
-        viewModel.onAction(RecordTransactionUiAction.Open(testFundId, sessionKey = "sheet-2"))
+        viewModel.onAction(NewEntryUiAction.Open(testFundId, sessionKey = "sheet-2"))
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -371,9 +371,9 @@ class RecordTransactionViewModelTest {
         advanceUntilIdle()
         coEvery { recordDepositUseCase(any(), any(), any()) } returns Result.success(WriteStatus.SYNCED)
 
-        viewModel.onAction(RecordTransactionUiAction.UpdateAmount("50000"))
-        viewModel.onAction(RecordTransactionUiAction.Submit)
-        viewModel.onAction(RecordTransactionUiAction.Submit)
+        viewModel.onAction(NewEntryUiAction.UpdateAmount("50000"))
+        viewModel.onAction(NewEntryUiAction.Submit)
+        viewModel.onAction(NewEntryUiAction.Submit)
         advanceUntilIdle()
 
         coVerify(exactly = 1) { recordDepositUseCase(any(), any(), any()) }
@@ -385,10 +385,10 @@ class RecordTransactionViewModelTest {
         val gate = CompletableDeferred<Result<WriteStatus>>()
         coEvery { recordDepositUseCase(any(), any(), any()) } coAnswers { gate.await() }
 
-        viewModel.onAction(RecordTransactionUiAction.UpdateAmount("50000"))
-        viewModel.onAction(RecordTransactionUiAction.Submit)
+        viewModel.onAction(NewEntryUiAction.UpdateAmount("50000"))
+        viewModel.onAction(NewEntryUiAction.Submit)
         advanceUntilIdle()
-        viewModel.onAction(RecordTransactionUiAction.Open(testFundId, sessionKey = "sheet-9"))
+        viewModel.onAction(NewEntryUiAction.Open(testFundId, sessionKey = "sheet-9"))
 
         assertThat(viewModel.uiState.value.isSubmitting).isTrue()
         gate.complete(Result.success(WriteStatus.SYNCED))
@@ -401,8 +401,8 @@ class RecordTransactionViewModelTest {
         val saved = slot<Deposit>()
         coEvery { recordDepositUseCase(any(), capture(saved), any()) } returns Result.success(WriteStatus.SYNCED)
 
-        viewModel.onAction(RecordTransactionUiAction.UpdateAmount("500"))
-        viewModel.onAction(RecordTransactionUiAction.Submit)
+        viewModel.onAction(NewEntryUiAction.UpdateAmount("500"))
+        viewModel.onAction(NewEntryUiAction.Submit)
         advanceUntilIdle()
 
         assertThat(saved.captured.memberName).isEqualTo("Rahim Uddin")
@@ -413,11 +413,11 @@ class RecordTransactionViewModelTest {
         advanceUntilIdle()
         coEvery { recordDepositUseCase(any(), any(), any()) } returns Result.success(WriteStatus.SYNCED)
         viewModel.uiEffect.test {
-            viewModel.onAction(RecordTransactionUiAction.UpdateAmount("500"))
-            viewModel.onAction(RecordTransactionUiAction.Submit)
+            viewModel.onAction(NewEntryUiAction.UpdateAmount("500"))
+            viewModel.onAction(NewEntryUiAction.Submit)
             advanceUntilIdle()
             assertThat(awaitItem()).isEqualTo(
-                RecordTransactionUiEffect.ShowSnackbar(UiText.StringResource(R.string.new_entry_saved_deposit))
+                NewEntryUiEffect.ShowSnackbar(UiText.StringResource(R.string.new_entry_saved_deposit))
             )
             cancelAndIgnoreRemainingEvents()
         }
@@ -428,11 +428,11 @@ class RecordTransactionViewModelTest {
         advanceUntilIdle()
         coEvery { recordDepositUseCase(any(), any(), any()) } returns Result.success(WriteStatus.PENDING_SYNC)
         viewModel.uiEffect.test {
-            viewModel.onAction(RecordTransactionUiAction.UpdateAmount("500"))
-            viewModel.onAction(RecordTransactionUiAction.Submit)
+            viewModel.onAction(NewEntryUiAction.UpdateAmount("500"))
+            viewModel.onAction(NewEntryUiAction.Submit)
             advanceUntilIdle()
             assertThat(awaitItem()).isEqualTo(
-                RecordTransactionUiEffect.ShowSnackbar(UiText.StringResource(R.string.new_entry_saved_pending))
+                NewEntryUiEffect.ShowSnackbar(UiText.StringResource(R.string.new_entry_saved_pending))
             )
             cancelAndIgnoreRemainingEvents()
         }
@@ -443,8 +443,8 @@ class RecordTransactionViewModelTest {
         advanceUntilIdle()
         coEvery { recordDepositUseCase(any(), any(), any()) } returns Result.failure(FundCircleError.Network.Timeout)
 
-        viewModel.onAction(RecordTransactionUiAction.UpdateAmount("500"))
-        viewModel.onAction(RecordTransactionUiAction.Submit)
+        viewModel.onAction(NewEntryUiAction.UpdateAmount("500"))
+        viewModel.onAction(NewEntryUiAction.Submit)
         advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.generalError).isEqualTo(UiText.StringResource(R.string.error_save_failed))
@@ -455,8 +455,8 @@ class RecordTransactionViewModelTest {
         advanceUntilIdle()
         coEvery { recordDepositUseCase(any(), any(), any()) } returns Result.failure(RuntimeException("boom"))
 
-        viewModel.onAction(RecordTransactionUiAction.UpdateAmount("500"))
-        viewModel.onAction(RecordTransactionUiAction.Submit)
+        viewModel.onAction(NewEntryUiAction.UpdateAmount("500"))
+        viewModel.onAction(NewEntryUiAction.Submit)
         advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.generalError).isEqualTo(UiText.StringResource(R.string.error_save_failed))
@@ -467,14 +467,14 @@ class RecordTransactionViewModelTest {
         advanceUntilIdle()
         val fullText = "a".repeat(NewEntry.MAX_TEXT - 1) + "z"
         val fullPaidBy = "a".repeat(NewEntry.MAX_PAID_BY - 1) + "z"
-        viewModel.onAction(RecordTransactionUiAction.UpdateNote(fullText))
-        viewModel.onAction(RecordTransactionUiAction.UpdateDescription(fullText))
-        viewModel.onAction(RecordTransactionUiAction.UpdatePaidBy(fullPaidBy))
+        viewModel.onAction(NewEntryUiAction.UpdateNote(fullText))
+        viewModel.onAction(NewEntryUiAction.UpdateDescription(fullText))
+        viewModel.onAction(NewEntryUiAction.UpdatePaidBy(fullPaidBy))
 
         // A keystroke in the middle of each full field.
-        viewModel.onAction(RecordTransactionUiAction.UpdateNote("X$fullText"))
-        viewModel.onAction(RecordTransactionUiAction.UpdateDescription("X$fullText"))
-        viewModel.onAction(RecordTransactionUiAction.UpdatePaidBy("X$fullPaidBy"))
+        viewModel.onAction(NewEntryUiAction.UpdateNote("X$fullText"))
+        viewModel.onAction(NewEntryUiAction.UpdateDescription("X$fullText"))
+        viewModel.onAction(NewEntryUiAction.UpdatePaidBy("X$fullPaidBy"))
 
         val state = viewModel.uiState.value
         assertThat(state.note).isEqualTo(fullText)
@@ -488,8 +488,8 @@ class RecordTransactionViewModelTest {
         // Saved while this device still thought the circle was open; the server refused it.
         coEvery { recordDepositUseCase(any(), any(), any()) } returns Result.failure(FundCircleError.Business.CircleLocked)
         coEvery { recordDepositUseCase(any(), any()) } returns Result.failure(FundCircleError.Business.CircleLocked)
-        viewModel.onAction(RecordTransactionUiAction.UpdateAmount("500"))
-        viewModel.onAction(RecordTransactionUiAction.Submit)
+        viewModel.onAction(NewEntryUiAction.UpdateAmount("500"))
+        viewModel.onAction(NewEntryUiAction.Submit)
         advanceUntilIdle()
         assertThat(viewModel.uiState.value.generalError).isEqualTo(UiText.StringResource(R.string.common_locked))
 
@@ -510,8 +510,8 @@ class RecordTransactionViewModelTest {
         advanceUntilIdle()
         coEvery { recordDepositUseCase(any(), any(), any()) } returns Result.failure(RuntimeException("boom"))
         coEvery { recordDepositUseCase(any(), any()) } returns Result.failure(RuntimeException("boom"))
-        viewModel.onAction(RecordTransactionUiAction.UpdateAmount("500"))
-        viewModel.onAction(RecordTransactionUiAction.Submit)
+        viewModel.onAction(NewEntryUiAction.UpdateAmount("500"))
+        viewModel.onAction(NewEntryUiAction.Submit)
         advanceUntilIdle()
         val other = viewModel.uiState.value.generalError
         assertThat(other).isNotNull()
@@ -529,8 +529,8 @@ class RecordTransactionViewModelTest {
         val answer = CompletableDeferred<Result<WriteStatus>>()
         coEvery { recordDepositUseCase(any(), any(), any()) } coAnswers { answer.await() }
         coEvery { recordDepositUseCase(any(), any()) } coAnswers { answer.await() }
-        viewModel.onAction(RecordTransactionUiAction.UpdateAmount("500"))
-        viewModel.onAction(RecordTransactionUiAction.Submit)
+        viewModel.onAction(NewEntryUiAction.UpdateAmount("500"))
+        viewModel.onAction(NewEntryUiAction.Submit)
         advanceUntilIdle()
 
         circleFlow.value = sampleCircle.copy(isLocked = true)

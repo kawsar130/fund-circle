@@ -230,9 +230,9 @@ class ArchitectureTest {
             // Composables have no injected clock. These read the time only for date-picker bounds
             // and the "Today" label; ViewModels and use cases pass Clock's time instead.
             "core/common/DateUtils.kt",
-            "presentation/screens/transaction/RecordTransactionSheet.kt",
+            "presentation/screens/newentry/NewEntrySheet.kt",
             // A UI-state default for previews and tests; the ViewModel sets the date from Clock on open.
-            "presentation/screens/transaction/RecordTransactionContract.kt",
+            "presentation/screens/newentry/NewEntryContract.kt",
         ),
     )
 

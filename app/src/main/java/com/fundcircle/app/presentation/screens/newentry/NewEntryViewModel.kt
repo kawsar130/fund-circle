@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.transaction
+package com.fundcircle.app.presentation.screens.newentry
 
 import androidx.lifecycle.viewModelScope
 import com.fundcircle.app.R
@@ -28,18 +28,18 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 
 @HiltViewModel
-class RecordTransactionViewModel @Inject constructor(
+class NewEntryViewModel @Inject constructor(
     private val observeCircleUseCase: ObserveCircleUseCase,
     private val observeCircleMembersUseCase: ObserveCircleMembersUseCase,
     private val recordDepositUseCase: RecordDepositUseCase,
     private val recordExpenseUseCase: RecordExpenseUseCase,
     private val authRepository: AuthRepository,
     private val clock: Clock = Clock.SYSTEM
-) : BaseViewModel<RecordTransactionUiState, RecordTransactionUiAction, RecordTransactionUiEffect>(
-    RecordTransactionUiState()
+) : BaseViewModel<NewEntryUiState, NewEntryUiAction, NewEntryUiEffect>(
+    NewEntryUiState()
 ) {
 
-    /** A sheet is not a route: the screen that opens it passes the circle in [RecordTransactionUiAction.Open]. */
+    /** A sheet is not a route: the screen that opens it passes the circle in [NewEntryUiAction.Open]. */
     var fundId: String = ""
         private set
 
@@ -90,9 +90,9 @@ class RecordTransactionViewModel @Inject constructor(
         }
     }
 
-    override fun onAction(action: RecordTransactionUiAction) {
+    override fun onAction(action: NewEntryUiAction) {
         when (action) {
-            is RecordTransactionUiAction.Open -> {
+            is NewEntryUiAction.Open -> {
                 val isNewFund = action.fundId.isNotBlank() && action.fundId != fundId
                 if (isNewFund) {
                     fundId = action.fundId
@@ -101,7 +101,7 @@ class RecordTransactionViewModel @Inject constructor(
                 lastSessionKey = action.sessionKey
                 // Keep input across rotation, and never reset under an in-flight save.
                 if (!isSameSheet && !uiState.value.isSubmitting) {
-                    val defaults = RecordTransactionUiState()
+                    val defaults = NewEntryUiState()
                     setState {
                         copy(
                             mode = action.initialMode,
@@ -125,7 +125,7 @@ class RecordTransactionViewModel @Inject constructor(
                     loadCircleAndMembers()
                 }
             }
-            is RecordTransactionUiAction.SelectMode -> {
+            is NewEntryUiAction.SelectMode -> {
                 setState {
                     copy(
                         mode = action.mode,
@@ -137,7 +137,7 @@ class RecordTransactionViewModel @Inject constructor(
                     )
                 }
             }
-            is RecordTransactionUiAction.UpdateAmount -> {
+            is NewEntryUiAction.UpdateAmount -> {
                 // Invariant 1: whole digits only, the same rule the amount field applies.
                 setState {
                     copy(
@@ -146,14 +146,14 @@ class RecordTransactionViewModel @Inject constructor(
                     )
                 }
             }
-            is RecordTransactionUiAction.UpdateDate -> {
+            is NewEntryUiAction.UpdateDate -> {
                 // A future date is caught on save (spec 6.7: no message before a save attempt).
                 setState { copy(dateEpochMs = action.epochMs, dateError = null) }
             }
-            is RecordTransactionUiAction.SelectPaymentMethod -> {
+            is NewEntryUiAction.SelectPaymentMethod -> {
                 setState { copy(paymentMethod = action.method) }
             }
-            is RecordTransactionUiAction.SelectMember -> {
+            is NewEntryUiAction.SelectMember -> {
                 setState {
                     copy(
                         selectedMember = action.member,
@@ -161,14 +161,14 @@ class RecordTransactionViewModel @Inject constructor(
                     )
                 }
             }
-            is RecordTransactionUiAction.UpdateNote -> {
+            is NewEntryUiAction.UpdateNote -> {
                 val limited = limitedEdit(uiState.value.note, action.note, NewEntry.MAX_TEXT)
                 setState { copy(note = limited) }
             }
-            is RecordTransactionUiAction.SelectCategory -> {
+            is NewEntryUiAction.SelectCategory -> {
                 setState { copy(category = action.category) }
             }
-            is RecordTransactionUiAction.UpdateDescription -> {
+            is NewEntryUiAction.UpdateDescription -> {
                 val limited = limitedEdit(uiState.value.description, action.description, NewEntry.MAX_TEXT)
                 setState {
                     copy(
@@ -177,18 +177,18 @@ class RecordTransactionViewModel @Inject constructor(
                     )
                 }
             }
-            is RecordTransactionUiAction.UpdatePaidBy -> {
+            is NewEntryUiAction.UpdatePaidBy -> {
                 val limited = limitedEdit(uiState.value.paidBy, action.paidBy, NewEntry.MAX_PAID_BY)
                 setState { copy(paidBy = limited) }
             }
-            is RecordTransactionUiAction.Submit -> {
+            is NewEntryUiAction.Submit -> {
                 handleSubmit()
             }
-            is RecordTransactionUiAction.DismissError -> {
+            is NewEntryUiAction.DismissError -> {
                 setState { copy(generalError = null) }
             }
-            is RecordTransactionUiAction.Dismiss -> {
-                sendEffect(RecordTransactionUiEffect.DismissSheet)
+            is NewEntryUiAction.Dismiss -> {
+                sendEffect(NewEntryUiEffect.DismissSheet)
             }
         }
     }
@@ -225,13 +225,13 @@ class RecordTransactionViewModel @Inject constructor(
         }
 
         when (currentState.mode) {
-            RecordTransactionMode.DEPOSIT -> {
+            NewEntryMode.DEPOSIT -> {
                 if (currentState.selectedMember == null) {
                     memberErr = UiText.StringResource(R.string.new_entry_error_member)
                     hasError = true
                 }
             }
-            RecordTransactionMode.EXPENSE -> {
+            NewEntryMode.EXPENSE -> {
                 val trimmedDesc = currentState.description.trim()
                 if (trimmedDesc.length < 3) {
                     descErr = UiText.StringResource(R.string.new_entry_error_what_for_short)
@@ -263,7 +263,7 @@ class RecordTransactionViewModel @Inject constructor(
             val session = authRepository.userSession.firstOrNull()
 
             when (currentState.mode) {
-                RecordTransactionMode.DEPOSIT -> {
+                NewEntryMode.DEPOSIT -> {
                     val member = checkNotNull(currentState.selectedMember)
                     // The plain name: the member number lives on the member, not in the name.
                     val memberDisplayName = member.name.trim().ifBlank { member.email }
@@ -282,13 +282,13 @@ class RecordTransactionViewModel @Inject constructor(
                     recordDepositUseCase(fundId, deposit).fold(
                         onSuccess = { status ->
                             setState { copy(isSubmitting = false) }
-                            sendEffect(RecordTransactionUiEffect.ShowSnackbar(savedMessage(status, R.string.new_entry_saved_deposit)))
-                            sendEffect(RecordTransactionUiEffect.TransactionSaved)
+                            sendEffect(NewEntryUiEffect.ShowSnackbar(savedMessage(status, R.string.new_entry_saved_deposit)))
+                            sendEffect(NewEntryUiEffect.TransactionSaved)
                         },
                         onFailure = { error -> setState { copy(isSubmitting = false, generalError = saveError(error)) } }
                     )
                 }
-                RecordTransactionMode.EXPENSE -> {
+                NewEntryMode.EXPENSE -> {
                     val trimmedDesc = currentState.description.trim()
                     val expense = Expense(
                         id = UUID.randomUUID().toString(),
@@ -306,8 +306,8 @@ class RecordTransactionViewModel @Inject constructor(
                     recordExpenseUseCase(fundId, expense).fold(
                         onSuccess = { status ->
                             setState { copy(isSubmitting = false) }
-                            sendEffect(RecordTransactionUiEffect.ShowSnackbar(savedMessage(status, R.string.new_entry_saved_expense)))
-                            sendEffect(RecordTransactionUiEffect.TransactionSaved)
+                            sendEffect(NewEntryUiEffect.ShowSnackbar(savedMessage(status, R.string.new_entry_saved_expense)))
+                            sendEffect(NewEntryUiEffect.TransactionSaved)
                         },
                         onFailure = { error -> setState { copy(isSubmitting = false, generalError = saveError(error)) } }
                     )
@@ -322,7 +322,7 @@ class RecordTransactionViewModel @Inject constructor(
     }
 
     /** Why a save failed; nothing when it was refused as locked and the locked line already says so. */
-    private fun RecordTransactionUiState.saveError(error: Throwable): UiText? =
+    private fun NewEntryUiState.saveError(error: Throwable): UiText? =
         if (error is FundCircleError.Business.CircleLocked && isCircleLocked) null else mapErrorToUiText(error)
 
     private fun mapErrorToUiText(error: Throwable): UiText = when (error) {

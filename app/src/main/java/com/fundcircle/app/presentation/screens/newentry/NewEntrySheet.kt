@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.transaction
+package com.fundcircle.app.presentation.screens.newentry
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
@@ -91,7 +91,7 @@ internal object NewEntry {
     const val MAX_PAID_BY = 100
 
     /** The sheet stays while an entry is being saved, so the save is never cut short or hidden. */
-    fun canDismiss(state: RecordTransactionUiState): Boolean = !state.isSubmitting
+    fun canDismiss(state: NewEntryUiState): Boolean = !state.isSubmitting
 
     enum class HideRequest { BackToForm, Close, Stay }
 
@@ -114,13 +114,13 @@ internal object NewEntry {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RecordTransactionSheet(
+fun NewEntrySheet(
     fundId: String,
     onDismiss: () -> Unit,
     onSaved: (UiText) -> Unit,
     modifier: Modifier = Modifier,
-    initialMode: RecordTransactionMode = RecordTransactionMode.DEPOSIT,
-    viewModel: RecordTransactionViewModel = hiltViewModel()
+    initialMode: NewEntryMode = NewEntryMode.DEPOSIT,
+    viewModel: NewEntryViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val canDismiss by rememberUpdatedState(NewEntry.canDismiss(state))
@@ -132,14 +132,14 @@ fun RecordTransactionSheet(
     val sheetSessionKey = rememberSaveable { UUID.randomUUID().toString() }
     LaunchedEffect(fundId, initialMode) {
         if (fundId.isNotBlank()) {
-            viewModel.onAction(RecordTransactionUiAction.Open(fundId, initialMode, sheetSessionKey))
+            viewModel.onAction(NewEntryUiAction.Open(fundId, initialMode, sheetSessionKey))
         }
     }
     CollectEffects(viewModel.uiEffect) { effect ->
         when (effect) {
-            is RecordTransactionUiEffect.ShowSnackbar -> onSaved(effect.message)
-            RecordTransactionUiEffect.TransactionSaved -> onDismiss()
-            RecordTransactionUiEffect.DismissSheet -> onDismiss()
+            is NewEntryUiEffect.ShowSnackbar -> onSaved(effect.message)
+            NewEntryUiEffect.TransactionSaved -> onDismiss()
+            NewEntryUiEffect.DismissSheet -> onDismiss()
         }
     }
 
@@ -185,10 +185,10 @@ fun RecordTransactionSheet(
 
 @Composable
 internal fun NewEntryContent(
-    state: RecordTransactionUiState,
+    state: NewEntryUiState,
     page: NewEntryPage,
     onPage: (NewEntryPage) -> Unit,
-    onAction: (RecordTransactionUiAction) -> Unit,
+    onAction: (NewEntryUiAction) -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
     focusAmount: Boolean = false,
@@ -223,7 +223,7 @@ internal fun NewEntryContent(
                 // Two members can share a name; the email tells them apart.
                 detail = { it.email },
                 selected = state.selectedMember,
-                onChoose = { onAction(RecordTransactionUiAction.SelectMember(it)) },
+                onChoose = { onAction(NewEntryUiAction.SelectMember(it)) },
                 onBack = { onPage(NewEntryPage.FORM) }
             )
             NewEntryPage.METHOD -> ChoicePage(
@@ -231,7 +231,7 @@ internal fun NewEntryContent(
                 choices = PaymentMethod.entries,
                 label = { it.asUiText().asString() },
                 selected = state.paymentMethod,
-                onChoose = { onAction(RecordTransactionUiAction.SelectPaymentMethod(it)) },
+                onChoose = { onAction(NewEntryUiAction.SelectPaymentMethod(it)) },
                 onBack = { onPage(NewEntryPage.FORM) }
             )
             NewEntryPage.CATEGORY -> ChoicePage(
@@ -239,7 +239,7 @@ internal fun NewEntryContent(
                 choices = ExpenseCategory.entries,
                 label = { it.asUiText().asString() },
                 selected = state.category,
-                onChoose = { onAction(RecordTransactionUiAction.SelectCategory(it)) },
+                onChoose = { onAction(NewEntryUiAction.SelectCategory(it)) },
                 onBack = { onPage(NewEntryPage.FORM) }
             )
         }
@@ -249,8 +249,8 @@ internal fun NewEntryContent(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Form(
-    state: RecordTransactionUiState,
-    onAction: (RecordTransactionUiAction) -> Unit,
+    state: NewEntryUiState,
+    onAction: (NewEntryUiAction) -> Unit,
     openPage: (NewEntryPage) -> Unit,
     onCancel: () -> Unit,
     focusAmount: Boolean,
@@ -273,13 +273,13 @@ private fun Form(
     ChipRow(
         options = listOf(stringResource(R.string.common_money_in), stringResource(R.string.common_money_out)),
         selectedIndex = state.mode.ordinal,
-        onSelect = { index -> onAction(RecordTransactionUiAction.SelectMode(RecordTransactionMode.entries[index])) },
+        onSelect = { index -> onAction(NewEntryUiAction.SelectMode(NewEntryMode.entries[index])) },
         centered = true
     )
     AmountField(
         contentDescription = stringResource(R.string.new_entry_amount_cd),
         digits = state.amountInput,
-        onDigitsChange = { onAction(RecordTransactionUiAction.UpdateAmount(it)) },
+        onDigitsChange = { onAction(NewEntryUiAction.UpdateAmount(it)) },
         currencySymbol = state.currency.symbol,
         focusRequester = amountFocus,
         modifier = Modifier.padding(top = 20.dp, bottom = 4.dp)
@@ -308,7 +308,7 @@ private fun Form(
         val optional = stringResource(R.string.common_optional)
         val date = RelativeDate.format(state.dateEpochMs, System.currentTimeMillis(), TimeZone.getDefault(), Locale.getDefault()).asString()
         when (state.mode) {
-            RecordTransactionMode.DEPOSIT -> {
+            NewEntryMode.DEPOSIT -> {
                 FieldRow(
                     label = stringResource(R.string.fact_from),
                     value = state.selectedMember?.let(NewEntry::memberName),
@@ -320,7 +320,7 @@ private fun Form(
                 FieldInputRow(
                     label = stringResource(R.string.fact_note),
                     value = state.note,
-                    onValueChange = { onAction(RecordTransactionUiAction.UpdateNote(it)) },
+                    onValueChange = { onAction(NewEntryUiAction.UpdateNote(it)) },
                     placeholder = optional,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     showDivider = true,
@@ -328,11 +328,11 @@ private fun Form(
                 )
                 CharactersLeft(length = state.note.length, max = NewEntry.MAX_TEXT)
             }
-            RecordTransactionMode.EXPENSE -> {
+            NewEntryMode.EXPENSE -> {
                 FieldInputRow(
                     label = stringResource(R.string.fact_what_for),
                     value = state.description,
-                    onValueChange = { onAction(RecordTransactionUiAction.UpdateDescription(it)) },
+                    onValueChange = { onAction(NewEntryUiAction.UpdateDescription(it)) },
                     error = state.descriptionError?.asString(),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                     singleLine = true,
@@ -349,7 +349,7 @@ private fun Form(
                 FieldInputRow(
                     label = stringResource(R.string.fact_paid_by),
                     value = state.paidBy,
-                    onValueChange = { onAction(RecordTransactionUiAction.UpdatePaidBy(it)) },
+                    onValueChange = { onAction(NewEntryUiAction.UpdatePaidBy(it)) },
                     placeholder = optional,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
                     showDivider = true,
@@ -370,7 +370,7 @@ private fun Form(
     }
     PrimaryButton(
         text = stringResource(state.saveLabel),
-        onClick = { onAction(RecordTransactionUiAction.Submit) },
+        onClick = { onAction(NewEntryUiAction.Submit) },
         enabled = !state.isSubmitting && !state.isCircleLocked,
         modifier = Modifier.padding(start = DesignTokens.ScreenEdge, end = DesignTokens.ScreenEdge, top = 24.dp)
     )
@@ -378,7 +378,7 @@ private fun Form(
     if (showDatePicker) {
         EntryDatePicker(
             dateEpochMs = state.dateEpochMs,
-            onPicked = { onAction(RecordTransactionUiAction.UpdateDate(it)) },
+            onPicked = { onAction(NewEntryUiAction.UpdateDate(it)) },
             onDismiss = { showDatePicker = false }
         )
     }
@@ -386,7 +386,7 @@ private fun Form(
 
 /** Date and Method sit in the same place on both sides (spec 6.7). */
 @Composable
-private fun DateAndMethod(state: RecordTransactionUiState, date: String, onDate: () -> Unit, openPage: (NewEntryPage) -> Unit) {
+private fun DateAndMethod(state: NewEntryUiState, date: String, onDate: () -> Unit, openPage: (NewEntryPage) -> Unit) {
     FieldRow(
         label = stringResource(R.string.fact_date),
         value = date,

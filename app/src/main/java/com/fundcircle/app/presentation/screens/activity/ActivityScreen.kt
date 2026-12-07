@@ -67,7 +67,7 @@ import com.fundcircle.app.presentation.components.TopBar
 import com.fundcircle.app.presentation.components.rememberScreenMessages
 import com.fundcircle.app.presentation.screens.home.HomeLayout
 import com.fundcircle.app.presentation.screens.home.animatedSnackbarLift
-import com.fundcircle.app.presentation.screens.transaction.RecordTransactionSheet
+import com.fundcircle.app.presentation.screens.newentry.NewEntrySheet
 import java.util.Locale
 
 @Composable
@@ -123,7 +123,7 @@ fun ActivityRoute(
     }
 
     addEntryFundId?.let { fundId ->
-        RecordTransactionSheet(
+        NewEntrySheet(
             fundId = fundId,
             onDismiss = { addEntryFundId = null },
             onSaved = messages::show

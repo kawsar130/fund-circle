@@ -276,7 +276,7 @@ class LedgerCsvGeneratorTest {
             lastActiveAt = 1700000000000L
         )
 
-        // Deposit stored with userId as memberId (as written by RecordTransactionViewModel)
+        // Deposit stored with userId as memberId (as written by NewEntryViewModel)
         val deposits = listOf(
             aDeposit(
                 id = "dep-1",

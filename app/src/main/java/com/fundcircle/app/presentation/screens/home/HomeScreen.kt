@@ -69,7 +69,7 @@ import com.fundcircle.app.presentation.components.ScreenWithSnackbar
 import com.fundcircle.app.presentation.components.StatusLine
 import com.fundcircle.app.presentation.components.TopBar
 import com.fundcircle.app.presentation.components.rememberScreenMessages
-import com.fundcircle.app.presentation.screens.transaction.RecordTransactionSheet
+import com.fundcircle.app.presentation.screens.newentry.NewEntrySheet
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
 
@@ -107,7 +107,7 @@ fun HomeRoute(
     }
 
     addEntryFundId?.let { fundId ->
-        RecordTransactionSheet(
+        NewEntrySheet(
             fundId = fundId,
             onDismiss = { addEntryFundId = null },
             onSaved = messages::show

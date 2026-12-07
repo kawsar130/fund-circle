@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.transaction
+package com.fundcircle.app.presentation.screens.newentry
 
 import android.view.View
 import android.view.ViewGroup
@@ -51,13 +51,13 @@ class NewEntrySheetTest {
 
     private val nasrin = member("1", "Nasrin Akter")
     private val rahim = member("2", "Rahim Uddin (FC-002)")
-    private val depositState = RecordTransactionUiState(members = listOf(nasrin, rahim), selectedMember = nasrin)
-    private val expenseState = depositState.copy(mode = RecordTransactionMode.EXPENSE)
+    private val depositState = NewEntryUiState(members = listOf(nasrin, rahim), selectedMember = nasrin)
+    private val expenseState = depositState.copy(mode = NewEntryMode.EXPENSE)
 
-    private val actions = mutableListOf<RecordTransactionUiAction>()
+    private val actions = mutableListOf<NewEntryUiAction>()
     private var cancels = 0
 
-    private fun show(state: RecordTransactionUiState, startPage: NewEntryPage = NewEntryPage.FORM) {
+    private fun show(state: NewEntryUiState, startPage: NewEntryPage = NewEntryPage.FORM) {
         rule.setContent {
             var page by remember { mutableStateOf(startPage) }
             FundCircleTheme(darkTheme = false) {
@@ -103,7 +103,7 @@ class NewEntrySheetTest {
     fun saveButton_saysSaveDepositOrSaveExpense() {
         show(expenseState)
         rule.onNodeWithText(text(R.string.new_entry_save_expense)).performScrollTo().performClick()
-        assertThat(actions).contains(RecordTransactionUiAction.Submit)
+        assertThat(actions).contains(NewEntryUiAction.Submit)
         rule.onNodeWithText(text(R.string.new_entry_save_deposit)).assertDoesNotExist()
     }
 
@@ -126,7 +126,7 @@ class NewEntrySheetTest {
         show(depositState)
         rule.onNodeWithText(text(R.string.fact_from)).performClick()
         rule.onNodeWithText("Rahim Uddin").performClick()
-        assertThat(actions).contains(RecordTransactionUiAction.SelectMember(rahim))
+        assertThat(actions).contains(NewEntryUiAction.SelectMember(rahim))
         rule.onNodeWithText(text(R.string.new_entry_save_deposit)).assertExists()
     }
 
@@ -135,7 +135,7 @@ class NewEntrySheetTest {
         show(depositState)
         rule.onNodeWithText(text(R.string.fact_method)).performClick()
         rule.onNodeWithText(text(R.string.payment_method_bank_transfer)).performClick()
-        assertThat(actions).contains(RecordTransactionUiAction.SelectPaymentMethod(PaymentMethod.BANK_TRANSFER))
+        assertThat(actions).contains(NewEntryUiAction.SelectPaymentMethod(PaymentMethod.BANK_TRANSFER))
         rule.onNodeWithText(text(R.string.new_entry_save_deposit)).assertExists()
     }
 
@@ -145,7 +145,7 @@ class NewEntrySheetTest {
         assertThat(ExpenseCategory.entries).hasSize(8)
         ExpenseCategory.entries.forEach { rule.onNodeWithText(it.asUiText().asString(rule.activity)).assertExists() }
         rule.onNodeWithText(ExpenseCategory.OTHERS.asUiText().asString(rule.activity)).performClick()
-        assertThat(actions).contains(RecordTransactionUiAction.SelectCategory(ExpenseCategory.OTHERS))
+        assertThat(actions).contains(NewEntryUiAction.SelectCategory(ExpenseCategory.OTHERS))
     }
 
     @Test
@@ -205,7 +205,7 @@ class NewEntrySheetTest {
         show(depositState.copy(members = listOf(nasrin, twin)), startPage = NewEntryPage.FROM)
         rule.onNodeWithText("1@x.com").assertExists()
         rule.onNodeWithText("nasrin.dhaka@x.com").performClick()
-        assertThat(actions).contains(RecordTransactionUiAction.SelectMember(twin))
+        assertThat(actions).contains(NewEntryUiAction.SelectMember(twin))
     }
 
     @Test

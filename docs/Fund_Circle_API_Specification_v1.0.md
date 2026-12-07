@@ -26,7 +26,7 @@ What Fund Circle stores in Firestore and how the app writes it: fields, guarding
 | `memberId` on a deposit (`memberDocId` in Kotlin) | The contributor's member **document ID**, not the display code |
 
 The Firestore field names stay as they are; only the DTOs in `data/dto/` use them. Everywhere else the Kotlin names say which ID they hold, and an architecture rule forbids declaring anything called `memberId`.
-| `depositId` / `expenseId` | UUID v4 = document ID, made once per tap on save (`RecordTransactionViewModel`) |
+| `depositId` / `expenseId` | UUID v4 = document ID, made once per tap on save (`NewEntryViewModel`) |
 | `adminId` | Creator's uid; after a hand-over, the new admin's member document ID; `""` after the last admin leaves. Rules accept a caller as admin by `uid == adminId` **or** email `== adminEmail`. |
 
 **Idempotency.** An entry's ID is fixed per save and Firestore's offline queue resends the same path. The app never re-submits on its own and ignores a second tap while saving. A repeat create cannot double-count: the fund rules require the entry not to exist before the write.
