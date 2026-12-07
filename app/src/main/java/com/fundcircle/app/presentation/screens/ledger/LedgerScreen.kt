@@ -167,7 +167,7 @@ fun TransactionsLedgerScreen(
                     actions = {
                         RoundIconButton(
                             icon = Icons.Outlined.Search,
-                            contentDescription = stringResource(R.string.activity_search_cd),
+                            contentDescription = stringResource(R.string.common_search),
                             onClick = { onAction(LedgerUiAction.ToggleSearch) }
                         )
                         RoundIconButton(
@@ -195,7 +195,7 @@ fun TransactionsLedgerScreen(
 
         if (showsFloatingAddEntry) {
             FloatingPrimaryButton(
-                text = stringResource(R.string.home_add_entry),
+                text = stringResource(R.string.common_add_entry),
                 icon = Icons.Outlined.Add,
                 onClick = { onAction(LedgerUiAction.AddEntry) },
                 modifier = Modifier
@@ -229,8 +229,8 @@ private fun LazyListScope.activityContent(state: LedgerUiState, onAction: (Ledge
         ChipRow(
             options = listOf(
                 stringResource(R.string.activity_chip_all),
-                stringResource(R.string.activity_chip_money_in),
-                stringResource(R.string.activity_chip_money_out)
+                stringResource(R.string.common_money_in),
+                stringResource(R.string.common_money_out)
             ),
             selectedIndex = kinds.indexOf(state.kind),
             onSelect = { onAction(LedgerUiAction.SelectKind(kinds[it])) },
@@ -254,8 +254,8 @@ private fun LazyListScope.activityContent(state: LedgerUiState, onAction: (Ledge
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                if (state.isOffline) StatusLine(icon = Icons.Outlined.CloudOff, text = stringResource(R.string.home_offline))
-                if (state.isLocked) StatusLine(icon = Icons.Outlined.Lock, text = stringResource(R.string.home_locked))
+                if (state.isOffline) StatusLine(icon = Icons.Outlined.CloudOff, text = stringResource(R.string.common_offline))
+                if (state.isLocked) StatusLine(icon = Icons.Outlined.Lock, text = stringResource(R.string.common_locked))
             }
         }
     }
@@ -265,22 +265,22 @@ private fun LazyListScope.activityContent(state: LedgerUiState, onAction: (Ledge
             EmptyState(
                 title = stringResource(R.string.activity_error_title),
                 message = state.loadError.asString(),
-                actionLabel = stringResource(R.string.home_retry),
+                actionLabel = stringResource(R.string.common_try_again),
                 onAction = { onAction(LedgerUiAction.Retry) },
                 modifier = Modifier.animateItem()
             )
         }
         !state.hasAnyEntries -> item(key = "empty") {
             EmptyState(
-                title = stringResource(R.string.home_empty_title),
+                title = stringResource(R.string.common_no_entries_title),
                 message = stringResource(
                     when {
-                        state.isLocked -> R.string.home_empty_message_locked
-                        state.isAdmin -> R.string.home_empty_message_admin
-                        else -> R.string.home_empty_message_member
+                        state.isLocked -> R.string.common_no_entries_locked
+                        state.isAdmin -> R.string.common_no_entries_admin
+                        else -> R.string.common_no_entries_member
                     }
                 ),
-                actionLabel = if (state.canAddEntries) stringResource(R.string.home_empty_action) else null,
+                actionLabel = if (state.canAddEntries) stringResource(R.string.common_no_entries_action) else null,
                 onAction = { onAction(LedgerUiAction.AddEntry) },
                 modifier = Modifier.animateItem()
             )

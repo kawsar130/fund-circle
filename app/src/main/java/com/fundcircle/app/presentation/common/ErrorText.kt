@@ -16,7 +16,7 @@ import com.fundcircle.app.domain.model.FundCircleError
 fun Throwable.toUiText(@StringRes fallback: Int = R.string.error_unexpected): UiText = UiText.StringResource(
     when (this) {
         is FundCircleError.Authorization -> R.string.error_not_authorized
-        is FundCircleError.NotFound -> R.string.circle_error_not_found
+        is FundCircleError.NotFound -> R.string.error_circle_not_found
         is FundCircleError.Network -> R.string.error_network_retry
         else -> fallback
     }

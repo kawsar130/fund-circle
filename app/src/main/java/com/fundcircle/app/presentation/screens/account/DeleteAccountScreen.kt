@@ -119,8 +119,8 @@ fun DeleteAccountScreen(
         when {
             loadError != null -> EmptyState(
                 title = loadError.asString(),
-                message = stringResource(R.string.members_error_message),
-                actionLabel = stringResource(R.string.home_retry),
+                message = stringResource(R.string.error_check_connection),
+                actionLabel = stringResource(R.string.common_try_again),
                 onAction = { onAction(DeleteAccountUiAction.RetryLoad) },
                 modifier = Modifier.padding(top = 48.dp)
             )
@@ -173,7 +173,7 @@ private fun DeleteAccountContent(state: DeleteAccountUiState, onAction: (DeleteA
         if (state.isOffline) {
             StatusLine(
                 icon = Icons.Outlined.CloudOff,
-                text = stringResource(R.string.home_offline),
+                text = stringResource(R.string.common_offline),
                 modifier = Modifier.padding(horizontal = DesignTokens.ScreenEdge, vertical = 4.dp)
             )
         }

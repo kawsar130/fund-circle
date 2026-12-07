@@ -47,7 +47,7 @@ fun TransactionItem.toEntryRowContent(
 ): EntryRowContent {
     val isSelf = !isExpense && selfEmail != null && memberEmail?.equals(selfEmail, ignoreCase = true) == true
     val title: UiText = when {
-        isSelf -> UiText.StringResource(R.string.entry_title_you)
+        isSelf -> UiText.StringResource(R.string.entry_row_you)
         isExpense && title.isBlank() -> category?.asUiText() ?: UiText.DynamicString(title)
         else -> UiText.DynamicString(title)
     }
@@ -80,11 +80,11 @@ private fun PaymentMethod.lowercaseLabel(): String = rowUiText().asString()
 /** The detail line as display text. */
 @Composable
 fun EntryDetail.asText(): String = when (this) {
-    is EntryDetail.Method -> stringResource(R.string.entry_detail_method, date.asString(), method.lowercaseLabel())
-    is EntryDetail.PaidBy -> stringResource(R.string.entry_detail_paid_by, date.asString(), paidBy)
+    is EntryDetail.Method -> stringResource(R.string.entry_row_method, date.asString(), method.lowercaseLabel())
+    is EntryDetail.PaidBy -> stringResource(R.string.entry_row_paid_by, date.asString(), paidBy)
     is EntryDetail.Reversed -> if (reason.isNullOrBlank()) {
-        stringResource(R.string.entry_reversed)
+        stringResource(R.string.entry_row_reversed)
     } else {
-        stringResource(R.string.entry_detail_reversed, reason)
+        stringResource(R.string.entry_row_reversed_reason, reason)
     }
 }

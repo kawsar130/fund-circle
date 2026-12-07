@@ -132,7 +132,7 @@ class AddMemberViewModelTest {
         viewModel.onAction(AddMemberUiAction.Submit)
         advanceUntilIdle()
 
-        assertThat(viewModel.uiState.value.emailError).isEqualTo(UiText.StringResource(R.string.add_member_error_circle_limit))
+        assertThat(viewModel.uiState.value.emailError).isEqualTo(UiText.StringResource(R.string.error_member_circle_limit))
         assertThat(viewModel.uiState.value.generalError).isNull()
     }
 
@@ -157,7 +157,7 @@ class AddMemberViewModelTest {
         viewModel.onAction(AddMemberUiAction.Submit)
         advanceUntilIdle()
 
-        assertThat(viewModel.uiState.value.generalError).isEqualTo(UiText.StringResource(R.string.new_entry_error_save))
+        assertThat(viewModel.uiState.value.generalError).isEqualTo(UiText.StringResource(R.string.error_save_failed))
     }
 
     @Test

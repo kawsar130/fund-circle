@@ -25,7 +25,7 @@ fun charactersLeftToShow(length: Int, max: Int, showWithin: Int = 20): Int? =
 fun CharactersLeft(length: Int, max: Int, modifier: Modifier = Modifier) {
     val left = charactersLeftToShow(length, max) ?: return
     Text(
-        text = pluralStringResource(R.plurals.characters_left, left, left),
+        text = pluralStringResource(R.plurals.common_characters_left, left, left),
         style = FundCircleType.rowDetail,
         color = MaterialTheme.colorScheme.outline,
         textAlign = TextAlign.End,

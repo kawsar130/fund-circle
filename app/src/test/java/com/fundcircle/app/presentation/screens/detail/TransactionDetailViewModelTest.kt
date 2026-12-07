@@ -479,7 +479,7 @@ class TransactionDetailViewModelTest {
         val facts = checkNotNull(viewModel.uiState.value.facts)
         assertThat(facts.amount).isEqualTo("+৳100,000")
         assertThat(facts.summary).isEqualTo(UiText.StringResource(R.string.entry_summary_deposit, "Tareq Hasan"))
-        assertThat(facts.reversal.single { it.label == R.string.entry_fact_reversed_by }.value).isEqualTo(UiText.DynamicString("Tareq Hasan"))
+        assertThat(facts.reversal.single { it.label == R.string.fact_reversed_by }.value).isEqualTo(UiText.DynamicString("Tareq Hasan"))
         assertThat(viewModel.uiState.value.now).isEqualTo(3_000L)
     }
 

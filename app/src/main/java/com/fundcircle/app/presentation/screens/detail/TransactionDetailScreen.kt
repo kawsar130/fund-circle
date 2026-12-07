@@ -71,7 +71,7 @@ fun TransactionDetailRoute(
             // A failed load can offer Try again.
             is TransactionDetailUiEffect.ShowSnackbar -> messages.show(
                 message = effect.message,
-                action = if (effect.retry) UiText.StringResource(R.string.home_retry) else null,
+                action = if (effect.retry) UiText.StringResource(R.string.common_try_again) else null,
                 onAction = { viewModel.onAction(TransactionDetailUiAction.Retry) }
             )
         }
@@ -109,8 +109,8 @@ fun TransactionDetailScreen(
             facts != null -> EntryContent(state, facts, onAction, Modifier.weight(1f))
             state.loadProblem == EntryLoadProblem.FAILED -> EmptyState(
                 title = stringResource(R.string.entry_error_load_title),
-                message = stringResource(R.string.members_error_message),
-                actionLabel = stringResource(R.string.home_retry),
+                message = stringResource(R.string.error_check_connection),
+                actionLabel = stringResource(R.string.common_try_again),
                 onAction = { onAction(TransactionDetailUiAction.Retry) },
                 modifier = Modifier.padding(top = 48.dp)
             )
@@ -164,8 +164,8 @@ private fun EntryContent(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                if (facts.isPendingSync) StatusLine(icon = Icons.Outlined.Schedule, text = stringResource(R.string.entry_waiting_to_sync))
-                if (state.isOffline) StatusLine(icon = Icons.Outlined.CloudOff, text = stringResource(R.string.home_offline))
+                if (facts.isPendingSync) StatusLine(icon = Icons.Outlined.Schedule, text = stringResource(R.string.entry_row_waiting_to_sync))
+                if (state.isOffline) StatusLine(icon = Icons.Outlined.CloudOff, text = stringResource(R.string.common_offline))
             }
         }
 
@@ -177,7 +177,7 @@ private fun EntryContent(
         }
 
         if (facts.reversal.isNotEmpty()) {
-            PanelLabel(text = stringResource(R.string.entry_reversed), modifier = Modifier.padding(top = 12.dp))
+            PanelLabel(text = stringResource(R.string.entry_row_reversed), modifier = Modifier.padding(top = 12.dp))
             Panel {
                 facts.reversal.forEachIndexed { index, fact ->
                     FieldRow(label = stringResource(fact.label), value = fact.value.asString(), showDivider = index > 0)
@@ -218,7 +218,7 @@ private fun EntryIdRow(id: String, onCopied: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(stringResource(R.string.entry_fact_id), style = FundCircleType.rowTitle, color = colors.onSurface)
+            Text(stringResource(R.string.fact_id), style = FundCircleType.rowTitle, color = colors.onSurface)
             Text(
                 text = id,
                 style = FundCircleType.rowDetail,

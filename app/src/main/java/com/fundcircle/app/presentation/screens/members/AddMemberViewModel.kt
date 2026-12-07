@@ -61,14 +61,14 @@ class AddMemberViewModel @Inject constructor(
     private fun AddMemberUiState.failed(error: Throwable): AddMemberUiState = when (error) {
         is FundCircleError.Conflict.DuplicateEntry -> copy(isSubmitting = false, emailError = UiText.StringResource(R.string.add_member_error_duplicate))
         is FundCircleError.Business.MemberCircleLimitReached ->
-            copy(isSubmitting = false, emailError = UiText.StringResource(R.string.add_member_error_circle_limit))
+            copy(isSubmitting = false, emailError = UiText.StringResource(R.string.error_member_circle_limit))
         is FundCircleError.Validation.MemberNameRequired -> copy(isSubmitting = false, nameError = UiText.StringResource(R.string.add_member_error_name))
         is FundCircleError.Validation.InvalidPhone -> copy(isSubmitting = false, phoneError = UiText.StringResource(R.string.add_member_error_phone))
         is FundCircleError.Validation.InvalidEmail -> copy(isSubmitting = false, emailError = UiText.StringResource(R.string.add_member_error_email))
         is FundCircleError.Authorization -> copy(isSubmitting = false, generalError = UiText.StringResource(R.string.error_not_authorized))
-        is FundCircleError.Business.CircleLocked -> copy(isSubmitting = false, generalError = UiText.StringResource(R.string.home_locked))
+        is FundCircleError.Business.CircleLocked -> copy(isSubmitting = false, generalError = UiText.StringResource(R.string.common_locked))
         is FundCircleError.Network -> copy(isSubmitting = false, generalError = UiText.StringResource(R.string.error_network_retry))
-        else -> copy(isSubmitting = false, generalError = UiText.StringResource(R.string.new_entry_error_save))
+        else -> copy(isSubmitting = false, generalError = UiText.StringResource(R.string.error_save_failed))
     }
 
     companion object {

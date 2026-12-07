@@ -42,13 +42,13 @@ class GoogleAuthClient @Inject constructor(
             val serverClientId = BuildConfig.WEB_CLIENT_ID.trim()
             if (serverClientId.isBlank()) {
                 return GoogleSignInResult.Failure(
-                    error = UiText.StringResource(R.string.auth_error_sign_in_failed)
+                    error = UiText.StringResource(R.string.error_sign_in_failed)
                 )
             }
 
             val activity = context.findActivity()
                 ?: return GoogleSignInResult.Failure(
-                    error = UiText.StringResource(R.string.auth_error_sign_in_failed)
+                    error = UiText.StringResource(R.string.error_sign_in_failed)
                 )
 
             val rawNonce = UUID.randomUUID().toString()
@@ -78,7 +78,7 @@ class GoogleAuthClient @Inject constructor(
                 GoogleSignInResult.Success(googleIdTokenCredential.idToken)
             } else {
                 GoogleSignInResult.Failure(
-                    error = UiText.StringResource(R.string.auth_error_sign_in_failed)
+                    error = UiText.StringResource(R.string.error_sign_in_failed)
                 )
             }
         } catch (e: CancellationException) {
@@ -109,12 +109,12 @@ internal fun credentialFailure(e: GetCredentialException): GoogleSignInResult = 
     is GetCredentialCancellationException -> GoogleSignInResult.Cancelled
     // Thrown both when the phone has no Google account and when it can't reach Google to list them
     // (even while Android reports the network as working), so the message covers both.
-    is NoCredentialException -> GoogleSignInResult.Failure(UiText.StringResource(R.string.auth_error_no_accounts), e)
-    else -> GoogleSignInResult.Failure(UiText.StringResource(R.string.auth_error_sign_in_failed), e)
+    is NoCredentialException -> GoogleSignInResult.Failure(UiText.StringResource(R.string.error_no_google_account), e)
+    else -> GoogleSignInResult.Failure(UiText.StringResource(R.string.error_sign_in_failed), e)
 }
 
 internal fun unexpectedFailure(e: Exception): GoogleSignInResult =
-    GoogleSignInResult.Failure(UiText.StringResource(R.string.auth_error_sign_in_failed), e)
+    GoogleSignInResult.Failure(UiText.StringResource(R.string.error_sign_in_failed), e)
 
 private fun Context.findActivity(): Activity? {
     var current = this

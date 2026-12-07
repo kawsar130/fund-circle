@@ -79,7 +79,7 @@ class SettingsScreenshotTest {
     @Test fun sign_in_light() = capture("sign_in_light", false) { SignInContent(state = AuthUiState(), onSignIn = {}) }
     @Test fun sign_in_dark() = capture("sign_in_dark", true) { SignInContent(state = AuthUiState(), onSignIn = {}) }
     @Test fun sign_in_error_light() = capture("sign_in_error_light", false) {
-        SignInContent(state = AuthUiState(errorMessage = UiText.StringResource(R.string.auth_error_network)), onSignIn = {})
+        SignInContent(state = AuthUiState(errorMessage = UiText.StringResource(R.string.error_no_connection)), onSignIn = {})
     }
 
     @Test fun new_circle_light() = capture("new_circle_light", false) { NewCircleScreen(state = CreateCircleUiState(name = "Land fund"), onAction = {}) }

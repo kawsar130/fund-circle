@@ -157,7 +157,7 @@ class PeopleScreenshotTest {
                 mode = RecordTransactionMode.EXPENSE, amountInput = "",
                 amountError = UiText.StringResource(R.string.new_entry_error_amount),
                 descriptionError = UiText.StringResource(R.string.new_entry_error_what_for_short),
-                generalError = UiText.StringResource(R.string.new_entry_error_save)
+                generalError = UiText.StringResource(R.string.error_save_failed)
             ),
             NewEntryPage.FORM, {}, {}, {}
         )

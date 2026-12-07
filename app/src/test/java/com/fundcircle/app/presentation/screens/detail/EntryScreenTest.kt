@@ -151,7 +151,7 @@ class EntryScreenTest {
         show(TransactionDetailUiState(isLoading = false, loadProblem = EntryLoadProblem.FAILED))
 
         rule.onNodeWithText(text(R.string.entry_error_load_title)).assertExists()
-        rule.onNodeWithText(text(R.string.home_retry)).performClick()
+        rule.onNodeWithText(text(R.string.common_try_again)).performClick()
         assertThat(actions).contains(TransactionDetailUiAction.Retry)
     }
 
@@ -160,6 +160,6 @@ class EntryScreenTest {
         show(TransactionDetailUiState(isLoading = false, loadProblem = EntryLoadProblem.NOT_FOUND))
 
         rule.onNodeWithText(text(R.string.entry_unavailable_title)).assertExists()
-        rule.onNodeWithText(text(R.string.home_retry)).assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.common_try_again)).assertDoesNotExist()
     }
 }

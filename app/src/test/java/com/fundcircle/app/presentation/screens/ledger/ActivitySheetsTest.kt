@@ -254,7 +254,7 @@ class ActivitySheetsTest {
 
         rule.onNodeWithText(rule.activity.getString(R.string.export_load_failed)).performScrollTo().assertIsDisplayed()
         rule.onAllNodesWithText(rule.activity.getString(R.string.export_waiting)).assertCountEquals(0)
-        rule.onNodeWithText(rule.activity.getString(R.string.home_retry)).performScrollTo().performClick()
+        rule.onNodeWithText(rule.activity.getString(R.string.common_try_again)).performScrollTo().performClick()
         assertThat(actions).contains(LedgerUiAction.Retry)
     }
 

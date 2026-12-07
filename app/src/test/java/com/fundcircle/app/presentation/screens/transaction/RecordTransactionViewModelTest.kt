@@ -297,7 +297,7 @@ class RecordTransactionViewModelTest {
         advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.generalError)
-            .isEqualTo(UiText.StringResource(R.string.home_locked))
+            .isEqualTo(UiText.StringResource(R.string.common_locked))
     }
 
     @Test
@@ -446,7 +446,7 @@ class RecordTransactionViewModelTest {
         viewModel.onAction(RecordTransactionUiAction.Submit)
         advanceUntilIdle()
 
-        assertThat(viewModel.uiState.value.generalError).isEqualTo(UiText.StringResource(R.string.new_entry_error_save))
+        assertThat(viewModel.uiState.value.generalError).isEqualTo(UiText.StringResource(R.string.error_save_failed))
     }
 
     @Test
@@ -458,7 +458,7 @@ class RecordTransactionViewModelTest {
         viewModel.onAction(RecordTransactionUiAction.Submit)
         advanceUntilIdle()
 
-        assertThat(viewModel.uiState.value.generalError).isEqualTo(UiText.StringResource(R.string.new_entry_error_save))
+        assertThat(viewModel.uiState.value.generalError).isEqualTo(UiText.StringResource(R.string.error_save_failed))
     }
 
     @Test
@@ -490,7 +490,7 @@ class RecordTransactionViewModelTest {
         viewModel.onAction(RecordTransactionUiAction.UpdateAmount("500"))
         viewModel.onAction(RecordTransactionUiAction.Submit)
         advanceUntilIdle()
-        assertThat(viewModel.uiState.value.generalError).isEqualTo(UiText.StringResource(R.string.home_locked))
+        assertThat(viewModel.uiState.value.generalError).isEqualTo(UiText.StringResource(R.string.common_locked))
 
         // The lock arrives: the locked line says it, so the error doesn't say it again.
         circleFlow.value = sampleCircle.copy(isLocked = true)

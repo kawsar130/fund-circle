@@ -14,7 +14,7 @@ class UiTextTest {
 
     @Test
     fun nestedUiTextArgument_resolves() {
-        val text = UiText.StringResource(R.string.entry_fact_date_time, UiText.StringResource(R.string.date_today), "15:45")
+        val text = UiText.StringResource(R.string.fact_date_time, UiText.StringResource(R.string.date_today), "15:45")
         assertThat(text.asString(context)).isEqualTo("Today at 15:45")
     }
 

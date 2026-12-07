@@ -71,10 +71,10 @@ class MembersScreenTest {
     @Test
     fun rows_showNameLineAndAdmin() {
         show(state())
-        rule.onNodeWithText(text(R.string.entry_title_you)).assertExists()
+        rule.onNodeWithText(text(R.string.entry_row_you)).assertExists()
         rule.onNodeWithText("৳25,000 paid in, 3 deposits").assertExists()
         rule.onNodeWithText("Nasrin Akter").assertExists()
-        rule.onNodeWithText(text(R.string.members_no_deposits)).assertExists()
+        rule.onNodeWithText(text(R.string.common_no_deposits)).assertExists()
         rule.onAllNodesWithText(text(R.string.members_admin)).assertCountEquals(1)
     }
 
@@ -128,7 +128,7 @@ class MembersScreenTest {
     fun loadError_showsTryAgain_andSendsRefresh() {
         show(MembersRosterUiState(isLoading = false, loadError = UiText.StringResource(R.string.members_error_loading)))
         rule.onNodeWithText(text(R.string.members_error_loading)).assertExists()
-        rule.onNodeWithText(text(R.string.home_retry)).performClick()
+        rule.onNodeWithText(text(R.string.common_try_again)).performClick()
         assertThat(actions).contains(MembersRosterUiAction.Refresh)
     }
 

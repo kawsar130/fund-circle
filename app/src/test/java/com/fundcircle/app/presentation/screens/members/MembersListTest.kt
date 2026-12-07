@@ -36,7 +36,7 @@ class MembersListTest {
     @Test
     fun build_self_isYou() {
         val row = build().active.single { it.userId == "u2" }
-        assertThat(row.name).isEqualTo(UiText.StringResource(R.string.entry_title_you))
+        assertThat(row.name).isEqualTo(UiText.StringResource(R.string.entry_row_you))
         assertThat(row.isSelf).isTrue()
         assertThat(build().active.single { it.userId == "u1" }.name).isEqualTo(UiText.DynamicString("Kawsar Ahmed"))
     }
