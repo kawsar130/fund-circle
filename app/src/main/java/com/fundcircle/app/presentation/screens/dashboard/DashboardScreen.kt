@@ -30,21 +30,15 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -57,6 +51,7 @@ import com.fundcircle.app.R
 import com.fundcircle.app.core.common.AmountFormatter
 import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.TransactionItem
+import com.fundcircle.app.presentation.common.CollectEffects
 import com.fundcircle.app.presentation.common.MoneyText
 import com.fundcircle.app.presentation.common.asText
 import com.fundcircle.app.presentation.common.toEntryRowContent
@@ -70,12 +65,13 @@ import com.fundcircle.app.presentation.components.LoadingPlaceholder
 import com.fundcircle.app.presentation.components.Panel
 import com.fundcircle.app.presentation.components.PanelLabel
 import com.fundcircle.app.presentation.components.RoundIconButton
+import com.fundcircle.app.presentation.components.ScreenWithSnackbar
 import com.fundcircle.app.presentation.components.StatusLine
 import com.fundcircle.app.presentation.components.TopBar
+import com.fundcircle.app.presentation.components.rememberScreenMessages
 import com.fundcircle.app.presentation.screens.transaction.RecordTransactionSheet
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
-import kotlinx.coroutines.launch
 
 @Composable
 fun DashboardRoute(
@@ -89,43 +85,32 @@ fun DashboardRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var addEntryFundId by rememberSaveable { mutableStateOf<String?>(null) }
-    val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
+    val messages = rememberScreenMessages()
 
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onAction(DashboardUiAction.ReturnedToHome) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onAction(DashboardUiAction.LeftHome) }
 
-    LaunchedEffect(viewModel.uiEffect) {
-        viewModel.uiEffect.collect { effect ->
-            when (effect) {
-                is DashboardUiEffect.NavigateToActivity -> onNavigateToActivity(effect.fundId)
-                is DashboardUiEffect.NavigateToEntry -> onNavigateToEntry(effect.fundId, effect.txId, effect.isExpense)
-                is DashboardUiEffect.NavigateToMembers -> onNavigateToMembers(effect.fundId)
-                is DashboardUiEffect.NavigateToSettings -> onNavigateToSettings(effect.fundId)
-                is DashboardUiEffect.OpenAddEntry -> addEntryFundId = effect.fundId
-                DashboardUiEffect.NavigateBack -> onNavigateBack()
-            }
+    CollectEffects(viewModel.uiEffect) { effect ->
+        when (effect) {
+            is DashboardUiEffect.NavigateToActivity -> onNavigateToActivity(effect.fundId)
+            is DashboardUiEffect.NavigateToEntry -> onNavigateToEntry(effect.fundId, effect.txId, effect.isExpense)
+            is DashboardUiEffect.NavigateToMembers -> onNavigateToMembers(effect.fundId)
+            is DashboardUiEffect.NavigateToSettings -> onNavigateToSettings(effect.fundId)
+            is DashboardUiEffect.OpenAddEntry -> addEntryFundId = effect.fundId
+            DashboardUiEffect.NavigateBack -> onNavigateBack()
         }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    // Messages sit above the floating button, so a "Saved" message never hides it.
+    ScreenWithSnackbar(messages = messages, modifier = modifier, lift = animatedSnackbarLift(state.showsFloatingAddEntry)) {
         DashboardScreen(state = state, onAction = viewModel::onAction)
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                // Above the floating button, so a "Saved" message never hides it.
-                .padding(bottom = animatedSnackbarLift(state.showsFloatingAddEntry))
-        )
     }
 
     addEntryFundId?.let { fundId ->
         RecordTransactionSheet(
             fundId = fundId,
             onDismiss = { addEntryFundId = null },
-            onSaved = { message -> scope.launch { snackbarHostState.showSnackbar(message.asString(context)) } }
+            onSaved = messages::show
         )
     }
 }

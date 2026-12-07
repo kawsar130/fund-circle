@@ -1,7 +1,6 @@
 package com.fundcircle.app.presentation.screens.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,16 +14,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -33,6 +25,7 @@ import com.fundcircle.app.R
 import com.fundcircle.app.core.theme.AppearanceMode
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.MemberNames
+import com.fundcircle.app.presentation.common.CollectEffects
 import com.fundcircle.app.presentation.components.ChoiceSheet
 import com.fundcircle.app.presentation.components.ConfirmDialog
 import com.fundcircle.app.presentation.components.EmptyState
@@ -41,15 +34,15 @@ import com.fundcircle.app.presentation.components.LinkRow
 import com.fundcircle.app.presentation.components.Panel
 import com.fundcircle.app.presentation.components.RoundIconButton
 import com.fundcircle.app.presentation.components.ScreenTitle
+import com.fundcircle.app.presentation.components.ScreenWithSnackbar
 import com.fundcircle.app.presentation.components.StatusLine
 import com.fundcircle.app.presentation.components.TopBar
+import com.fundcircle.app.presentation.components.rememberScreenMessages
 import com.fundcircle.app.presentation.screens.create.labelRes
 import com.fundcircle.app.presentation.theme.DesignTokens
-import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsRoute(
-    fundId: String,
     onNavigateToHub: () -> Unit,
     onNavigateToProfile: (String) -> Unit,
     onNavigateBack: () -> Unit,
@@ -57,30 +50,19 @@ fun SettingsRoute(
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val messages = rememberScreenMessages()
 
-    LaunchedEffect(viewModel.uiEffect) {
-        viewModel.uiEffect.collect { effect ->
-            when (effect) {
-                SettingsUiEffect.NavigateBack -> onNavigateBack()
-                SettingsUiEffect.NavigateToHub -> onNavigateToHub()
-                is SettingsUiEffect.NavigateToProfile -> onNavigateToProfile(effect.fundId)
-                // Never wait on a message here: navigation queued behind it would run late, after Back.
-                is SettingsUiEffect.ShowSnackbar -> scope.launch { snackbarHostState.showSnackbar(effect.message.asString(context)) }
-            }
+    CollectEffects(viewModel.uiEffect) { effect ->
+        when (effect) {
+            SettingsUiEffect.NavigateBack -> onNavigateBack()
+            SettingsUiEffect.NavigateToHub -> onNavigateToHub()
+            is SettingsUiEffect.NavigateToProfile -> onNavigateToProfile(effect.fundId)
+            is SettingsUiEffect.ShowSnackbar -> messages.show(effect.message)
         }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    ScreenWithSnackbar(messages = messages, modifier = modifier) {
         CircleSettingsScreen(state = state, onAction = viewModel::onAction)
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .windowInsetsPadding(WindowInsets.navigationBars)
-        )
     }
 }
 

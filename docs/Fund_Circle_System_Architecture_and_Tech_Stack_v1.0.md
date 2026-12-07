@@ -157,13 +157,14 @@ Every screen ViewModel extends [BaseViewModel](../app/src/main/java/com/fundcirc
 
 - state is a `StateFlow` updated through `setState { copy(...) }`;
 - the screen sends intents to `onAction(action)`;
-- one-shot effects (navigation, messages) go through a buffered `Channel`, exposed with `receiveAsFlow()`.
+- one-shot effects (navigation, messages) go through a buffered `Channel`, exposed with `receiveAsFlow()`. A route carries them out with `CollectEffects` (`presentation/common/`), which takes them only while the screen is started, and shows messages through `ScreenWithSnackbar` (`presentation/components/`);
+- the offline flag comes from `BaseViewModel.observeConnectivity`.
 
 A screen folder normally holds three files: `XContract.kt` (State, Action and Effect types), `XViewModel.kt` and `XScreen.kt` (or `XSheet.kt` for bottom sheets). ViewModels emit `UiText`, never raw strings or `Context` (Invariant 6).
 
 ### 5.4 Navigation
 
-- Routes are `@Serializable` types in [ScreenRoute.kt](../app/src/main/java/com/fundcircle/app/presentation/navigation/ScreenRoute.kt) (Navigation Compose type-safe routes). Circle screens carry `fundId`; ViewModels read arguments with `savedStateHandle.toRoute<...>()`.
+- Routes are `@Serializable` types in [ScreenRoute.kt](../app/src/main/java/com/fundcircle/app/presentation/navigation/ScreenRoute.kt) (Navigation Compose type-safe routes). Circle screens carry `fundId`. A ViewModel reads its arguments only with `savedStateHandle.toRoute<...>()`, and route composables take none. Bottom sheets are not routes: the screen that opens one passes the circle in an `Open` action.
 - [FundCircleNavHost.kt](../app/src/main/java/com/fundcircle/app/presentation/navigation/FundCircleNavHost.kt) builds the graph, starting at `Welcome`.
 - [CircleNavigation.kt](../app/src/main/java/com/fundcircle/app/presentation/navigation/CircleNavigation.kt) owns the back-stack rule (Hub, Dashboard, circle screens, detail screens): inside a circle Back ends at the Hub, and Back from the Hub leaves the app. A cold start with a remembered circle puts the Hub under the Dashboard; switching circle clears the stack to a single Hub.
 

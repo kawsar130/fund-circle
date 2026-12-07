@@ -17,9 +17,10 @@ import com.fundcircle.app.domain.usecase.ObserveEntriesChangedSinceUseCase
 import com.fundcircle.app.domain.usecase.ObserveRecentTransactionsUseCase
 import com.fundcircle.app.domain.usecase.SetActiveCircleUseCase
 import com.fundcircle.app.presentation.common.BaseViewModel
-import com.fundcircle.app.presentation.navigation.ScreenRoute
 import com.fundcircle.app.presentation.common.toUiText
+import com.fundcircle.app.presentation.navigation.ScreenRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -32,7 +33,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /**
  * Home (spec 6.3). The balance and totals come from the circle document only (Invariant 2); the
@@ -53,9 +53,7 @@ class DashboardViewModel @Inject constructor(
     private val clock: Clock
 ) : BaseViewModel<DashboardUiState, DashboardUiAction, DashboardUiEffect>(DashboardUiState()) {
 
-    val fundId: String = savedStateHandle.get<String>(KEY_FUND_ID)
-        ?: runCatching { savedStateHandle.toRoute<ScreenRoute.Dashboard>().fundId }.getOrNull()
-            .orEmpty()
+    val fundId: String = savedStateHandle.toRoute<ScreenRoute.Dashboard>().fundId
 
     private var homeJob: Job? = null
 
@@ -64,16 +62,10 @@ class DashboardViewModel @Inject constructor(
     private var signedInUserId: String? = null
 
     init {
-        observeNetworkState()
+        observeConnectivity(networkMonitor) { offline -> copy(isOffline = offline) }
         observeHome()
         if (fundId.isNotBlank()) {
             viewModelScope.launch { setActiveCircleUseCase(fundId) }
-        }
-    }
-
-    private fun observeNetworkState() {
-        viewModelScope.launch {
-            networkMonitor.isOnline.collectLatest { isOnline -> setState { copy(isOffline = !isOnline) } }
         }
     }
 
@@ -167,7 +159,6 @@ class DashboardViewModel @Inject constructor(
     }
 
     companion object {
-        const val KEY_FUND_ID = "fundId"
         const val RECENT_TX_LIMIT = 5
     }
 }

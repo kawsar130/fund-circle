@@ -7,7 +7,6 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.toRoute
 import com.fundcircle.app.presentation.screens.account.DeleteAccountRoute
 import com.fundcircle.app.presentation.screens.auth.AuthScreen
 import com.fundcircle.app.presentation.screens.create.CreateCircleRoute
@@ -120,10 +119,8 @@ fun FundCircleNavHost(
             )
         }
 
-        composable<ScreenRoute.Settings> { backStackEntry ->
-            val settings = backStackEntry.toRoute<ScreenRoute.Settings>()
+        composable<ScreenRoute.Settings> {
             SettingsRoute(
-                fundId = settings.fundId,
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToHub = {
                     CircleNavigation.returnToHub(navController)
@@ -134,10 +131,8 @@ fun FundCircleNavHost(
             )
         }
 
-        composable<ScreenRoute.MembersRoster> { backStackEntry ->
-            val roster = backStackEntry.toRoute<ScreenRoute.MembersRoster>()
+        composable<ScreenRoute.MembersRoster> {
             MembersRosterRoute(
-                fundId = roster.fundId,
                 onNavigateBack = {
                     navController.popBackStack()
                 },
@@ -149,11 +144,8 @@ fun FundCircleNavHost(
             )
         }
 
-        composable<ScreenRoute.MemberDetail> { backStackEntry ->
-            val detail = backStackEntry.toRoute<ScreenRoute.MemberDetail>()
+        composable<ScreenRoute.MemberDetail> {
             MemberDetailRoute(
-                fundId = detail.fundId,
-                userId = detail.memberId,
                 onNavigateBack = {
                     navController.popBackStack()
                 },
@@ -170,10 +162,8 @@ fun FundCircleNavHost(
             )
         }
 
-        composable<ScreenRoute.ProfileEdit> { backStackEntry ->
-            val profile = backStackEntry.toRoute<ScreenRoute.ProfileEdit>()
+        composable<ScreenRoute.ProfileEdit> {
             ProfileEditRoute(
-                fundId = profile.fundId,
                 onNavigateBack = {
                     navController.popBackStack()
                 }

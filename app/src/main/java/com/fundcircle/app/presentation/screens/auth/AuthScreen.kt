@@ -20,11 +20,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -35,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fundcircle.app.R
 import com.fundcircle.app.core.auth.GoogleAuthClient
 import com.fundcircle.app.core.auth.GoogleSignInResult
+import com.fundcircle.app.presentation.common.CollectEffects
 import com.fundcircle.app.presentation.components.GoogleIcon
 import com.fundcircle.app.presentation.components.PrimaryButton
 import com.fundcircle.app.presentation.theme.DesignTokens
@@ -71,16 +72,10 @@ fun AuthScreen(
         }
     }
 
-    LaunchedEffect(viewModel.uiEffect) {
-        viewModel.uiEffect.collect { effect ->
-            when (effect) {
-                is AuthUiEffect.NavigateToHub -> {
-                    onNavigateToHub()
-                }
-                is AuthUiEffect.NavigateToDashboard -> {
-                    onNavigateToDashboard(effect.fundId)
-                }
-            }
+    CollectEffects(viewModel.uiEffect) { effect ->
+        when (effect) {
+            is AuthUiEffect.NavigateToHub -> onNavigateToHub()
+            is AuthUiEffect.NavigateToDashboard -> onNavigateToDashboard(effect.fundId)
         }
     }
 

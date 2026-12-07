@@ -3,8 +3,8 @@ package com.fundcircle.app.presentation.screens.hub
 import androidx.lifecycle.viewModelScope
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
-import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.core.network.NetworkMonitor
+import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.usecase.ObserveAuthStateUseCase
 import com.fundcircle.app.domain.usecase.ObserveUserCirclesUseCase
 import com.fundcircle.app.domain.usecase.SetActiveCircleUseCase
@@ -13,12 +13,12 @@ import com.fundcircle.app.presentation.common.BaseViewModel
 import com.fundcircle.app.presentation.common.MoneyText
 import com.fundcircle.app.presentation.common.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
 class CircleHubViewModel @Inject constructor(
@@ -32,16 +32,8 @@ class CircleHubViewModel @Inject constructor(
     private var observeJob: Job? = null
 
     init {
-        observeNetworkState()
+        observeConnectivity(networkMonitor) { offline -> copy(isOffline = offline) }
         observeCirclesAndSession()
-    }
-
-    private fun observeNetworkState() {
-        viewModelScope.launch {
-            networkMonitor.isOnline.collectLatest { isOnline ->
-                setState { copy(isOffline = !isOnline) }
-            }
-        }
     }
 
     private fun observeCirclesAndSession() {

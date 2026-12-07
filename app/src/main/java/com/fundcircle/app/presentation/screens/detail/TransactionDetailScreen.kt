@@ -25,20 +25,12 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,6 +39,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.AmountFormatter
+import com.fundcircle.app.core.common.UiText
+import com.fundcircle.app.presentation.common.CollectEffects
 import com.fundcircle.app.presentation.components.EmptyState
 import com.fundcircle.app.presentation.components.FieldRow
 import com.fundcircle.app.presentation.components.HeroAmount
@@ -55,12 +49,12 @@ import com.fundcircle.app.presentation.components.LoadingPlaceholder
 import com.fundcircle.app.presentation.components.Panel
 import com.fundcircle.app.presentation.components.PanelLabel
 import com.fundcircle.app.presentation.components.RoundIconButton
+import com.fundcircle.app.presentation.components.ScreenWithSnackbar
 import com.fundcircle.app.presentation.components.StatusLine
 import com.fundcircle.app.presentation.components.TopBar
+import com.fundcircle.app.presentation.components.rememberScreenMessages
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.launch
 
 @Composable
 fun TransactionDetailRoute(
@@ -69,52 +63,22 @@ fun TransactionDetailRoute(
     viewModel: TransactionDetailViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    val snackbarHostState = remember { SnackbarHostState() }
+    val messages = rememberScreenMessages()
 
-    EntryEffects(
-        effects = viewModel.uiEffect,
-        snackbarHostState = snackbarHostState,
-        onNavigateBack = onNavigateBack,
-        onRetry = { viewModel.onAction(TransactionDetailUiAction.Retry) }
-    )
-
-    Box(modifier = modifier.fillMaxSize()) {
-        TransactionDetailScreen(state = state, onAction = viewModel::onAction)
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .windowInsetsPadding(WindowInsets.navigationBars)
-        )
-    }
-}
-
-/** Carries out Entry's effects: going back, and snackbars, one of which can offer Try again. */
-@Composable
-internal fun EntryEffects(
-    effects: Flow<TransactionDetailUiEffect>,
-    snackbarHostState: SnackbarHostState,
-    onNavigateBack: () -> Unit,
-    onRetry: () -> Unit
-) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    LaunchedEffect(effects) {
-        effects.collect { effect ->
-            when (effect) {
-                TransactionDetailUiEffect.NavigateBack -> onNavigateBack()
-                // Shown in its own coroutine, so an open snackbar never holds up going back.
-                is TransactionDetailUiEffect.ShowSnackbar -> scope.launch {
-                    val result = snackbarHostState.showSnackbar(
-                        message = effect.message.asString(context),
-                        actionLabel = if (effect.retry) context.getString(R.string.home_retry) else null,
-                        duration = if (effect.retry) SnackbarDuration.Long else SnackbarDuration.Short
-                    )
-                    if (result == SnackbarResult.ActionPerformed) onRetry()
-                }
-            }
+    CollectEffects(viewModel.uiEffect) { effect ->
+        when (effect) {
+            TransactionDetailUiEffect.NavigateBack -> onNavigateBack()
+            // A failed load can offer Try again.
+            is TransactionDetailUiEffect.ShowSnackbar -> messages.show(
+                message = effect.message,
+                action = if (effect.retry) UiText.StringResource(R.string.home_retry) else null,
+                onAction = { viewModel.onAction(TransactionDetailUiAction.Retry) }
+            )
         }
+    }
+
+    ScreenWithSnackbar(messages = messages, modifier = modifier) {
+        TransactionDetailScreen(state = state, onAction = viewModel::onAction)
     }
 }
 

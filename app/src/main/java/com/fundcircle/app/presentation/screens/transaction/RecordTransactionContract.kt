@@ -2,12 +2,12 @@ package com.fundcircle.app.presentation.screens.transaction
 
 import androidx.annotation.StringRes
 import com.fundcircle.app.R
-import com.fundcircle.app.presentation.common.AmountInput
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.ExpenseCategory
 import com.fundcircle.app.domain.model.PaymentMethod
+import com.fundcircle.app.presentation.common.AmountInput
 import com.fundcircle.app.presentation.common.UiAction
 import com.fundcircle.app.presentation.common.UiEffect
 import com.fundcircle.app.presentation.common.UiState
@@ -57,7 +57,7 @@ sealed interface RecordTransactionUiAction : UiAction {
      * configuration changes, so re-sending the same key (e.g. after rotation) keeps the
      * user's input; a new key resets the form. A null key always resets.
      */
-    data class Initialize(
+    data class Open(
         val fundId: String,
         val initialMode: RecordTransactionMode = RecordTransactionMode.DEPOSIT,
         val sessionKey: String? = null

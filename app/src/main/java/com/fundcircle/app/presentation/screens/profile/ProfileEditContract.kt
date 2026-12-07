@@ -47,7 +47,6 @@ data class ProfileEditUiState(
 }
 
 sealed interface ProfileEditUiAction : UiAction {
-    data class Init(val fundId: String) : ProfileEditUiAction
     data object OpenNidSheet : ProfileEditUiAction
     data class NidDraftChanged(val nid: String) : ProfileEditUiAction
     data object ConfirmNid : ProfileEditUiAction

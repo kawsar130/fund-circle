@@ -12,8 +12,8 @@ import com.fundcircle.app.domain.usecase.DeleteAccountUseCase
 import com.fundcircle.app.domain.usecase.LoadDeletionPlanUseCase
 import com.fundcircle.app.presentation.common.BaseViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 @HiltViewModel
 class DeleteAccountViewModel @Inject constructor(
@@ -25,7 +25,7 @@ class DeleteAccountViewModel @Inject constructor(
 
     init {
         load()
-        viewModelScope.launch { networkMonitor.isOnline.collect { online -> setState { copy(isOffline = !online) } } }
+        observeConnectivity(networkMonitor) { offline -> copy(isOffline = offline) }
     }
 
     override fun onAction(action: DeleteAccountUiAction) {

@@ -1,6 +1,5 @@
 package com.fundcircle.app.presentation.screens.transaction
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.Clock
@@ -20,17 +19,16 @@ import com.fundcircle.app.presentation.common.AmountInput
 import com.fundcircle.app.presentation.common.BaseViewModel
 import com.fundcircle.app.presentation.common.limitedEdit
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.UUID
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
-import java.util.UUID
-import javax.inject.Inject
 
 @HiltViewModel
 class RecordTransactionViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
     private val observeCircleUseCase: ObserveCircleUseCase,
     private val observeCircleMembersUseCase: ObserveCircleMembersUseCase,
     private val recordDepositUseCase: RecordDepositUseCase,
@@ -41,7 +39,8 @@ class RecordTransactionViewModel @Inject constructor(
     RecordTransactionUiState()
 ) {
 
-    var fundId: String = savedStateHandle.get<String>(KEY_FUND_ID).orEmpty()
+    /** A sheet is not a route: the screen that opens it passes the circle in [RecordTransactionUiAction.Open]. */
+    var fundId: String = ""
         private set
 
     private var circleJob: Job? = null
@@ -93,7 +92,7 @@ class RecordTransactionViewModel @Inject constructor(
 
     override fun onAction(action: RecordTransactionUiAction) {
         when (action) {
-            is RecordTransactionUiAction.Initialize -> {
+            is RecordTransactionUiAction.Open -> {
                 val isNewFund = action.fundId.isNotBlank() && action.fundId != fundId
                 if (isNewFund) {
                     fundId = action.fundId
@@ -337,7 +336,4 @@ class RecordTransactionViewModel @Inject constructor(
         else -> UiText.StringResource(R.string.new_entry_error_save)
     }
 
-    companion object {
-        const val KEY_FUND_ID = "fundId"
-    }
 }

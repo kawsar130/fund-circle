@@ -2,10 +2,13 @@ package com.fundcircle.app.presentation.common
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.fundcircle.app.core.network.NetworkMonitor
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -31,6 +34,16 @@ abstract class BaseViewModel<State : UiState, Action : UiAction, Effect : UiEffe
      */
     protected fun setState(reducer: State.() -> State) {
         _uiState.update { it.reducer() }
+    }
+
+    /**
+     * Keeps the screen's offline flag in step with [networkMonitor] (Invariant 5). Call it once,
+     * from `init`: `observeConnectivity(networkMonitor) { offline -> copy(isOffline = offline) }`.
+     */
+    protected fun observeConnectivity(networkMonitor: NetworkMonitor, withOffline: State.(Boolean) -> State) {
+        networkMonitor.isOnline
+            .onEach { online -> setState { withOffline(!online) } }
+            .launchIn(viewModelScope)
     }
 
     protected fun sendEffect(effect: Effect) {

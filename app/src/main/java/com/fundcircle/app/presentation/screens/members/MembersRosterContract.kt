@@ -40,7 +40,6 @@ data class MembersRosterUiState(
 }
 
 sealed interface MembersRosterUiAction : UiAction {
-    data class Init(val fundId: String) : MembersRosterUiAction
     data class SearchQueryChanged(val query: String) : MembersRosterUiAction
     data class SetSearchActive(val active: Boolean) : MembersRosterUiAction
     data class ClickMember(val userId: String) : MembersRosterUiAction

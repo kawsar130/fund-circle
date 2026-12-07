@@ -3,7 +3,6 @@ package com.fundcircle.app.presentation.screens.members.detail
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -19,17 +18,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -44,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.AmountFormatter
 import com.fundcircle.app.domain.model.Currency
+import com.fundcircle.app.presentation.common.CollectEffects
 import com.fundcircle.app.presentation.common.asText
 import com.fundcircle.app.presentation.components.Avatar
 import com.fundcircle.app.presentation.components.Chevron
@@ -57,18 +51,17 @@ import com.fundcircle.app.presentation.components.LoadingPlaceholder
 import com.fundcircle.app.presentation.components.Panel
 import com.fundcircle.app.presentation.components.PanelLabel
 import com.fundcircle.app.presentation.components.RoundIconButton
+import com.fundcircle.app.presentation.components.ScreenWithSnackbar
 import com.fundcircle.app.presentation.components.StatusLine
 import com.fundcircle.app.presentation.components.TopBar
 import com.fundcircle.app.presentation.components.TopBarTextAction
+import com.fundcircle.app.presentation.components.rememberScreenMessages
 import com.fundcircle.app.presentation.components.topDivider
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
-import kotlinx.coroutines.launch
 
 @Composable
 fun MemberDetailRoute(
-    fundId: String,
-    userId: String,
     onNavigateBack: () -> Unit,
     onNavigateToTransactionDetail: (String, String, Boolean) -> Unit,
     onNavigateToProfileEdit: (String) -> Unit,
@@ -76,31 +69,19 @@ fun MemberDetailRoute(
     viewModel: MemberDetailViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val messages = rememberScreenMessages()
 
-    LaunchedEffect(fundId, userId) { viewModel.onAction(MemberDetailUiAction.Init(fundId, userId)) }
-    LaunchedEffect(viewModel.uiEffect) {
-        viewModel.uiEffect.collect { effect ->
-            when (effect) {
-                is MemberDetailUiEffect.NavigateToTransactionDetail -> onNavigateToTransactionDetail(effect.fundId, effect.txId, effect.isExpense)
-                is MemberDetailUiEffect.NavigateToProfileEdit -> onNavigateToProfileEdit(effect.fundId)
-                MemberDetailUiEffect.NavigateBack -> onNavigateBack()
-                // Never wait on a message here: navigation queued behind it would run late, after Back.
-                is MemberDetailUiEffect.ShowSnackbar -> scope.launch { snackbarHostState.showSnackbar(effect.message.asString(context)) }
-            }
+    CollectEffects(viewModel.uiEffect) { effect ->
+        when (effect) {
+            is MemberDetailUiEffect.NavigateToTransactionDetail -> onNavigateToTransactionDetail(effect.fundId, effect.txId, effect.isExpense)
+            is MemberDetailUiEffect.NavigateToProfileEdit -> onNavigateToProfileEdit(effect.fundId)
+            MemberDetailUiEffect.NavigateBack -> onNavigateBack()
+            is MemberDetailUiEffect.ShowSnackbar -> messages.show(effect.message)
         }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    ScreenWithSnackbar(messages = messages, modifier = modifier) {
         MemberDetailScreen(state = state, onAction = viewModel::onAction)
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .windowInsetsPadding(WindowInsets.navigationBars)
-        )
     }
 }
 

@@ -13,16 +13,16 @@ import com.fundcircle.app.domain.repository.AuthRepository
 import com.fundcircle.app.domain.usecase.LeaveCircleUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleMembersUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
-import com.fundcircle.app.domain.usecase.TransferAdminOwnershipUseCase
 import com.fundcircle.app.domain.usecase.ToggleCircleLockUseCase
+import com.fundcircle.app.domain.usecase.TransferAdminOwnershipUseCase
 import com.fundcircle.app.presentation.common.BaseViewModel
 import com.fundcircle.app.presentation.navigation.ScreenRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -37,9 +37,7 @@ class SettingsViewModel @Inject constructor(
     private val networkMonitor: NetworkMonitor
 ) : BaseViewModel<SettingsUiState, SettingsUiAction, SettingsUiEffect>(SettingsUiState()) {
 
-    val fundId: String = savedStateHandle.get<String>(KEY_FUND_ID)
-        ?: runCatching { savedStateHandle.toRoute<ScreenRoute.Settings>().fundId }.getOrNull()
-        .orEmpty()
+    val fundId: String = savedStateHandle.toRoute<ScreenRoute.Settings>().fundId
 
     init {
         setState {
@@ -49,16 +47,8 @@ class SettingsViewModel @Inject constructor(
             )
         }
         observeThemePreference()
-        observeNetworkState()
+        observeConnectivity(networkMonitor) { offline -> copy(isOffline = offline) }
         loadSettingsData()
-    }
-
-    private fun observeNetworkState() {
-        viewModelScope.launch {
-            networkMonitor.isOnline.collect { isOnline ->
-                setState { copy(isOffline = !isOnline) }
-            }
-        }
     }
 
     private fun observeThemePreference() {
@@ -212,7 +202,4 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    companion object {
-        const val KEY_FUND_ID = "fundId"
-    }
 }

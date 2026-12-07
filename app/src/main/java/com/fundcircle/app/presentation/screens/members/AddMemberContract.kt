@@ -19,7 +19,8 @@ data class AddMemberUiState(
 ) : UiState
 
 sealed interface AddMemberUiAction : UiAction {
-    data class Init(val fundId: String) : AddMemberUiAction
+    /** The sheet opens for [fundId]. A sheet is not a route, so Members passes the circle in. */
+    data class Open(val fundId: String) : AddMemberUiAction
     data class NameChanged(val name: String) : AddMemberUiAction
     data class PhoneChanged(val phone: String) : AddMemberUiAction
     data class EmailChanged(val email: String) : AddMemberUiAction

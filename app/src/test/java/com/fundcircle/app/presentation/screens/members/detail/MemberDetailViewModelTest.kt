@@ -1,5 +1,9 @@
 package com.fundcircle.app.presentation.screens.members.detail
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
+import com.fundcircle.app.presentation.navigation.ScreenRoute
+import androidx.navigation.testing.invoke
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.fundcircle.app.R
@@ -41,6 +45,8 @@ import org.junit.Before
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
+/** Robolectric: the ViewModel reads its route with toRoute, which needs a real Bundle. */
+@RunWith(RobolectricTestRunner::class)
 class MemberDetailViewModelTest {
 
     private val observeMemberUseCase: ObserveMemberUseCase = mockk(relaxed = true)
@@ -149,7 +155,7 @@ class MemberDetailViewModelTest {
     }
 
     private fun createViewModel(): MemberDetailViewModel {
-        val savedStateHandle = SavedStateHandle(mapOf("fundId" to fundId, "userId" to targetUserId))
+        val savedStateHandle = SavedStateHandle(route = ScreenRoute.MemberDetail(fundId = fundId, memberId = targetUserId))
         return MemberDetailViewModel(
             observeMemberUseCase = observeMemberUseCase,
             observeCircleUseCase = observeCircleUseCase,
@@ -338,7 +344,7 @@ class MemberDetailViewModelTest {
 
     @Test
     fun confirmStatusChange_circleAdminIsNeverChanged() = runTest {
-        val savedStateHandle = SavedStateHandle(mapOf("fundId" to fundId, "userId" to "usr-admin"))
+        val savedStateHandle = SavedStateHandle(route = ScreenRoute.MemberDetail(fundId = fundId, memberId = "usr-admin"))
         val viewModel = MemberDetailViewModel(
             observeMemberUseCase = observeMemberUseCase,
             observeCircleUseCase = observeCircleUseCase,
@@ -415,24 +421,6 @@ class MemberDetailViewModelTest {
         advanceUntilIdle()
         assertThat(viewModel.uiState.value.kycLoading).isFalse()
         assertThat(viewModel.uiState.value.kyc).isEqualTo(sampleKyc)
-    }
-
-    @Test
-    fun switchingMember_clearsTheOldDetails() = runTest {
-        coEvery { getMemberKycUseCase(any(), any()) } returns Result.success(sampleKyc)
-        val viewModel = createViewModel()
-        advanceUntilIdle()
-        assertThat(viewModel.uiState.value.kyc).isEqualTo(sampleKyc)
-        val other = sampleMember.copy(userId = "user-other", email = "other@example.com", name = "Other Person")
-        every { observeMemberUseCase(fundId, "user-other") } returns flowOf(other)
-        coEvery { getMemberKycUseCase(fundId, "user-other") } coAnswers { CompletableDeferred<Result<MemberKyc>>().await() }
-
-        viewModel.onAction(MemberDetailUiAction.Init(fundId, "user-other"))
-        advanceUntilIdle()
-
-        // Rahim's National ID must never show on someone else's page while theirs loads.
-        assertThat(viewModel.uiState.value.kyc).isNull()
-        assertThat(viewModel.uiState.value.kycFailed).isFalse()
     }
 
     @Test

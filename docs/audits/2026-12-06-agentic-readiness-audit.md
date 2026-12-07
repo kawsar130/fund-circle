@@ -31,7 +31,12 @@
   - **N6:** `Clock` is injected in 13 classes.
 
   The layer allow-lists are now empty. The time allow-list keeps 4 files with stated reasons: `Clock`, the composables' date-picker bounds and "Today" label, and one UI-state default. A new rule keeps presentation off the circle-writing repositories.
-- **The rest of Phase 3 (presentation, strings, naming, test fixtures) and Phases 4–5 are open.** The finding tables below still describe the state at `cbb2ae0`.
+- **Phase 3, presentation step, is done** on branch `refactor/phase-3-presentation`:
+  - **N3:** `CollectEffects` is now the one way to carry out effects, and it is lifecycle-aware for every screen, not only Delete account. ViewModels read their route only with `toRoute`, and their tests run under Robolectric with a typed `SavedStateHandle(route = …)`. The `Init` actions and `KEY_*` names are gone. The two sheets take the circle in an `Open` action.
+  - **N4:** `ScreenWithSnackbar` and `ScreenMessages` replace 8 pasted snackbar setups. `BaseViewModel.observeConnectivity` replaces 10 offline observers.
+
+  Four rules keep this in place, and each one flags the old code on `main`. AGENTS.md now lists no known violations.
+- **The rest of Phase 3 (strings, naming, test fixtures) and Phases 4–5 are open.** The finding tables below still describe the state at `cbb2ae0`.
 
 ---
 

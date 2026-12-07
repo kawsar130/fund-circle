@@ -25,17 +25,11 @@ import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -46,6 +40,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fundcircle.app.R
 import com.fundcircle.app.domain.model.Currency
+import com.fundcircle.app.presentation.common.CollectEffects
 import com.fundcircle.app.presentation.common.MoneyText
 import com.fundcircle.app.presentation.components.Avatar
 import com.fundcircle.app.presentation.components.EmptyState
@@ -54,56 +49,44 @@ import com.fundcircle.app.presentation.components.Panel
 import com.fundcircle.app.presentation.components.PanelLabel
 import com.fundcircle.app.presentation.components.RoundIconButton
 import com.fundcircle.app.presentation.components.ScreenTitle
+import com.fundcircle.app.presentation.components.ScreenWithSnackbar
 import com.fundcircle.app.presentation.components.SearchField
 import com.fundcircle.app.presentation.components.StatusLine
 import com.fundcircle.app.presentation.components.TopBar
+import com.fundcircle.app.presentation.components.rememberScreenMessages
 import com.fundcircle.app.presentation.components.topDivider
 import com.fundcircle.app.presentation.screens.dashboard.HomeLayout
 import com.fundcircle.app.presentation.screens.dashboard.animatedSnackbarLift
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
-import kotlinx.coroutines.launch
 
 @Composable
 fun MembersRosterRoute(
-    fundId: String,
     onNavigateBack: () -> Unit,
     onNavigateToMemberDetail: (String, String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MembersRosterViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
+    val messages = rememberScreenMessages()
 
-    LaunchedEffect(fundId) { viewModel.onAction(MembersRosterUiAction.Init(fundId)) }
-    LaunchedEffect(viewModel.uiEffect) {
-        viewModel.uiEffect.collect { effect ->
-            when (effect) {
-                is MembersRosterUiEffect.NavigateToMemberDetail -> onNavigateToMemberDetail(effect.fundId, effect.userId)
-                MembersRosterUiEffect.NavigateBack -> onNavigateBack()
-            }
+    CollectEffects(viewModel.uiEffect) { effect ->
+        when (effect) {
+            is MembersRosterUiEffect.NavigateToMemberDetail -> onNavigateToMemberDetail(effect.fundId, effect.userId)
+            MembersRosterUiEffect.NavigateBack -> onNavigateBack()
         }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    // Messages sit above the floating button, so an "Added" message never hides it.
+    ScreenWithSnackbar(messages = messages, modifier = modifier, lift = animatedSnackbarLift(state.showsAddMember)) {
         MembersRosterScreen(state = state, onAction = viewModel::onAction)
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                // Above the floating button, so a "Saved" message never hides it.
-                .padding(bottom = animatedSnackbarLift(state.showsAddMember))
-        )
     }
 
     if (state.showAddMemberSheet) {
         AddMemberSheet(
             fundId = state.fundId,
             onDismiss = { viewModel.onAction(MembersRosterUiAction.DismissAddMemberSheet) },
-            onAdded = { message -> scope.launch { snackbarHostState.showSnackbar(message.asString(context)) } }
+            onAdded = messages::show
         )
     }
 }

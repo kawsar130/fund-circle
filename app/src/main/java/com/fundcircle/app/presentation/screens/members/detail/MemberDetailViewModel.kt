@@ -2,6 +2,7 @@ package com.fundcircle.app.presentation.screens.members.detail
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.Clock
 import com.fundcircle.app.core.common.UiText
@@ -14,14 +15,15 @@ import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
 import com.fundcircle.app.domain.usecase.ObserveMemberUseCase
 import com.fundcircle.app.domain.usecase.ToggleMemberStatusUseCase
 import com.fundcircle.app.presentation.common.BaseViewModel
+import com.fundcircle.app.presentation.navigation.ScreenRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.Locale
+import java.util.TimeZone
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import java.util.Locale
-import java.util.TimeZone
-import javax.inject.Inject
 
 @HiltViewModel
 class MemberDetailViewModel @Inject constructor(
@@ -43,20 +45,13 @@ class MemberDetailViewModel @Inject constructor(
     private var kycLoadedFor: String? = null
 
     init {
-        val fundId: String? = savedStateHandle[KEY_FUND_ID]
-        val userId: String? = savedStateHandle[KEY_USER_ID] ?: savedStateHandle[KEY_MEMBER_ID]
-        if (!fundId.isNullOrBlank() && !userId.isNullOrBlank()) {
-            loadMember(fundId, userId)
-        }
-        observeNetwork()
+        val route = savedStateHandle.toRoute<ScreenRoute.MemberDetail>()
+        loadMember(route.fundId, route.memberId)
+        observeConnectivity(networkMonitor) { offline -> copy(isOffline = offline) }
     }
 
     override fun onAction(action: MemberDetailUiAction) {
         when (action) {
-            is MemberDetailUiAction.Init -> {
-                val current = uiState.value
-                if (action.fundId != current.fundId || action.userId != current.userId) loadMember(action.fundId, action.userId)
-            }
             is MemberDetailUiAction.ClickDeposit -> sendEffect(
                 MemberDetailUiEffect.NavigateToTransactionDetail(uiState.value.fundId, action.txId, isExpense = false)
             )
@@ -212,15 +207,4 @@ class MemberDetailViewModel @Inject constructor(
         MemberAction.REACTIVATE -> R.string.member_done_reactivated
     }
 
-    private fun observeNetwork() {
-        viewModelScope.launch {
-            networkMonitor.isOnline.collect { isOnline -> setState { copy(isOffline = !isOnline) } }
-        }
-    }
-
-    companion object {
-        const val KEY_FUND_ID = "fundId"
-        const val KEY_USER_ID = "userId"
-        const val KEY_MEMBER_ID = "memberId"
-    }
 }

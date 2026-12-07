@@ -2,6 +2,7 @@ package com.fundcircle.app.presentation.screens.profile
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.Clock
 import com.fundcircle.app.core.common.UiText
@@ -15,11 +16,12 @@ import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
 import com.fundcircle.app.domain.usecase.ObserveCurrentMemberUseCase
 import com.fundcircle.app.domain.usecase.UpdateMemberKycUseCase
 import com.fundcircle.app.presentation.common.BaseViewModel
+import com.fundcircle.app.presentation.navigation.ScreenRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
 class ProfileEditViewModel @Inject constructor(
@@ -34,9 +36,9 @@ class ProfileEditViewModel @Inject constructor(
     ProfileEditUiState()
 ) {
     init {
-        val fundId: String? = savedStateHandle[KEY_FUND_ID]
+        val fundId = savedStateHandle.toRoute<ScreenRoute.ProfileEdit>().fundId
         viewModelScope.launch {
-            val resolvedFundId = fundId?.ifBlank { null } ?: authRepository.getActiveCircleId().orEmpty()
+            val resolvedFundId = fundId.ifBlank { null } ?: authRepository.getActiveCircleId().orEmpty()
             if (resolvedFundId.isNotBlank()) {
                 loadProfile(resolvedFundId)
             } else {
@@ -47,7 +49,6 @@ class ProfileEditViewModel @Inject constructor(
 
     override fun onAction(action: ProfileEditUiAction) {
         when (action) {
-            is ProfileEditUiAction.Init -> loadProfile(action.fundId)
             ProfileEditUiAction.OpenNidSheet -> setState { copy(showNidSheet = true, nidDraft = "") }
             is ProfileEditUiAction.NidDraftChanged -> setState { copy(nidDraft = action.nid.filter { it.isDigit() }.take(17)) }
             ProfileEditUiAction.ConfirmNid -> setState {
@@ -182,7 +183,4 @@ class ProfileEditViewModel @Inject constructor(
         else -> UiText.StringResource(R.string.my_details_error_save)
     }
 
-    companion object {
-        const val KEY_FUND_ID = "fundId"
-    }
 }

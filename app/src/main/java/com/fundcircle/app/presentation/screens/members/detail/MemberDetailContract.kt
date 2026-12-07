@@ -1,6 +1,5 @@
 package com.fundcircle.app.presentation.screens.members.detail
 
-import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Deposit
@@ -38,7 +37,6 @@ data class MemberDetailUiState(
 ) : UiState
 
 sealed interface MemberDetailUiAction : UiAction {
-    data class Init(val fundId: String, val userId: String) : MemberDetailUiAction
     data class ClickDeposit(val txId: String) : MemberDetailUiAction
     data object ToggleRevealNid : MemberDetailUiAction
     data object RetryDetails : MemberDetailUiAction

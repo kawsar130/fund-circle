@@ -37,6 +37,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
+import com.fundcircle.app.presentation.common.CollectEffects
 import com.fundcircle.app.presentation.components.FieldInputRow
 import com.fundcircle.app.presentation.components.Panel
 import com.fundcircle.app.presentation.components.PrimaryButton
@@ -58,14 +59,12 @@ fun AddMemberSheet(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val adding by rememberUpdatedState(state.isSubmitting)
 
-    LaunchedEffect(fundId) { viewModel.onAction(AddMemberUiAction.Init(fundId)) }
-    LaunchedEffect(viewModel.uiEffect) {
-        viewModel.uiEffect.collect { effect ->
-            when (effect) {
-                is AddMemberUiEffect.MemberAdded -> {
-                    onAdded(effect.message)
-                    onDismiss()
-                }
+    LaunchedEffect(fundId) { viewModel.onAction(AddMemberUiAction.Open(fundId)) }
+    CollectEffects(viewModel.uiEffect) { effect ->
+        when (effect) {
+            is AddMemberUiEffect.MemberAdded -> {
+                onAdded(effect.message)
+                onDismiss()
             }
         }
     }
