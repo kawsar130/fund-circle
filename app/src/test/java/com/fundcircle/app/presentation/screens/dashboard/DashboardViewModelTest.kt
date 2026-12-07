@@ -21,6 +21,7 @@ import com.fundcircle.app.domain.usecase.ObserveCircleMembersUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
 import com.fundcircle.app.domain.usecase.ObserveEntriesChangedSinceUseCase
 import com.fundcircle.app.domain.usecase.ObserveRecentTransactionsUseCase
+import com.fundcircle.app.domain.usecase.SetActiveCircleUseCase
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coVerify
 import io.mockk.every
@@ -116,6 +117,7 @@ class DashboardViewModelTest {
         lastVisitRepository = lastVisitRepository,
         networkMonitor = networkMonitor,
         authRepository = authRepository,
+        setActiveCircleUseCase = SetActiveCircleUseCase(authRepository),
         clock = clock
     )
 
@@ -246,6 +248,7 @@ class DashboardViewModelTest {
             lastVisitRepository = lastVisitRepository,
             networkMonitor = networkMonitor,
             authRepository = authRepository,
+            setActiveCircleUseCase = SetActiveCircleUseCase(authRepository),
             clock = Clock { time }
         )
         advanceUntilIdle()

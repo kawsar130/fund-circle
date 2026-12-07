@@ -15,6 +15,7 @@ import com.fundcircle.app.domain.usecase.ObserveCircleMembersUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
 import com.fundcircle.app.domain.usecase.ObserveEntriesChangedSinceUseCase
 import com.fundcircle.app.domain.usecase.ObserveRecentTransactionsUseCase
+import com.fundcircle.app.domain.usecase.SetActiveCircleUseCase
 import com.fundcircle.app.presentation.common.BaseViewModel
 import com.fundcircle.app.presentation.navigation.ScreenRoute
 import com.fundcircle.app.presentation.common.toUiText
@@ -48,6 +49,7 @@ class DashboardViewModel @Inject constructor(
     private val lastVisitRepository: LastVisitRepository,
     private val networkMonitor: NetworkMonitor,
     private val authRepository: AuthRepository,
+    private val setActiveCircleUseCase: SetActiveCircleUseCase,
     private val clock: Clock
 ) : BaseViewModel<DashboardUiState, DashboardUiAction, DashboardUiEffect>(DashboardUiState()) {
 
@@ -65,7 +67,7 @@ class DashboardViewModel @Inject constructor(
         observeNetworkState()
         observeHome()
         if (fundId.isNotBlank()) {
-            viewModelScope.launch { authRepository.setActiveCircleId(fundId) }
+            viewModelScope.launch { setActiveCircleUseCase(fundId) }
         }
     }
 

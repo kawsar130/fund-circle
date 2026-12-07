@@ -10,11 +10,11 @@ import com.fundcircle.app.core.theme.ThemePreferenceManager
 import com.fundcircle.app.domain.model.MemberNames
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.repository.AuthRepository
-import com.fundcircle.app.domain.repository.FundRepository
 import com.fundcircle.app.domain.usecase.LeaveCircleUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleMembersUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
 import com.fundcircle.app.domain.usecase.TransferAdminOwnershipUseCase
+import com.fundcircle.app.domain.usecase.ToggleCircleLockUseCase
 import com.fundcircle.app.presentation.common.BaseViewModel
 import com.fundcircle.app.presentation.navigation.ScreenRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -29,7 +29,7 @@ class SettingsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val observeCircleUseCase: ObserveCircleUseCase,
     private val observeCircleMembersUseCase: ObserveCircleMembersUseCase,
-    private val fundRepository: FundRepository,
+    private val toggleCircleLockUseCase: ToggleCircleLockUseCase,
     private val leaveCircleUseCase: LeaveCircleUseCase,
     private val transferAdminOwnershipUseCase: TransferAdminOwnershipUseCase,
     private val authRepository: AuthRepository,
@@ -201,7 +201,7 @@ class SettingsViewModel @Inject constructor(
         val lock = (state.lockDialog ?: return) == LockDialog.LOCK
         setState { copy(isActionInProgress = true) }
         viewModelScope.launch {
-            val result = fundRepository.toggleCircleLock(fundId, lock)
+            val result = toggleCircleLockUseCase(fundId, lock)
             if (result.isSuccess) {
                 setState { copy(isActionInProgress = false, lockDialog = null, isCircleLocked = lock) }
                 sendEffect(SettingsUiEffect.ShowSnackbar(UiText.StringResource(if (lock) R.string.settings_locked else R.string.settings_unlocked)))
