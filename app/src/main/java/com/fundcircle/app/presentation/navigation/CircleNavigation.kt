@@ -5,18 +5,18 @@ import androidx.navigation.NavOptionsBuilder
 
 /**
  * Back-stack moves shared by the nav graph. They keep one rule: inside a circle, system
- * Back ends at the Circle Hub, and Back from the Hub leaves the app.
+ * Back ends at Your circles, and Back from Your circles leaves the app.
  *
- *   Hub -> Home -> circle screens (Activity, Members, Settings) -> detail screens
+ *   Your circles -> Home -> circle screens (Activity, Members, Settings) -> detail screens
  */
 internal object CircleNavigation {
 
     /**
-     * Cold start with a remembered circle: open its Home with the Hub underneath, so
-     * Back from Home lands on the Hub instead of closing the app.
+     * Cold start with a remembered circle: open its Home with Your circles underneath, so
+     * Back from Home lands on Your circles instead of closing the app.
      */
     fun openRememberedCircle(navController: NavController, fundId: String) {
-        navController.navigate(ScreenRoute.CircleHub) {
+        navController.navigate(ScreenRoute.YourCircles) {
             popUpTo(ScreenRoute.Welcome) { inclusive = true }
         }
         openCircle(navController, fundId)
@@ -31,9 +31,9 @@ internal object CircleNavigation {
         navController.navigate(ScreenRoute.Home(fundId = fundId), builder)
     }
 
-    /** "Switch Fund Circle": leave the circle and show a single Hub at the root. */
-    fun returnToHub(navController: NavController) {
-        navController.navigate(ScreenRoute.CircleHub) {
+    /** "Switch Fund Circle": leave the circle and show Your circles alone at the root. */
+    fun returnToYourCircles(navController: NavController) {
+        navController.navigate(ScreenRoute.YourCircles) {
             popUpTo(navController.graph.id) { inclusive = true }
             launchSingleTop = true
         }

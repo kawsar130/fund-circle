@@ -148,7 +148,7 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun googleTokenReceived_successWithoutActiveCircle_navigatesToHub() = runTest {
+    fun googleTokenReceived_successWithoutActiveCircle_navigatesToYourCircles() = runTest {
         coEvery { signInWithGoogleUseCase("token-xyz") } returns Result.success(sampleSession)
 
         viewModel.uiEffect.test {
@@ -156,7 +156,7 @@ class AuthViewModelTest {
             testDispatcher.scheduler.advanceUntilIdle()
 
             val effect = awaitItem()
-            assertThat(effect).isEqualTo(AuthUiEffect.NavigateToHub)
+            assertThat(effect).isEqualTo(AuthUiEffect.NavigateToYourCircles)
             expectNoEvents()
         }
 
@@ -204,7 +204,7 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun coldLaunch_whenSessionAlreadyExists_automaticallyNavigatesToHub() = runTest {
+    fun coldLaunch_whenSessionAlreadyExists_automaticallyNavigatesToYourCircles() = runTest {
         val existingSessionFlow = MutableStateFlow<UserSession?>(sampleSession)
         val testObserveAuth = mockk<ObserveAuthStateUseCase>()
         every { testObserveAuth() } returns existingSessionFlow
@@ -219,7 +219,7 @@ class AuthViewModelTest {
         testVm.uiEffect.test {
             testDispatcher.scheduler.advanceUntilIdle()
             val effect = awaitItem()
-            assertThat(effect).isEqualTo(AuthUiEffect.NavigateToHub)
+            assertThat(effect).isEqualTo(AuthUiEffect.NavigateToYourCircles)
             expectNoEvents()
         }
 

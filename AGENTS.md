@@ -43,7 +43,7 @@ The UI wording follows the redesign spec. The code still uses older names. **Use
 | UI word | Code name(s) | Firestore |
 |---|---|---|
 | Circle | `FundCircle`, `fund`, `fundId`, `FundRepository` | `/funds/{fundId}` |
-| Your circles | `hub`, `CircleHub*` | n/a |
+| Your circles | `yourcircles`, `YourCircles*` (`YourCirclesScreen`, `YourCirclesViewModel`, `ScreenRoute.YourCircles`, `NavigateToYourCircles`, `CircleNavigation.returnToYourCircles`) | n/a |
 | Home | `home`, `Home*` (`HomeScreen`, `HomeViewModel`, `ScreenRoute.Home`, `HomeEntries`, `HomeLayout`) | circle doc totals |
 | Activity | `activity`, `Activity*` (`ActivityScreen`, `ActivityViewModel`, `ScreenRoute.Activity`, `ActivityList`); the CSV export is `LedgerCsvGenerator` | `deposits`, `expenses` |
 | Entry | `entry`, `Entry*` (`EntryScreen`, `EntryViewModel`, `ScreenRoute.Entry`, `EntryFacts`); a list row is still `TransactionItem` | a deposit or expense doc |
@@ -100,7 +100,7 @@ presentation/
   components/  shared composables (rows, buttons, chips, sheets, TopBar, StatusLine …)
   navigation/  ScreenRoute, FundCircleNavHost, CircleNavigation (back-stack rules)
   theme/       Color, Type, Shape, DesignTokens, Theme
-  screens/     account activity auth create entry home hub members members/detail newentry profile settings
+  screens/     account activity auth create entry home members members/detail newentry profile settings yourcircles
 ```
 
 Tests mirror this tree under `app/src/test/java/…`; shared test helpers (`Fixtures.kt`, `Screenshots.kt`) are in `testutil/`. Firestore rules tests live in `firestore-tests/`.

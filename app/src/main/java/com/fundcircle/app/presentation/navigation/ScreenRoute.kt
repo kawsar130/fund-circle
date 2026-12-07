@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 sealed interface ScreenRoute {
     @Serializable data object Welcome : ScreenRoute
-    @Serializable data object CircleHub : ScreenRoute
+    @Serializable data object YourCircles : ScreenRoute
     @Serializable data object DeleteAccount : ScreenRoute
     @Serializable data object CreateCircle : ScreenRoute
     @Serializable data class Home(val fundId: String) : ScreenRoute

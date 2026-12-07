@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.hub
+package com.fundcircle.app.presentation.screens.yourcircles
 
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.FundCircle
@@ -18,7 +18,7 @@ data class CircleListItem(
     val balance: String
 )
 
-data class CircleHubUiState(
+data class YourCirclesUiState(
     val isLoading: Boolean = true,
     val managedCircles: List<FundCircle> = emptyList(),
     val joinedCircles: List<FundCircle> = emptyList(),
@@ -38,24 +38,24 @@ data class CircleHubUiState(
     val isEmpty: Boolean get() = !isLoading && circles.isEmpty()
 }
 
-sealed interface CircleHubUiAction : UiAction {
-    data class CircleSelected(val fundId: String) : CircleHubUiAction
-    data object CreateCircleClicked : CircleHubUiAction
-    data object RefreshTriggered : CircleHubUiAction
-    data object DismissError : CircleHubUiAction
-    data object OpenAccount : CircleHubUiAction
-    data object DismissAccount : CircleHubUiAction
+sealed interface YourCirclesUiAction : UiAction {
+    data class CircleSelected(val fundId: String) : YourCirclesUiAction
+    data object CreateCircleClicked : YourCirclesUiAction
+    data object RefreshTriggered : YourCirclesUiAction
+    data object DismissError : YourCirclesUiAction
+    data object OpenAccount : YourCirclesUiAction
+    data object DismissAccount : YourCirclesUiAction
     /** "Sign out" in the account sheet: asks for confirmation first. */
-    data object SignOutClicked : CircleHubUiAction
-    data object DeleteAccountClicked : CircleHubUiAction
-    data object ConfirmSignOut : CircleHubUiAction
-    data object DismissSignOut : CircleHubUiAction
+    data object SignOutClicked : YourCirclesUiAction
+    data object DeleteAccountClicked : YourCirclesUiAction
+    data object ConfirmSignOut : YourCirclesUiAction
+    data object DismissSignOut : YourCirclesUiAction
 }
 
-sealed interface CircleHubUiEffect : UiEffect {
-    data class NavigateToHome(val fundId: String) : CircleHubUiEffect
-    data object NavigateToCreateCircle : CircleHubUiEffect
-    data object NavigateToAuth : CircleHubUiEffect
-    data object NavigateToDeleteAccount : CircleHubUiEffect
-    data class ShowSnackbar(val message: UiText) : CircleHubUiEffect
+sealed interface YourCirclesUiEffect : UiEffect {
+    data class NavigateToHome(val fundId: String) : YourCirclesUiEffect
+    data object NavigateToCreateCircle : YourCirclesUiEffect
+    data object NavigateToAuth : YourCirclesUiEffect
+    data object NavigateToDeleteAccount : YourCirclesUiEffect
+    data class ShowSnackbar(val message: UiText) : YourCirclesUiEffect
 }

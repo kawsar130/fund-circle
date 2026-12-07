@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.hub
+package com.fundcircle.app.presentation.screens.yourcircles
 
 import androidx.lifecycle.viewModelScope
 import com.fundcircle.app.R
@@ -21,13 +21,13 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 @HiltViewModel
-class CircleHubViewModel @Inject constructor(
+class YourCirclesViewModel @Inject constructor(
     private val observeUserCirclesUseCase: ObserveUserCirclesUseCase,
     private val observeAuthStateUseCase: ObserveAuthStateUseCase,
     private val setActiveCircleUseCase: SetActiveCircleUseCase,
     private val networkMonitor: NetworkMonitor,
     private val signOutUseCase: SignOutUseCase
-) : BaseViewModel<CircleHubUiState, CircleHubUiAction, CircleHubUiEffect>(CircleHubUiState()) {
+) : BaseViewModel<YourCirclesUiState, YourCirclesUiAction, YourCirclesUiEffect>(YourCirclesUiState()) {
 
     private var observeJob: Job? = null
 
@@ -53,7 +53,7 @@ class CircleHubViewModel @Inject constructor(
                 }
                 Triple(managed, joined, userSession)
             }.catch { error ->
-                val errorUiText = error.toUiText(fallback = R.string.hub_error_loading)
+                val errorUiText = error.toUiText(fallback = R.string.your_circles_error_loading)
                 setState {
                     copy(
                         isLoading = false,
@@ -78,21 +78,21 @@ class CircleHubViewModel @Inject constructor(
         }
     }
 
-    override fun onAction(action: CircleHubUiAction) {
+    override fun onAction(action: YourCirclesUiAction) {
         when (action) {
-            is CircleHubUiAction.CircleSelected -> handleCircleSelected(action.fundId)
-            is CircleHubUiAction.CreateCircleClicked -> handleCreateCircleClicked()
-            is CircleHubUiAction.RefreshTriggered -> observeCirclesAndSession()
-            is CircleHubUiAction.DismissError -> setState { copy(errorMessage = null) }
-            is CircleHubUiAction.OpenAccount -> setState { copy(showAccountSheet = true) }
-            is CircleHubUiAction.DismissAccount -> setState { copy(showAccountSheet = false) }
-            is CircleHubUiAction.SignOutClicked -> setState { copy(showAccountSheet = false, showSignOutConfirm = true) }
-            is CircleHubUiAction.DeleteAccountClicked -> {
+            is YourCirclesUiAction.CircleSelected -> handleCircleSelected(action.fundId)
+            is YourCirclesUiAction.CreateCircleClicked -> handleCreateCircleClicked()
+            is YourCirclesUiAction.RefreshTriggered -> observeCirclesAndSession()
+            is YourCirclesUiAction.DismissError -> setState { copy(errorMessage = null) }
+            is YourCirclesUiAction.OpenAccount -> setState { copy(showAccountSheet = true) }
+            is YourCirclesUiAction.DismissAccount -> setState { copy(showAccountSheet = false) }
+            is YourCirclesUiAction.SignOutClicked -> setState { copy(showAccountSheet = false, showSignOutConfirm = true) }
+            is YourCirclesUiAction.DeleteAccountClicked -> {
                 setState { copy(showAccountSheet = false) }
-                sendEffect(CircleHubUiEffect.NavigateToDeleteAccount)
+                sendEffect(YourCirclesUiEffect.NavigateToDeleteAccount)
             }
-            is CircleHubUiAction.DismissSignOut -> setState { copy(showSignOutConfirm = false) }
-            is CircleHubUiAction.ConfirmSignOut -> handleSignOut()
+            is YourCirclesUiAction.DismissSignOut -> setState { copy(showSignOutConfirm = false) }
+            is YourCirclesUiAction.ConfirmSignOut -> handleSignOut()
         }
     }
 
@@ -103,9 +103,9 @@ class CircleHubViewModel @Inject constructor(
             val result = signOutUseCase()
             setState { copy(isSigningOut = false, showSignOutConfirm = false) }
             if (result.isSuccess) {
-                sendEffect(CircleHubUiEffect.NavigateToAuth)
+                sendEffect(YourCirclesUiEffect.NavigateToAuth)
             } else {
-                sendEffect(CircleHubUiEffect.ShowSnackbar(UiText.StringResource(R.string.hub_sign_out_failed)))
+                sendEffect(YourCirclesUiEffect.ShowSnackbar(UiText.StringResource(R.string.your_circles_sign_out_failed)))
             }
         }
     }
@@ -113,17 +113,17 @@ class CircleHubViewModel @Inject constructor(
     private fun handleCircleSelected(fundId: String) {
         viewModelScope.launch {
             setActiveCircleUseCase(fundId)
-            sendEffect(CircleHubUiEffect.NavigateToHome(fundId))
+            sendEffect(YourCirclesUiEffect.NavigateToHome(fundId))
         }
     }
 
     private fun handleCreateCircleClicked() {
         if (uiState.value.canCreateMoreCircles) {
-            sendEffect(CircleHubUiEffect.NavigateToCreateCircle)
+            sendEffect(YourCirclesUiEffect.NavigateToCreateCircle)
         } else {
             sendEffect(
-                CircleHubUiEffect.ShowSnackbar(
-                    UiText.StringResource(R.string.hub_limit_reached_toast)
+                YourCirclesUiEffect.ShowSnackbar(
+                    UiText.StringResource(R.string.your_circles_limit_reached_toast)
                 )
             )
         }

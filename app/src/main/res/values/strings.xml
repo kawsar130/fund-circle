@@ -131,28 +131,28 @@
     <string name="sign_in_account_deleted">Your account was deleted.</string>
 
     <!-- Your circles (spec 6.2) -->
-    <string name="hub_title">Your circles</string>
-    <string name="hub_empty_title">No circles yet</string>
-    <string name="hub_limit_reached_toast">You have reached the maximum limit of 5 circles.</string>
-    <string name="hub_error_loading">Failed to load circles. Please check your connection.</string>
-    <string name="hub_sign_out_dialog_title">Sign out?</string>
-    <string name="hub_sign_out_dialog_body">You will need to sign in with Google again to open your circles.</string>
-    <string name="hub_account_cd">Account</string>
-    <plurals name="hub_circle_members">
+    <string name="your_circles_title">Your circles</string>
+    <string name="your_circles_empty_title">No circles yet</string>
+    <string name="your_circles_limit_reached_toast">You have reached the maximum limit of 5 circles.</string>
+    <string name="your_circles_error_loading">Failed to load circles. Please check your connection.</string>
+    <string name="your_circles_sign_out_dialog_title">Sign out?</string>
+    <string name="your_circles_sign_out_dialog_body">You will need to sign in with Google again to open your circles.</string>
+    <string name="your_circles_account_cd">Account</string>
+    <plurals name="your_circles_circle_members">
         <item quantity="one">%d member</item>
         <item quantity="other">%d members</item>
     </plurals>
-    <string name="hub_circle_managed">%1$s, you manage it</string>
-    <string name="hub_circle_locked">%1$s, locked</string>
-    <string name="hub_new_circle">New circle</string>
-    <string name="hub_limit_line">You can be in up to five circles.</string>
-    <string name="hub_empty_message">Create a circle, or ask a circle\'s admin to add you.</string>
-    <string name="hub_sign_out">Sign out</string>
-    <string name="hub_sign_out_failed">Could not sign out. Please try again.</string>
-    <string name="hub_delete_account">Delete account</string>
-    <string name="hub_privacy_policy">Privacy policy</string>
-    <string name="hub_privacy_policy_open">Open in browser</string>
-    <string name="hub_privacy_policy_url" translatable="false">https://fund-circle-app.web.app/privacy</string>
+    <string name="your_circles_circle_managed">%1$s, you manage it</string>
+    <string name="your_circles_circle_locked">%1$s, locked</string>
+    <string name="your_circles_new_circle">New circle</string>
+    <string name="your_circles_limit_line">You can be in up to five circles.</string>
+    <string name="your_circles_empty_message">Create a circle, or ask a circle\'s admin to add you.</string>
+    <string name="your_circles_sign_out">Sign out</string>
+    <string name="your_circles_sign_out_failed">Could not sign out. Please try again.</string>
+    <string name="your_circles_delete_account">Delete account</string>
+    <string name="your_circles_privacy_policy">Privacy policy</string>
+    <string name="your_circles_privacy_policy_open">Open in browser</string>
+    <string name="your_circles_privacy_policy_url" translatable="false">https://fund-circle-app.web.app/privacy</string>
 
     <!-- Delete account -->
     <string name="delete_account_title">Delete your account</string>

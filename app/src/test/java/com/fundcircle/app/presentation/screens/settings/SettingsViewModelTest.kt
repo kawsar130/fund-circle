@@ -228,7 +228,7 @@ class SettingsViewModelTest {
             viewModel.onAction(SettingsUiAction.ConfirmLeaveCircle)
             advanceUntilIdle()
             // Straight to Your circles: nothing waits on a message first (a wait let Back land on the circle just left).
-            assertThat(awaitItem()).isEqualTo(SettingsUiEffect.NavigateToHub)
+            assertThat(awaitItem()).isEqualTo(SettingsUiEffect.NavigateToYourCircles)
             expectNoEvents()
         }
         coVerify(exactly = 1) { leaveCircleUseCase(testFundId, regularMember, sampleCircle) }

@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.hub
+package com.fundcircle.app.presentation.screens.yourcircles
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -33,21 +33,21 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
-class CircleHubScreenTest {
+class YourCirclesScreenTest {
 
     @get:Rule
     val rule = createComposeRule()
 
-    private val actions = mutableListOf<CircleHubUiAction>()
+    private val actions = mutableListOf<YourCirclesUiAction>()
 
     private val managed = CircleListItem("c1", "Uttara land fund", memberCount = 1, isManagedByMe = true, isLocked = false, balance = "৳86,500")
     private val joinedLocked = CircleListItem("c2", "Apex Capital", memberCount = 2, isManagedByMe = false, isLocked = true, balance = "৳250,009")
 
     private fun state(circles: List<CircleListItem> = listOf(managed, joinedLocked), total: Int = circles.size, sheet: Boolean = false) =
-        CircleHubUiState(isLoading = false, circles = circles, totalCircleCount = total, accountEmail = "ka@example.com", showAccountSheet = sheet)
+        YourCirclesUiState(isLoading = false, circles = circles, totalCircleCount = total, accountEmail = "ka@example.com", showAccountSheet = sheet)
 
-    private fun show(state: CircleHubUiState) {
-        rule.setContent { FundCircleTheme(darkTheme = false) { CircleHubScreen(state = state, onAction = { actions += it }) } }
+    private fun show(state: YourCirclesUiState) {
+        rule.setContent { FundCircleTheme(darkTheme = false) { YourCirclesScreen(state = state, onAction = { actions += it }) } }
     }
 
     @Test
@@ -63,14 +63,14 @@ class CircleHubScreenTest {
     fun tappingACircle_selectsIt() {
         show(state())
         rule.onNodeWithText("Apex Capital", substring = true).performClick()
-        assertThat(actions).contains(CircleHubUiAction.CircleSelected("c2"))
+        assertThat(actions).contains(YourCirclesUiAction.CircleSelected("c2"))
     }
 
     @Test
     fun newCircle_showsUnderFive() {
         show(state())
         rule.onNodeWithText("New circle").performClick()
-        assertThat(actions).contains(CircleHubUiAction.CreateCircleClicked)
+        assertThat(actions).contains(YourCirclesUiAction.CreateCircleClicked)
         rule.onAllNodesWithText("You can be in up to five circles.").assertCountEquals(0)
     }
 
@@ -86,14 +86,14 @@ class CircleHubScreenTest {
         show(state(circles = emptyList()))
         rule.onNodeWithText("No circles yet").assertExists()
         rule.onNodeWithText("New circle").performClick()
-        assertThat(actions).contains(CircleHubUiAction.CreateCircleClicked)
+        assertThat(actions).contains(YourCirclesUiAction.CreateCircleClicked)
     }
 
     @Test
     fun account_opensSheet_whoseSignOutAsksForConfirmation() {
         show(state())
         rule.onNodeWithContentDescription("Account").performClick()
-        assertThat(actions).contains(CircleHubUiAction.OpenAccount)
+        assertThat(actions).contains(YourCirclesUiAction.OpenAccount)
     }
 
     @Test
@@ -101,7 +101,7 @@ class CircleHubScreenTest {
         show(state(sheet = true))
         rule.onNodeWithText("ka@example.com").assertExists()
         rule.onNodeWithText("Sign out").performClick()
-        assertThat(actions).contains(CircleHubUiAction.SignOutClicked)
+        assertThat(actions).contains(YourCirclesUiAction.SignOutClicked)
     }
 
     @Test
@@ -118,7 +118,7 @@ class CircleHubScreenTest {
         rule.setContent {
             FundCircleTheme(darkTheme = false) {
                 androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.height(400.dp)) {
-                    CircleHubScreen(state = state(circles = many, total = 5), onAction = {})
+                    YourCirclesScreen(state = state(circles = many, total = 5), onAction = {})
                 }
             }
         }
@@ -129,7 +129,7 @@ class CircleHubScreenTest {
     @Test
     fun loading_isQuiet_noSpinner() {
         // Spec 10: quiet loading, not a spinner in the middle of the screen.
-        show(CircleHubUiState(isLoading = true))
+        show(YourCirclesUiState(isLoading = true))
         rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).assertCountEquals(0)
     }
 
@@ -148,7 +148,7 @@ class CircleHubScreenTest {
 
         rule.onNodeWithText("Delete account").performClick()
 
-        assertThat(actions).contains(CircleHubUiAction.DeleteAccountClicked)
+        assertThat(actions).contains(YourCirclesUiAction.DeleteAccountClicked)
     }
 
     @Test

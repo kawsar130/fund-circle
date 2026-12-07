@@ -43,7 +43,7 @@ import com.fundcircle.app.presentation.theme.DesignTokens
 
 @Composable
 fun SettingsRoute(
-    onNavigateToHub: () -> Unit,
+    onNavigateToYourCircles: () -> Unit,
     onNavigateToProfile: (String) -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -55,7 +55,7 @@ fun SettingsRoute(
     CollectEffects(viewModel.uiEffect) { effect ->
         when (effect) {
             SettingsUiEffect.NavigateBack -> onNavigateBack()
-            SettingsUiEffect.NavigateToHub -> onNavigateToHub()
+            SettingsUiEffect.NavigateToYourCircles -> onNavigateToYourCircles()
             is SettingsUiEffect.NavigateToProfile -> onNavigateToProfile(effect.fundId)
             is SettingsUiEffect.ShowSnackbar -> messages.show(effect.message)
         }
