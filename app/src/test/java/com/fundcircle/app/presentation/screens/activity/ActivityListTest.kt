@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.ledger
+package com.fundcircle.app.presentation.screens.activity
 
 import com.fundcircle.app.core.common.DateUtils
 import com.fundcircle.app.domain.model.Currency
@@ -110,7 +110,7 @@ class ActivityListTest {
                 deposit("d-other-day", 1, at(11, 4), method = PaymentMethod.BANK_TRANSFER)
             ),
             expenses = listOf(expense("e-bank", 1, at(11, 3, hour = 20), method = PaymentMethod.BANK_TRANSFER)),
-            filters = ActivityFilters(method = PaymentMethod.BANK_TRANSFER, dateRange = LedgerDateRange(day, day))
+            filters = ActivityFilters(method = PaymentMethod.BANK_TRANSFER, dateRange = ActivityDateRange(day, day))
         )
         assertThat(ids(months)).containsExactly("e-bank", "d-bank").inOrder()
     }

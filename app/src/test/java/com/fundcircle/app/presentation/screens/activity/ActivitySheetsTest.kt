@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.ledger
+package com.fundcircle.app.presentation.screens.activity
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,7 +43,7 @@ class ActivitySheetsTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private val actions = mutableListOf<LedgerUiAction>()
+    private val actions = mutableListOf<ActivityUiAction>()
     private val months = listOf(YearMonth.of(2026, 11), YearMonth.of(2026, 10), YearMonth.of(2026, 9))
 
     private fun showFilters(filters: ActivityFilters = ActivityFilters()) {
@@ -62,7 +62,7 @@ class ActivitySheetsTest {
     fun filters_chooseCategory_sendsFilterByCategory() {
         showFilters()
         rule.onNodeWithText("Others").performScrollTo().performClick()
-        assertThat(actions).contains(LedgerUiAction.FilterByCategory(ExpenseCategory.OTHERS))
+        assertThat(actions).contains(ActivityUiAction.FilterByCategory(ExpenseCategory.OTHERS))
     }
 
     @Test
@@ -72,8 +72,8 @@ class ActivitySheetsTest {
         rule.onNodeWithText("Bank transfer").performClick()
         rule.onAllNodesWithText("Any")[0].performClick()
         assertThat(actions).containsExactly(
-            LedgerUiAction.FilterByPaymentMethod(PaymentMethod.BANK_TRANSFER),
-            LedgerUiAction.FilterByPaymentMethod(null)
+            ActivityUiAction.FilterByPaymentMethod(PaymentMethod.BANK_TRANSFER),
+            ActivityUiAction.FilterByPaymentMethod(null)
         ).inOrder()
     }
 
@@ -95,7 +95,7 @@ class ActivitySheetsTest {
         showFilters(ActivityFilters(category = ExpenseCategory.OTHERS))
         rule.onNodeWithText("Clear filters").performScrollTo().performClick()
         rule.onNodeWithText("Done").performClick()
-        assertThat(actions).containsExactly(LedgerUiAction.ClearFilters, LedgerUiAction.CloseFilters).inOrder()
+        assertThat(actions).containsExactly(ActivityUiAction.ClearFilters, ActivityUiAction.CloseFilters).inOrder()
     }
 
     @Test
@@ -104,7 +104,7 @@ class ActivitySheetsTest {
         listOf("Monthly summary", "Totals by member", "Deposits", "Expenses").forEach { rule.onNodeWithText(it).assertExists() }
         rule.onNodeWithText("Monthly summary").assertIsSelected()
         rule.onNodeWithText("Deposits").performClick()
-        assertThat(actions).contains(LedgerUiAction.SelectExportType(ReportType.DEPOSIT_HISTORY))
+        assertThat(actions).contains(ActivityUiAction.SelectExportType(ReportType.DEPOSIT_HISTORY))
     }
 
     @Test
@@ -121,8 +121,8 @@ class ActivitySheetsTest {
         rule.onNodeWithText("All time").performClick()
         rule.onNodeWithText("Pick a month").performClick()
         assertThat(actions).containsExactly(
-            LedgerUiAction.SelectExportPeriod(ExportPeriod.AllTime),
-            LedgerUiAction.SelectExportPeriod(ExportPeriod.PickedMonth(YearMonth.of(2026, 10)))
+            ActivityUiAction.SelectExportPeriod(ExportPeriod.AllTime),
+            ActivityUiAction.SelectExportPeriod(ExportPeriod.PickedMonth(YearMonth.of(2026, 10)))
         ).inOrder()
     }
 
@@ -131,7 +131,7 @@ class ActivitySheetsTest {
         showExport(ExportSheetState(period = ExportPeriod.PickedMonth(YearMonth.of(2026, 10))))
         rule.onNodeWithText("Month").assertExists()
         rule.onNodeWithText("October 2026").performClick()
-        assertThat(actions).contains(LedgerUiAction.StartPickingMonth)
+        assertThat(actions).contains(ActivityUiAction.StartPickingMonth)
     }
 
     @Test
@@ -142,8 +142,8 @@ class ActivitySheetsTest {
         rule.onNodeWithText("September 2026").performClick()
         rule.onNodeWithContentDescription("Back").performClick()
         assertThat(actions).containsExactly(
-            LedgerUiAction.SelectExportPeriod(ExportPeriod.PickedMonth(YearMonth.of(2026, 9))),
-            LedgerUiAction.StopPickingMonth
+            ActivityUiAction.SelectExportPeriod(ExportPeriod.PickedMonth(YearMonth.of(2026, 9))),
+            ActivityUiAction.StopPickingMonth
         ).inOrder()
     }
 
@@ -151,7 +151,7 @@ class ActivitySheetsTest {
     fun export_buttonSendsExport() {
         showExport()
         rule.onNodeWithText("Export CSV").performScrollTo().assertIsEnabled().performClick()
-        assertThat(actions).contains(LedgerUiAction.Export)
+        assertThat(actions).contains(ActivityUiAction.Export)
     }
 
     @Test
@@ -178,7 +178,7 @@ class ActivitySheetsTest {
     fun pickAMonth_defaultsToThePreviousMonth() {
         showExport()
         rule.onNodeWithText("Pick a month").performClick()
-        assertThat(actions).containsExactly(LedgerUiAction.SelectExportPeriod(ExportPeriod.PickedMonth(YearMonth.of(2026, 10))))
+        assertThat(actions).containsExactly(ActivityUiAction.SelectExportPeriod(ExportPeriod.PickedMonth(YearMonth.of(2026, 10))))
     }
 
     private fun showExportContent(state: ExportSheetState) {
@@ -196,14 +196,14 @@ class ActivitySheetsTest {
     fun export_back_onTheMonthPage_returnsToTheChoices() {
         showExportContent(ExportSheetState(period = ExportPeriod.PickedMonth(YearMonth.of(2026, 10)), isPickingMonth = true))
         pressBack()
-        assertThat(actions).containsExactly(LedgerUiAction.StopPickingMonth)
+        assertThat(actions).containsExactly(ActivityUiAction.StopPickingMonth)
     }
 
     @Test
     fun export_back_onTheChoices_closesTheSheet() {
         showExportContent(ExportSheetState())
         pressBack()
-        assertThat(actions).containsExactly(LedgerUiAction.DismissExport)
+        assertThat(actions).containsExactly(ActivityUiAction.DismissExport)
     }
 
     @Test
@@ -255,7 +255,7 @@ class ActivitySheetsTest {
         rule.onNodeWithText(rule.activity.getString(R.string.export_load_failed)).performScrollTo().assertIsDisplayed()
         rule.onAllNodesWithText(rule.activity.getString(R.string.export_waiting)).assertCountEquals(0)
         rule.onNodeWithText(rule.activity.getString(R.string.common_try_again)).performScrollTo().performClick()
-        assertThat(actions).contains(LedgerUiAction.Retry)
+        assertThat(actions).contains(ActivityUiAction.Retry)
     }
 
     @Test

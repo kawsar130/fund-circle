@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.ledger
+package com.fundcircle.app.presentation.screens.activity
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -23,9 +23,9 @@ import java.util.TimeZone
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun LedgerDateRangePickerDialog(
-    initialRange: LedgerDateRange?,
-    onApply: (LedgerDateRange?) -> Unit,
+internal fun ActivityDateRangePickerDialog(
+    initialRange: ActivityDateRange?,
+    onApply: (ActivityDateRange?) -> Unit,
     onDismiss: () -> Unit
 ) {
     val pickerState = rememberDateRangePickerState(
@@ -44,7 +44,7 @@ internal fun LedgerDateRangePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
             TextButton(
-                onClick = { if (start != null && end != null) onApply(LedgerDateRange(start, end)) },
+                onClick = { if (start != null && end != null) onApply(ActivityDateRange(start, end)) },
                 enabled = start != null,
                 modifier = Modifier.defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
             ) {

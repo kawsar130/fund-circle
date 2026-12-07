@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.ledger
+package com.fundcircle.app.presentation.screens.activity
 
 import android.net.Uri
 import com.fundcircle.app.core.common.DateUtils
@@ -20,7 +20,7 @@ import java.util.TimeZone
  * matches when its timestamp falls on one of those calendar days in the device's time zone, so a
  * deposit made at 23:30 local time is never pushed into the next or previous day.
  */
-data class LedgerDateRange(
+data class ActivityDateRange(
     val startUtcDay: Long,
     val endUtcDay: Long
 ) {
@@ -39,7 +39,7 @@ data class LedgerDateRange(
 }
 
 /** Activity (spec 6.4). */
-data class LedgerUiState(
+data class ActivityUiState(
     val isLoading: Boolean = true,
     val kind: ActivityKind = ActivityKind.ALL,
     val filters: ActivityFilters = ActivityFilters(),
@@ -74,38 +74,38 @@ data class LedgerUiState(
     val isFiltering: Boolean get() = filters.isAnyOn || searchQuery.isNotBlank()
 }
 
-sealed interface LedgerUiAction : UiAction {
-    data class SelectKind(val kind: ActivityKind) : LedgerUiAction
-    data object OpenFilters : LedgerUiAction
-    data object CloseFilters : LedgerUiAction
-    data object ClearFilters : LedgerUiAction
-    data class FilterByPaymentMethod(val method: PaymentMethod?) : LedgerUiAction
-    data class FilterByCategory(val category: ExpenseCategory?) : LedgerUiAction
-    data class FilterByDateRange(val range: LedgerDateRange?) : LedgerUiAction
-    data object ToggleSearch : LedgerUiAction
-    data class UpdateSearchQuery(val query: String) : LedgerUiAction
-    data class SetSearchLabels(val labels: SearchLabels) : LedgerUiAction
-    data class OpenEntry(val txId: String, val isExpense: Boolean) : LedgerUiAction
-    data object AddEntry : LedgerUiAction
-    data object OpenExport : LedgerUiAction
-    data object DismissExport : LedgerUiAction
-    data class SelectExportType(val type: ReportType) : LedgerUiAction
-    data class SelectExportPeriod(val period: ExportPeriod) : LedgerUiAction
-    data object StartPickingMonth : LedgerUiAction
-    data object StopPickingMonth : LedgerUiAction
-    data object Export : LedgerUiAction
+sealed interface ActivityUiAction : UiAction {
+    data class SelectKind(val kind: ActivityKind) : ActivityUiAction
+    data object OpenFilters : ActivityUiAction
+    data object CloseFilters : ActivityUiAction
+    data object ClearFilters : ActivityUiAction
+    data class FilterByPaymentMethod(val method: PaymentMethod?) : ActivityUiAction
+    data class FilterByCategory(val category: ExpenseCategory?) : ActivityUiAction
+    data class FilterByDateRange(val range: ActivityDateRange?) : ActivityUiAction
+    data object ToggleSearch : ActivityUiAction
+    data class UpdateSearchQuery(val query: String) : ActivityUiAction
+    data class SetSearchLabels(val labels: SearchLabels) : ActivityUiAction
+    data class OpenEntry(val txId: String, val isExpense: Boolean) : ActivityUiAction
+    data object AddEntry : ActivityUiAction
+    data object OpenExport : ActivityUiAction
+    data object DismissExport : ActivityUiAction
+    data class SelectExportType(val type: ReportType) : ActivityUiAction
+    data class SelectExportPeriod(val period: ExportPeriod) : ActivityUiAction
+    data object StartPickingMonth : ActivityUiAction
+    data object StopPickingMonth : ActivityUiAction
+    data object Export : ActivityUiAction
     /** Activity came back to the foreground: "Today" may have changed. */
-    data object ReturnedToActivity : LedgerUiAction
+    data object ReturnedToActivity : ActivityUiAction
     /** Load the entries again after a failure. */
-    data object Retry : LedgerUiAction
-    data object NavigateBack : LedgerUiAction
-    data object DismissError : LedgerUiAction
+    data object Retry : ActivityUiAction
+    data object NavigateBack : ActivityUiAction
+    data object DismissError : ActivityUiAction
 }
 
-sealed interface LedgerUiEffect : UiEffect {
-    data class NavigateToEntry(val fundId: String, val txId: String, val isExpense: Boolean) : LedgerUiEffect
-    data class OpenAddEntry(val fundId: String) : LedgerUiEffect
-    data class ShareCsv(val fileUri: Uri, val fileName: String) : LedgerUiEffect
-    data class ShowSnackbar(val message: UiText) : LedgerUiEffect
-    data object NavigateBack : LedgerUiEffect
+sealed interface ActivityUiEffect : UiEffect {
+    data class NavigateToEntry(val fundId: String, val txId: String, val isExpense: Boolean) : ActivityUiEffect
+    data class OpenAddEntry(val fundId: String) : ActivityUiEffect
+    data class ShareCsv(val fileUri: Uri, val fileName: String) : ActivityUiEffect
+    data class ShowSnackbar(val message: UiText) : ActivityUiEffect
+    data object NavigateBack : ActivityUiEffect
 }

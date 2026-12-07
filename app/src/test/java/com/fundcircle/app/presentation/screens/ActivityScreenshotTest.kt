@@ -13,14 +13,14 @@ import com.fundcircle.app.presentation.screens.detail.EntryFacts
 import com.fundcircle.app.presentation.screens.detail.ReverseEntrySheet
 import com.fundcircle.app.presentation.screens.detail.TransactionDetailScreen
 import com.fundcircle.app.presentation.screens.detail.TransactionDetailUiState
-import com.fundcircle.app.presentation.screens.ledger.ActivityFilters
-import com.fundcircle.app.presentation.screens.ledger.ActivityMonth
-import com.fundcircle.app.presentation.screens.ledger.ExportPeriod
-import com.fundcircle.app.presentation.screens.ledger.ExportSheet
-import com.fundcircle.app.presentation.screens.ledger.ExportSheetState
-import com.fundcircle.app.presentation.screens.ledger.FiltersSheet
-import com.fundcircle.app.presentation.screens.ledger.LedgerUiState
-import com.fundcircle.app.presentation.screens.ledger.TransactionsLedgerScreen
+import com.fundcircle.app.presentation.screens.activity.ActivityFilters
+import com.fundcircle.app.presentation.screens.activity.ActivityMonth
+import com.fundcircle.app.presentation.screens.activity.ExportPeriod
+import com.fundcircle.app.presentation.screens.activity.ExportSheet
+import com.fundcircle.app.presentation.screens.activity.ExportSheetState
+import com.fundcircle.app.presentation.screens.activity.FiltersSheet
+import com.fundcircle.app.presentation.screens.activity.ActivityUiState
+import com.fundcircle.app.presentation.screens.activity.ActivityScreen
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.fundcircle.app.testutil.SCREENSHOTS
 import com.fundcircle.app.testutil.SCREENSHOT_OPTIONS
@@ -70,7 +70,7 @@ class ActivityScreenshotTest {
             paymentMethod = PaymentMethod.CASH, isVoid = reason != null, voidReason = reason, paidBy = paidBy,
             category = ExpenseCategory.LEGAL_AND_DOCUMENTATION)
 
-    private val activity = LedgerUiState(
+    private val activity = ActivityUiState(
         isLoading = false,
         months = listOf(
             ActivityMonth(2026, 11, moneyIn = 30_000L, moneyOut = 8_500L, entries = listOf(
@@ -119,10 +119,10 @@ class ActivityScreenshotTest {
         captureScreenRoboImage("$SCREENSHOTS/$name.png", roborazziOptions = SCREENSHOT_OPTIONS)
     }
 
-    @Test fun activity_light() = capture("activity_light", false) { TransactionsLedgerScreen(state = activity, onAction = {}) }
-    @Test fun activity_dark() = capture("activity_dark", true) { TransactionsLedgerScreen(state = activity, onAction = {}) }
+    @Test fun activity_light() = capture("activity_light", false) { ActivityScreen(state = activity, onAction = {}) }
+    @Test fun activity_dark() = capture("activity_dark", true) { ActivityScreen(state = activity, onAction = {}) }
     @Test fun activity_search_light() = capture("activity_search_light", false) {
-        TransactionsLedgerScreen(state = activity.copy(isSearchActive = true, searchQuery = "nasrin"), onAction = {})
+        ActivityScreen(state = activity.copy(isSearchActive = true, searchQuery = "nasrin"), onAction = {})
     }
     @Test fun filters_light() = captureSheet("filters_light", false) {
         FiltersSheet(filters = ActivityFilters(category = ExpenseCategory.LEGAL_AND_DOCUMENTATION), onAction = {})

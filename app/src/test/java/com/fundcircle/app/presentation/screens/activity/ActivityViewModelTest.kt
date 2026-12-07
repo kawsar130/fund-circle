@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.ledger
+package com.fundcircle.app.presentation.screens.activity
 
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
@@ -55,7 +55,7 @@ import org.robolectric.RobolectricTestRunner
 @OptIn(ExperimentalCoroutinesApi::class)
 /** Robolectric: the ViewModel reads its route with toRoute, which needs a real Bundle. */
 @RunWith(RobolectricTestRunner::class)
-class LedgerViewModelTest {
+class ActivityViewModelTest {
 
     private val observeDepositsUseCase: ObserveDepositsUseCase = mockk()
     private val observeExpensesUseCase: ObserveExpensesUseCase = mockk()
@@ -119,8 +119,8 @@ class LedgerViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel(circleId: String = fundId) = LedgerViewModel(
-        savedStateHandle = SavedStateHandle(route = ScreenRoute.TransactionsLedger(fundId = circleId)),
+    private fun createViewModel(circleId: String = fundId) = ActivityViewModel(
+        savedStateHandle = SavedStateHandle(route = ScreenRoute.Activity(fundId = circleId)),
         observeDepositsUseCase = observeDepositsUseCase,
         observeExpensesUseCase = observeExpensesUseCase,
         observeCircleUseCase = observeCircleUseCase,
@@ -133,15 +133,15 @@ class LedgerViewModelTest {
         clock = clock
     )
 
-    private fun LedgerViewModel.ids() = uiState.value.months.flatMap { m -> m.entries.map { it.id } }
+    private fun ActivityViewModel.ids() = uiState.value.months.flatMap { m -> m.entries.map { it.id } }
 
     @Test
     fun blankCircleId_showsNotFound_neverLoading() = runTest(testDispatcher) {
         val vm = createViewModel(circleId = "")
         advanceUntilIdle()
 
-        vm.onAction(LedgerUiAction.ReturnedToActivity)
-        vm.onAction(LedgerUiAction.OpenExport)
+        vm.onAction(ActivityUiAction.ReturnedToActivity)
+        vm.onAction(ActivityUiAction.OpenExport)
         advanceUntilIdle()
 
         assertThat(vm.uiState.value.isLoading).isFalse()
@@ -155,7 +155,7 @@ class LedgerViewModelTest {
         advanceUntilIdle()
 
         now = Calendar.getInstance().apply { clear(); set(2026, 11, 1, 9, 0) }.timeInMillis // 1 Dec 2026
-        vm.onAction(LedgerUiAction.OpenExport)
+        vm.onAction(ActivityUiAction.OpenExport)
 
         assertThat(vm.uiState.value.pickableMonths.first()).isEqualTo(YearMonth.of(2026, 12))
     }
@@ -166,7 +166,7 @@ class LedgerViewModelTest {
         advanceUntilIdle()
 
         now = Calendar.getInstance().apply { clear(); set(2026, 11, 1, 9, 0) }.timeInMillis
-        vm.onAction(LedgerUiAction.ReturnedToActivity)
+        vm.onAction(ActivityUiAction.ReturnedToActivity)
 
         assertThat(vm.uiState.value.pickableMonths.first()).isEqualTo(YearMonth.of(2026, 12))
     }
@@ -192,7 +192,7 @@ class LedgerViewModelTest {
     fun selectMoneyIn_showsDepositsOnly() = runTest {
         val vm = createViewModel()
         advanceUntilIdle()
-        vm.onAction(LedgerUiAction.SelectKind(ActivityKind.MONEY_IN))
+        vm.onAction(ActivityUiAction.SelectKind(ActivityKind.MONEY_IN))
         advanceUntilIdle()
         assertThat(vm.ids()).containsExactly("d1", "d2").inOrder()
     }
@@ -201,7 +201,7 @@ class LedgerViewModelTest {
     fun filterByCategory_switchesToMoneyOut() = runTest {
         val vm = createViewModel()
         advanceUntilIdle()
-        vm.onAction(LedgerUiAction.FilterByCategory(ExpenseCategory.OTHERS))
+        vm.onAction(ActivityUiAction.FilterByCategory(ExpenseCategory.OTHERS))
         advanceUntilIdle()
         assertThat(vm.uiState.value.kind).isEqualTo(ActivityKind.MONEY_OUT)
         assertThat(vm.ids()).containsExactly("e1")
@@ -211,8 +211,8 @@ class LedgerViewModelTest {
     fun selectAll_clearsCategory() = runTest {
         val vm = createViewModel()
         advanceUntilIdle()
-        vm.onAction(LedgerUiAction.FilterByCategory(ExpenseCategory.OTHERS))
-        vm.onAction(LedgerUiAction.SelectKind(ActivityKind.ALL))
+        vm.onAction(ActivityUiAction.FilterByCategory(ExpenseCategory.OTHERS))
+        vm.onAction(ActivityUiAction.SelectKind(ActivityKind.ALL))
         advanceUntilIdle()
         assertThat(vm.uiState.value.filters.category).isNull()
         assertThat(vm.ids()).hasSize(3)
@@ -222,8 +222,8 @@ class LedgerViewModelTest {
     fun selectMoneyIn_clearsCategory() = runTest {
         val vm = createViewModel()
         advanceUntilIdle()
-        vm.onAction(LedgerUiAction.FilterByCategory(ExpenseCategory.OTHERS))
-        vm.onAction(LedgerUiAction.SelectKind(ActivityKind.MONEY_IN))
+        vm.onAction(ActivityUiAction.FilterByCategory(ExpenseCategory.OTHERS))
+        vm.onAction(ActivityUiAction.SelectKind(ActivityKind.MONEY_IN))
         advanceUntilIdle()
         assertThat(vm.uiState.value.filters.category).isNull()
         assertThat(vm.ids()).containsExactly("d1", "d2").inOrder()
@@ -233,8 +233,8 @@ class LedgerViewModelTest {
     fun selectMoneyOut_keepsCategory() = runTest {
         val vm = createViewModel()
         advanceUntilIdle()
-        vm.onAction(LedgerUiAction.FilterByCategory(ExpenseCategory.OTHERS))
-        vm.onAction(LedgerUiAction.SelectKind(ActivityKind.MONEY_OUT))
+        vm.onAction(ActivityUiAction.FilterByCategory(ExpenseCategory.OTHERS))
+        vm.onAction(ActivityUiAction.SelectKind(ActivityKind.MONEY_OUT))
         advanceUntilIdle()
         assertThat(vm.uiState.value.filters.category).isEqualTo(ExpenseCategory.OTHERS)
     }
@@ -243,8 +243,8 @@ class LedgerViewModelTest {
     fun clearingCategory_keepsMoneyOut() = runTest {
         val vm = createViewModel()
         advanceUntilIdle()
-        vm.onAction(LedgerUiAction.FilterByCategory(ExpenseCategory.OTHERS))
-        vm.onAction(LedgerUiAction.FilterByCategory(null))
+        vm.onAction(ActivityUiAction.FilterByCategory(ExpenseCategory.OTHERS))
+        vm.onAction(ActivityUiAction.FilterByCategory(null))
         advanceUntilIdle()
         assertThat(vm.uiState.value.kind).isEqualTo(ActivityKind.MONEY_OUT)
         assertThat(vm.uiState.value.filters.isAnyOn).isFalse()
@@ -254,14 +254,14 @@ class LedgerViewModelTest {
     fun clearFilters_clearsFiltersAndSearch() = runTest {
         val vm = createViewModel()
         advanceUntilIdle()
-        vm.onAction(LedgerUiAction.FilterByPaymentMethod(PaymentMethod.BANK_TRANSFER))
-        vm.onAction(LedgerUiAction.ToggleSearch)
-        vm.onAction(LedgerUiAction.UpdateSearchQuery("zzz"))
+        vm.onAction(ActivityUiAction.FilterByPaymentMethod(PaymentMethod.BANK_TRANSFER))
+        vm.onAction(ActivityUiAction.ToggleSearch)
+        vm.onAction(ActivityUiAction.UpdateSearchQuery("zzz"))
         advanceUntilIdle()
         assertThat(vm.uiState.value.months).isEmpty()
         assertThat(vm.uiState.value.isFiltering).isTrue()
 
-        vm.onAction(LedgerUiAction.ClearFilters)
+        vm.onAction(ActivityUiAction.ClearFilters)
         advanceUntilIdle()
         assertThat(vm.uiState.value.filters.isAnyOn).isFalse()
         assertThat(vm.uiState.value.searchQuery).isEmpty()
@@ -272,12 +272,12 @@ class LedgerViewModelTest {
     fun closingSearch_clearsTheQuery() = runTest {
         val vm = createViewModel()
         advanceUntilIdle()
-        vm.onAction(LedgerUiAction.ToggleSearch)
-        vm.onAction(LedgerUiAction.UpdateSearchQuery("rahim"))
+        vm.onAction(ActivityUiAction.ToggleSearch)
+        vm.onAction(ActivityUiAction.UpdateSearchQuery("rahim"))
         advanceUntilIdle()
         assertThat(vm.ids()).containsExactly("e1")
 
-        vm.onAction(LedgerUiAction.ToggleSearch)
+        vm.onAction(ActivityUiAction.ToggleSearch)
         advanceUntilIdle()
         assertThat(vm.uiState.value.isSearchActive).isFalse()
         assertThat(vm.uiState.value.searchQuery).isEmpty()
@@ -288,7 +288,7 @@ class LedgerViewModelTest {
     fun hasAnyEntries_ignoresFiltersAndSearch() = runTest {
         val vm = createViewModel()
         advanceUntilIdle()
-        vm.onAction(LedgerUiAction.UpdateSearchQuery("nothing matches this"))
+        vm.onAction(ActivityUiAction.UpdateSearchQuery("nothing matches this"))
         advanceUntilIdle()
         assertThat(vm.uiState.value.months).isEmpty()
         assertThat(vm.uiState.value.hasAnyEntries).isTrue()
@@ -309,13 +309,13 @@ class LedgerViewModelTest {
         val vm = createViewModel()
         advanceUntilIdle()
         vm.uiEffect.test {
-            vm.onAction(LedgerUiAction.AddEntry)
+            vm.onAction(ActivityUiAction.AddEntry)
             advanceUntilIdle()
-            assertThat(awaitItem()).isEqualTo(LedgerUiEffect.OpenAddEntry(fundId))
+            assertThat(awaitItem()).isEqualTo(ActivityUiEffect.OpenAddEntry(fundId))
 
             circleFlow.value = circle.copy(isLocked = true)
             advanceUntilIdle()
-            vm.onAction(LedgerUiAction.AddEntry)
+            vm.onAction(ActivityUiAction.AddEntry)
             advanceUntilIdle()
             expectNoEvents()
 
@@ -323,7 +323,7 @@ class LedgerViewModelTest {
             session.value = member
             advanceUntilIdle()
             assertThat(vm.uiState.value.isAdmin).isFalse()
-            vm.onAction(LedgerUiAction.AddEntry)
+            vm.onAction(ActivityUiAction.AddEntry)
             advanceUntilIdle()
             expectNoEvents()
         }
@@ -334,9 +334,9 @@ class LedgerViewModelTest {
         val vm = createViewModel()
         advanceUntilIdle()
         vm.uiEffect.test {
-            vm.onAction(LedgerUiAction.OpenEntry("d1", isExpense = false))
+            vm.onAction(ActivityUiAction.OpenEntry("d1", isExpense = false))
             advanceUntilIdle()
-            assertThat(awaitItem()).isEqualTo(LedgerUiEffect.NavigateToEntry(fundId, "d1", false))
+            assertThat(awaitItem()).isEqualTo(ActivityUiEffect.NavigateToEntry(fundId, "d1", false))
         }
     }
 
@@ -353,9 +353,9 @@ class LedgerViewModelTest {
         stubFile()
         val vm = createViewModel()
         advanceUntilIdle()
-        vm.onAction(LedgerUiAction.OpenExport)
-        vm.onAction(LedgerUiAction.SelectExportPeriod(ExportPeriod.PickedMonth(YearMonth.of(2026, 3))))
-        vm.onAction(LedgerUiAction.Export)
+        vm.onAction(ActivityUiAction.OpenExport)
+        vm.onAction(ActivityUiAction.SelectExportPeriod(ExportPeriod.PickedMonth(YearMonth.of(2026, 3))))
+        vm.onAction(ActivityUiAction.Export)
         advanceUntilIdle()
 
         verify { generateMonthlyReportUseCase(circle, listOf(deposit, olderDeposit), listOf(expense), ReportPeriod.MonthYear(3, 2026)) }
@@ -367,9 +367,9 @@ class LedgerViewModelTest {
         stubFile()
         val vm = createViewModel()
         advanceUntilIdle()
-        vm.onAction(LedgerUiAction.OpenExport)
-        vm.onAction(LedgerUiAction.SelectExportType(ReportType.DEPOSIT_HISTORY))
-        vm.onAction(LedgerUiAction.Export)
+        vm.onAction(ActivityUiAction.OpenExport)
+        vm.onAction(ActivityUiAction.SelectExportType(ReportType.DEPOSIT_HISTORY))
+        vm.onAction(ActivityUiAction.Export)
         advanceUntilIdle()
 
         verify(exactly = 0) { generateMonthlyReportUseCase(any(), any(), any(), any()) }
@@ -381,12 +381,12 @@ class LedgerViewModelTest {
         val uri = stubFile()
         val vm = createViewModel()
         advanceUntilIdle()
-        vm.onAction(LedgerUiAction.OpenExport)
+        vm.onAction(ActivityUiAction.OpenExport)
         assertThat(vm.uiState.value.export).isEqualTo(ExportSheetState())
         vm.uiEffect.test {
-            vm.onAction(LedgerUiAction.Export)
+            vm.onAction(ActivityUiAction.Export)
             advanceUntilIdle()
-            assertThat(awaitItem()).isEqualTo(LedgerUiEffect.ShareCsv(uri, "report.csv"))
+            assertThat(awaitItem()).isEqualTo(ActivityUiEffect.ShareCsv(uri, "report.csv"))
         }
         assertThat(vm.uiState.value.export).isNull()
     }
@@ -396,15 +396,15 @@ class LedgerViewModelTest {
         every { reportFileManager.saveCsvToCache(any(), any(), any()) } throws java.io.IOException("disk full")
         val vm = createViewModel()
         advanceUntilIdle()
-        vm.onAction(LedgerUiAction.OpenExport)
-        vm.onAction(LedgerUiAction.Export)
+        vm.onAction(ActivityUiAction.OpenExport)
+        vm.onAction(ActivityUiAction.Export)
         advanceUntilIdle()
 
         assertThat(vm.uiState.value.export).isEqualTo(ExportSheetState(isExporting = false, error = UiText.StringResource(R.string.export_error)))
         assertThat(vm.uiState.value.errorMessage).isNull()
 
         // A new choice clears the message.
-        vm.onAction(LedgerUiAction.SelectExportType(ReportType.DEPOSIT_HISTORY))
+        vm.onAction(ActivityUiAction.SelectExportType(ReportType.DEPOSIT_HISTORY))
         assertThat(vm.uiState.value.export?.error).isNull()
     }
 
@@ -412,27 +412,27 @@ class LedgerViewModelTest {
     fun pickedMonth_endsPicking() = runTest {
         val vm = createViewModel()
         advanceUntilIdle()
-        vm.onAction(LedgerUiAction.OpenExport)
-        vm.onAction(LedgerUiAction.SelectExportPeriod(ExportPeriod.PickedMonth(YearMonth.of(2026, 11))))
-        vm.onAction(LedgerUiAction.StartPickingMonth)
+        vm.onAction(ActivityUiAction.OpenExport)
+        vm.onAction(ActivityUiAction.SelectExportPeriod(ExportPeriod.PickedMonth(YearMonth.of(2026, 11))))
+        vm.onAction(ActivityUiAction.StartPickingMonth)
         assertThat(vm.uiState.value.export?.isPickingMonth).isTrue()
-        vm.onAction(LedgerUiAction.SelectExportPeriod(ExportPeriod.PickedMonth(YearMonth.of(2026, 10))))
+        vm.onAction(ActivityUiAction.SelectExportPeriod(ExportPeriod.PickedMonth(YearMonth.of(2026, 10))))
         assertThat(vm.uiState.value.export).isEqualTo(ExportSheetState(period = ExportPeriod.PickedMonth(YearMonth.of(2026, 10))))
-        vm.onAction(LedgerUiAction.DismissExport)
+        vm.onAction(ActivityUiAction.DismissExport)
         assertThat(vm.uiState.value.export).isNull()
     }
 
     @Test
     fun returnedToActivity_refreshesToday() = runTest {
         var time = now
-        val vm = LedgerViewModel(
-            SavedStateHandle(route = ScreenRoute.TransactionsLedger(fundId = fundId)), observeDepositsUseCase, observeExpensesUseCase,
+        val vm = ActivityViewModel(
+            SavedStateHandle(route = ScreenRoute.Activity(fundId = fundId)), observeDepositsUseCase, observeExpensesUseCase,
             observeCircleUseCase, observeCircleMembersUseCase, generateMonthlyReportUseCase, generateReportCsvUseCase,
             reportFileManager, networkMonitor, authRepository, Clock { time }
         )
         advanceUntilIdle()
         time = now + 86_400_000L
-        vm.onAction(LedgerUiAction.ReturnedToActivity)
+        vm.onAction(ActivityUiAction.ReturnedToActivity)
         assertThat(vm.uiState.value.now).isEqualTo(time)
     }
 
@@ -441,7 +441,7 @@ class LedgerViewModelTest {
         every { observeDepositsUseCase(fundId) } returns kotlinx.coroutines.flow.flow { throw IllegalStateException("Could not reach the server") }
         val vm = createViewModel()
         advanceUntilIdle()
-        vm.onAction(LedgerUiAction.SelectKind(ActivityKind.MONEY_OUT))
+        vm.onAction(ActivityUiAction.SelectKind(ActivityKind.MONEY_OUT))
         advanceUntilIdle()
 
         assertThat(vm.uiState.value.isLoading).isFalse()
@@ -455,7 +455,7 @@ class LedgerViewModelTest {
         val vm = createViewModel()
         advanceUntilIdle()
         every { observeDepositsUseCase(fundId) } returns flowOf(listOf(deposit))
-        vm.onAction(LedgerUiAction.Retry)
+        vm.onAction(ActivityUiAction.Retry)
         advanceUntilIdle()
 
         assertThat(vm.uiState.value.loadError).isNull()
@@ -468,8 +468,8 @@ class LedgerViewModelTest {
         every { observeDepositsUseCase(fundId) } returns kotlinx.coroutines.flow.flow { kotlinx.coroutines.awaitCancellation() }
         val vm = createViewModel()
         advanceUntilIdle()
-        vm.onAction(LedgerUiAction.OpenExport)
-        vm.onAction(LedgerUiAction.Export)
+        vm.onAction(ActivityUiAction.OpenExport)
+        vm.onAction(ActivityUiAction.Export)
         advanceUntilIdle()
 
         // A file made now would quietly leave out the deposits that haven't arrived yet.
@@ -486,10 +486,10 @@ class LedgerViewModelTest {
         assertThat(vm.uiState.value.canExport).isFalse()
 
         every { observeDepositsUseCase(fundId) } returns flowOf(listOf(deposit))
-        vm.onAction(LedgerUiAction.Retry)
+        vm.onAction(ActivityUiAction.Retry)
         advanceUntilIdle()
-        vm.onAction(LedgerUiAction.OpenExport)
-        vm.onAction(LedgerUiAction.Export)
+        vm.onAction(ActivityUiAction.OpenExport)
+        vm.onAction(ActivityUiAction.Export)
         advanceUntilIdle()
 
         verify(exactly = 1) { generateReportCsvUseCase(any(), any(), any(), any(), any(), any()) }
@@ -500,9 +500,9 @@ class LedgerViewModelTest {
         val vm = createViewModel()
         advanceUntilIdle()
 
-        vm.onAction(LedgerUiAction.SetSearchLabels(SearchLabels(methods = mapOf(PaymentMethod.CASH to listOf("Cash in hand")))))
-        vm.onAction(LedgerUiAction.ToggleSearch)
-        vm.onAction(LedgerUiAction.UpdateSearchQuery("in hand"))
+        vm.onAction(ActivityUiAction.SetSearchLabels(SearchLabels(methods = mapOf(PaymentMethod.CASH to listOf("Cash in hand")))))
+        vm.onAction(ActivityUiAction.ToggleSearch)
+        vm.onAction(ActivityUiAction.UpdateSearchQuery("in hand"))
 
         assertThat(vm.ids()).containsExactly("e1", "d1", "d2").inOrder()
     }
@@ -521,7 +521,7 @@ class LedgerViewModelTest {
         assertThat(vm.uiState.value.canExport).isFalse()
 
         every { observeDepositsUseCase(fundId) } returns flowOf(listOf(deposit))
-        vm.onAction(LedgerUiAction.OpenExport)
+        vm.onAction(ActivityUiAction.OpenExport)
         advanceUntilIdle()
 
         // Opening Export loads again, so Export comes back without leaving Activity.
@@ -536,7 +536,7 @@ class LedgerViewModelTest {
         advanceUntilIdle()
 
         every { observeDepositsUseCase(fundId) } returns kotlinx.coroutines.flow.flow { kotlinx.coroutines.awaitCancellation() }
-        vm.onAction(LedgerUiAction.Retry)
+        vm.onAction(ActivityUiAction.Retry)
 
         assertThat(vm.uiState.value.isLoading).isTrue()
         assertThat(vm.uiState.value.canExport).isFalse()
