@@ -1,5 +1,6 @@
 package com.fundcircle.app.domain.usecase
 
+import com.fundcircle.app.core.common.Clock
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.MemberKyc
 import com.fundcircle.app.domain.repository.MemberRepository
@@ -10,7 +11,8 @@ import javax.inject.Inject
  * Enforces NID (10, 13, 17 digits), nominee name (3..100 chars), valid phone, and valid relation.
  */
 class UpdateMemberKycUseCase @Inject constructor(
-    private val memberRepository: MemberRepository
+    private val memberRepository: MemberRepository,
+    private val clock: Clock = Clock.SYSTEM
 ) {
     suspend operator fun invoke(fundId: String, kyc: MemberKyc): Result<Unit> {
         val trimmedNid = kyc.nidNumber.trim()
@@ -39,7 +41,7 @@ class UpdateMemberKycUseCase @Inject constructor(
             nomineeName = trimmedNomineeName,
             nomineePhone = trimmedNomineePhone,
             nomineeRelation = trimmedNomineeRelation,
-            updatedAt = System.currentTimeMillis()
+            updatedAt = clock.now()
         )
 
         return memberRepository.updateMemberKyc(fundId, validatedKyc)

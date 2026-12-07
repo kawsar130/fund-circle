@@ -1,12 +1,12 @@
 package com.fundcircle.app.domain.usecase
 
-import com.fundcircle.app.data.reports.LedgerCsvGenerator
 import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Deposit
 import com.fundcircle.app.domain.model.Expense
 import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.MonthlyFinancialReport
 import com.fundcircle.app.domain.model.ReportType
+import com.fundcircle.app.domain.repository.ReportGenerator
 import java.util.TimeZone
 import javax.inject.Inject
 
@@ -14,7 +14,7 @@ import javax.inject.Inject
  * UseCase for generating RFC 4180 streaming CSV reports from on-device ledger data.
  */
 class GenerateReportCsvUseCase @Inject constructor(
-    private val csvGenerator: LedgerCsvGenerator
+    private val csvGenerator: ReportGenerator
 ) {
 
     operator fun invoke(

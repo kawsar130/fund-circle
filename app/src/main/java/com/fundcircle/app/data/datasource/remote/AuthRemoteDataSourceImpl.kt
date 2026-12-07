@@ -1,5 +1,7 @@
 package com.fundcircle.app.data.datasource.remote
 
+import com.fundcircle.app.core.auth.GoogleAuthClient
+import com.fundcircle.app.core.common.Clock
 import com.fundcircle.app.data.datasource.remote.FirestoreSchema.User
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.UserSession
@@ -19,7 +21,8 @@ import javax.inject.Singleton
 class AuthRemoteDataSourceImpl @Inject constructor(
     private val firebaseAuth: FirebaseAuth,
     private val firestore: FirebaseFirestore,
-    private val googleAuthClient: GoogleAuthClient
+    private val googleAuthClient: GoogleAuthClient,
+    private val clock: Clock = Clock.SYSTEM
 ) : AuthRemoteDataSource {
 
     override val currentUserId: String?
@@ -81,7 +84,7 @@ class AuthRemoteDataSourceImpl @Inject constructor(
         try {
             val userDocRef = firestore.collection(FirestoreSchema.USERS).document(uid)
             val snapshot = userDocRef.get().await()
-            val now = System.currentTimeMillis()
+            val now = clock.now()
 
             if (!snapshot.exists()) {
                 val initialData = mapOf(
@@ -108,7 +111,7 @@ class AuthRemoteDataSourceImpl @Inject constructor(
         } catch (_: Exception) {
             // Best effort sync: if get() threw (e.g. offline), queue an optimistic merge write into 100MB Firestore cache
             try {
-                val now = System.currentTimeMillis()
+                val now = clock.now()
                 val fallbackData = mapOf(
                     User.USER_ID to uid,
                     User.EMAIL to email,

@@ -3,6 +3,7 @@ package com.fundcircle.app.presentation.screens.transaction
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.fundcircle.app.R
+import com.fundcircle.app.core.common.Clock
 import com.fundcircle.app.core.common.DateUtils
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.Deposit
@@ -34,7 +35,8 @@ class RecordTransactionViewModel @Inject constructor(
     private val observeCircleMembersUseCase: ObserveCircleMembersUseCase,
     private val recordDepositUseCase: RecordDepositUseCase,
     private val recordExpenseUseCase: RecordExpenseUseCase,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val clock: Clock = Clock.SYSTEM
 ) : BaseViewModel<RecordTransactionUiState, RecordTransactionUiAction, RecordTransactionUiEffect>(
     RecordTransactionUiState()
 ) {
@@ -105,7 +107,7 @@ class RecordTransactionViewModel @Inject constructor(
                         copy(
                             mode = action.initialMode,
                             amountInput = "",
-                            dateEpochMs = System.currentTimeMillis(),
+                            dateEpochMs = clock.now(),
                             paymentMethod = defaults.paymentMethod,
                             selectedMember = members.firstOrNull(),
                             note = "",
@@ -218,7 +220,7 @@ class RecordTransactionViewModel @Inject constructor(
         }
 
         // Validate Date <= Now
-        if (DateUtils.isDateInFuture(currentState.dateEpochMs)) {
+        if (DateUtils.isDateInFuture(currentState.dateEpochMs, clock.now())) {
             dateErr = UiText.StringResource(R.string.new_entry_error_future_date)
             hasError = true
         }

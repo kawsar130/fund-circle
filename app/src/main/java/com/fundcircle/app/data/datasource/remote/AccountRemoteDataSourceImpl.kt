@@ -1,5 +1,6 @@
 package com.fundcircle.app.data.datasource.remote
 
+import com.fundcircle.app.core.common.Clock
 import com.fundcircle.app.data.datasource.remote.FirestoreSchema.Fund
 import com.fundcircle.app.data.datasource.remote.FirestoreSchema.Kyc
 import com.fundcircle.app.data.datasource.remote.FirestoreSchema.Member
@@ -25,7 +26,8 @@ import javax.inject.Inject
  */
 class AccountRemoteDataSourceImpl @Inject constructor(
     private val firestore: FirebaseFirestore,
-    private val auth: FirebaseAuth
+    private val auth: FirebaseAuth,
+    private val clock: Clock = Clock.SYSTEM
 ) : AccountRemoteDataSource {
 
     override suspend fun reauthenticate(idToken: String) {
@@ -50,19 +52,19 @@ class AccountRemoteDataSourceImpl @Inject constructor(
     // same rules; but awaited on the server rather than queued, as the whole deletion is.
     override suspend fun handOver(fundId: String, currentAdminDocId: String, newAdminDocId: String, newAdminEmail: String) {
         val batch = firestore.batch()
-        MembershipWrites.handOver(firestore, batch, fundId, currentAdminDocId, newAdminDocId, newAdminEmail, now = System.currentTimeMillis())
+        MembershipWrites.handOver(firestore, batch, fundId, currentAdminDocId, newAdminDocId, newAdminEmail, now = clock.now())
         batch.commit().await()
     }
 
     override suspend fun leaveCircle(fundId: String, memberDocId: String, email: String, memberCountChange: Int) {
         val batch = firestore.batch()
-        MembershipWrites.leave(firestore, batch, fundId, memberDocId, email, memberCountChange, now = System.currentTimeMillis())
+        MembershipWrites.leave(firestore, batch, fundId, memberDocId, email, memberCountChange, now = clock.now())
         batch.commit().await()
     }
 
     override suspend fun cancelInvite(fundId: String, memberDocId: String, email: String) {
         val fundRef = firestore.collection(FirestoreSchema.FUNDS).document(fundId)
-        val now = System.currentTimeMillis()
+        val now = clock.now()
         val stored = email.normalizedEmail()
         val batch = firestore.batch()
         batch.update(fundRef.collection(FirestoreSchema.MEMBERS).document(memberDocId), mapOf(Member.STATUS to MemberStatus.LEFT.name, Member.LAST_ACTIVE_AT to now))
@@ -106,7 +108,7 @@ class AccountRemoteDataSourceImpl @Inject constructor(
 
     override suspend fun eraseMyDetails(fundId: String, memberDocId: String) {
         val memberRef = firestore.collection(FirestoreSchema.FUNDS).document(fundId).collection(FirestoreSchema.MEMBERS).document(memberDocId)
-        val now = System.currentTimeMillis()
+        val now = clock.now()
         memberRef.update(mapOf(Member.NAME to "", Member.PHONE to "", Member.UPDATED_AT to now)).await()
 
         val kycRef = memberRef.collection(FirestoreSchema.KYC).document(FirestoreSchema.KYC_IDENTITY)
@@ -126,7 +128,7 @@ class AccountRemoteDataSourceImpl @Inject constructor(
 
     override suspend fun leaveAsLastAdmin(fundId: String, memberDocId: String, email: String, memberCountChange: Int) {
         val fundRef = firestore.collection(FirestoreSchema.FUNDS).document(fundId)
-        val now = System.currentTimeMillis()
+        val now = clock.now()
         val emails = listOf(email.normalizedEmail(), email.trim()).distinct()
         val batch = firestore.batch()
         batch.update(

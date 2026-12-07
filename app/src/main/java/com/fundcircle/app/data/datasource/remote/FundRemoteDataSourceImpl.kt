@@ -1,5 +1,6 @@
 package com.fundcircle.app.data.datasource.remote
 
+import com.fundcircle.app.core.common.Clock
 import com.fundcircle.app.core.common.WriteRejections
 import com.fundcircle.app.core.network.NetworkMonitor
 import com.fundcircle.app.domain.model.WriteKind
@@ -19,7 +20,8 @@ import javax.inject.Singleton
 class FundRemoteDataSourceImpl @Inject constructor(
     private val firestore: FirebaseFirestore,
     private val networkMonitor: NetworkMonitor,
-    private val writeRejections: WriteRejections
+    private val writeRejections: WriteRejections,
+    private val clock: Clock = Clock.SYSTEM
 ) : FundRemoteDataSource {
 
     override fun observeUserCircles(userEmail: String): Flow<List<FundCircleDto>> =
@@ -62,7 +64,7 @@ class FundRemoteDataSourceImpl @Inject constructor(
             .update(
                 mapOf(
                     Fund.IS_LOCKED to isLocked,
-                    Fund.UPDATED_AT to System.currentTimeMillis()
+                    Fund.UPDATED_AT to clock.now()
                 )
             ).awaitSyncOrQueue(networkMonitor, writeRejections, WriteKind.LOCK)
         Result.success(Unit)
@@ -84,7 +86,7 @@ class FundRemoteDataSourceImpl @Inject constructor(
             currentAdminDocId = currentAdminUserId,
             newAdminDocId = newAdminUserId,
             newAdminEmail = newAdminEmail,
-            now = System.currentTimeMillis()
+            now = clock.now()
         )
         batch.commit().awaitSyncOrQueue(networkMonitor, writeRejections, WriteKind.ADMIN_TRANSFER)
         Result.success(Unit)

@@ -1,6 +1,6 @@
 package com.fundcircle.app.data.datasource.local
 
-import com.fundcircle.app.data.reports.ReportFileManager
+import com.fundcircle.app.core.files.ReportFileManager
 import com.fundcircle.app.domain.repository.LocalDataEraser
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await

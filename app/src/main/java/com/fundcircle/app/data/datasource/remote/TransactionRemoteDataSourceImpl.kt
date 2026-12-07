@@ -1,5 +1,6 @@
 package com.fundcircle.app.data.datasource.remote
 
+import com.fundcircle.app.core.common.Clock
 import com.fundcircle.app.data.dto.DepositDto
 import com.fundcircle.app.core.common.WriteRejections
 import com.fundcircle.app.core.network.NetworkMonitor
@@ -26,7 +27,8 @@ import javax.inject.Singleton
 class TransactionRemoteDataSourceImpl @Inject constructor(
     private val firestore: FirebaseFirestore,
     private val networkMonitor: NetworkMonitor,
-    private val writeRejections: WriteRejections
+    private val writeRejections: WriteRejections,
+    private val clock: Clock = Clock.SYSTEM
 ) : TransactionRemoteDataSource {
 
     private fun entries(fundId: String, collection: String): Query =
@@ -117,7 +119,7 @@ class TransactionRemoteDataSourceImpl @Inject constructor(
         val fundRef = firestore.collection(FirestoreSchema.FUNDS).document(fundId)
         val depositRef = fundRef.collection(FirestoreSchema.DEPOSITS).document(deposit.depositId)
         val memberRef = fundRef.collection(FirestoreSchema.MEMBERS).document(deposit.memberId)
-        val now = System.currentTimeMillis()
+        val now = clock.now()
 
         batch.set(depositRef, deposit.copy(createdAt = now))
         batch.update(
@@ -149,7 +151,7 @@ class TransactionRemoteDataSourceImpl @Inject constructor(
         val batch = firestore.batch()
         val fundRef = firestore.collection(FirestoreSchema.FUNDS).document(fundId)
         val expenseRef = fundRef.collection(FirestoreSchema.EXPENSES).document(expense.expenseId)
-        val now = System.currentTimeMillis()
+        val now = clock.now()
 
         batch.set(expenseRef, expense.copy(createdAt = now))
         batch.update(
@@ -202,7 +204,7 @@ class TransactionRemoteDataSourceImpl @Inject constructor(
         val docAmount = txSnapshot.getLong(Entry.AMOUNT)
         val effectiveAmount = if (docAmount != null && docAmount > 0L) docAmount else originalAmount
 
-        val now = System.currentTimeMillis()
+        val now = clock.now()
         val batch = firestore.batch()
         batch.update(
             txRef,
