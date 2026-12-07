@@ -104,7 +104,7 @@ class TransactionDetailViewModelTest {
     private val sampleDeposit = Deposit(
         id = depositId,
         fundId = fundId,
-        memberId = "mem-1",
+        memberDocId = "mem-1",
         memberEmail = "member@fundcircle.app",
         memberName = "Tareq Hasan",
         amount = 100_000L,

@@ -6,12 +6,12 @@ import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
 /**
- * Observes a single member in a circle by userId.
+ * Observes a single member in a circle by their member document ID.
  */
 class ObserveMemberUseCase @Inject constructor(
     private val memberRepository: MemberRepository
 ) {
-    operator fun invoke(fundId: String, userId: String): Flow<CircleMember?> {
-        return memberRepository.observeMember(fundId, userId)
+    operator fun invoke(fundId: String, memberDocId: String): Flow<CircleMember?> {
+        return memberRepository.observeMember(fundId, memberDocId)
     }
 }

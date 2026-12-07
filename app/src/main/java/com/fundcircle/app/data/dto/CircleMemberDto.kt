@@ -28,8 +28,8 @@ data class CircleMemberDto(
 )
 
 fun CircleMemberDto.toDomain(): CircleMember = CircleMember(
-    userId = userId,
-    memberId = memberId,
+    memberDocId = userId,
+    memberCode = memberId,
     email = email,
     name = name,
     phone = phone,
@@ -42,8 +42,8 @@ fun CircleMemberDto.toDomain(): CircleMember = CircleMember(
 )
 
 fun CircleMember.toDto(): CircleMemberDto = CircleMemberDto(
-    userId = userId,
-    memberId = memberId,
+    userId = memberDocId,
+    memberId = memberCode,
     email = email,
     name = name,
     phone = phone,

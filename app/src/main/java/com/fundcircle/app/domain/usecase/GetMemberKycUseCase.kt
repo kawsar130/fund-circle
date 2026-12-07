@@ -11,7 +11,7 @@ import javax.inject.Inject
 class GetMemberKycUseCase @Inject constructor(
     private val memberRepository: MemberRepository
 ) {
-    suspend operator fun invoke(fundId: String, userId: String): Result<MemberKyc> {
-        return memberRepository.getMemberKyc(fundId, userId)
+    suspend operator fun invoke(fundId: String, memberDocId: String): Result<MemberKyc> {
+        return memberRepository.getMemberKyc(fundId, memberDocId)
     }
 }

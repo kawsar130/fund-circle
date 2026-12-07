@@ -75,7 +75,7 @@ fun DepositDto.toDomain(): com.fundcircle.app.domain.model.Deposit {
     return com.fundcircle.app.domain.model.Deposit(
         id = depositId,
         fundId = fundId,
-        memberId = memberId,
+        memberDocId = memberId,
         memberEmail = memberEmail,
         memberName = memberName,
         amount = amount,
@@ -98,7 +98,7 @@ fun DepositDto.toDomain(): com.fundcircle.app.domain.model.Deposit {
 fun com.fundcircle.app.domain.model.Deposit.toDto(): DepositDto = DepositDto(
     depositId = id,
     fundId = fundId,
-    memberId = memberId,
+    memberId = memberDocId,
     memberEmail = memberEmail,
     memberName = memberName,
     amount = amount,

@@ -16,14 +16,14 @@ interface MemberRepository {
     fun observeMembers(fundId: String): Flow<List<CircleMember>>
 
     /**
-     * Observes a single member profile by userId.
+     * Observes a single member by their member document ID.
      */
-    fun observeMember(fundId: String, userId: String): Flow<CircleMember?>
+    fun observeMember(fundId: String, memberDocId: String): Flow<CircleMember?>
 
     /**
      * Retrieves strictly admin-scoped and self-scoped KYC identity PII.
      */
-    suspend fun getMemberKyc(fundId: String, userId: String): Result<MemberKyc>
+    suspend fun getMemberKyc(fundId: String, memberDocId: String): Result<MemberKyc>
 
     /**
      * Updates KYC identity details for a member.
@@ -57,7 +57,7 @@ interface MemberRepository {
         name: String,
         phone: String,
         email: String,
-        memberId: String
+        memberCode: String
     ): Result<Unit>
 
     /**
@@ -68,7 +68,7 @@ interface MemberRepository {
      */
     suspend fun toggleMemberStatus(
         fundId: String,
-        userId: String,
+        memberDocId: String,
         email: String,
         status: MemberStatus,
         memberCountChange: Int,

@@ -81,8 +81,8 @@ class ProfileEditViewModelTest {
     )
 
     private val sampleMember = CircleMember(
-        userId = userId,
-        memberId = "FC-002",
+        memberDocId = userId,
+        memberCode = "FC-002",
         email = "rahim@example.com",
         name = "Rahim Uddin",
         phone = "01722222222",
@@ -94,7 +94,7 @@ class ProfileEditViewModelTest {
     )
 
     private val sampleKyc = MemberKyc(
-        userId = userId,
+        memberDocId = userId,
         nidNumber = "19882692015000123",
         maskedNid = "•••• •••• 0123",
         nomineeName = "Nasrin Akter",
@@ -289,20 +289,20 @@ class ProfileEditViewModelTest {
     @Test
     fun invitedMember_loadsAndSavesKycUnderTheirMemberDocument_notTheirAuthUid() = runTest {
         val memberDocId = "invite-uuid-42"
-        val invitedMember = sampleMember.copy(userId = memberDocId)
+        val invitedMember = sampleMember.copy(memberDocId = memberDocId)
         every { observeCurrentMemberUseCase(fundId, userId, "rahim@example.com") } returns flowOf(invitedMember)
-        coEvery { getMemberKycUseCase(fundId, memberDocId) } returns Result.success(sampleKyc.copy(userId = memberDocId))
+        coEvery { getMemberKycUseCase(fundId, memberDocId) } returns Result.success(sampleKyc.copy(memberDocId = memberDocId))
         val savedKyc = slot<MemberKyc>()
         coEvery { updateMemberKycUseCase(fundId, capture(savedKyc)) } returns Result.success(Unit)
 
         val viewModel = loaded()
-        assertThat(viewModel.uiState.value.userId).isEqualTo(memberDocId)
+        assertThat(viewModel.uiState.value.memberDocId).isEqualTo(memberDocId)
 
         viewModel.onAction(ProfileEditUiAction.NomineeNameChanged("Nasrin Begum"))
         viewModel.onAction(ProfileEditUiAction.Save)
         advanceUntilIdle()
 
-        assertThat(savedKyc.captured.userId).isEqualTo(memberDocId)
+        assertThat(savedKyc.captured.memberDocId).isEqualTo(memberDocId)
     }
 
     @Test

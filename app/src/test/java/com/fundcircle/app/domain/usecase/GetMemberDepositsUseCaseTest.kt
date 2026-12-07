@@ -68,7 +68,7 @@ class GetMemberDepositsUseCaseTest {
     private fun createDeposit(id: String, memberId: String, email: String, date: Long) = Deposit(
         id = id,
         fundId = fundId,
-        memberId = memberId,
+        memberDocId = memberId,
         memberEmail = email,
         memberName = "Member Name",
         amount = 50_000L,

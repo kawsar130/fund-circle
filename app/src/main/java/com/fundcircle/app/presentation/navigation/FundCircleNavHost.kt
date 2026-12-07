@@ -138,7 +138,7 @@ fun FundCircleNavHost(
                 },
                 onNavigateToMemberDetail = { fundId, userId ->
                     navController.navigate(
-                        ScreenRoute.MemberDetail(fundId = fundId, memberId = userId)
+                        ScreenRoute.MemberDetail(fundId = fundId, memberDocId = userId)
                     )
                 }
             )

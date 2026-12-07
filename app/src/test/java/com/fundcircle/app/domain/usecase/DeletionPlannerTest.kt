@@ -28,7 +28,7 @@ class DeletionPlannerTest {
 
     private fun member(userId: String, email: String, status: MemberStatus = MemberStatus.ACTIVE, role: MemberRole = MemberRole.MEMBER) =
         CircleMember(
-            userId = userId, memberId = "FC-$userId", email = email, name = userId, role = role, status = status,
+            memberDocId = userId, memberCode = "FC-$userId", email = email, name = userId, role = role, status = status,
             totalContributed = 0L, joinedAt = 1L, lastActiveAt = 1L
         )
 

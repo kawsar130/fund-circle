@@ -323,7 +323,7 @@ class TransactionRepositoryImplTest {
         val deposit = Deposit(
             id = "uuid-dep-1",
             fundId = fundId,
-            memberId = "mem-1",
+            memberDocId = "mem-1",
             memberEmail = "member@test.com",
             memberName = "Test Member",
             amount = 75_000L,
@@ -379,7 +379,7 @@ class TransactionRepositoryImplTest {
         val deposit = Deposit(
             id = "dep-err",
             fundId = fundId,
-            memberId = "mem-1",
+            memberDocId = "mem-1",
             memberEmail = "m@test.com",
             memberName = "M",
             amount = 10_000L,

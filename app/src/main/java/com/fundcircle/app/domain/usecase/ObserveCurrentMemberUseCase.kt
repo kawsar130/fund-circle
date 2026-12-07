@@ -21,7 +21,7 @@ class ObserveCurrentMemberUseCase @Inject constructor(
     operator fun invoke(fundId: String, uid: String, email: String): Flow<CircleMember?> {
         val normalizedEmail = email.normalizedEmail()
         return memberRepository.observeMembers(fundId).map { members ->
-            members.firstOrNull { uid.isNotBlank() && it.userId == uid }
+            members.firstOrNull { uid.isNotBlank() && it.memberDocId == uid }
                 ?: members.firstOrNull {
                     normalizedEmail.isNotBlank() && it.email.normalizedEmail() == normalizedEmail
                 }

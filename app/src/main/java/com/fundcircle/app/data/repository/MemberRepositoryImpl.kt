@@ -40,16 +40,16 @@ class MemberRepositoryImpl @Inject constructor(
             .catch { e -> throw e.toDomainError() }
             .flowOn(ioDispatcher)
 
-    override fun observeMember(fundId: String, userId: String): Flow<CircleMember?> =
-        memberRemoteDataSource.observeMember(fundId, userId)
+    override fun observeMember(fundId: String, memberDocId: String): Flow<CircleMember?> =
+        memberRemoteDataSource.observeMember(fundId, memberDocId)
             .map { dto -> dto?.let { runCatching { it.toDomain() }.getOrNull() } }
             .catch { e -> throw e.toDomainError() }
             .flowOn(ioDispatcher)
 
-    override suspend fun getMemberKyc(fundId: String, userId: String): Result<MemberKyc> =
+    override suspend fun getMemberKyc(fundId: String, memberDocId: String): Result<MemberKyc> =
         withContext(ioDispatcher) {
             try {
-                memberRemoteDataSource.getMemberKyc(fundId, userId).fold(
+                memberRemoteDataSource.getMemberKyc(fundId, memberDocId).fold(
                     onSuccess = { dto -> Result.success(dto.toDomain()) },
                     onFailure = { e -> Result.failure(e.toDomainError()) }
                 )
@@ -79,14 +79,14 @@ class MemberRepositoryImpl @Inject constructor(
         name: String,
         phone: String,
         email: String,
-        memberId: String
+        memberCode: String
     ): Result<Unit> = withContext(ioDispatcher) {
         try {
             val userId = UUID.randomUUID().toString()
             val now = clock.now()
             val memberDto = CircleMemberDto(
                 userId = userId,
-                memberId = memberId,
+                memberId = memberCode,
                 email = email.normalizedEmail(),
                 name = name,
                 phone = phone,
@@ -126,7 +126,7 @@ class MemberRepositoryImpl @Inject constructor(
 
     override suspend fun toggleMemberStatus(
         fundId: String,
-        userId: String,
+        memberDocId: String,
         email: String,
         status: MemberStatus,
         memberCountChange: Int,
@@ -134,7 +134,7 @@ class MemberRepositoryImpl @Inject constructor(
     ): Result<Unit> = withContext(ioDispatcher) {
         try {
             memberRemoteDataSource.toggleMemberStatus(
-                fundId, userId, email.normalizedEmail(), status.name, memberCountChange, circleChange
+                fundId, memberDocId, email.normalizedEmail(), status.name, memberCountChange, circleChange
             ).fold(
                 onSuccess = { Result.success(Unit) },
                 onFailure = { e -> Result.failure(e.toDomainError()) }

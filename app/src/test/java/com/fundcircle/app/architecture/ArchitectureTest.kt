@@ -80,10 +80,7 @@ class ArchitectureTest {
         violators = files.inLayer("data")
             .filter { it.name != "FirestoreListeners" }
             .filter { it.text.contains("addSnapshotListener") },
-        allowed = setOf(
-            // Falls back to a one-off query by the FC- display code when the document ID misses (N1).
-            "data/datasource/remote/MemberRemoteDataSourceImpl.kt",
-        ),
+        allowed = emptySet(),
     )
 
     @Test
@@ -92,6 +89,16 @@ class ArchitectureTest {
         violators = files.inLayer("data")
             .filter { it.name != "DomainErrors" }
             .filter { it.text.contains("FirebaseFirestoreException.Code.") },
+        allowed = emptySet(),
+    )
+
+    @Test
+    fun aMemberIdSaysWhichIdItIs() = assertViolatorsAre(
+        rule = "name a member's ID memberDocId (the document ID) or memberCode (the \"FC-001\" display code), " +
+            "never memberId; only the DTOs keep the Firestore field name",
+        violators = files
+            .filter { !it.path.relative().startsWith("data/dto/") }
+            .filter { file -> AMBIGUOUS_MEMBER_ID.containsMatchIn(file.text) },
         allowed = emptySet(),
     )
 
@@ -244,6 +251,9 @@ class ArchitectureTest {
         val FIRESTORE_NAME_LITERAL = Regex(
             """(collection|collectionGroup|document|whereEqualTo|whereArrayContains|whereGreaterThan|orderBy|getString|getLong|getBoolean)\("|"[A-Za-z_]+" to """
         )
+
+        /** A property, local or parameter declared as `memberId` (named arguments to a DTO are fine). */
+        val AMBIGUOUS_MEMBER_ID = Regex("""\b(?:val|var)\s+memberId\b|\bmemberId\s*:\s*[A-Z]""")
 
         /** `viewModel.uiEffect.collect`, `effects.collect`, or a hand-made lifecycle-aware collector. */
         val EFFECT_COLLECTION = Regex("""\w*[eE]ffects?\.collect\b|repeatOnLifecycle""")

@@ -37,7 +37,7 @@ class EntryFactsTest {
     private val members = listOf(member("Kawsar Ahmed", "admin@x.com"), member("Nasrin Akter", "na@x.com"))
 
     private val deposit = Deposit(
-        id = "d1", fundId = "f1", memberId = "m1", memberEmail = "na@x.com", memberName = "Nasrin Akter",
+        id = "d1", fundId = "f1", memberDocId = "m1", memberEmail = "na@x.com", memberName = "Nasrin Akter",
         amount = 10_000L, depositDate = at(11, 24), paymentMethod = PaymentMethod.BANK_TRANSFER, note = "First part",
         createdAt = at(11, 30, hour = 15, minute = 45)
     )

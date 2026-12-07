@@ -51,7 +51,7 @@ class SettingsScreenshotTest {
         isLocked = false, createdAt = 1L
     )
     private fun member(n: Int, name: String) = CircleMember(
-        userId = "u$n", memberId = "FC-00$n", email = "${name.substringBefore(' ').lowercase()}@gmail.com", name = name,
+        memberDocId = "u$n", memberCode = "FC-00$n", email = "${name.substringBefore(' ').lowercase()}@gmail.com", name = name,
         role = MemberRole.MEMBER, status = MemberStatus.ACTIVE, totalContributed = 0L, joinedAt = 1L, lastActiveAt = 1L
     )
     private val settings = SettingsUiState(
@@ -59,7 +59,7 @@ class SettingsScreenshotTest {
         activeMembers = listOf(member(2, "Nasrin Akter"), member(3, "Tanvir Hasan"))
     )
     private val details = ProfileEditUiState(
-        isLoading = false, fundId = "f1", userId = "u1", name = "Kawsar Ahmed", phone = "01711111111",
+        isLoading = false, fundId = "f1", memberDocId = "u1", name = "Kawsar Ahmed", phone = "01711111111",
         nidNumber = "1988269201500", nomineeName = "Nasrin Akter", nomineePhone = "01812345678", nomineeRelation = "Spouse",
         loaded = DetailsSnapshot("1988269201500", "Nasrin Akter", "01812345678", "Spouse")
     )

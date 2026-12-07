@@ -6,7 +6,7 @@ import org.junit.Test
 class TransactionItemMappingTest {
 
     private val deposit = Deposit(
-        id = "d1", fundId = "f1", memberId = "m1", memberEmail = "na@x.com", memberName = "Nasrin Akter",
+        id = "d1", fundId = "f1", memberDocId = "m1", memberEmail = "na@x.com", memberName = "Nasrin Akter",
         amount = 10_000L, depositDate = 900L, paymentMethod = PaymentMethod.BANK_TRANSFER, note = "First part",
         createdAt = 1_000L, isPendingSync = true
     )

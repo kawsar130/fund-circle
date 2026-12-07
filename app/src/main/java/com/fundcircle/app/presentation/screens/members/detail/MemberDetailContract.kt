@@ -13,7 +13,7 @@ import com.fundcircle.app.presentation.common.UiState
 data class MemberDetailUiState(
     val isLoading: Boolean = true,
     val fundId: String = "",
-    val userId: String = "",
+    val memberDocId: String = "",
     val circle: FundCircle? = null,
     val member: CircleMember? = null,
     val deposits: List<Deposit> = emptyList(),

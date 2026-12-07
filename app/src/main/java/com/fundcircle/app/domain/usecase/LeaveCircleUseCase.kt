@@ -20,12 +20,12 @@ class LeaveCircleUseCase @Inject constructor(
         member: CircleMember,
         circle: FundCircle
     ): Result<Unit> {
-        if (member.userId.isBlank()) {
+        if (member.memberDocId.isBlank()) {
             return Result.failure(IllegalArgumentException("Member ID cannot be blank."))
         }
         // Same test as the rules: the admin is the adminId holder or the adminEmail holder,
         // whose member document may have a generated ID after a transfer.
-        val isAdmin = circle.adminId == member.userId ||
+        val isAdmin = circle.adminId == member.memberDocId ||
             (circle.adminEmail.isNotBlank() && circle.adminEmail.equals(member.email, ignoreCase = true))
         if (isAdmin) {
             return Result.failure(IllegalStateException("Circle Admin cannot leave without transferring ownership first."))
@@ -33,7 +33,7 @@ class LeaveCircleUseCase @Inject constructor(
 
         return memberRepository.leaveCircle(
             fundId,
-            member.userId,
+            member.memberDocId,
             member.email,
             MemberStatus.memberCountChange(member.status, MemberStatus.LEFT)
         )

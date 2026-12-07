@@ -86,7 +86,7 @@ class LedgerViewModelTest {
     )
 
     private val deposit = Deposit(
-        id = "d1", fundId = fundId, memberId = "m1", memberEmail = "na@x.com", memberName = "Nasrin Akter",
+        id = "d1", fundId = fundId, memberDocId = "m1", memberEmail = "na@x.com", memberName = "Nasrin Akter",
         amount = 10_000L, depositDate = at(11, 24), paymentMethod = PaymentMethod.CASH, note = null
     )
     private val olderDeposit = deposit.copy(id = "d2", amount = 5_000L, depositDate = at(9, 14))

@@ -36,8 +36,8 @@ class LeaveCircleUseCaseTest {
     )
 
     private val adminMember = CircleMember(
-        userId = "user-admin-1",
-        memberId = "FC-001",
+        memberDocId = "user-admin-1",
+        memberCode = "FC-001",
         email = "admin@fundcircle.app",
         name = "Admin",
         role = MemberRole.ADMIN,
@@ -48,8 +48,8 @@ class LeaveCircleUseCaseTest {
     )
 
     private val member = adminMember.copy(
-        userId = "user-member-2",
-        memberId = "FC-002",
+        memberDocId = "user-member-2",
+        memberCode = "FC-002",
         email = "member@fundcircle.app",
         name = "Member",
         role = MemberRole.MEMBER
@@ -73,7 +73,7 @@ class LeaveCircleUseCaseTest {
     fun `admin known by email whose member document has a generated id cannot leave`() = runTest {
         // The rules treat the adminEmail holder as admin whatever their document ID, so the
         // use case must stop them too instead of sending a write the server will refuse.
-        val generatedIdAdmin = adminMember.copy(userId = "invite-uuid-7")
+        val generatedIdAdmin = adminMember.copy(memberDocId = "invite-uuid-7")
 
         val result = useCase(fundId = "fund-101", member = generatedIdAdmin, circle = sampleCircle)
 
@@ -84,7 +84,7 @@ class LeaveCircleUseCaseTest {
 
     @Test
     fun `blank member id fails with IllegalArgumentException`() = runTest {
-        val result = useCase(fundId = "fund-101", member = member.copy(userId = ""), circle = sampleCircle)
+        val result = useCase(fundId = "fund-101", member = member.copy(memberDocId = ""), circle = sampleCircle)
 
         assertThat(result.isFailure).isTrue()
         assertThat(result.exceptionOrNull()).isInstanceOf(IllegalArgumentException::class.java)

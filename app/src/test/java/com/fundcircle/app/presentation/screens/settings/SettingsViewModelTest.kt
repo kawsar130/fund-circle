@@ -96,8 +96,8 @@ class SettingsViewModelTest {
     )
 
     private val adminMember = CircleMember(
-        userId = "user-admin-1",
-        memberId = "FC-001",
+        memberDocId = "user-admin-1",
+        memberCode = "FC-001",
         name = "Kawsar Admin",
         email = "admin@example.com",
         role = MemberRole.ADMIN,
@@ -108,8 +108,8 @@ class SettingsViewModelTest {
     )
 
     private val regularMember = CircleMember(
-        userId = "user-member-2",
-        memberId = "FC-002",
+        memberDocId = "user-member-2",
+        memberCode = "FC-002",
         name = "Tariqul Member",
         email = "member@example.com",
         role = MemberRole.MEMBER,
@@ -238,7 +238,7 @@ class SettingsViewModelTest {
 
     @Test
     fun `Invited stakeholder leaves using their member document id, not their auth uid`() = runTest {
-        val invitedMember = regularMember.copy(userId = "invite-uuid-9")
+        val invitedMember = regularMember.copy(memberDocId = "invite-uuid-9")
         every { observeCircleMembersUseCase(testFundId) } returns flowOf(listOf(adminMember, invitedMember))
         every { authRepository.userSession } returns flowOf(sampleMemberSession)
         coEvery { leaveCircleUseCase(testFundId, invitedMember, sampleCircle) } returns Result.success(Unit)
@@ -273,7 +273,7 @@ class SettingsViewModelTest {
     fun transfer_byAdminWithAGeneratedMemberId_sendsTheirMemberDocumentId() = runTest {
         // An admin who received the role by transfer was invited by email: their member document,
         // and circle.adminId, hold a generated ID, not their Auth UID.
-        val invitedAdmin = adminMember.copy(userId = "invite-uuid-1")
+        val invitedAdmin = adminMember.copy(memberDocId = "invite-uuid-1")
         val circle = sampleCircle.copy(adminId = "invite-uuid-1")
         every { observeCircleUseCase(testFundId) } returns flowOf(circle)
         every { observeCircleMembersUseCase(testFundId) } returns flowOf(listOf(invitedAdmin, regularMember))
@@ -294,7 +294,7 @@ class SettingsViewModelTest {
 
     @Test
     fun transferSheet_listsActiveMembersOtherThanYou() = runTest {
-        val left = regularMember.copy(userId = "user-left", email = "left@example.com", status = MemberStatus.LEFT)
+        val left = regularMember.copy(memberDocId = "user-left", email = "left@example.com", status = MemberStatus.LEFT)
         every { observeCircleMembersUseCase(testFundId) } returns flowOf(listOf(adminMember, regularMember, left))
         val viewModel = createViewModel()
         advanceUntilIdle()

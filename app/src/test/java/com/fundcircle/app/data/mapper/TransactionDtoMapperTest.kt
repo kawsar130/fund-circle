@@ -413,8 +413,8 @@ class TransactionDtoMapperTest {
         )
 
         val domain = dto.toDomain()
-        assertThat(domain.userId).isEqualTo("usr-1")
-        assertThat(domain.memberId).isEqualTo("FC-002")
+        assertThat(domain.memberDocId).isEqualTo("usr-1")
+        assertThat(domain.memberCode).isEqualTo("FC-002")
         assertThat(domain.role).isEqualTo(MemberRole.ADMIN)
         assertThat(domain.status).isEqualTo(MemberStatus.ACTIVE)
         assertThat(domain.totalContributed).isEqualTo(300_000L)
@@ -438,7 +438,7 @@ class TransactionDtoMapperTest {
         )
 
         val domain = dto.toDomain()
-        assertThat(domain.userId).isEqualTo("usr-1")
+        assertThat(domain.memberDocId).isEqualTo("usr-1")
         assertThat(domain.nidNumber).isEqualTo("19882692015000123")
         assertThat(domain.maskedNid).isEqualTo("•••• •••• 0123")
         assertThat(domain.nomineeName).isEqualTo("Nasrin Akter")

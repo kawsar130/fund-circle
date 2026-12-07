@@ -21,7 +21,7 @@ data class ProfileEditUiState(
     val isLoading: Boolean = true,
     val isSaving: Boolean = false,
     val fundId: String = "",
-    val userId: String = "",
+    val memberDocId: String = "",
     val circle: FundCircle? = null,
     val name: String = "",
     val phone: String = "",

@@ -22,7 +22,7 @@ data class MemberKycDto(
 )
 
 fun MemberKycDto.toDomain(): MemberKyc = MemberKyc(
-    userId = userId,
+    memberDocId = userId,
     nidNumber = nidNumber,
     maskedNid = PrivacyMaskUtils.maskNid(nidNumber),
     nomineeName = nomineeName,
@@ -33,7 +33,7 @@ fun MemberKycDto.toDomain(): MemberKyc = MemberKyc(
 )
 
 fun MemberKyc.toDto(): MemberKycDto = MemberKycDto(
-    userId = userId,
+    userId = memberDocId,
     nidNumber = nidNumber,
     nomineeName = nomineeName,
     nomineePhone = nomineePhone,

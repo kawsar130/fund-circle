@@ -51,7 +51,7 @@ class EntryScreenTest {
     private val now = at(11, 30)
 
     private val deposit = Deposit(
-        id = "dep-7f3a", fundId = "f1", memberId = "m1", memberEmail = "na@x.com", memberName = "Nasrin Akter",
+        id = "dep-7f3a", fundId = "f1", memberDocId = "m1", memberEmail = "na@x.com", memberName = "Nasrin Akter",
         amount = 10_000L, depositDate = at(11, 24), paymentMethod = PaymentMethod.BANK_TRANSFER, note = "First part",
         createdAt = at(11, 24, hour = 15)
     )

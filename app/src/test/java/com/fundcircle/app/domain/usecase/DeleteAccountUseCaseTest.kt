@@ -53,7 +53,7 @@ class DeleteAccountUseCaseTest {
 
         fun setStatus(fundId: String, userId: String, status: MemberStatus) {
             val list = members.getValue(fundId)
-            val i = list.indexOfFirst { it.userId == userId }
+            val i = list.indexOfFirst { it.memberDocId == userId }
             list[i] = list[i].copy(status = status)
         }
 
@@ -132,7 +132,7 @@ class DeleteAccountUseCaseTest {
                 world.myCount--
             }
         override suspend fun findMyMemberRecords(email: String) = act("findRecords") {
-            world.members.flatMap { (fundId, list) -> list.filter { it.email == email }.map { MemberRecordRef(fundId, it.userId) } }
+            world.members.flatMap { (fundId, list) -> list.filter { it.email == email }.map { MemberRecordRef(fundId, it.memberDocId) } }
         }
         override suspend fun deleteProfile(uid: String) = does("deleteProfile") { world.profileDeleted = true }
         override suspend fun deleteCircleCount(email: String) = does("deleteCount") {
@@ -170,7 +170,7 @@ class DeleteAccountUseCaseTest {
         assertThat(circles).doesNotContainKey("mine")
         assertThat(circles.getValue("shared").adminId).isEqualTo("nasrin")
         assertThat(circles.getValue("quiet").let { Triple(it.isLocked, it.adminId, it.adminEmail) }).isEqualTo(Triple(true, "", ""))
-        assertThat(members.getValue("quiet").first { it.userId == "inv" }.status).isEqualTo(MemberStatus.LEFT)
+        assertThat(members.getValue("quiet").first { it.memberDocId == "inv" }.status).isEqualTo(MemberStatus.LEFT)
         assertThat(erased).containsAtLeast(
             MemberRecordRef("shared", uid), MemberRecordRef("quiet", uid), MemberRecordRef("theirs", "inv-me"), MemberRecordRef("old", "old-me")
         )

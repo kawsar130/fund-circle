@@ -270,7 +270,7 @@ class RecordTransactionViewModel @Inject constructor(
                     val deposit = Deposit(
                         id = UUID.randomUUID().toString(),
                         fundId = fundId,
-                        memberId = member.userId,
+                        memberDocId = member.memberDocId,
                         memberEmail = member.email,
                         memberName = memberDisplayName,
                         amount = nonNullAmount,

@@ -97,7 +97,7 @@ class ProfileEditViewModel @Inject constructor(
                 }
 
                 // Invited members' documents are not keyed by their Auth UID.
-                val memberDocId = member?.userId ?: currentUid
+                val memberDocId = member?.memberDocId ?: currentUid
                 // A missing document comes back empty; a failure is a real error, never "not provided".
                 val kyc = getMemberKycUseCase(fundId, memberDocId).getOrElse {
                     setState { copy(isLoading = false, loadError = UiText.StringResource(R.string.my_details_error_loading)) }
@@ -114,7 +114,7 @@ class ProfileEditViewModel @Inject constructor(
                     copy(
                         isLoading = false,
                         fundId = fundId,
-                        userId = memberDocId,
+                        memberDocId = memberDocId,
                         circle = circle,
                         name = member?.name?.let(MemberNames::display)?.ifBlank { null } ?: session?.displayName.orEmpty(),
                         phone = member?.phone.orEmpty(),
@@ -154,7 +154,7 @@ class ProfileEditViewModel @Inject constructor(
 
         setState { copy(isSaving = true, generalError = null) }
         val updated = MemberKyc(
-            userId = current.userId,
+            memberDocId = current.memberDocId,
             nidNumber = nid,
             maskedNid = PrivacyMaskUtils.maskNid(nid),
             nomineeName = nomineeName,

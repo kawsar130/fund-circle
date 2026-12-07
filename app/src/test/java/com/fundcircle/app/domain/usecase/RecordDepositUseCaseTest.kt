@@ -33,7 +33,7 @@ class RecordDepositUseCaseTest {
         val zeroDeposit = Deposit(
             id = "",
             fundId = fundId,
-            memberId = "mem-1",
+            memberDocId = "mem-1",
             memberEmail = "member@test.com",
             memberName = "Test Member",
             amount = 0L,
@@ -59,7 +59,7 @@ class RecordDepositUseCaseTest {
         val futureDeposit = Deposit(
             id = "",
             fundId = fundId,
-            memberId = "mem-1",
+            memberDocId = "mem-1",
             memberEmail = "member@test.com",
             memberName = "Test Member",
             amount = 50_000L,
@@ -80,7 +80,7 @@ class RecordDepositUseCaseTest {
         val emptyMemberDeposit = Deposit(
             id = "",
             fundId = fundId,
-            memberId = "   ",
+            memberDocId = "   ",
             memberEmail = "member@test.com",
             memberName = "Test Member",
             amount = 50_000L,
@@ -102,7 +102,7 @@ class RecordDepositUseCaseTest {
         val deposit = Deposit(
             id = "",
             fundId = fundId,
-            memberId = "mem-1",
+            memberDocId = "mem-1",
             memberEmail = "member@test.com",
             memberName = "Test Member",
             amount = 1_000L,
@@ -125,7 +125,7 @@ class RecordDepositUseCaseTest {
         val depositWithoutId = Deposit(
             id = "",
             fundId = fundId,
-            memberId = "mem-1",
+            memberDocId = "mem-1",
             memberEmail = "member@test.com",
             memberName = "Test Member",
             amount = 100_000L,
@@ -153,7 +153,7 @@ class RecordDepositUseCaseTest {
         val depositWithId = Deposit(
             id = existingId,
             fundId = fundId,
-            memberId = "mem-1",
+            memberDocId = "mem-1",
             memberEmail = "member@test.com",
             memberName = "Test Member",
             amount = 100_000L,

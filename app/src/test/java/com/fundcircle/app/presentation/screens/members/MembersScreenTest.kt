@@ -39,7 +39,7 @@ class MembersScreenTest {
 
     private fun member(n: Int, name: String, status: MemberStatus = MemberStatus.ACTIVE, role: MemberRole = MemberRole.MEMBER, total: Long = 0L, deposits: Long = 0L) =
         CircleMember(
-            userId = "u$n", memberId = "FC-00$n", email = "m$n@x.com", name = name, role = role, status = status,
+            memberDocId = "u$n", memberCode = "FC-00$n", email = "m$n@x.com", name = name, role = role, status = status,
             totalContributed = total, depositCount = deposits, joinedAt = 1L, lastActiveAt = 1L
         )
 

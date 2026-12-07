@@ -44,7 +44,7 @@ class CircleSettingsScreenTest {
         isLocked = false, createdAt = 1L
     )
     private val nasrin = CircleMember(
-        userId = "u2", memberId = "FC-002", email = "na@x.com", name = "Nasrin Akter", role = MemberRole.MEMBER,
+        memberDocId = "u2", memberCode = "FC-002", email = "na@x.com", name = "Nasrin Akter", role = MemberRole.MEMBER,
         status = MemberStatus.ACTIVE, totalContributed = 0L, joinedAt = 1L, lastActiveAt = 1L
     )
 

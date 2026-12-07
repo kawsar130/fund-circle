@@ -40,7 +40,7 @@ class MyDetailsScreenTest {
     private val nid = "1988269201500"
     private val snapshot = DetailsSnapshot(nid, "Nasrin Akter", "01812345678", "Spouse")
     private val state = ProfileEditUiState(
-        isLoading = false, fundId = "f1", userId = "u1", name = "Rahim Uddin", phone = "01722222222",
+        isLoading = false, fundId = "f1", memberDocId = "u1", name = "Rahim Uddin", phone = "01722222222",
         nidNumber = nid, nomineeName = "Nasrin Akter", nomineePhone = "01812345678", nomineeRelation = "Spouse", loaded = snapshot
     )
 

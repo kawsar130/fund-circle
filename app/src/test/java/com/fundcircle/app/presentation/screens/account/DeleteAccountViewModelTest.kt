@@ -194,7 +194,7 @@ class DeleteAccountViewModelTest {
 
     @Test
     fun aChosenAdminWhoLeft_isDroppedAfterAFailedRun() = runTest(dispatcher) {
-        val rahim = nasrin.copy(userId = "r", email = "r@x.com", name = "Rahim")
+        val rahim = nasrin.copy(memberDocId = "r", email = "r@x.com", name = "Rahim")
         coEvery { loadPlan() } returns Result.success(listOf(CircleInDeletion(circle("shared"), DeletionCase.HAND_OVER, null, candidates = listOf(nasrin, rahim))))
         coEvery { deleteAccount(any(), any()) } returns Result.failure(IllegalStateException("Rahim left"))
         val vm = viewModel()

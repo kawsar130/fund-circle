@@ -77,7 +77,7 @@ class AddMemberUseCase @Inject constructor(
         if (existing != null) {
             return memberRepository.rejoinMember(
                 fundId = fundId,
-                memberDocId = existing.userId,
+                memberDocId = existing.memberDocId,
                 email = trimmedEmail,
                 name = trimmedName,
                 phone = trimmedPhone,
@@ -85,14 +85,14 @@ class AddMemberUseCase @Inject constructor(
             )
         }
 
-        val nextMemberId = computeNextMemberId(existingMembers)
+        val nextMemberCode = computeNextMemberCode(existingMembers)
 
         return memberRepository.inviteMember(
             fundId = fundId,
             name = trimmedName,
             phone = trimmedPhone,
             email = trimmedEmail,
-            memberId = nextMemberId
+            memberCode = nextMemberCode
         )
     }
 
@@ -111,9 +111,9 @@ class AddMemberUseCase @Inject constructor(
         /** A person can be in at most this many circles; the security rules enforce the same number. */
         const val MAX_CIRCLES = 5
 
-        fun computeNextMemberId(existingMembers: List<CircleMember>): String {
+        fun computeNextMemberCode(existingMembers: List<CircleMember>): String {
             val maxIndex = existingMembers.mapNotNull { member ->
-                val id = member.memberId.trim()
+                val id = member.memberCode.trim()
                 if (id.startsWith("FC-", ignoreCase = true)) {
                     id.substringAfter("FC-").toIntOrNull()
                 } else null

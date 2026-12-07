@@ -8,7 +8,8 @@ package com.fundcircle.app.domain.model
 data class Deposit(
     val id: String,
     val fundId: String,
-    val memberId: String,
+    /** The contributor's member document ID ([CircleMember.memberDocId]). Stored as `memberId`. */
+    val memberDocId: String,
     val memberEmail: String,
     val memberName: String,
     val amount: Long,

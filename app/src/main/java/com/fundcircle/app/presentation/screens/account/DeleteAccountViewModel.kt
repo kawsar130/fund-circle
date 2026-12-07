@@ -96,7 +96,7 @@ class DeleteAccountViewModel @Inject constructor(
     private fun DeleteAccountUiState.withPlan(plan: List<CircleInDeletion>): DeleteAccountUiState {
         val stillValid = chosenAdmins.filter { (fundId, chosen) ->
             plan.any { item ->
-                item.circle.id == fundId && item.case == DeletionCase.HAND_OVER && item.candidates.any { it.userId == chosen.userId }
+                item.circle.id == fundId && item.case == DeletionCase.HAND_OVER && item.candidates.any { it.memberDocId == chosen.memberDocId }
             }
         }
         return copy(circles = plan, chosenAdmins = stillValid)

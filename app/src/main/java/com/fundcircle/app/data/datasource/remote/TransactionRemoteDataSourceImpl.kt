@@ -234,10 +234,11 @@ class TransactionRemoteDataSourceImpl @Inject constructor(
         batch.update(fundRef, parentUpdates)
 
         if (!isExpense) {
-            val memberId = txSnapshot.getString(Entry.MEMBER_ID).orEmpty()
-            if (memberId.isNotBlank()) {
+            // On a deposit, the memberId field holds the contributor's member document ID.
+            val memberDocId = txSnapshot.getString(Entry.MEMBER_ID).orEmpty()
+            if (memberDocId.isNotBlank()) {
                 batch.update(
-                    fundRef.collection(FirestoreSchema.MEMBERS).document(memberId),
+                    fundRef.collection(FirestoreSchema.MEMBERS).document(memberDocId),
                     mapOf<String, Any>(
                         Member.TOTAL_CONTRIBUTED to FieldValue.increment(-effectiveAmount),
                         Member.DEPOSIT_COUNT to FieldValue.increment(-1L)

@@ -34,8 +34,8 @@ class MemberUseCasesTest {
     private lateinit var toggleMemberStatusUseCase: ToggleMemberStatusUseCase
 
     private val sampleMember = CircleMember(
-        userId = userId,
-        memberId = "FC-001",
+        memberDocId = userId,
+        memberCode = "FC-001",
         email = "alice@example.com",
         name = "Alice",
         phone = "01711111111",
@@ -47,7 +47,7 @@ class MemberUseCasesTest {
     )
 
     private val sampleKyc = MemberKyc(
-        userId = userId,
+        memberDocId = userId,
         nidNumber = "19882692015000123",
         maskedNid = "•••• •••• 0123",
         nomineeName = "Nasrin Akter",
@@ -70,7 +70,7 @@ class MemberUseCasesTest {
         val result = observeMemberUseCase(fundId, userId).first()
 
         assertThat(result).isNotNull()
-        assertThat(result?.userId).isEqualTo(userId)
+        assertThat(result?.memberDocId).isEqualTo(userId)
         assertThat(result?.name).isEqualTo("Alice")
     }
 
@@ -81,7 +81,7 @@ class MemberUseCasesTest {
         val result = observeCircleMembersUseCase(fundId).first()
 
         assertThat(result).hasSize(1)
-        assertThat(result[0].userId).isEqualTo(userId)
+        assertThat(result[0].memberDocId).isEqualTo(userId)
     }
 
     @Test

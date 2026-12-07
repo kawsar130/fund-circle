@@ -42,7 +42,7 @@ data class MembersRosterUiState(
 sealed interface MembersRosterUiAction : UiAction {
     data class SearchQueryChanged(val query: String) : MembersRosterUiAction
     data class SetSearchActive(val active: Boolean) : MembersRosterUiAction
-    data class ClickMember(val userId: String) : MembersRosterUiAction
+    data class ClickMember(val memberDocId: String) : MembersRosterUiAction
     data object OpenAddMemberSheet : MembersRosterUiAction
     data object DismissAddMemberSheet : MembersRosterUiAction
     data object Refresh : MembersRosterUiAction
@@ -50,6 +50,6 @@ sealed interface MembersRosterUiAction : UiAction {
 }
 
 sealed interface MembersRosterUiEffect : UiEffect {
-    data class NavigateToMemberDetail(val fundId: String, val userId: String) : MembersRosterUiEffect
+    data class NavigateToMemberDetail(val fundId: String, val memberDocId: String) : MembersRosterUiEffect
     data object NavigateBack : MembersRosterUiEffect
 }

@@ -21,11 +21,11 @@ object DeletionPlanner {
     ): List<CircleInDeletion> {
         val me = email.trim().lowercase(Locale.ROOT)
         fun isMe(member: CircleMember) =
-            (uid.isNotBlank() && member.userId == uid) || member.email.trim().lowercase(Locale.ROOT) == me
+            (uid.isNotBlank() && member.memberDocId == uid) || member.email.trim().lowercase(Locale.ROOT) == me
 
         return circles.map { circle ->
             val roster = members[circle.id].orEmpty()
-            val self = roster.firstOrNull { it.userId == uid } ?: roster.firstOrNull(::isMe)
+            val self = roster.firstOrNull { it.memberDocId == uid } ?: roster.firstOrNull(::isMe)
             val others = roster.filterNot(::isMe)
             // Same test as the rules: the admin is the adminId holder or the adminEmail holder.
             val isAdmin = (uid.isNotBlank() && circle.adminId == uid) ||
