@@ -61,7 +61,7 @@ object MembersList {
         val shownName = MemberNames.display(name).ifBlank { email }
         return MemberRowContent(
             userId = userId,
-            name = if (isSelf) UiText.StringResource(R.string.entry_title_you) else UiText.DynamicString(shownName),
+            name = if (isSelf) UiText.StringResource(R.string.entry_row_you) else UiText.DynamicString(shownName),
             initials = extractInitials(shownName),
             line = when {
                 status == MemberStatus.PENDING -> MemberLine.Invited

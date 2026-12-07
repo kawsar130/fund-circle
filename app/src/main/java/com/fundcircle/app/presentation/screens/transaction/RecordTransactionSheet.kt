@@ -217,7 +217,7 @@ internal fun NewEntryContent(
         when (page) {
             NewEntryPage.FORM -> Form(state, onAction, openPage, onCancel, focusAmount, onAmountFocused)
             NewEntryPage.FROM -> ChoicePage(
-                title = stringResource(R.string.entry_fact_from),
+                title = stringResource(R.string.fact_from),
                 choices = state.members,
                 label = { NewEntry.memberName(it) },
                 // Two members can share a name; the email tells them apart.
@@ -227,7 +227,7 @@ internal fun NewEntryContent(
                 onBack = { onPage(NewEntryPage.FORM) }
             )
             NewEntryPage.METHOD -> ChoicePage(
-                title = stringResource(R.string.entry_fact_method),
+                title = stringResource(R.string.fact_method),
                 choices = PaymentMethod.entries,
                 label = { it.asUiText().asString() },
                 selected = state.paymentMethod,
@@ -235,7 +235,7 @@ internal fun NewEntryContent(
                 onBack = { onPage(NewEntryPage.FORM) }
             )
             NewEntryPage.CATEGORY -> ChoicePage(
-                title = stringResource(R.string.entry_fact_category),
+                title = stringResource(R.string.fact_category),
                 choices = ExpenseCategory.entries,
                 label = { it.asUiText().asString() },
                 selected = state.category,
@@ -271,7 +271,7 @@ private fun Form(
         leading = { TopBarTextAction(text = stringResource(R.string.common_cancel), onClick = onCancel, enabled = !state.isSubmitting) }
     )
     ChipRow(
-        options = listOf(stringResource(R.string.activity_chip_money_in), stringResource(R.string.activity_chip_money_out)),
+        options = listOf(stringResource(R.string.common_money_in), stringResource(R.string.common_money_out)),
         selectedIndex = state.mode.ordinal,
         onSelect = { index -> onAction(RecordTransactionUiAction.SelectMode(RecordTransactionMode.entries[index])) },
         centered = true
@@ -299,18 +299,18 @@ private fun Form(
     ) {
         if (state.isCircleLocked) {
             Box(Modifier.padding(top = 8.dp)) {
-                StatusLine(icon = Icons.Outlined.Lock, text = stringResource(R.string.home_locked))
+                StatusLine(icon = Icons.Outlined.Lock, text = stringResource(R.string.common_locked))
             }
         }
     }
 
     Panel(modifier = Modifier.padding(top = 16.dp)) {
-        val optional = stringResource(R.string.new_entry_optional)
+        val optional = stringResource(R.string.common_optional)
         val date = RelativeDate.format(state.dateEpochMs, System.currentTimeMillis(), TimeZone.getDefault(), Locale.getDefault()).asString()
         when (state.mode) {
             RecordTransactionMode.DEPOSIT -> {
                 FieldRow(
-                    label = stringResource(R.string.entry_fact_from),
+                    label = stringResource(R.string.fact_from),
                     value = state.selectedMember?.let(NewEntry::memberName),
                     placeholder = stringResource(R.string.new_entry_choose),
                     error = state.memberError?.asString(),
@@ -318,7 +318,7 @@ private fun Form(
                 )
                 DateAndMethod(state, date, onDate = { showDatePicker = true }, openPage = openPage)
                 FieldInputRow(
-                    label = stringResource(R.string.entry_fact_note),
+                    label = stringResource(R.string.fact_note),
                     value = state.note,
                     onValueChange = { onAction(RecordTransactionUiAction.UpdateNote(it)) },
                     placeholder = optional,
@@ -330,7 +330,7 @@ private fun Form(
             }
             RecordTransactionMode.EXPENSE -> {
                 FieldInputRow(
-                    label = stringResource(R.string.entry_fact_what_for),
+                    label = stringResource(R.string.fact_what_for),
                     value = state.description,
                     onValueChange = { onAction(RecordTransactionUiAction.UpdateDescription(it)) },
                     error = state.descriptionError?.asString(),
@@ -340,14 +340,14 @@ private fun Form(
                 )
                 CharactersLeft(length = state.description.length, max = NewEntry.MAX_TEXT)
                 FieldRow(
-                    label = stringResource(R.string.entry_fact_category),
+                    label = stringResource(R.string.fact_category),
                     value = state.category.asUiText().asString(),
                     onClick = { openPage(NewEntryPage.CATEGORY) },
                     showDivider = true
                 )
                 DateAndMethod(state, date, onDate = { showDatePicker = true }, openPage = openPage)
                 FieldInputRow(
-                    label = stringResource(R.string.entry_fact_paid_by),
+                    label = stringResource(R.string.fact_paid_by),
                     value = state.paidBy,
                     onValueChange = { onAction(RecordTransactionUiAction.UpdatePaidBy(it)) },
                     placeholder = optional,
@@ -388,14 +388,14 @@ private fun Form(
 @Composable
 private fun DateAndMethod(state: RecordTransactionUiState, date: String, onDate: () -> Unit, openPage: (NewEntryPage) -> Unit) {
     FieldRow(
-        label = stringResource(R.string.entry_fact_date),
+        label = stringResource(R.string.fact_date),
         value = date,
         error = state.dateError?.asString(),
         onClick = onDate,
         showDivider = true
     )
     FieldRow(
-        label = stringResource(R.string.entry_fact_method),
+        label = stringResource(R.string.fact_method),
         value = state.paymentMethod.asUiText().asString(),
         onClick = { openPage(NewEntryPage.METHOD) },
         showDivider = true
@@ -469,7 +469,7 @@ private fun EntryDatePicker(dateEpochMs: Long, onPicked: (Long) -> Unit, onDismi
             TextButton(onClick = {
                 pickerState.selectedDateMillis?.let { onPicked(DateUtils.datePickerUtcToLocalEpoch(it)) }
                 onDismiss()
-            }) { Text(stringResource(R.string.date_picker_ok)) }
+            }) { Text(stringResource(R.string.new_entry_date_ok)) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }

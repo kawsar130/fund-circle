@@ -142,7 +142,7 @@ class LedgerViewModel @Inject constructor(
     private fun observeActivity() {
         if (fundId.isBlank()) {
             // As a load error, so returning to Activity or opening Export can't turn loading back on.
-            setState { copy(isLoading = false, loadError = UiText.StringResource(R.string.circle_error_not_found)) }
+            setState { copy(isLoading = false, loadError = UiText.StringResource(R.string.error_circle_not_found)) }
             return
         }
 

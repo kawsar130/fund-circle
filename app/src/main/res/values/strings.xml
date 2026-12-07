@@ -1,13 +1,136 @@
 <resources>
+    <!-- App -->
     <string name="app_name">Fund Circle</string>
-    <string name="auth_error_sign_in_failed">Could not sign in. Try again.</string>
-    <string name="auth_error_network">No connection. Check your internet and try again.</string>
-    <string name="auth_error_session_expired">Your session ended. Sign in again.</string>
-    <string name="auth_error_no_accounts">Couldn\'t reach Google or find an account. Check your internet, or add a Google account in the phone\'s settings.</string>
-    <string name="auth_loading_signing_in">Signing in…</string>
-    <string name="auth_google_icon_content_description">Google Logo</string>
 
-    <!-- Circle Hub (Screen 02) -->
+    <!-- Notification channel (created, never posted to: ADR 0002) -->
+    <string name="notification_channel_transactions_name">Circle activity</string>
+    <string name="notification_channel_transactions_desc">Deposits, expenses and reversals in your circles.</string>
+
+    <!-- Shared words, used by more than one screen -->
+    <string name="common_google_cd">Google Logo</string>
+    <string name="common_add_entry">Add entry</string>
+    <string name="common_loading">Loading</string>
+    <string name="common_offline">Offline. Showing saved data.</string>
+    <string name="common_locked">This circle is locked. No new entries.</string>
+    <string name="common_no_entries_title">No entries yet</string>
+    <string name="common_no_entries_admin">Record the first deposit or expense.</string>
+    <string name="common_no_entries_member">Entries appear here once the admin adds them.</string>
+    <string name="common_no_entries_locked">Nothing was recorded before the circle was locked.</string>
+    <string name="common_no_entries_action">Add the first entry</string>
+    <string name="common_try_again">Try again</string>
+    <string name="common_back">Back</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_search">Search</string>
+    <string name="common_money_in">Money in</string>
+    <string name="common_money_out">Money out</string>
+    <string name="common_optional">Optional</string>
+    <plurals name="common_deposits">
+        <item quantity="one">%d deposit</item>
+        <item quantity="other">%d deposits</item>
+    </plurals>
+    <string name="common_no_deposits">No deposits yet</string>
+    <string name="common_invited">Invited</string>
+    <string name="common_phone_placeholder">11 digits</string>
+    <string name="common_not_provided">Not provided yet</string>
+    <!-- Shown under a text field only once 20 or fewer characters remain -->
+    <plurals name="common_characters_left">
+        <item quantity="one">%d left</item>
+        <item quantity="other">%d left</item>
+    </plurals>
+
+    <!-- Shared errors -->
+    <string name="error_sign_in_failed">Could not sign in. Try again.</string>
+    <string name="error_no_connection">No connection. Check your internet and try again.</string>
+    <string name="error_no_google_account">Couldn\'t reach Google or find an account. Check your internet, or add a Google account in the phone\'s settings.</string>
+    <string name="error_circle_not_found">The requested circle could not be found.</string>
+    <string name="error_not_authorized">You do not have permission to access this circle.</string>
+    <string name="error_network_retry">Couldn\'t reach the server. Check your connection and try again.</string>
+    <string name="error_unexpected">Something went wrong. Please try again.</string>
+    <string name="error_save_failed">Could not save. Check your connection and try again.</string>
+    <string name="error_check_connection">Check your connection and try again.</string>
+    <string name="error_member_circle_limit">This Google account is already in five circles.</string>
+
+    <!-- Relative dates in lists -->
+    <string name="date_today">Today</string>
+    <string name="date_yesterday">Yesterday</string>
+
+    <!-- Currencies -->
+    <string name="currency_bdt">Taka (৳)</string>
+    <string name="currency_usd">US dollar ($)</string>
+    <string name="currency_eur">Euro (€)</string>
+
+    <!-- Payment methods -->
+    <string name="payment_method_cash">Cash</string>
+    <string name="payment_method_bank_transfer">Bank transfer</string>
+    <string name="payment_method_mobile_banking">Mobile banking</string>
+
+    <!-- Expense categories -->
+    <string name="expense_category_office_and_administration">Office &amp; administration</string>
+    <string name="expense_category_travel_and_transportation">Travel &amp; transportation</string>
+    <string name="expense_category_bank_and_transaction_charges">Bank &amp; transaction charges</string>
+    <string name="expense_category_legal_and_documentation">Legal &amp; documentation</string>
+    <string name="expense_category_meetings_and_events">Meetings &amp; events</string>
+    <string name="expense_category_utilities_and_communication">Utilities &amp; communication</string>
+    <string name="expense_category_rent_and_maintenance">Rent &amp; maintenance</string>
+    <string name="expense_category_others">Others</string>
+
+    <!-- Nominee relationships -->
+    <string name="relation_spouse">Spouse</string>
+    <string name="relation_child">Child</string>
+    <string name="relation_parent">Parent</string>
+    <string name="relation_sibling">Sibling</string>
+    <string name="relation_partner">Business partner</string>
+    <string name="relation_other">Other</string>
+
+    <!-- Entry rows (Home, Activity, Member) -->
+    <string name="entry_row_reversed">Reversed</string>
+    <string name="entry_row_waiting_to_sync">Waiting to sync</string>
+    <string name="entry_row_with_status">%1$s, %2$s</string>
+    <string name="entry_row_you">You</string>
+    <string name="entry_row_method">%1$s, %2$s</string>
+    <string name="entry_row_paid_by">%1$s, paid by %2$s</string>
+    <string name="entry_row_reversed_reason">Reversed: %1$s</string>
+    <string name="entry_row_method_cash">cash</string>
+    <string name="entry_row_method_bank_transfer">bank transfer</string>
+    <string name="entry_row_method_mobile_banking">mobile banking</string>
+
+    <!-- An entry's facts (Entry, New entry) -->
+    <string name="fact_from">From</string>
+    <string name="fact_date">Date</string>
+    <string name="fact_method">Method</string>
+    <string name="fact_note">Note</string>
+    <string name="fact_recorded_on">Recorded on</string>
+    <string name="fact_what_for">What for</string>
+    <string name="fact_category">Category</string>
+    <string name="fact_paid_by">Paid by</string>
+    <string name="fact_recorded_by">Recorded by</string>
+    <string name="fact_reason">Reason</string>
+    <string name="fact_reversed_by">Reversed by</string>
+    <string name="fact_reversed_on">Reversed on</string>
+    <string name="fact_date_time">%1$s at %2$s</string>
+    <string name="fact_id">Entry ID</string>
+
+    <!-- A change the app said was saved, which the server refused once the phone reconnected -->
+    <string name="write_rejected_deposit">A deposit you added wasn\'t saved.</string>
+    <string name="write_rejected_expense">An expense you added wasn\'t saved.</string>
+    <string name="write_rejected_reversal">An entry you reversed wasn\'t saved.</string>
+    <string name="write_rejected_new_circle">A circle you created wasn\'t saved.</string>
+    <string name="write_rejected_lock">Locking or unlocking the circle wasn\'t saved.</string>
+    <string name="write_rejected_admin_transfer">Transferring the admin role wasn\'t saved.</string>
+    <string name="write_rejected_my_details">Changes to your details weren\'t saved.</string>
+    <string name="write_rejected_new_member">A member you added wasn\'t saved.</string>
+    <string name="write_rejected_member_status">A change to a member wasn\'t saved.</string>
+    <string name="write_rejected_leave">Leaving the circle wasn\'t saved.</string>
+    <string name="write_rejected_ok">OK</string>
+
+    <!-- Sign in (spec 6.1) -->
+    <string name="sign_in_error_session_expired">Your session ended. Sign in again.</string>
+    <string name="sign_in_signing_in">Signing in…</string>
+    <string name="sign_in_sentence">Keep your group\'s money in one clear record.</string>
+    <string name="sign_in_google">Continue with Google</string>
+    <string name="sign_in_account_deleted">Your account was deleted.</string>
+
+    <!-- Your circles (spec 6.2) -->
     <string name="hub_title">Your circles</string>
     <string name="hub_empty_title">No circles yet</string>
     <string name="hub_limit_reached_toast">You have reached the maximum limit of 5 circles.</string>
@@ -26,47 +149,34 @@
     <string name="hub_empty_message">Create a circle, or ask a circle\'s admin to add you.</string>
     <string name="hub_sign_out">Sign out</string>
     <string name="hub_sign_out_failed">Could not sign out. Please try again.</string>
+    <string name="hub_delete_account">Delete account</string>
+    <string name="hub_privacy_policy">Privacy policy</string>
+    <string name="hub_privacy_policy_open">Open in browser</string>
+    <string name="hub_privacy_policy_url" translatable="false">https://fund-circle-app.web.app/privacy</string>
 
-    <!-- Create Circle (Screen 03) -->
+    <!-- Delete account -->
+    <string name="delete_account_title">Delete your account</string>
+    <string name="delete_account_body">This deletes your sign-in and your details. It can\'t be undone.</string>
+    <string name="delete_account_new_admins">Choose a new admin</string>
+    <string name="delete_account_choose">Choose</string>
+    <string name="delete_account_circles">What happens to your circles</string>
+    <string name="delete_account_case_only_yours">Deleted, with all its entries.</string>
+    <string name="delete_account_case_hand_over">%1$s becomes admin. You leave.</string>
+    <string name="delete_account_case_hand_over_unchosen">Choose who becomes admin. You leave.</string>
+    <string name="delete_account_case_last_one">Locked and kept as the record of its members. You leave.</string>
+    <string name="delete_account_case_leave">You leave.</string>
+    <string name="delete_account_note">Your details are also removed from circles you left before. Entries you were part of in shared circles stay, with your name, as the other members\' record.</string>
+    <string name="delete_account_button">Delete account</string>
+    <string name="delete_account_deleting">Deleting your account…</string>
+    <string name="delete_account_confirm_title">Delete your account?</string>
+    <string name="delete_account_confirm_body">This can\'t be undone.</string>
+    <string name="delete_account_confirm_action">Delete</string>
+    <string name="delete_account_failed">Couldn\'t finish deleting your account. Try again.</string>
+    <string name="delete_account_wrong_account">Choose the Google account you signed in with.</string>
+    <string name="delete_account_load_failed">Couldn\'t load your circles.</string>
 
-    <!-- Error Messages -->
-    <string name="circle_error_limit_reached">You can be in up to five circles.</string>
-    <string name="circle_error_not_found">The requested circle could not be found.</string>
-
-    <!-- Payment Methods -->
-    <string name="payment_method_cash">Cash</string>
-    <string name="payment_method_bank_transfer">Bank transfer</string>
-    <string name="payment_method_mobile_banking">Mobile banking</string>
-
-    <!-- Expense Categories -->
-    <string name="expense_category_office_and_administration">Office &amp; administration</string>
-    <string name="expense_category_travel_and_transportation">Travel &amp; transportation</string>
-    <string name="expense_category_bank_and_transaction_charges">Bank &amp; transaction charges</string>
-    <string name="expense_category_legal_and_documentation">Legal &amp; documentation</string>
-    <string name="expense_category_meetings_and_events">Meetings &amp; events</string>
-    <string name="expense_category_utilities_and_communication">Utilities &amp; communication</string>
-    <string name="expense_category_rent_and_maintenance">Rent &amp; maintenance</string>
-    <string name="expense_category_others">Others</string>
-
-    <!-- Circle Home Dashboard (Screen 04) -->
-    <string name="dashboard_error_loading">Failed to load circle data. Please try again.</string>
-    <string name="notification_channel_transactions_name">Circle activity</string>
-    <string name="notification_channel_transactions_desc">Deposits, expenses and reversals in your circles.</string>
-    <string name="error_not_authorized">You do not have permission to access this circle.</string>
-
-    <!-- Entry rows -->
-    <string name="entry_reversed">Reversed</string>
-    <string name="entry_waiting_to_sync">Waiting to sync</string>
-    <string name="entry_detail_with_status">%1$s, %2$s</string>
-    <!-- Entry row text -->
-    <string name="entry_title_you">You</string>
-    <string name="entry_detail_method">%1$s, %2$s</string>
-    <string name="entry_detail_paid_by">%1$s, paid by %2$s</string>
-    <string name="entry_detail_reversed">Reversed: %1$s</string>
-    <string name="entry_method_cash">cash</string>
-    <string name="entry_method_bank_transfer">bank transfer</string>
-    <string name="entry_method_mobile_banking">mobile banking</string>
-    <!-- Home -->
+    <!-- Home (spec 6.3) -->
+    <string name="home_error_loading">Failed to load circle data. Please try again.</string>
     <string name="home_back_cd">Your circles</string>
     <string name="home_more_cd">Circle settings</string>
     <string name="home_balance">Balance</string>
@@ -79,80 +189,20 @@
     <string name="home_recent">Recent</string>
     <string name="home_all_activity">All activity</string>
     <string name="home_see_all_new">See all in Activity</string>
-    <string name="home_add_entry">Add entry</string>
-    <string name="common_loading">Loading</string>
-    <string name="home_offline">Offline. Showing saved data.</string>
-    <string name="home_locked">This circle is locked. No new entries.</string>
-    <string name="home_empty_title">No entries yet</string>
-    <string name="home_empty_message_admin">Record the first deposit or expense.</string>
-    <string name="home_empty_message_member">Entries appear here once the admin adds them.</string>
-    <string name="home_empty_message_locked">Nothing was recorded before the circle was locked.</string>
-    <string name="home_empty_action">Add the first entry</string>
     <string name="home_error_title">Could not load this circle</string>
-    <string name="home_retry">Try again</string>
-    <!-- Home: label above entries new since the last visit -->
+    <!-- The label above entries that are new since the last visit -->
     <string name="home_since_today">Since earlier today</string>
     <string name="home_since_yesterday">Since yesterday</string>
     <string name="home_since_day">Since %1$s</string>
-    <!-- Relative dates in lists -->
-    <string name="date_today">Today</string>
-    <string name="date_yesterday">Yesterday</string>
-    <string name="ledger_date_range_title">Filter by date</string>
-    <string name="ledger_date_range_apply">Apply</string>
-    <string name="ledger_date_range_clear">Clear</string>
 
-    <!-- Screen 07: Add Transaction Modal Sheet -->
-
-    <!-- Transaction Validation Errors -->
-    <string name="date_picker_ok">OK</string>
-    <string name="date_picker_cancel">Cancel</string>
-
-    <!-- Screen 06: Transaction Details & Audit Card -->
-
-
-
-
-    <!-- Screen 08: Stakeholders Roster -->
-
-    <!-- Screen 09: Member Details & Individual Ledger -->
-
-    <!-- Screen 10: Add Stakeholder Modal Bottom Sheet -->
-
-    <!-- Screen 11: Edit My Profile / Self-Service KYC -->
-
-
-    <!-- Screen 13: Settings & Circle Governance (CUJ-08) -->
-    <string name="settings_appearance_system">System</string>
-    <string name="settings_appearance_light">Light</string>
-    <string name="settings_appearance_dark">Dark</string>
-
-    <!-- Settings Dialogs -->
-
-
-    <!-- Atomic Badges & Micro-Components (Phase 1) -->
-
-    <!-- Badge Accessibility Content Descriptions -->
-
-
-    <!-- Phase 5 Visual Fidelity Strings -->
-
-
-
-    <!-- Offline writes and shared errors -->
-    <string name="error_network_retry">Couldn\'t reach the server. Check your connection and try again.</string>
-    <string name="error_unexpected">Something went wrong. Please try again.</string>
     <!-- Activity (spec 6.4) -->
-    <string name="common_back">Back</string>
-    <string name="common_cancel">Cancel</string>
+    <string name="activity_date_range_title">Filter by date</string>
+    <string name="activity_date_range_apply">Apply</string>
+    <string name="activity_date_range_clear">Clear</string>
     <string name="activity_title">Activity</string>
-    <string name="activity_search_cd">Search</string>
     <string name="activity_export_cd">Export</string>
     <string name="activity_chip_all">All</string>
-    <string name="activity_chip_money_in">Money in</string>
-    <string name="activity_chip_money_out">Money out</string>
     <string name="activity_chip_filters">Filters</string>
-    <string name="activity_search_placeholder">Search</string>
-    <string name="activity_search_cancel">Cancel</string>
     <string name="activity_no_results_title">No matching entries</string>
     <string name="activity_no_results_message">Try another search or clear the filters.</string>
     <string name="activity_clear_filters">Clear filters</string>
@@ -162,8 +212,9 @@
     <string name="activity_none_in_message">Deposits appear here once they are recorded.</string>
     <string name="activity_none_out_title">No money out yet</string>
     <string name="activity_none_out_message">Expenses appear here once they are recorded.</string>
-    <string name="export_share_title">Share CSV</string>
+
     <!-- Activity: export sheet (spec 6.4) -->
+    <string name="export_share_title">Share CSV</string>
     <string name="export_type_monthly_summary">Monthly summary</string>
     <string name="export_type_member_totals">Totals by member</string>
     <string name="export_type_deposits">Deposits</string>
@@ -178,6 +229,8 @@
     <string name="export_button">Export CSV</string>
     <string name="export_waiting">Export is ready once every entry has loaded.</string>
     <string name="export_load_failed">Some entries could not load.</string>
+    <string name="export_error">Could not create the file. Try again.</string>
+
     <!-- Activity: filters sheet (spec 6.4) -->
     <string name="filters_title">Filters</string>
     <string name="filters_done">Done</string>
@@ -187,27 +240,18 @@
     <string name="filters_method">Method</string>
     <string name="filters_category">Category</string>
     <string name="filters_any">Any</string>
-    <string name="export_error">Could not create the file. Try again.</string>
-    <!-- Entry (spec 6.5) and Reverse entry (spec 6.6) -->
+
+    <!-- Entry (spec 6.5) -->
     <string name="entry_summary_deposit">Deposit from %1$s</string>
     <string name="entry_summary_expense">Expense: %1$s</string>
-    <string name="entry_fact_from">From</string>
-    <string name="entry_fact_date">Date</string>
-    <string name="entry_fact_method">Method</string>
-    <string name="entry_fact_note">Note</string>
-    <string name="entry_fact_recorded_on">Recorded on</string>
-    <string name="entry_fact_what_for">What for</string>
-    <string name="entry_fact_category">Category</string>
-    <string name="entry_fact_paid_by">Paid by</string>
-    <string name="entry_fact_recorded_by">Recorded by</string>
-    <string name="entry_fact_reason">Reason</string>
-    <string name="entry_fact_reversed_by">Reversed by</string>
-    <string name="entry_fact_reversed_on">Reversed on</string>
-    <string name="entry_fact_date_time">%1$s at %2$s</string>
-    <string name="entry_fact_id">Entry ID</string>
     <string name="entry_unavailable_title">This entry is not available</string>
     <string name="entry_copy_id_cd">Copy entry ID</string>
     <string name="entry_id_copied">Entry ID copied</string>
+    <string name="entry_error_load_title">Could not load this entry</string>
+    <string name="entry_error_not_found">This entry could not be found.</string>
+    <string name="entry_error_loading">Could not load this entry. Try again.</string>
+
+    <!-- Entry: reverse sheet (spec 6.6) -->
     <string name="reverse_entry">Reverse entry</string>
     <string name="reverse_title">Reverse this entry?</string>
     <string name="reverse_body">The entry stays in the record, marked as reversed, and the balance is corrected.</string>
@@ -215,39 +259,30 @@
     <string name="reverse_reason">Reason</string>
     <string name="reverse_reason_placeholder">Reason, for example entered twice</string>
     <string name="reverse_reason_error">Write a reason of 5 to 250 characters.</string>
-    <string name="entry_error_load_title">Could not load this entry</string>
-    <string name="entry_error_not_found">This entry could not be found.</string>
-    <string name="entry_error_loading">Could not load this entry. Try again.</string>
     <string name="reverse_error_already_reversed">This entry is already reversed.</string>
     <string name="reverse_error_locked">This circle is locked, so entries cannot be reversed.</string>
     <string name="reverse_done">Entry reversed.</string>
     <string name="reverse_done_pending">Entry reversed. Waiting to sync.</string>
+
     <!-- New entry (spec 6.7) -->
     <string name="new_entry_error_amount">Enter an amount of 1 or more</string>
     <string name="new_entry_error_future_date">Pick today or an earlier date</string>
     <string name="new_entry_error_member">Choose who paid</string>
     <string name="new_entry_error_what_for_short">Write at least 3 characters</string>
     <string name="new_entry_error_what_for_long">Use 250 characters or fewer</string>
-    <string name="new_entry_error_save">Could not save. Check your connection and try again.</string>
     <string name="new_entry_saved_deposit">Deposit saved.</string>
     <string name="new_entry_saved_expense">Expense saved.</string>
     <string name="new_entry_saved_pending">Saved. Waiting to sync.</string>
     <string name="new_entry_title">New entry</string>
     <string name="new_entry_amount_cd">Amount</string>
-    <string name="new_entry_optional">Optional</string>
     <string name="new_entry_choose">Choose</string>
     <string name="new_entry_save_deposit">Save deposit</string>
     <string name="new_entry_save_expense">Save expense</string>
+    <string name="new_entry_date_ok">OK</string>
+
     <!-- Members (spec 6.8) -->
     <string name="members_error_loading">Could not load members</string>
-    <string name="members_error_message">Check your connection and try again.</string>
     <string name="members_paid_in">%1$s paid in, %2$s</string>
-    <plurals name="members_deposits">
-        <item quantity="one">%d deposit</item>
-        <item quantity="other">%d deposits</item>
-    </plurals>
-    <string name="members_no_deposits">No deposits yet</string>
-    <string name="members_invited">Invited</string>
     <string name="members_title">Members</string>
     <string name="members_admin">Admin</string>
     <string name="members_no_longer_active">No longer active</string>
@@ -255,20 +290,7 @@
     <string name="members_search_cd">Search members</string>
     <string name="members_no_results_title">No matching members</string>
     <string name="members_no_results_message">Try another name, phone number or email.</string>
-    <!-- Add member (spec 6.10) -->
-    <string name="add_member_title">Add member</string>
-    <string name="add_member_name">Name</string>
-    <string name="add_member_gmail">Gmail address</string>
-    <string name="add_member_phone">Phone</string>
-    <string name="add_member_phone_placeholder">11 digits</string>
-    <string name="add_member_gmail_hint">They sign in with this Google account.</string>
-    <string name="add_member_button">Add member</string>
-    <string name="add_member_done">%1$s added.</string>
-    <string name="add_member_error_name">Enter a name of 2 to 100 characters</string>
-    <string name="add_member_error_email">Enter a Gmail address</string>
-    <string name="add_member_error_phone">Enter an 11-digit phone number</string>
-    <string name="add_member_error_duplicate">This Google account is already in the circle.</string>
-    <string name="add_member_error_circle_limit">This Google account is already in five circles.</string>
+
     <!-- Member (spec 6.9) -->
     <string name="member_joined">Joined %1$s</string>
     <string name="member_joined_admin">Joined %1$s, admin</string>
@@ -286,7 +308,6 @@
     <string name="member_fact_number">Member number</string>
     <string name="member_details_failed">Could not load these details. Try again.</string>
     <string name="member_details_loading">Loading these details…</string>
-    <string name="member_not_provided">Not provided yet</string>
     <string name="member_show">Show</string>
     <string name="member_hide">Hide</string>
     <string name="member_done_deactivated">Member deactivated.</string>
@@ -307,23 +328,20 @@
     <string name="member_dialog_reactivate_title">Reactivate this member?</string>
     <string name="member_dialog_reactivate_body">New deposits can be added for them again.</string>
     <string name="member_dialog_reactivate_button">Reactivate</string>
-    <!-- Sign in (spec 6.1) -->
-    <string name="sign_in_sentence">Keep your group\'s money in one clear record.</string>
-    <string name="sign_in_google">Continue with Google</string>
-    <!-- New circle (spec 6.13) -->
-    <string name="new_circle_title">New circle</string>
-    <string name="new_circle_name">Name</string>
-    <string name="new_circle_currency">Currency</string>
-    <string name="new_circle_what_for">What it is for</string>
-    <string name="new_circle_currency_note">The currency cannot be changed later.</string>
-    <string name="new_circle_create">Create circle</string>
-    <string name="new_circle_creating">Creating circle…</string>
-    <string name="new_circle_error_name">Enter a name of 3 to 50 characters</string>
-    <string name="new_circle_error_description">Use 250 characters or fewer</string>
-    <string name="new_circle_error_create">Could not create the circle. Try again.</string>
-    <string name="currency_bdt">Taka (৳)</string>
-    <string name="currency_usd">US dollar ($)</string>
-    <string name="currency_eur">Euro (€)</string>
+
+    <!-- Add member (spec 6.10) -->
+    <string name="add_member_title">Add member</string>
+    <string name="add_member_name">Name</string>
+    <string name="add_member_gmail">Gmail address</string>
+    <string name="add_member_phone">Phone</string>
+    <string name="add_member_gmail_hint">They sign in with this Google account.</string>
+    <string name="add_member_button">Add member</string>
+    <string name="add_member_done">%1$s added.</string>
+    <string name="add_member_error_name">Enter a name of 2 to 100 characters</string>
+    <string name="add_member_error_email">Enter a Gmail address</string>
+    <string name="add_member_error_phone">Enter an 11-digit phone number</string>
+    <string name="add_member_error_duplicate">This Google account is already in the circle.</string>
+
     <!-- My details (spec 6.11) -->
     <string name="my_details_title">My details</string>
     <string name="my_details_about_you">About you</string>
@@ -343,13 +361,11 @@
     <string name="my_details_error_relationship">Choose a relationship</string>
     <string name="my_details_error_save">Could not save. Check your connection and try again.</string>
     <string name="my_details_error_loading">Could not load your details</string>
-    <string name="relation_spouse">Spouse</string>
-    <string name="relation_child">Child</string>
-    <string name="relation_parent">Parent</string>
-    <string name="relation_sibling">Sibling</string>
-    <string name="relation_partner">Business partner</string>
-    <string name="relation_other">Other</string>
+
     <!-- Circle settings (spec 6.12) -->
+    <string name="settings_appearance_system">System</string>
+    <string name="settings_appearance_light">Light</string>
+    <string name="settings_appearance_dark">Dark</string>
     <string name="settings_screen_title">Circle settings</string>
     <string name="settings_my_details">My details</string>
     <string name="settings_appearance">Appearance</string>
@@ -377,46 +393,16 @@
     <string name="settings_confirm_leave_title">Leave this circle?</string>
     <string name="settings_confirm_leave_body">You will no longer be a member. Everything you paid in stays in the record.</string>
 
-    <!-- A change the app said was saved, which the server refused once the phone reconnected -->
-    <string name="write_rejected_deposit">A deposit you added wasn\'t saved.</string>
-    <string name="write_rejected_expense">An expense you added wasn\'t saved.</string>
-    <string name="write_rejected_reversal">An entry you reversed wasn\'t saved.</string>
-    <string name="write_rejected_new_circle">A circle you created wasn\'t saved.</string>
-    <string name="write_rejected_lock">Locking or unlocking the circle wasn\'t saved.</string>
-    <string name="write_rejected_admin_transfer">Transferring the admin role wasn\'t saved.</string>
-    <string name="write_rejected_my_details">Changes to your details weren\'t saved.</string>
-    <string name="write_rejected_new_member">A member you added wasn\'t saved.</string>
-    <string name="write_rejected_member_status">A change to a member wasn\'t saved.</string>
-    <string name="write_rejected_leave">Leaving the circle wasn\'t saved.</string>
-    <string name="write_rejected_ok">OK</string>
-    <!-- Shown under a text field only once 20 or fewer characters remain -->
-    <plurals name="characters_left">
-        <item quantity="one">%d left</item>
-        <item quantity="other">%d left</item>
-    </plurals>
-    <!-- Delete account -->
-    <string name="hub_delete_account">Delete account</string>
-    <string name="hub_privacy_policy">Privacy policy</string>
-    <string name="hub_privacy_policy_open">Open in browser</string>
-    <string name="privacy_policy_url" translatable="false">https://fund-circle-app.web.app/privacy</string>
-    <string name="delete_account_title">Delete your account</string>
-    <string name="delete_account_body">This deletes your sign-in and your details. It can\'t be undone.</string>
-    <string name="delete_account_new_admins">Choose a new admin</string>
-    <string name="delete_account_choose">Choose</string>
-    <string name="delete_account_circles">What happens to your circles</string>
-    <string name="delete_account_case_only_yours">Deleted, with all its entries.</string>
-    <string name="delete_account_case_hand_over">%1$s becomes admin. You leave.</string>
-    <string name="delete_account_case_hand_over_unchosen">Choose who becomes admin. You leave.</string>
-    <string name="delete_account_case_last_one">Locked and kept as the record of its members. You leave.</string>
-    <string name="delete_account_case_leave">You leave.</string>
-    <string name="delete_account_note">Your details are also removed from circles you left before. Entries you were part of in shared circles stay, with your name, as the other members\' record.</string>
-    <string name="delete_account_button">Delete account</string>
-    <string name="delete_account_deleting">Deleting your account…</string>
-    <string name="delete_account_confirm_title">Delete your account?</string>
-    <string name="delete_account_confirm_body">This can\'t be undone.</string>
-    <string name="delete_account_confirm_action">Delete</string>
-    <string name="delete_account_failed">Couldn\'t finish deleting your account. Try again.</string>
-    <string name="delete_account_wrong_account">Choose the Google account you signed in with.</string>
-    <string name="delete_account_load_failed">Couldn\'t load your circles.</string>
-    <string name="delete_account_done">Your account was deleted.</string>
+    <!-- New circle (spec 6.13) -->
+    <string name="new_circle_error_limit">You can be in up to five circles.</string>
+    <string name="new_circle_title">New circle</string>
+    <string name="new_circle_name">Name</string>
+    <string name="new_circle_currency">Currency</string>
+    <string name="new_circle_what_for">What it is for</string>
+    <string name="new_circle_currency_note">The currency cannot be changed later.</string>
+    <string name="new_circle_create">Create circle</string>
+    <string name="new_circle_creating">Creating circle…</string>
+    <string name="new_circle_error_name">Enter a name of 3 to 50 characters</string>
+    <string name="new_circle_error_description">Use 250 characters or fewer</string>
+    <string name="new_circle_error_create">Could not create the circle. Try again.</string>
 </resources>

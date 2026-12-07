@@ -13,7 +13,7 @@ class ErrorTextTest {
         assertThat(FundCircleError.Authorization.NotAuthorized.toUiText())
             .isEqualTo(UiText.StringResource(R.string.error_not_authorized))
         assertThat(FundCircleError.NotFound.ResourceNotFound.toUiText())
-            .isEqualTo(UiText.StringResource(R.string.circle_error_not_found))
+            .isEqualTo(UiText.StringResource(R.string.error_circle_not_found))
         assertThat(FundCircleError.Network.Timeout.toUiText())
             .isEqualTo(UiText.StringResource(R.string.error_network_retry))
     }

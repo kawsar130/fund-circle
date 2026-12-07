@@ -37,7 +37,7 @@ class EntryRowContentTest {
     fun ownDeposit_isYou_withSelfAvatar() {
         val content = deposit("KA@example.com", "Kawsar Ahmed").content()
 
-        assertThat(content.title).isEqualTo(UiText.StringResource(R.string.entry_title_you))
+        assertThat(content.title).isEqualTo(UiText.StringResource(R.string.entry_row_you))
         assertThat(content.leading).isEqualTo(RowLeading.Person("KA", isSelf = true))
         assertThat(content.detail).isEqualTo(EntryDetail.Method(UiText.StringResource(R.string.date_today), PaymentMethod.CASH))
     }

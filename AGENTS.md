@@ -22,7 +22,7 @@ Stack: Kotlin 2.0, Jetpack Compose with Material 3, Hilt (KSP), Navigation Compo
 
 ## 2. The 7 invariants
 
-Checks already enforce several of these: [scripts/verify.sh](scripts/verify.sh), CI, the architecture tests (`ArchitectureTest`), the rules tests in [firestore-tests/](firestore-tests/), `WordingTest` and `PlayDataSafetyTest`. The rest are checked in review.
+Checks already enforce several of these: [scripts/verify.sh](scripts/verify.sh), CI, the architecture tests (`ArchitectureTest`), the rules tests in [firestore-tests/](firestore-tests/), `WordingTest`, `StringNamesTest` and `PlayDataSafetyTest`. The rest are checked in review.
 
 1. **Whole-number money.** Every amount, total and balance is a `Long` in whole currency units, and every amount is ≥ 1. `Double` and `Float` are never used for money. Decimals are rejected at input (`.00` is invalid). The currency (`BDT`, `USD` or `EUR`) is fixed when the circle is created and can never change.
 2. **Stored totals, read once.** A circle's balance and totals, and a member's total, come from stored fields, never from adding up entries. Home reads them from **one** document. Every write that moves money updates the totals in the **same** batch with `FieldValue.increment()`, and the rules check that the two match (`lastTxId`). Reading lists for display is fine: recent entries, the members line, month subtotals over entries Activity has already loaded, and exports.
@@ -119,7 +119,7 @@ Dependencies flow `presentation → domain ← data`. `core` may be used by all 
 
 These rules are tests: [ArchitectureTest.kt](app/src/test/java/com/fundcircle/app/architecture/ArchitectureTest.kt) checks the imports of each layer, `BaseViewModel` and a Contract for every ViewModel, `operator fun invoke` on every use case, no floating-point money, `Clock` for the time, that presentation never shows `Throwable.message`, one way to collect effects, show messages, read route arguments and track the offline flag, that presentation never depends on the repositories that write circle data, and the data layer's single schema, listener helpers and error mapping. Where code breaks a rule today, the test has an allow-list that may **only shrink**: a new violation fails the build, and so does an entry that has been fixed and not removed. Never add an entry to make a test pass.
 
-**Known violations.** None in the layer rules. The audit tracks the debt that is left (strings, naming, test fixtures): [the audit](docs/audits/2026-12-06-agentic-readiness-audit.md).
+**Known violations.** None in the layer rules. The audit tracks the debt that is left (naming, test fixtures): [the audit](docs/audits/2026-12-06-agentic-readiness-audit.md).
 
 ---
 
@@ -132,7 +132,7 @@ Model it on **Settings** (`presentation/screens/settings/`):
 2. `XViewModel.kt`: `@HiltViewModel class XViewModel @Inject constructor(…, savedStateHandle: SavedStateHandle) : BaseViewModel<…>(XUiState())`. Read the route only as `savedStateHandle.toRoute<ScreenRoute.X>()`: no `KEY_*` names and no `Init` action. A sheet is not a route, so the screen that opens it passes the circle in an `Open` action. Set the offline flag with `observeConnectivity(networkMonitor) { offline -> copy(isOffline = offline) }`. Map failures to words with your screen's specific cases first, then `error.toUiText(fallback = R.string.x_error_loading)` (`presentation/common/ErrorText.kt`).
 3. `XScreen.kt`: a stateful `XRoute(onNavigate…, viewModel = hiltViewModel())` that takes no route arguments, plus a stateless `XScreen(state, onAction)`. Carry out effects with `CollectEffects(viewModel.uiEffect) { effect -> … }`. If the screen shows messages, use `val messages = rememberScreenMessages()`, wrap the screen in `ScreenWithSnackbar(messages) { … }`, and show each message with `messages.show(text)`, which never holds up the effects behind it.
 4. Add a `@Serializable` entry to `ScreenRoute.kt` and a `composable<ScreenRoute.X>` to `FundCircleNavHost.kt`. If the back stack changes, update `CircleNavigation.kt` and `CircleBackStackTest`.
-5. Add strings to `strings.xml` with the screen's prefix. Shared words go under `common_*`; don't reuse another screen's `home_*` string.
+5. Add strings to `strings.xml` in the screen's section, with the screen's prefix. Text that more than one screen shows goes under `common_` or `error_`. `StringNamesTest` lists every prefix and fails when a screen's string is used anywhere else.
 6. Add tests: `XViewModelTest` (MockK, Turbine, `Dispatchers.setMain`; run it with `RobolectricTestRunner` and build the handle as `SavedStateHandle(route = ScreenRoute.X(…))`, because `toRoute` needs a real `Bundle`), a Robolectric `XScreenTest`, and a Roborazzi capture saved to `"$SCREENSHOTS/x_light.png"`. Record it with `./gradlew recordRoborazziDebug` and commit the image.
 
 ### Add a write (anything that changes Firestore)
@@ -155,7 +155,7 @@ Change these together, in one PR:
 
 ### Add or change user-facing text
 
-1. Add the string to `strings.xml`.
+1. Add the string to `strings.xml`, in its family's section: the screen's prefix, or `common_` / `error_` when more than one screen shows it. Reuse a shared string before adding one with the same text.
 2. Expose it from the ViewModel as `UiText.StringResource(R.string.x)`.
 3. Check the wording against UI spec section 7. `WordingTest` fails on words the spec banned.
 4. If the text appears in the Play listing or the privacy policy, update `docs/playstore/` too.
@@ -176,7 +176,7 @@ cp app/google-services.placeholder.json app/google-services.json
 
 The placeholder is enough to build, run the tests and lint. To run against real data, use your own `google-services.json` and set `WEB_CLIENT_ID` in `local.properties` (see [local.properties.example](local.properties.example)).
 
-Before pushing (the pre-push hook runs this, and CI runs the same checks). It covers the invariant greps, the string check, all unit tests (including the architecture tests and the screenshot comparison) and lint:
+Before pushing (the pre-push hook runs this, and CI runs the same checks). It covers the invariant greps, the string check, all unit tests (including the architecture and string tests and the screenshot comparison) and lint:
 
 ```bash
 ./scripts/verify.sh

@@ -58,7 +58,7 @@ class AuthViewModel @Inject constructor(
         if (uiState.value.isLoading) return
 
         if (uiState.value.isOffline) {
-            val error = UiText.StringResource(R.string.auth_error_network)
+            val error = UiText.StringResource(R.string.error_no_connection)
             setState { copy(errorMessage = error) }
             return
         }
@@ -89,9 +89,9 @@ class AuthViewModel @Inject constructor(
                 }
                 .onFailure { throwable ->
                     val uiText = when (throwable) {
-                        is FundCircleError.Network -> UiText.StringResource(R.string.auth_error_network)
-                        is FundCircleError.Authorization.SessionExpired -> UiText.StringResource(R.string.auth_error_session_expired)
-                        else -> UiText.StringResource(R.string.auth_error_sign_in_failed)
+                        is FundCircleError.Network -> UiText.StringResource(R.string.error_no_connection)
+                        is FundCircleError.Authorization.SessionExpired -> UiText.StringResource(R.string.sign_in_error_session_expired)
+                        else -> UiText.StringResource(R.string.error_sign_in_failed)
                     }
                     setState { copy(isLoading = false, errorMessage = uiText) }
                 }

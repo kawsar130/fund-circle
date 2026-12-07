@@ -331,7 +331,7 @@ class DashboardViewModelTest {
         val viewModel = createViewModel(fundId = "")
         advanceUntilIdle()
         assertThat(viewModel.uiState.value.isLoading).isFalse()
-        assertThat(viewModel.uiState.value.errorMessage).isEqualTo(UiText.StringResource(R.string.circle_error_not_found))
+        assertThat(viewModel.uiState.value.errorMessage).isEqualTo(UiText.StringResource(R.string.error_circle_not_found))
     }
 
     @Test

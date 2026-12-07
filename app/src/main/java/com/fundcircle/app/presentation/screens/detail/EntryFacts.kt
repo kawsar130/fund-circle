@@ -53,10 +53,10 @@ object EntryFacts {
             isPendingSync = deposit.isPendingSync,
             summary = UiText.StringResource(R.string.entry_summary_deposit, from),
             facts = listOfNotNull(
-                EntryFact(R.string.entry_fact_from, UiText.DynamicString(from)),
-                EntryFact(R.string.entry_fact_date, dates.day(deposit.depositDate)),
-                EntryFact(R.string.entry_fact_method, deposit.paymentMethod.asUiText()),
-                deposit.note?.takeIf { it.isNotBlank() }?.let { EntryFact(R.string.entry_fact_note, UiText.DynamicString(it)) },
+                EntryFact(R.string.fact_from, UiText.DynamicString(from)),
+                EntryFact(R.string.fact_date, dates.day(deposit.depositDate)),
+                EntryFact(R.string.fact_method, deposit.paymentMethod.asUiText()),
+                deposit.note?.takeIf { it.isNotBlank() }?.let { EntryFact(R.string.fact_note, UiText.DynamicString(it)) },
                 recordedOn(deposit.createdAt, dates)
             ),
             reversal = reversal(deposit.isVoid, deposit.voidMetadata, members, dates),
@@ -80,12 +80,12 @@ object EntryFacts {
             isPendingSync = expense.isPendingSync,
             summary = UiText.StringResource(R.string.entry_summary_expense, expense.description),
             facts = listOfNotNull(
-                EntryFact(R.string.entry_fact_what_for, UiText.DynamicString(expense.description)),
-                EntryFact(R.string.entry_fact_category, expense.category.asUiText()),
-                EntryFact(R.string.entry_fact_date, dates.day(expense.expenseDate)),
-                EntryFact(R.string.entry_fact_method, expense.paymentMethod.asUiText()),
-                expense.paidBy.takeIf { it.isNotBlank() }?.let { EntryFact(R.string.entry_fact_paid_by, UiText.DynamicString(it)) },
-                expense.creatorEmail.takeIf { it.isNotBlank() }?.let { EntryFact(R.string.entry_fact_recorded_by, personName(it, members)) },
+                EntryFact(R.string.fact_what_for, UiText.DynamicString(expense.description)),
+                EntryFact(R.string.fact_category, expense.category.asUiText()),
+                EntryFact(R.string.fact_date, dates.day(expense.expenseDate)),
+                EntryFact(R.string.fact_method, expense.paymentMethod.asUiText()),
+                expense.paidBy.takeIf { it.isNotBlank() }?.let { EntryFact(R.string.fact_paid_by, UiText.DynamicString(it)) },
+                expense.creatorEmail.takeIf { it.isNotBlank() }?.let { EntryFact(R.string.fact_recorded_by, personName(it, members)) },
                 recordedOn(expense.createdAt, dates)
             ),
             reversal = reversal(expense.isVoid, expense.voidMetadata, members, dates),
@@ -94,14 +94,14 @@ object EntryFacts {
     }
 
     private fun recordedOn(createdAt: Long, dates: Dates): EntryFact? =
-        createdAt.takeIf { it > 0L }?.let { EntryFact(R.string.entry_fact_recorded_on, dates.dayAndTime(it)) }
+        createdAt.takeIf { it > 0L }?.let { EntryFact(R.string.fact_recorded_on, dates.dayAndTime(it)) }
 
     private fun reversal(isVoid: Boolean, metadata: VoidMetadata?, members: List<CircleMember>, dates: Dates): List<EntryFact> {
         if (!isVoid || metadata == null) return emptyList()
         return listOfNotNull(
-            EntryFact(R.string.entry_fact_reason, UiText.DynamicString(metadata.reason)),
-            metadata.voidedBy.takeIf { it.isNotBlank() }?.let { EntryFact(R.string.entry_fact_reversed_by, personName(it, members)) },
-            metadata.voidedAt.takeIf { it > 0L }?.let { EntryFact(R.string.entry_fact_reversed_on, dates.dayAndTime(it)) }
+            EntryFact(R.string.fact_reason, UiText.DynamicString(metadata.reason)),
+            metadata.voidedBy.takeIf { it.isNotBlank() }?.let { EntryFact(R.string.fact_reversed_by, personName(it, members)) },
+            metadata.voidedAt.takeIf { it > 0L }?.let { EntryFact(R.string.fact_reversed_on, dates.dayAndTime(it)) }
         )
     }
 
@@ -117,6 +117,6 @@ object EntryFacts {
 
         /** "Today at 15:45". */
         fun dayAndTime(timestamp: Long): UiText =
-            UiText.StringResource(R.string.entry_fact_date_time, day(timestamp), time.format(Instant.ofEpochMilli(timestamp)))
+            UiText.StringResource(R.string.fact_date_time, day(timestamp), time.format(Instant.ofEpochMilli(timestamp)))
     }
 }

@@ -83,7 +83,7 @@ object MemberPage {
     }
 
     private fun subtitle(member: CircleMember, isCircleAdmin: Boolean, zone: TimeZone, locale: Locale): UiText {
-        if (member.status == MemberStatus.PENDING) return UiText.StringResource(R.string.members_invited)
+        if (member.status == MemberStatus.PENDING) return UiText.StringResource(R.string.common_invited)
         val joined = SimpleDateFormat("d MMM yyyy", locale).apply { timeZone = zone }.format(Date(member.joinedAt))
         val line = when {
             member.status == MemberStatus.INACTIVE -> R.string.member_joined_deactivated

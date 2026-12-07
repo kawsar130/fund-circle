@@ -229,7 +229,7 @@ private fun ExportChoicesContent(
             )
             if (loadFailed) {
                 TopBarTextAction(
-                    text = stringResource(R.string.home_retry),
+                    text = stringResource(R.string.common_try_again),
                     onClick = { onAction(LedgerUiAction.Retry) },
                     modifier = Modifier.padding(top = 12.dp)
                 )

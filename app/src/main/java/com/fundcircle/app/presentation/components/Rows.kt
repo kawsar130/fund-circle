@@ -116,9 +116,9 @@ fun EntryRow(
     onClick: (() -> Unit)? = null
 ) {
     val colors = MaterialTheme.colorScheme
-    val reversedLabel = stringResource(R.string.entry_reversed)
+    val reversedLabel = stringResource(R.string.entry_row_reversed)
     val detailText = if (isPendingSync) {
-        stringResource(R.string.entry_detail_with_status, detail, stringResource(R.string.entry_waiting_to_sync))
+        stringResource(R.string.entry_row_with_status, detail, stringResource(R.string.entry_row_waiting_to_sync))
     } else {
         detail
     }

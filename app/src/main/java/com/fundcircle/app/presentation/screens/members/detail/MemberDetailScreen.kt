@@ -120,8 +120,8 @@ fun MemberDetailScreen(
             )
             error != null -> EmptyState(
                 title = error.asString(),
-                message = stringResource(R.string.members_error_message),
-                actionLabel = stringResource(R.string.home_retry),
+                message = stringResource(R.string.error_check_connection),
+                actionLabel = stringResource(R.string.common_try_again),
                 onAction = { onAction(MemberDetailUiAction.Refresh) },
                 modifier = Modifier.padding(top = 48.dp)
             )
@@ -179,16 +179,16 @@ private fun MemberContent(
             currencySymbol = currency.symbol,
             amount = AmountFormatter.format(page.paidIn),
             summary = if (page.depositCount > 0) {
-                pluralStringResource(R.plurals.members_deposits, page.depositCount.toInt(), page.depositCount.toInt())
+                pluralStringResource(R.plurals.common_deposits, page.depositCount.toInt(), page.depositCount.toInt())
             } else {
-                stringResource(R.string.members_no_deposits)
+                stringResource(R.string.common_no_deposits)
             },
             modifier = Modifier.padding(top = 16.dp)
         )
         if (state.isOffline) {
             StatusLine(
                 icon = Icons.Outlined.CloudOff,
-                text = stringResource(R.string.home_offline),
+                text = stringResource(R.string.common_offline),
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp)
             )
         }
@@ -223,7 +223,7 @@ private fun MemberContent(
         page.details?.let { details ->
             PanelLabel(text = stringResource(R.string.member_details), modifier = Modifier.padding(top = 12.dp))
             Panel {
-                val notProvided = stringResource(R.string.member_not_provided)
+                val notProvided = stringResource(R.string.common_not_provided)
                 // A failed load is not the same as nothing given: say so and offer Try again.
                 if (page.detailsFailed) {
                     DetailsRetryRow(loading = state.kycLoading, onRetry = { onAction(MemberDetailUiAction.RetryDetails) })

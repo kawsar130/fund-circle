@@ -37,7 +37,7 @@ class GoogleAuthClientTest {
         val raw = "16: [28433] Account reauth failed. Developer console is not set up correctly."
         for (e in listOf(GetCredentialUnknownException(raw), GetCredentialProviderConfigurationException(raw))) {
             val result = credentialFailure(e)
-            assertThat(messageOf(result)).isEqualTo(context.getString(R.string.auth_error_sign_in_failed))
+            assertThat(messageOf(result)).isEqualTo(context.getString(R.string.error_sign_in_failed))
             assertThat((result as GoogleSignInResult.Failure).cause).isSameInstanceAs(e)
         }
     }
@@ -51,7 +51,7 @@ class GoogleAuthClientTest {
     fun unexpectedErrors_showThePlainMessage() {
         val e = IllegalStateException("Unexpected type of credential: com.google.android.libraries.identity.googleid.Foo")
         val result = unexpectedFailure(e)
-        assertThat(messageOf(result)).isEqualTo(context.getString(R.string.auth_error_sign_in_failed))
+        assertThat(messageOf(result)).isEqualTo(context.getString(R.string.error_sign_in_failed))
         assertThat((result as GoogleSignInResult.Failure).cause).isSameInstanceAs(e)
     }
 }

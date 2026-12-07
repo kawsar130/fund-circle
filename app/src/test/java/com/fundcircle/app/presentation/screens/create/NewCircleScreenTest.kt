@@ -92,14 +92,14 @@ class NewCircleScreenTest {
     fun offline_showsTheOfflineLine() {
         show(CreateCircleUiState(isOffline = true))
 
-        rule.onNodeWithText(text(R.string.home_offline)).assertExists()
+        rule.onNodeWithText(text(R.string.common_offline)).assertExists()
     }
 
     @Test
     fun aLongName_showsCharactersLeft() {
         show(CreateCircleUiState(name = "x".repeat(40)))
 
-        rule.onNodeWithText(rule.activity.resources.getQuantityString(R.plurals.characters_left, 10, 10)).assertExists()
+        rule.onNodeWithText(rule.activity.resources.getQuantityString(R.plurals.common_characters_left, 10, 10)).assertExists()
     }
 
     @Test

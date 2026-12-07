@@ -145,7 +145,7 @@ class CreateCircleViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.isLoading).isFalse()
-        assertThat(viewModel.uiState.value.generalError).isEqualTo(UiText.StringResource(R.string.circle_error_limit_reached))
+        assertThat(viewModel.uiState.value.generalError).isEqualTo(UiText.StringResource(R.string.new_circle_error_limit))
     }
 
     @Test

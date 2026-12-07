@@ -108,7 +108,7 @@ fun NewCircleScreen(
             ScreenTitle(text = stringResource(R.string.new_circle_title))
             if (state.isOffline) {
                 Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), contentAlignment = Alignment.Center) {
-                    StatusLine(icon = Icons.Outlined.CloudOff, text = stringResource(R.string.home_offline))
+                    StatusLine(icon = Icons.Outlined.CloudOff, text = stringResource(R.string.common_offline))
                 }
             }
             // Nothing can change while the circle is being created.
@@ -136,7 +136,7 @@ fun NewCircleScreen(
                     label = stringResource(R.string.new_circle_what_for),
                     value = state.description,
                     onValueChange = { onAction(CreateCircleUiAction.DescriptionChanged(it)) },
-                    placeholder = stringResource(R.string.new_entry_optional),
+                    placeholder = stringResource(R.string.common_optional),
                     error = state.descriptionError?.asString(),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                     singleLine = true,

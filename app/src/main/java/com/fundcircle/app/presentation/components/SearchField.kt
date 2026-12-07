@@ -49,12 +49,12 @@ fun SearchField(
     onQueryChange: (String) -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = stringResource(R.string.activity_search_placeholder)
+    placeholder: String = stringResource(R.string.common_search)
 ) {
     val colors = MaterialTheme.colorScheme
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    val searchName = stringResource(R.string.activity_search_cd)
+    val searchName = stringResource(R.string.common_search)
     LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
     Row(
         modifier = modifier
@@ -95,6 +95,6 @@ fun SearchField(
                 )
             }
         }
-        TopBarTextAction(text = stringResource(R.string.activity_search_cancel), onClick = onCancel)
+        TopBarTextAction(text = stringResource(R.string.common_cancel), onClick = onCancel)
     }
 }

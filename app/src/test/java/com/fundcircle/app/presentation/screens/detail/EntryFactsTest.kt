@@ -51,14 +51,14 @@ class EntryFactsTest {
     private fun build(d: Deposit) = EntryFacts.build(d, members, Currency.BDT, now, zone, locale)
     private fun build(e: Expense) = EntryFacts.build(e, members, Currency.BDT, now, zone, locale)
     private fun date(t: Long) = RelativeDate.format(t, now, zone, locale)
-    private fun dateTime(t: Long, time: String) = UiText.StringResource(R.string.entry_fact_date_time, date(t), time)
+    private fun dateTime(t: Long, time: String) = UiText.StringResource(R.string.fact_date_time, date(t), time)
 
     @Test
     fun deposit_factsInOrder() {
         val facts = build(deposit).facts
         assertThat(facts.map { it.label }).containsExactly(
-            R.string.entry_fact_from, R.string.entry_fact_date, R.string.entry_fact_method,
-            R.string.entry_fact_note, R.string.entry_fact_recorded_on
+            R.string.fact_from, R.string.fact_date, R.string.fact_method,
+            R.string.fact_note, R.string.fact_recorded_on
         ).inOrder()
         assertThat(facts.map { it.value }).containsExactly(
             UiText.DynamicString("Nasrin Akter"), date(deposit.depositDate), PaymentMethod.BANK_TRANSFER.asUiText(),
@@ -75,15 +75,15 @@ class EntryFactsTest {
 
     @Test
     fun deposit_withoutNote_hidesNote() {
-        assertThat(build(deposit.copy(note = " ")).facts.map { it.label }).doesNotContain(R.string.entry_fact_note)
+        assertThat(build(deposit.copy(note = " ")).facts.map { it.label }).doesNotContain(R.string.fact_note)
     }
 
     @Test
     fun expense_factsInOrder() {
         val facts = build(expense).facts
         assertThat(facts.map { it.label }).containsExactly(
-            R.string.entry_fact_what_for, R.string.entry_fact_category, R.string.entry_fact_date, R.string.entry_fact_method,
-            R.string.entry_fact_paid_by, R.string.entry_fact_recorded_by, R.string.entry_fact_recorded_on
+            R.string.fact_what_for, R.string.fact_category, R.string.fact_date, R.string.fact_method,
+            R.string.fact_paid_by, R.string.fact_recorded_by, R.string.fact_recorded_on
         ).inOrder()
         assertThat(facts.map { it.value }).containsExactly(
             UiText.DynamicString("Land survey fee"), ExpenseCategory.LEGAL_AND_DOCUMENTATION.asUiText(), date(expense.expenseDate),
@@ -94,28 +94,28 @@ class EntryFactsTest {
 
     @Test
     fun expense_withoutPaidBy_hidesPaidBy() {
-        assertThat(build(expense.copy(paidBy = "")).facts.map { it.label }).doesNotContain(R.string.entry_fact_paid_by)
+        assertThat(build(expense.copy(paidBy = "")).facts.map { it.label }).doesNotContain(R.string.fact_paid_by)
     }
 
     @Test
     fun facts_withoutCreatedAt_hideRecordedOn() {
-        assertThat(build(deposit.copy(createdAt = 0L)).facts.map { it.label }).doesNotContain(R.string.entry_fact_recorded_on)
-        assertThat(build(expense.copy(createdAt = 0L)).facts.map { it.label }).doesNotContain(R.string.entry_fact_recorded_on)
+        assertThat(build(deposit.copy(createdAt = 0L)).facts.map { it.label }).doesNotContain(R.string.fact_recorded_on)
+        assertThat(build(expense.copy(createdAt = 0L)).facts.map { it.label }).doesNotContain(R.string.fact_recorded_on)
     }
 
     @Test
     fun facts_expenseWithoutRecorder_hidesRecordedBy() {
-        assertThat(build(expense.copy(creatorEmail = " ")).facts.map { it.label }).doesNotContain(R.string.entry_fact_recorded_by)
+        assertThat(build(expense.copy(creatorEmail = " ")).facts.map { it.label }).doesNotContain(R.string.fact_recorded_by)
     }
 
     @Test
     fun deposits_haveNoRecordedBy() {
-        assertThat(build(deposit).facts.map { it.label }).doesNotContain(R.string.entry_fact_recorded_by)
+        assertThat(build(deposit).facts.map { it.label }).doesNotContain(R.string.fact_recorded_by)
     }
 
     @Test
     fun recordedBy_showsTheMembersName_elseTheEmail() {
-        val unknown = build(expense.copy(creatorEmail = "former@x.com")).facts.single { it.label == R.string.entry_fact_recorded_by }
+        val unknown = build(expense.copy(creatorEmail = "former@x.com")).facts.single { it.label == R.string.fact_recorded_by }
         assertThat(unknown.value).isEqualTo(UiText.DynamicString("former@x.com"))
     }
 
@@ -124,7 +124,7 @@ class EntryFactsTest {
         val reversed = build(expense.copy(isVoid = true, voidMetadata = VoidMetadata("Entered twice", at(11, 29, hour = 8), "na@x.com")))
         assertThat(reversed.isReversed).isTrue()
         assertThat(reversed.reversal.map { it.label }).containsExactly(
-            R.string.entry_fact_reason, R.string.entry_fact_reversed_by, R.string.entry_fact_reversed_on
+            R.string.fact_reason, R.string.fact_reversed_by, R.string.fact_reversed_on
         ).inOrder()
         assertThat(reversed.reversal.map { it.value }).containsExactly(
             UiText.DynamicString("Entered twice"), UiText.DynamicString("Nasrin Akter"), dateTime(at(11, 29, hour = 8), "08:00")
@@ -134,7 +134,7 @@ class EntryFactsTest {
     @Test
     fun reversed_withoutTime_hidesReversedOn() {
         val reversed = build(deposit.copy(isVoid = true, voidMetadata = VoidMetadata("Wrong member", 0L, "admin@x.com")))
-        assertThat(reversed.reversal.map { it.label }).containsExactly(R.string.entry_fact_reason, R.string.entry_fact_reversed_by).inOrder()
+        assertThat(reversed.reversal.map { it.label }).containsExactly(R.string.fact_reason, R.string.fact_reversed_by).inOrder()
     }
 
     @Test

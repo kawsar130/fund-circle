@@ -83,10 +83,10 @@ class NewEntrySheetTest {
     @Test
     fun moneyIn_showsFromDateMethodNote() {
         show(depositState)
-        val labels = listOf(R.string.entry_fact_from, R.string.entry_fact_date, R.string.entry_fact_method, R.string.entry_fact_note).map(::text)
+        val labels = listOf(R.string.fact_from, R.string.fact_date, R.string.fact_method, R.string.fact_note).map(::text)
         val tops = labels.map(::topOf)
         assertThat(tops).isInOrder()
-        rule.onNodeWithText(text(R.string.new_entry_optional)).assertExists()
+        rule.onNodeWithText(text(R.string.common_optional)).assertExists()
         rule.onNodeWithText("Nasrin Akter").assertExists()
         rule.onAllNodesWithText("*", substring = true).assertCountEquals(0)
     }
@@ -95,11 +95,11 @@ class NewEntrySheetTest {
     fun moneyOut_showsWhatForCategoryDateMethodPaidBy() {
         show(expenseState)
         val labels = listOf(
-            R.string.entry_fact_what_for, R.string.entry_fact_category, R.string.entry_fact_date,
-            R.string.entry_fact_method, R.string.entry_fact_paid_by
+            R.string.fact_what_for, R.string.fact_category, R.string.fact_date,
+            R.string.fact_method, R.string.fact_paid_by
         ).map(::text)
         assertThat(labels.map(::topOf)).isInOrder()
-        rule.onNodeWithText(text(R.string.entry_fact_from)).assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.fact_from)).assertDoesNotExist()
     }
 
     @Test
@@ -127,7 +127,7 @@ class NewEntrySheetTest {
     @Test
     fun fromPage_choosingAMember_sendsSelectMember_andReturns() {
         show(depositState)
-        rule.onNodeWithText(text(R.string.entry_fact_from)).performClick()
+        rule.onNodeWithText(text(R.string.fact_from)).performClick()
         rule.onNodeWithText("Rahim Uddin").performClick()
         assertThat(actions).contains(RecordTransactionUiAction.SelectMember(rahim))
         rule.onNodeWithText(text(R.string.new_entry_save_deposit)).assertExists()
@@ -136,7 +136,7 @@ class NewEntrySheetTest {
     @Test
     fun methodPage_choosingBankTransfer_sendsSelectPaymentMethod_andReturns() {
         show(depositState)
-        rule.onNodeWithText(text(R.string.entry_fact_method)).performClick()
+        rule.onNodeWithText(text(R.string.fact_method)).performClick()
         rule.onNodeWithText(text(R.string.payment_method_bank_transfer)).performClick()
         assertThat(actions).contains(RecordTransactionUiAction.SelectPaymentMethod(PaymentMethod.BANK_TRANSFER))
         rule.onNodeWithText(text(R.string.new_entry_save_deposit)).assertExists()
@@ -171,9 +171,9 @@ class NewEntrySheetTest {
 
     @Test
     fun generalError_showsUnderThePanel() {
-        show(depositState.copy(generalError = UiText.StringResource(R.string.new_entry_error_save)))
-        val error = rule.onNodeWithText(text(R.string.new_entry_error_save)).fetchSemanticsNode().boundsInRoot.top
-        assertThat(error).isGreaterThan(topOf(text(R.string.entry_fact_note)))
+        show(depositState.copy(generalError = UiText.StringResource(R.string.error_save_failed)))
+        val error = rule.onNodeWithText(text(R.string.error_save_failed)).fetchSemanticsNode().boundsInRoot.top
+        assertThat(error).isGreaterThan(topOf(text(R.string.fact_note)))
         rule.onNodeWithText(text(R.string.new_entry_save_deposit)).assertIsEnabled()
     }
 
@@ -195,7 +195,7 @@ class NewEntrySheetTest {
                 )
             }
         }
-        rule.onNodeWithText(text(R.string.entry_fact_method)).performClick()
+        rule.onNodeWithText(text(R.string.fact_method)).performClick()
         rule.onNodeWithText(text(R.string.payment_method_cash)).performClick()
         rule.waitForIdle()
         rule.onNodeWithText(text(R.string.new_entry_save_deposit)).assertExists()
@@ -241,7 +241,7 @@ class NewEntrySheetTest {
     fun lockedCircle_saysSo_andSaveIsOff() {
         show(depositState.copy(isCircleLocked = true))
 
-        rule.onNodeWithText(text(R.string.home_locked)).assertExists()
+        rule.onNodeWithText(text(R.string.common_locked)).assertExists()
         rule.onNodeWithText(text(R.string.new_entry_save_deposit)).assertIsNotEnabled()
     }
 
@@ -249,21 +249,21 @@ class NewEntrySheetTest {
     fun aNoteNearItsLimit_showsHowManyCharactersAreLeft() {
         show(depositState.copy(note = "x".repeat(240)))
 
-        rule.onNodeWithText(rule.activity.resources.getQuantityString(R.plurals.characters_left, 10, 10)).assertExists()
+        rule.onNodeWithText(rule.activity.resources.getQuantityString(R.plurals.common_characters_left, 10, 10)).assertExists()
     }
 
     @Test
     fun aShortNote_showsNoCounter() {
         show(depositState.copy(note = "Paid at the meeting"))
 
-        rule.onNodeWithText(rule.activity.resources.getQuantityString(R.plurals.characters_left, 231, 231)).assertDoesNotExist()
+        rule.onNodeWithText(rule.activity.resources.getQuantityString(R.plurals.common_characters_left, 231, 231)).assertDoesNotExist()
     }
 
     @Test
     fun theLockedNotice_isCentred_likeTheAmount() {
         show(depositState.copy(isCircleLocked = true))
 
-        val notice = rule.onNodeWithText(text(R.string.home_locked), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val notice = rule.onNodeWithText(text(R.string.common_locked), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val width = rule.onRoot().fetchSemanticsNode().boundsInRoot.width
         assertThat(kotlin.math.abs(notice.center.x - width / 2)).isLessThan(width * 0.1f)
     }
@@ -298,16 +298,16 @@ class NewEntrySheetTest {
         val info = provider.createAccessibilityNodeInfo(id)!!
         assertThat(info.liveRegion).isEqualTo(View.ACCESSIBILITY_LIVE_REGION_POLITE)
         assertThat(info.childCount).isEqualTo(1)
-        val sentence = rule.onNodeWithText(text(R.string.home_locked), useUnmergedTree = true).fetchSemanticsNode()
+        val sentence = rule.onNodeWithText(text(R.string.common_locked), useUnmergedTree = true).fetchSemanticsNode()
         assertThat(generateSequence(sentence.parent) { it.parent }.map { it.id }.toList()).contains(id)
-        assertThat(provider.createAccessibilityNodeInfo(sentence.id)!!.text?.toString()).isEqualTo(text(R.string.home_locked))
+        assertThat(provider.createAccessibilityNodeInfo(sentence.id)!!.text?.toString()).isEqualTo(text(R.string.common_locked))
     }
 
     @Test
     fun aWhatForNearItsLimit_showsHowManyCharactersAreLeft() {
         show(expenseState.copy(description = "x".repeat(NewEntry.MAX_TEXT - 12)))
 
-        rule.onNodeWithText(rule.activity.resources.getQuantityString(R.plurals.characters_left, 12, 12)).assertExists()
+        rule.onNodeWithText(rule.activity.resources.getQuantityString(R.plurals.common_characters_left, 12, 12)).assertExists()
     }
 
     @Test
@@ -315,6 +315,6 @@ class NewEntrySheetTest {
         assertThat(NewEntry.MAX_PAID_BY).isEqualTo(100)
         show(expenseState.copy(paidBy = "x".repeat(95)))
 
-        rule.onNodeWithText(rule.activity.resources.getQuantityString(R.plurals.characters_left, 5, 5)).assertExists()
+        rule.onNodeWithText(rule.activity.resources.getQuantityString(R.plurals.common_characters_left, 5, 5)).assertExists()
     }
 }

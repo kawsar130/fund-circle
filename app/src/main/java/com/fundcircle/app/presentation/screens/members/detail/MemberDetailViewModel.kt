@@ -170,7 +170,7 @@ class MemberDetailViewModel @Inject constructor(
         }
         if (state.circle?.isLocked == true) {
             setState { copy(pendingAction = null) }
-            sendEffect(MemberDetailUiEffect.ShowSnackbar(UiText.StringResource(R.string.home_locked)))
+            sendEffect(MemberDetailUiEffect.ShowSnackbar(UiText.StringResource(R.string.common_locked)))
             return
         }
 
@@ -191,8 +191,8 @@ class MemberDetailViewModel @Inject constructor(
                 onFailure = { error ->
                     setState { copy(isUpdatingStatus = false, pendingAction = null) }
                     val message = when (error) {
-                        is FundCircleError.Business.CircleLocked -> R.string.home_locked
-                        FundCircleError.Business.MemberCircleLimitReached -> R.string.add_member_error_circle_limit
+                        is FundCircleError.Business.CircleLocked -> R.string.common_locked
+                        FundCircleError.Business.MemberCircleLimitReached -> R.string.error_member_circle_limit
                         else -> R.string.member_error_update
                     }
                     sendEffect(MemberDetailUiEffect.ShowSnackbar(UiText.StringResource(message)))

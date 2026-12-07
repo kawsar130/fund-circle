@@ -163,7 +163,7 @@ fun DashboardScreen(
                             modifier = Modifier.animateItem(),
                             title = stringResource(R.string.home_error_title),
                             message = state.errorMessage.asString(),
-                            actionLabel = stringResource(R.string.home_retry),
+                            actionLabel = stringResource(R.string.common_try_again),
                             onAction = { onAction(DashboardUiAction.Refresh) }
                         )
                     }
@@ -175,7 +175,7 @@ fun DashboardScreen(
 
         if (state.showsFloatingAddEntry) {
             FloatingPrimaryButton(
-                text = stringResource(R.string.home_add_entry),
+                text = stringResource(R.string.common_add_entry),
                 icon = Icons.Outlined.Add,
                 onClick = { onAction(DashboardUiAction.AddEntry) },
                 modifier = Modifier
@@ -220,15 +220,15 @@ private fun LazyListScope.homeContent(state: DashboardUiState, circle: FundCircl
     when {
         state.hasNoEntries -> item(key = "empty") {
             EmptyState(
-                title = stringResource(R.string.home_empty_title),
+                title = stringResource(R.string.common_no_entries_title),
                 message = stringResource(
                     when {
-                        circle.isLocked -> R.string.home_empty_message_locked
-                        state.isAdmin -> R.string.home_empty_message_admin
-                        else -> R.string.home_empty_message_member
+                        circle.isLocked -> R.string.common_no_entries_locked
+                        state.isAdmin -> R.string.common_no_entries_admin
+                        else -> R.string.common_no_entries_member
                     }
                 ),
-                actionLabel = if (state.canAddEntries) stringResource(R.string.home_empty_action) else null,
+                actionLabel = if (state.canAddEntries) stringResource(R.string.common_no_entries_action) else null,
                 onAction = { onAction(DashboardUiAction.AddEntry) },
                 modifier = Modifier.animateItem()
             )
@@ -273,7 +273,7 @@ private fun UpdateError(message: String, modifier: Modifier = Modifier, onRetry:
     ) {
         StatusLine(icon = Icons.Outlined.ErrorOutline, text = message)
         TextButton(onClick = onRetry, modifier = Modifier.defaultMinSize(minHeight = DesignTokens.MinTouchTarget)) {
-            Text(stringResource(R.string.home_retry), style = FundCircleType.label, color = MaterialTheme.colorScheme.onSurface)
+            Text(stringResource(R.string.common_try_again), style = FundCircleType.label, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }
@@ -288,8 +288,8 @@ private fun StatusLines(state: DashboardUiState, circle: FundCircle, modifier: M
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        if (state.isOffline) StatusLine(icon = Icons.Outlined.CloudOff, text = stringResource(R.string.home_offline))
-        if (circle.isLocked) StatusLine(icon = Icons.Outlined.Lock, text = stringResource(R.string.home_locked))
+        if (state.isOffline) StatusLine(icon = Icons.Outlined.CloudOff, text = stringResource(R.string.common_offline))
+        if (circle.isLocked) StatusLine(icon = Icons.Outlined.Lock, text = stringResource(R.string.common_locked))
     }
 }
 

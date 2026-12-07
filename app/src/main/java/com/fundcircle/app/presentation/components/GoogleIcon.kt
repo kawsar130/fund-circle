@@ -28,7 +28,7 @@ fun GoogleIcon(
     modifier: Modifier = Modifier,
     size: Dp = 24.dp
 ) {
-    val iconDesc = stringResource(R.string.auth_google_icon_content_description)
+    val iconDesc = stringResource(R.string.common_google_cd)
 
     Canvas(
         modifier = modifier

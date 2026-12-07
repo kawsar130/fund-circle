@@ -169,7 +169,7 @@ private fun LazyListScope.membersContent(state: MembersRosterUiState, onAction: 
         item(key = "offline") {
             StatusLine(
                 icon = Icons.Outlined.CloudOff,
-                text = stringResource(R.string.home_offline),
+                text = stringResource(R.string.common_offline),
                 modifier = Modifier.animateItem().padding(horizontal = DesignTokens.ScreenEdge, vertical = 4.dp)
             )
         }
@@ -182,8 +182,8 @@ private fun LazyListScope.membersContent(state: MembersRosterUiState, onAction: 
         error != null -> item(key = "error") {
             EmptyState(
                 title = error.asString(),
-                message = stringResource(R.string.members_error_message),
-                actionLabel = stringResource(R.string.home_retry),
+                message = stringResource(R.string.error_check_connection),
+                actionLabel = stringResource(R.string.common_try_again),
                 onAction = { onAction(MembersRosterUiAction.Refresh) },
                 modifier = Modifier.animateItem().padding(top = 48.dp)
             )
@@ -229,10 +229,10 @@ internal fun MemberRow(row: MemberRowContent, currency: Currency, onClick: () ->
         is MemberLine.Totals -> stringResource(
             R.string.members_paid_in,
             MoneyText.plain(l.amount, currency),
-            pluralStringResource(R.plurals.members_deposits, l.deposits.toInt(), l.deposits.toInt())
+            pluralStringResource(R.plurals.common_deposits, l.deposits.toInt(), l.deposits.toInt())
         )
-        MemberLine.NoDeposits -> stringResource(R.string.members_no_deposits)
-        MemberLine.Invited -> stringResource(R.string.members_invited)
+        MemberLine.NoDeposits -> stringResource(R.string.common_no_deposits)
+        MemberLine.Invited -> stringResource(R.string.common_invited)
     }
     Row(
         modifier = Modifier

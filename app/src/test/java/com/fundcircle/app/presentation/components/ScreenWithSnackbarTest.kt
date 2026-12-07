@@ -52,7 +52,7 @@ class ScreenWithSnackbarTest {
     private var retries = 0
 
     private val failed = Effect.Message(UiText.StringResource(R.string.entry_error_loading), retry = true)
-    private val retryLabel get() = ApplicationProvider.getApplicationContext<Context>().getString(R.string.home_retry)
+    private val retryLabel get() = ApplicationProvider.getApplicationContext<Context>().getString(R.string.common_try_again)
 
     private fun show() {
         rule.setContent {
@@ -63,7 +63,7 @@ class ScreenWithSnackbarTest {
                         when (effect) {
                             is Effect.Message -> messages.show(
                                 message = effect.text,
-                                action = if (effect.retry) UiText.StringResource(R.string.home_retry) else null,
+                                action = if (effect.retry) UiText.StringResource(R.string.common_try_again) else null,
                                 onAction = { retries++ }
                             )
                             Effect.Back -> wentBack++

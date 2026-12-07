@@ -48,7 +48,7 @@ internal fun LedgerDateRangePickerDialog(
                 enabled = start != null,
                 modifier = Modifier.defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
             ) {
-                Text(stringResource(R.string.ledger_date_range_apply))
+                Text(stringResource(R.string.activity_date_range_apply))
             }
         },
         dismissButton = {
@@ -58,14 +58,14 @@ internal fun LedgerDateRangePickerDialog(
                         onClick = { onApply(null) },
                         modifier = Modifier.defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
                     ) {
-                        Text(stringResource(R.string.ledger_date_range_clear))
+                        Text(stringResource(R.string.activity_date_range_clear))
                     }
                 }
                 TextButton(
                     onClick = onDismiss,
                     modifier = Modifier.defaultMinSize(minHeight = DesignTokens.MinTouchTarget)
                 ) {
-                    Text(stringResource(R.string.date_picker_cancel))
+                    Text(stringResource(R.string.common_cancel))
                 }
             }
         }
@@ -74,7 +74,7 @@ internal fun LedgerDateRangePickerDialog(
             state = pickerState,
             title = {
                 Text(
-                    text = stringResource(R.string.ledger_date_range_title),
+                    text = stringResource(R.string.activity_date_range_title),
                     modifier = Modifier.padding(
                         start = DesignTokens.Spacing24,
                         end = DesignTokens.Spacing12,

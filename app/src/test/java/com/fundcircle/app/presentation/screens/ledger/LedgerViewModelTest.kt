@@ -145,7 +145,7 @@ class LedgerViewModelTest {
         advanceUntilIdle()
 
         assertThat(vm.uiState.value.isLoading).isFalse()
-        assertThat(vm.uiState.value.loadError).isEqualTo(UiText.StringResource(R.string.circle_error_not_found))
+        assertThat(vm.uiState.value.loadError).isEqualTo(UiText.StringResource(R.string.error_circle_not_found))
         verify(exactly = 0) { observeDepositsUseCase(any()) }
     }
 

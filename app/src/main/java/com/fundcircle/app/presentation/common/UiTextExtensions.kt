@@ -24,7 +24,7 @@ fun PaymentMethod.asUiText(): UiText = when (this) {
 
 /** The method as it reads inside a row's detail line ("Today, bank transfer"); Entry uses [asUiText]. */
 fun PaymentMethod.rowUiText(): UiText = when (this) {
-    PaymentMethod.CASH -> UiText.StringResource(R.string.entry_method_cash)
-    PaymentMethod.BANK_TRANSFER -> UiText.StringResource(R.string.entry_method_bank_transfer)
-    PaymentMethod.MOBILE_BANKING -> UiText.StringResource(R.string.entry_method_mobile_banking)
+    PaymentMethod.CASH -> UiText.StringResource(R.string.entry_row_method_cash)
+    PaymentMethod.BANK_TRANSFER -> UiText.StringResource(R.string.entry_row_method_bank_transfer)
+    PaymentMethod.MOBILE_BANKING -> UiText.StringResource(R.string.entry_row_method_mobile_banking)
 }

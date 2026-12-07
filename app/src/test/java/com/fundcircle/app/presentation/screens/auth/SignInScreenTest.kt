@@ -71,15 +71,15 @@ class SignInScreenTest {
     @Test
     fun signingIn_disablesButton_andSaysSigningIn() {
         show(AuthUiState(isLoading = true))
-        rule.onNodeWithText(text(R.string.auth_loading_signing_in)).assertIsNotEnabled()
+        rule.onNodeWithText(text(R.string.sign_in_signing_in)).assertIsNotEnabled()
         rule.onNodeWithText(text(R.string.sign_in_google)).assertDoesNotExist()
     }
 
     @Test
     fun error_showsUnderTheButton() {
-        show(AuthUiState(errorMessage = UiText.StringResource(R.string.auth_error_network)))
+        show(AuthUiState(errorMessage = UiText.StringResource(R.string.error_no_connection)))
         val button = rule.onNodeWithText(text(R.string.sign_in_google)).fetchSemanticsNode().boundsInRoot
-        val error = rule.onNodeWithText(text(R.string.auth_error_network)).fetchSemanticsNode().boundsInRoot
+        val error = rule.onNodeWithText(text(R.string.error_no_connection)).fetchSemanticsNode().boundsInRoot
         assertThat(error.top).isAtLeast(button.bottom)
     }
 
@@ -98,14 +98,14 @@ class SignInScreenTest {
     fun signIn_afterDeletion_saysYourAccountWasDeleted() {
         rule.setContent { FundCircleTheme(darkTheme = false) { SignInContent(state = AuthUiState(), onSignIn = {}, accountDeleted = true) } }
 
-        rule.onNodeWithText(text(R.string.delete_account_done)).assertExists()
+        rule.onNodeWithText(text(R.string.sign_in_account_deleted)).assertExists()
     }
 
     @Test
     fun signIn_normally_saysNothingExtra() {
         show()
 
-        rule.onAllNodesWithText(text(R.string.delete_account_done)).assertCountEquals(0)
+        rule.onAllNodesWithText(text(R.string.sign_in_account_deleted)).assertCountEquals(0)
     }
 
     // The longest message (no account found or no connection) runs to three lines; the button must
@@ -116,7 +116,7 @@ class SignInScreenTest {
         rule.setContent { FundCircleTheme(darkTheme = false) { SignInContent(state = state, onSignIn = {}) } }
         val before = rule.onNodeWithText(text(R.string.sign_in_google)).fetchSemanticsNode().boundsInRoot.top
 
-        state = AuthUiState(errorMessage = UiText.StringResource(R.string.auth_error_no_accounts))
+        state = AuthUiState(errorMessage = UiText.StringResource(R.string.error_no_google_account))
         rule.waitForIdle()
         val after = rule.onNodeWithText(text(R.string.sign_in_google)).fetchSemanticsNode().boundsInRoot.top
 
@@ -131,7 +131,7 @@ class SignInScreenTest {
         rule.setContent { FundCircleTheme(darkTheme = false) { SignInContent(state = state, onSignIn = {}) } }
         val before = rule.onNodeWithText(text(R.string.sign_in_google)).fetchSemanticsNode().boundsInRoot.top
 
-        state = AuthUiState(errorMessage = UiText.StringResource(R.string.auth_error_no_accounts))
+        state = AuthUiState(errorMessage = UiText.StringResource(R.string.error_no_google_account))
         rule.waitForIdle()
         val after = rule.onNodeWithText(text(R.string.sign_in_google)).fetchSemanticsNode().boundsInRoot.top
 
@@ -141,6 +141,6 @@ class SignInScreenTest {
     @Test
     fun theReservedSpace_isNotReadByTalkBack() {
         show()
-        rule.onAllNodesWithText(text(R.string.auth_error_no_accounts)).assertCountEquals(0)
+        rule.onAllNodesWithText(text(R.string.error_no_google_account)).assertCountEquals(0)
     }
 }

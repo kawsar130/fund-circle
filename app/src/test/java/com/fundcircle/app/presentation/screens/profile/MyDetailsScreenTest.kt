@@ -124,7 +124,7 @@ class MyDetailsScreenTest {
     @Test
     fun loadError_showsTryAgain() {
         show(ProfileEditUiState(isLoading = false, loadError = UiText.StringResource(R.string.my_details_error_loading)))
-        rule.onNodeWithText(text(R.string.home_retry)).performClick()
+        rule.onNodeWithText(text(R.string.common_try_again)).performClick()
         assertThat(actions).contains(ProfileEditUiAction.Retry)
     }
 

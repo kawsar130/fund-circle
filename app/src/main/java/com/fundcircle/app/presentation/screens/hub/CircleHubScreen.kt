@@ -130,7 +130,7 @@ fun CircleHubScreen(
             if (state.isOffline) {
                 item(key = "offline") {
                     Box(Modifier.animateItem().fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
-                        StatusLine(icon = Icons.Outlined.CloudOff, text = stringResource(R.string.home_offline))
+                        StatusLine(icon = Icons.Outlined.CloudOff, text = stringResource(R.string.common_offline))
                     }
                 }
             }
@@ -190,7 +190,7 @@ fun CircleHubScreen(
                     modifier = Modifier.padding(horizontal = DesignTokens.ScreenEdge, vertical = 12.dp)
                 )
                 val uriHandler = LocalUriHandler.current
-                val privacyUrl = stringResource(R.string.privacy_policy_url)
+                val privacyUrl = stringResource(R.string.hub_privacy_policy_url)
                 Panel {
                     LinkRow(
                         text = stringResource(R.string.hub_privacy_policy),

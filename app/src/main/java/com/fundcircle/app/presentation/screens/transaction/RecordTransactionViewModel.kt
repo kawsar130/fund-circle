@@ -63,7 +63,7 @@ class RecordTransactionViewModel @Inject constructor(
                         // A save refused as locked is said by the locked line once the lock arrives, and is
                         // stale once it lifts; either way the error line stops repeating it.
                         val lockChanged = circle.isLocked != isCircleLocked
-                        val staleLockError = lockChanged && generalError == UiText.StringResource(R.string.home_locked)
+                        val staleLockError = lockChanged && generalError == UiText.StringResource(R.string.common_locked)
                         copy(
                             currency = circle.currency,
                             isCircleLocked = circle.isLocked,
@@ -199,7 +199,7 @@ class RecordTransactionViewModel @Inject constructor(
 
         if (currentState.isCircleLocked) {
             setState {
-                copy(generalError = UiText.StringResource(R.string.home_locked))
+                copy(generalError = UiText.StringResource(R.string.common_locked))
             }
             return
         }
@@ -327,13 +327,13 @@ class RecordTransactionViewModel @Inject constructor(
 
     private fun mapErrorToUiText(error: Throwable): UiText = when (error) {
         is FundCircleError.Authorization -> UiText.StringResource(R.string.error_not_authorized)
-        is FundCircleError.Business.CircleLocked -> UiText.StringResource(R.string.home_locked)
+        is FundCircleError.Business.CircleLocked -> UiText.StringResource(R.string.common_locked)
         is FundCircleError.Validation.InvalidAmount -> UiText.StringResource(R.string.new_entry_error_amount)
         is FundCircleError.Validation.FutureDateNotAllowed -> UiText.StringResource(R.string.new_entry_error_future_date)
         is FundCircleError.Validation.DescriptionTooShort -> UiText.StringResource(R.string.new_entry_error_what_for_short)
         is FundCircleError.Validation.DescriptionTooLong -> UiText.StringResource(R.string.new_entry_error_what_for_long)
         is FundCircleError.Validation.MemberRequired -> UiText.StringResource(R.string.new_entry_error_member)
-        else -> UiText.StringResource(R.string.new_entry_error_save)
+        else -> UiText.StringResource(R.string.error_save_failed)
     }
 
 }

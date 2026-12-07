@@ -97,7 +97,7 @@ class AuthViewModelTest {
             expectNoEvents()
         }
 
-        assertThat(viewModel.uiState.value.errorMessage).isEqualTo(UiText.StringResource(R.string.auth_error_network))
+        assertThat(viewModel.uiState.value.errorMessage).isEqualTo(UiText.StringResource(R.string.error_no_connection))
         assertThat(viewModel.uiState.value.isLoading).isFalse()
     }
 
@@ -134,7 +134,7 @@ class AuthViewModelTest {
         assertThat(viewModel.uiState.value.awaitingGoogleSignIn).isFalse()
 
         viewModel.onAction(AuthUiAction.SignInClicked)
-        viewModel.onAction(AuthUiAction.GoogleSignInFailed(UiText.StringResource(R.string.auth_error_sign_in_failed)))
+        viewModel.onAction(AuthUiAction.GoogleSignInFailed(UiText.StringResource(R.string.error_sign_in_failed)))
         assertThat(viewModel.uiState.value.awaitingGoogleSignIn).isFalse()
     }
 
@@ -191,7 +191,7 @@ class AuthViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.isLoading).isFalse()
-        assertThat(viewModel.uiState.value.errorMessage).isEqualTo(UiText.StringResource(R.string.auth_error_network))
+        assertThat(viewModel.uiState.value.errorMessage).isEqualTo(UiText.StringResource(R.string.error_no_connection))
     }
 
     @Test

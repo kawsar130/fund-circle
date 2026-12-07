@@ -271,7 +271,7 @@ class MemberDetailViewModelTest {
             viewModel.onAction(MemberDetailUiAction.ConfirmStatusChange)
             advanceUntilIdle()
             assertThat(awaitItem()).isEqualTo(
-                MemberDetailUiEffect.ShowSnackbar(UiText.StringResource(R.string.add_member_error_circle_limit))
+                MemberDetailUiEffect.ShowSnackbar(UiText.StringResource(R.string.error_member_circle_limit))
             )
         }
     }

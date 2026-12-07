@@ -130,7 +130,7 @@ internal fun AddMemberContent(
                 label = stringResource(R.string.add_member_phone),
                 value = state.phone,
                 onValueChange = { onAction(AddMemberUiAction.PhoneChanged(it)) },
-                placeholder = stringResource(R.string.add_member_phone_placeholder),
+                placeholder = stringResource(R.string.common_phone_placeholder),
                 error = state.phoneError?.asString(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
                 singleLine = true,

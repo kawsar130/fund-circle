@@ -127,7 +127,7 @@ fun SignInContent(
             )
             Spacer(Modifier.weight(1f))
             PrimaryButton(
-                text = stringResource(if (state.isLoading) R.string.auth_loading_signing_in else R.string.sign_in_google),
+                text = stringResource(if (state.isLoading) R.string.sign_in_signing_in else R.string.sign_in_google),
                 onClick = onSignIn,
                 enabled = !state.isLoading,
                 leading = if (state.isLoading) null else ({ GoogleIcon(size = 20.dp) })
@@ -136,12 +136,12 @@ fun SignInContent(
             // button doesn't jump when a message appears. The reserving copy is invisible and unread.
             Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 12.dp), contentAlignment = Alignment.TopCenter) {
                 Text(
-                    text = stringResource(R.string.auth_error_no_accounts),
+                    text = stringResource(R.string.error_no_google_account),
                     style = FundCircleType.rowDetail,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.alpha(0f).clearAndSetSemantics {}
                 )
-                val message = state.errorMessage?.asString() ?: if (accountDeleted) stringResource(R.string.delete_account_done) else null
+                val message = state.errorMessage?.asString() ?: if (accountDeleted) stringResource(R.string.sign_in_account_deleted) else null
                 message?.let {
                     Text(
                         text = it,

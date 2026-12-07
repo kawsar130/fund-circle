@@ -111,7 +111,7 @@ class MemberScreenTest {
     @Test
     fun noDeposits_saysNoDepositsYet_once() {
         show(state(deposits = emptyList()).let { it.copy(page = it.page!!.copy(depositCount = 0L)) })
-        rule.onAllNodesWithText(text(R.string.members_no_deposits)).assertCountEquals(1)
+        rule.onAllNodesWithText(text(R.string.common_no_deposits)).assertCountEquals(1)
         rule.onNodeWithText(text(R.string.member_deposits)).assertDoesNotExist()
     }
 
@@ -137,7 +137,7 @@ class MemberScreenTest {
         rule.onNodeWithText("******7890").assertExists()
         rule.onNodeWithText(text(R.string.member_show)).performClick()
         assertThat(actions).contains(MemberDetailUiAction.ToggleRevealNid)
-        rule.onAllNodesWithText(text(R.string.member_not_provided)).assertCountEquals(3)
+        rule.onAllNodesWithText(text(R.string.common_not_provided)).assertCountEquals(3)
     }
 
     @Test
@@ -174,7 +174,7 @@ class MemberScreenTest {
     fun loadError_showsTryAgain() {
         show(MemberDetailUiState(isLoading = false, loadError = UiText.StringResource(R.string.member_error_loading)))
         rule.onNodeWithText(text(R.string.member_error_loading)).assertExists()
-        rule.onNodeWithText(text(R.string.home_retry)).performClick()
+        rule.onNodeWithText(text(R.string.common_try_again)).performClick()
         assertThat(actions).contains(MemberDetailUiAction.Refresh)
     }
 
@@ -197,7 +197,7 @@ class MemberScreenTest {
         scrollTo(text(R.string.member_details_failed))
 
         rule.onNodeWithText(text(R.string.member_details_failed)).performClick()
-        rule.onAllNodesWithText(text(R.string.member_not_provided)).assertCountEquals(0)
+        rule.onAllNodesWithText(text(R.string.common_not_provided)).assertCountEquals(0)
         assertThat(actions).contains(MemberDetailUiAction.RetryDetails)
     }
 
@@ -206,8 +206,8 @@ class MemberScreenTest {
         show(MemberDetailUiState(isLoading = false, memberMissing = true, loadError = UiText.StringResource(R.string.member_error_not_found)))
 
         rule.onNodeWithText(text(R.string.member_error_not_found)).assertExists()
-        rule.onNodeWithText(text(R.string.members_error_message)).assertDoesNotExist()
-        rule.onNodeWithText(text(R.string.home_retry)).assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.error_check_connection)).assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.common_try_again)).assertDoesNotExist()
     }
 
     private fun failedDetails(retrying: Boolean = false): MemberDetailUiState {

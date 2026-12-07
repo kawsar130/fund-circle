@@ -84,7 +84,7 @@ class DashboardViewModel @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun observeHome() {
         if (fundId.isBlank()) {
-            setState { copy(isLoading = false, errorMessage = UiText.StringResource(R.string.circle_error_not_found)) }
+            setState { copy(isLoading = false, errorMessage = UiText.StringResource(R.string.error_circle_not_found)) }
             return
         }
 
@@ -139,8 +139,8 @@ class DashboardViewModel @Inject constructor(
     }
 
     private fun Throwable.toLoadErrorText(): UiText = when (this) {
-        is FundCircleError.Network -> UiText.StringResource(R.string.dashboard_error_loading)
-        else -> toUiText(fallback = R.string.dashboard_error_loading)
+        is FundCircleError.Network -> UiText.StringResource(R.string.home_error_loading)
+        else -> toUiText(fallback = R.string.home_error_loading)
     }
 
     override fun onAction(action: DashboardUiAction) {

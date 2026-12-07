@@ -215,7 +215,7 @@ class DeleteAccountViewModelTest {
     fun aGoogleSignInFailure_saysWhy() = runTest(dispatcher) {
         val vm = viewModel()
         advanceUntilIdle()
-        val why = UiText.StringResource(R.string.auth_error_network)
+        val why = UiText.StringResource(R.string.error_no_connection)
 
         vm.onAction(DeleteAccountUiAction.SignInFailed(why))
 

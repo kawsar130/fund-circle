@@ -74,12 +74,12 @@ class AddMemberSheetTest {
             AddMemberUiState(
                 nameError = UiText.StringResource(R.string.add_member_error_name),
                 emailError = UiText.StringResource(R.string.add_member_error_duplicate),
-                generalError = UiText.StringResource(R.string.new_entry_error_save)
+                generalError = UiText.StringResource(R.string.error_save_failed)
             )
         )
         rule.onNodeWithText(text(R.string.add_member_error_name)).assertExists()
         rule.onNodeWithText(text(R.string.add_member_error_duplicate)).assertExists()
-        rule.onNodeWithText(text(R.string.new_entry_error_save)).assertExists()
+        rule.onNodeWithText(text(R.string.error_save_failed)).assertExists()
     }
 
     @Test

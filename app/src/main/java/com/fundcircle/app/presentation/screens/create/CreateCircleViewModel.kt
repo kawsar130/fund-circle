@@ -63,10 +63,10 @@ class CreateCircleViewModel @Inject constructor(
                 },
                 onFailure = { error ->
                     val message = when (error) {
-                        is FundCircleError.Business.CircleLimitReached -> R.string.circle_error_limit_reached
+                        is FundCircleError.Business.CircleLimitReached -> R.string.new_circle_error_limit
                         is FundCircleError.Validation.InvalidName -> R.string.new_circle_error_name
                         is FundCircleError.Validation.DescriptionTooLong -> R.string.new_circle_error_description
-                        is FundCircleError.Network -> R.string.auth_error_network
+                        is FundCircleError.Network -> R.string.error_no_connection
                         else -> R.string.new_circle_error_create
                     }
                     setState { copy(isLoading = false, generalError = UiText.StringResource(message)) }

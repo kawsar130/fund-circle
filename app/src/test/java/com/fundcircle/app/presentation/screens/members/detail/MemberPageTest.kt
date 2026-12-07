@@ -116,7 +116,7 @@ class MemberPageTest {
     @Test
     fun subtitle_pending_isInvited() {
         assertThat(build(member = nasrin.copy(status = MemberStatus.PENDING)).subtitle)
-            .isEqualTo(UiText.StringResource(R.string.members_invited))
+            .isEqualTo(UiText.StringResource(R.string.common_invited))
     }
 
     @Test

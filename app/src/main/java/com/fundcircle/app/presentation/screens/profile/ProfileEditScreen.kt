@@ -86,7 +86,7 @@ fun MyDetailsScreen(
 ) {
     val focusManager = LocalFocusManager.current
     val colors = MaterialTheme.colorScheme
-    val notProvided = stringResource(R.string.member_not_provided)
+    val notProvided = stringResource(R.string.common_not_provided)
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -115,8 +115,8 @@ fun MyDetailsScreen(
         when {
             error != null -> EmptyState(
                 title = error.asString(),
-                message = stringResource(R.string.members_error_message),
-                actionLabel = stringResource(R.string.home_retry),
+                message = stringResource(R.string.error_check_connection),
+                actionLabel = stringResource(R.string.common_try_again),
                 onAction = { onAction(ProfileEditUiAction.Retry) },
                 modifier = Modifier.padding(top = 48.dp)
             )
@@ -174,7 +174,7 @@ fun MyDetailsScreen(
                         label = stringResource(R.string.my_details_phone),
                         value = state.nomineePhone,
                         onValueChange = { onAction(ProfileEditUiAction.NomineePhoneChanged(it)) },
-                        placeholder = stringResource(R.string.add_member_phone_placeholder),
+                        placeholder = stringResource(R.string.common_phone_placeholder),
                         error = state.nomineePhoneError?.asString(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
                         singleLine = true,
