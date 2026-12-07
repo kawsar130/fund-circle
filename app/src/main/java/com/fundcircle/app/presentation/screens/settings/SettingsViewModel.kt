@@ -150,7 +150,7 @@ class SettingsViewModel @Inject constructor(
             setState { copy(isActionInProgress = false, showLeaveDialog = false) }
             if (result.isSuccess) {
                 // Straight to Your circles; this screen and its messages go away with the circle.
-                sendEffect(SettingsUiEffect.NavigateToHub)
+                sendEffect(SettingsUiEffect.NavigateToYourCircles)
             } else {
                 sendEffect(SettingsUiEffect.ShowSnackbar(UiText.StringResource(R.string.settings_error_leave)))
             }

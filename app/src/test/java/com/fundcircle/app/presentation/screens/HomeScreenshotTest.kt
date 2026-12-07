@@ -8,9 +8,9 @@ import com.fundcircle.app.presentation.screens.home.HomeScreen
 import com.fundcircle.app.presentation.screens.home.HomeUiState
 import com.fundcircle.app.presentation.screens.home.HomeEntries
 import com.fundcircle.app.presentation.screens.home.MembersLineContent
-import com.fundcircle.app.presentation.screens.hub.CircleHubScreen
-import com.fundcircle.app.presentation.screens.hub.CircleHubUiState
-import com.fundcircle.app.presentation.screens.hub.CircleListItem
+import com.fundcircle.app.presentation.screens.yourcircles.YourCirclesScreen
+import com.fundcircle.app.presentation.screens.yourcircles.YourCirclesUiState
+import com.fundcircle.app.presentation.screens.yourcircles.CircleListItem
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.fundcircle.app.testutil.SCREENSHOTS
 import com.fundcircle.app.testutil.SCREENSHOT_OPTIONS
@@ -81,7 +81,7 @@ class HomeScreenshotTest {
         now = now
     )
 
-    private val hubState = CircleHubUiState(
+    private val yourCirclesState = YourCirclesUiState(
         isLoading = false,
         circles = listOf(
             CircleListItem("f1", "Uttara land fund", 5, isManagedByMe = true, isLocked = false, balance = "৳86,500"),
@@ -102,6 +102,6 @@ class HomeScreenshotTest {
     @Test fun home_empty_admin_light() = capture("home_empty_admin_light", dark = false) {
         HomeScreen(state = homeState.copy(entries = HomeEntries(), lastVisit = null), onAction = {})
     }
-    @Test fun circles_light() = capture("circles_light", dark = false) { CircleHubScreen(state = hubState, onAction = {}) }
-    @Test fun circles_dark() = capture("circles_dark", dark = true) { CircleHubScreen(state = hubState, onAction = {}) }
+    @Test fun circles_light() = capture("circles_light", dark = false) { YourCirclesScreen(state = yourCirclesState, onAction = {}) }
+    @Test fun circles_dark() = capture("circles_dark", dark = true) { YourCirclesScreen(state = yourCirclesState, onAction = {}) }
 }

@@ -118,7 +118,7 @@ class StringNamesTest {
             Family("write_rejected_", null),
             // One screen each, in spec order
             Family("sign_in_", "auth"),
-            Family("hub_", "hub"),
+            Family("your_circles_", "yourcircles"),
             Family("delete_account_", "account"),
             Family("home_", "home"),
             Family("activity_", "activity"),

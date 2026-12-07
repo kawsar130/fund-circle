@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.hub
+package com.fundcircle.app.presentation.screens.yourcircles
 
 import app.cash.turbine.test
 import com.fundcircle.app.R
@@ -30,7 +30,7 @@ import org.junit.Before
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class CircleHubViewModelTest {
+class YourCirclesViewModelTest {
 
     private val observeUserCirclesUseCase: ObserveUserCirclesUseCase = mockk(relaxed = true)
     private val observeAuthStateUseCase: ObserveAuthStateUseCase = mockk(relaxed = true)
@@ -42,7 +42,7 @@ class CircleHubViewModelTest {
     private val userSessionFlow = MutableStateFlow<UserSession?>(null)
     private val testDispatcher = StandardTestDispatcher()
 
-    private lateinit var viewModel: CircleHubViewModel
+    private lateinit var viewModel: YourCirclesViewModel
 
     private val sampleUser = aSession(
         uid = "uid_admin",
@@ -94,7 +94,7 @@ class CircleHubViewModelTest {
         userSessionFlow.value = sampleUser
         circlesFlow.value = listOf(managedCircle, joinedCircle)
 
-        viewModel = CircleHubViewModel(
+        viewModel = YourCirclesViewModel(
             observeUserCirclesUseCase = observeUserCirclesUseCase,
             observeAuthStateUseCase = observeAuthStateUseCase,
             setActiveCircleUseCase = setActiveCircleUseCase,
@@ -111,7 +111,7 @@ class CircleHubViewModelTest {
     @Test
     fun signOutClicked_onlyAsksForConfirmation() = runTest {
         viewModel.uiEffect.test {
-            viewModel.onAction(CircleHubUiAction.SignOutClicked)
+            viewModel.onAction(YourCirclesUiAction.SignOutClicked)
             testDispatcher.scheduler.advanceUntilIdle()
 
             assertThat(viewModel.uiState.value.showSignOutConfirm).isTrue()
@@ -122,8 +122,8 @@ class CircleHubViewModelTest {
 
     @Test
     fun dismissSignOut_closesTheDialogWithoutSigningOut() = runTest {
-        viewModel.onAction(CircleHubUiAction.SignOutClicked)
-        viewModel.onAction(CircleHubUiAction.DismissSignOut)
+        viewModel.onAction(YourCirclesUiAction.SignOutClicked)
+        viewModel.onAction(YourCirclesUiAction.DismissSignOut)
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.showSignOutConfirm).isFalse()
@@ -135,28 +135,28 @@ class CircleHubViewModelTest {
         coEvery { signOutUseCase() } returns Result.success(Unit)
 
         viewModel.uiEffect.test {
-            viewModel.onAction(CircleHubUiAction.SignOutClicked)
-            viewModel.onAction(CircleHubUiAction.ConfirmSignOut)
+            viewModel.onAction(YourCirclesUiAction.SignOutClicked)
+            viewModel.onAction(YourCirclesUiAction.ConfirmSignOut)
             testDispatcher.scheduler.advanceUntilIdle()
 
             coVerify(exactly = 1) { signOutUseCase() }
-            assertThat(awaitItem()).isEqualTo(CircleHubUiEffect.NavigateToAuth)
+            assertThat(awaitItem()).isEqualTo(YourCirclesUiEffect.NavigateToAuth)
             assertThat(viewModel.uiState.value.showSignOutConfirm).isFalse()
             assertThat(viewModel.uiState.value.isSigningOut).isFalse()
         }
     }
 
     @Test
-    fun confirmSignOut_whenSignOutFails_staysOnHubAndShowsAnError() = runTest {
+    fun confirmSignOut_whenSignOutFails_staysOnYourCirclesAndShowsAnError() = runTest {
         coEvery { signOutUseCase() } returns Result.failure(IllegalStateException("boom"))
 
         viewModel.uiEffect.test {
-            viewModel.onAction(CircleHubUiAction.SignOutClicked)
-            viewModel.onAction(CircleHubUiAction.ConfirmSignOut)
+            viewModel.onAction(YourCirclesUiAction.SignOutClicked)
+            viewModel.onAction(YourCirclesUiAction.ConfirmSignOut)
             testDispatcher.scheduler.advanceUntilIdle()
 
             assertThat(awaitItem()).isEqualTo(
-                CircleHubUiEffect.ShowSnackbar(UiText.StringResource(R.string.hub_sign_out_failed))
+                YourCirclesUiEffect.ShowSnackbar(UiText.StringResource(R.string.your_circles_sign_out_failed))
             )
             expectNoEvents()
             assertThat(viewModel.uiState.value.showSignOutConfirm).isFalse()
@@ -167,9 +167,9 @@ class CircleHubViewModelTest {
     fun confirmSignOut_tappedTwice_signsOutOnce() = runTest {
         coEvery { signOutUseCase() } returns Result.success(Unit)
 
-        viewModel.onAction(CircleHubUiAction.SignOutClicked)
-        viewModel.onAction(CircleHubUiAction.ConfirmSignOut)
-        viewModel.onAction(CircleHubUiAction.ConfirmSignOut)
+        viewModel.onAction(YourCirclesUiAction.SignOutClicked)
+        viewModel.onAction(YourCirclesUiAction.ConfirmSignOut)
+        viewModel.onAction(YourCirclesUiAction.ConfirmSignOut)
         testDispatcher.scheduler.advanceUntilIdle()
 
         coVerify(exactly = 1) { signOutUseCase() }
@@ -229,9 +229,9 @@ class CircleHubViewModelTest {
     fun openAccount_showsSheet_dismissHidesIt() = runTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
-        viewModel.onAction(CircleHubUiAction.OpenAccount)
+        viewModel.onAction(YourCirclesUiAction.OpenAccount)
         assertThat(viewModel.uiState.value.showAccountSheet).isTrue()
-        viewModel.onAction(CircleHubUiAction.DismissAccount)
+        viewModel.onAction(YourCirclesUiAction.DismissAccount)
         assertThat(viewModel.uiState.value.showAccountSheet).isFalse()
     }
 
@@ -250,10 +250,10 @@ class CircleHubViewModelTest {
         coEvery { setActiveCircleUseCase("circle-2") } returns Result.success(Unit)
 
         viewModel.uiEffect.test {
-            viewModel.onAction(CircleHubUiAction.CircleSelected("circle-2"))
+            viewModel.onAction(YourCirclesUiAction.CircleSelected("circle-2"))
 
             val effect = awaitItem()
-            assertThat(effect).isEqualTo(CircleHubUiEffect.NavigateToHome("circle-2"))
+            assertThat(effect).isEqualTo(YourCirclesUiEffect.NavigateToHome("circle-2"))
             coVerify(exactly = 1) { setActiveCircleUseCase("circle-2") }
         }
     }
@@ -263,10 +263,10 @@ class CircleHubViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.uiEffect.test {
-            viewModel.onAction(CircleHubUiAction.CreateCircleClicked)
+            viewModel.onAction(YourCirclesUiAction.CreateCircleClicked)
 
             val effect = awaitItem()
-            assertThat(effect).isEqualTo(CircleHubUiEffect.NavigateToCreateCircle)
+            assertThat(effect).isEqualTo(YourCirclesUiEffect.NavigateToCreateCircle)
         }
     }
 
@@ -282,19 +282,19 @@ class CircleHubViewModelTest {
         assertThat(viewModel.uiState.value.canCreateMoreCircles).isFalse()
 
         viewModel.uiEffect.test {
-            viewModel.onAction(CircleHubUiAction.CreateCircleClicked)
+            viewModel.onAction(YourCirclesUiAction.CreateCircleClicked)
 
             val effect = awaitItem()
-            assertThat(effect).isInstanceOf(CircleHubUiEffect.ShowSnackbar::class.java)
-            val snackbar = effect as CircleHubUiEffect.ShowSnackbar
-            assertThat(snackbar.message).isEqualTo(UiText.StringResource(R.string.hub_limit_reached_toast))
+            assertThat(effect).isInstanceOf(YourCirclesUiEffect.ShowSnackbar::class.java)
+            val snackbar = effect as YourCirclesUiEffect.ShowSnackbar
+            assertThat(snackbar.message).isEqualTo(UiText.StringResource(R.string.your_circles_limit_reached_toast))
         }
     }
 
     @Test
     fun dismissError_clearsErrorMessage() = runTest {
         testDispatcher.scheduler.advanceUntilIdle()
-        viewModel.onAction(CircleHubUiAction.DismissError)
+        viewModel.onAction(YourCirclesUiAction.DismissError)
         assertThat(viewModel.uiState.value.errorMessage).isNull()
     }
 
@@ -305,7 +305,7 @@ class CircleHubViewModelTest {
         val updatedManagedCircle = managedCircle.copy(name = "Updated Apex")
         circlesFlow.value = listOf(updatedManagedCircle)
 
-        viewModel.onAction(CircleHubUiAction.RefreshTriggered)
+        viewModel.onAction(YourCirclesUiAction.RefreshTriggered)
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.managedCircles).containsExactly(updatedManagedCircle)
@@ -313,11 +313,11 @@ class CircleHubViewModelTest {
 
     @Test
     fun deleteAccountClicked_closesTheSheet_andOpensDeleteAccount() = runTest {
-        viewModel.onAction(CircleHubUiAction.OpenAccount)
+        viewModel.onAction(YourCirclesUiAction.OpenAccount)
 
         viewModel.uiEffect.test {
-            viewModel.onAction(CircleHubUiAction.DeleteAccountClicked)
-            assertThat(awaitItem()).isEqualTo(CircleHubUiEffect.NavigateToDeleteAccount)
+            viewModel.onAction(YourCirclesUiAction.DeleteAccountClicked)
+            assertThat(awaitItem()).isEqualTo(YourCirclesUiEffect.NavigateToDeleteAccount)
         }
         assertThat(viewModel.uiState.value.showAccountSheet).isFalse()
     }

@@ -33,7 +33,7 @@ class AuthViewModel @Inject constructor(
                 if (!activeCircleId.isNullOrBlank()) {
                     sendEffect(AuthUiEffect.NavigateToHome(activeCircleId))
                 } else {
-                    sendEffect(AuthUiEffect.NavigateToHub)
+                    sendEffect(AuthUiEffect.NavigateToYourCircles)
                 }
             }
 
@@ -84,7 +84,7 @@ class AuthViewModel @Inject constructor(
                     if (!activeCircleId.isNullOrBlank()) {
                         sendEffect(AuthUiEffect.NavigateToHome(activeCircleId))
                     } else {
-                        sendEffect(AuthUiEffect.NavigateToHub)
+                        sendEffect(AuthUiEffect.NavigateToYourCircles)
                     }
                 }
                 .onFailure { throwable ->

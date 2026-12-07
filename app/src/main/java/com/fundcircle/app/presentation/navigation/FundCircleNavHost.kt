@@ -12,7 +12,7 @@ import com.fundcircle.app.presentation.screens.auth.AuthScreen
 import com.fundcircle.app.presentation.screens.create.CreateCircleRoute
 import com.fundcircle.app.presentation.screens.home.HomeRoute
 import com.fundcircle.app.presentation.screens.entry.EntryRoute
-import com.fundcircle.app.presentation.screens.hub.CircleHubRoute
+import com.fundcircle.app.presentation.screens.yourcircles.YourCirclesRoute
 import com.fundcircle.app.presentation.screens.activity.ActivityRoute
 import com.fundcircle.app.presentation.screens.members.MembersRosterRoute
 import com.fundcircle.app.presentation.screens.members.detail.MemberDetailRoute
@@ -39,9 +39,9 @@ fun FundCircleNavHost(
         composable<ScreenRoute.Welcome> {
             AuthScreen(
                 accountDeleted = accountDeleted,
-                onNavigateToHub = {
+                onNavigateToYourCircles = {
                     onAccountDeletedSeen()
-                    navController.navigate(ScreenRoute.CircleHub) {
+                    navController.navigate(ScreenRoute.YourCircles) {
                         popUpTo(ScreenRoute.Welcome) { inclusive = true }
                     }
                 },
@@ -52,8 +52,8 @@ fun FundCircleNavHost(
             )
         }
 
-        composable<ScreenRoute.CircleHub> {
-            CircleHubRoute(
+        composable<ScreenRoute.YourCircles> {
+            YourCirclesRoute(
                 onNavigateToHome = { fundId ->
                     CircleNavigation.openCircle(navController, fundId)
                 },
@@ -81,7 +81,7 @@ fun FundCircleNavHost(
             CreateCircleRoute(
                 onNavigateToHome = { fundId ->
                     CircleNavigation.openCircle(navController, fundId) {
-                        popUpTo(ScreenRoute.CircleHub) { inclusive = false }
+                        popUpTo(ScreenRoute.YourCircles) { inclusive = false }
                     }
                 },
                 onNavigateBack = {
@@ -122,8 +122,8 @@ fun FundCircleNavHost(
         composable<ScreenRoute.Settings> {
             SettingsRoute(
                 onNavigateBack = { navController.popBackStack() },
-                onNavigateToHub = {
-                    CircleNavigation.returnToHub(navController)
+                onNavigateToYourCircles = {
+                    CircleNavigation.returnToYourCircles(navController)
                 },
                 onNavigateToProfile = { fundId ->
                     navController.navigate(ScreenRoute.ProfileEdit(fundId = fundId))

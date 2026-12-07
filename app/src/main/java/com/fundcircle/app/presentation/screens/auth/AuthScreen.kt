@@ -43,7 +43,7 @@ import com.fundcircle.app.presentation.theme.FundCircleType
 
 @Composable
 fun AuthScreen(
-    onNavigateToHub: () -> Unit,
+    onNavigateToYourCircles: () -> Unit,
     onNavigateToHome: (String) -> Unit,
     modifier: Modifier = Modifier,
     accountDeleted: Boolean = false,
@@ -74,7 +74,7 @@ fun AuthScreen(
 
     CollectEffects(viewModel.uiEffect) { effect ->
         when (effect) {
-            is AuthUiEffect.NavigateToHub -> onNavigateToHub()
+            is AuthUiEffect.NavigateToYourCircles -> onNavigateToYourCircles()
             is AuthUiEffect.NavigateToHome -> onNavigateToHome(effect.fundId)
         }
     }

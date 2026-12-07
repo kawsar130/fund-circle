@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.hub
+package com.fundcircle.app.presentation.screens.yourcircles
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -31,7 +31,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
-class CircleHubRouteTest {
+class YourCirclesRouteTest {
 
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
@@ -42,7 +42,7 @@ class CircleHubRouteTest {
         totalDeposits = 0L, totalExpenses = 0L, recordedBalance = 0L, isLocked = false, createdAt = 1L
     )
 
-    private fun viewModelAtTheCircleLimit(): CircleHubViewModel {
+    private fun viewModelAtTheCircleLimit(): YourCirclesViewModel {
         val circles: ObserveUserCirclesUseCase = mockk {
             every { this@mockk.invoke() } returns flowOf((1..5).map { circle("f$it") })
         }
@@ -51,7 +51,7 @@ class CircleHubRouteTest {
         }
         val setActive: SetActiveCircleUseCase = mockk { coEvery { this@mockk.invoke(any()) } returns Result.success(Unit) }
         val network = FakeNetworkMonitor()
-        return CircleHubViewModel(circles, session, setActive, network, mockk<SignOutUseCase>(relaxed = true))
+        return YourCirclesViewModel(circles, session, setActive, network, mockk<SignOutUseCase>(relaxed = true))
     }
 
     @Test
@@ -60,7 +60,7 @@ class CircleHubRouteTest {
         val opened = mutableListOf<String>()
         rule.setContent {
             FundCircleTheme(darkTheme = false) {
-                CircleHubRoute(onNavigateToHome = { opened += it }, onNavigateToCreateCircle = {}, viewModel = viewModel)
+                YourCirclesRoute(onNavigateToHome = { opened += it }, onNavigateToCreateCircle = {}, viewModel = viewModel)
             }
         }
         rule.waitForIdle()
@@ -68,9 +68,9 @@ class CircleHubRouteTest {
         // can get the second effect through. Drive frames by hand; waiting for idle would hang.
         rule.mainClock.autoAdvance = false
 
-        rule.runOnUiThread { viewModel.onAction(CircleHubUiAction.CreateCircleClicked) } // At the limit: shows the message.
+        rule.runOnUiThread { viewModel.onAction(YourCirclesUiAction.CreateCircleClicked) } // At the limit: shows the message.
         rule.mainClock.advanceTimeBy(500)
-        rule.runOnUiThread { viewModel.onAction(CircleHubUiAction.CircleSelected("f2")) }
+        rule.runOnUiThread { viewModel.onAction(YourCirclesUiAction.CircleSelected("f2")) }
         rule.mainClock.advanceTimeBy(500)
 
         val openedWhileTheMessageShows = rule.runOnUiThread<List<String>> { opened.toList() }

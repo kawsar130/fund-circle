@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.hub
+package com.fundcircle.app.presentation.screens.yourcircles
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -58,47 +58,47 @@ import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
 
 @Composable
-fun CircleHubRoute(
+fun YourCirclesRoute(
     onNavigateToHome: (String) -> Unit,
     onNavigateToCreateCircle: () -> Unit,
     modifier: Modifier = Modifier,
     onNavigateToAuth: () -> Unit = {},
     onNavigateToDeleteAccount: () -> Unit = {},
-    viewModel: CircleHubViewModel = hiltViewModel()
+    viewModel: YourCirclesViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val messages = rememberScreenMessages()
 
     CollectEffects(viewModel.uiEffect) { effect ->
         when (effect) {
-            is CircleHubUiEffect.NavigateToHome -> onNavigateToHome(effect.fundId)
-            is CircleHubUiEffect.NavigateToCreateCircle -> onNavigateToCreateCircle()
-            is CircleHubUiEffect.NavigateToAuth -> onNavigateToAuth()
-            CircleHubUiEffect.NavigateToDeleteAccount -> onNavigateToDeleteAccount()
-            is CircleHubUiEffect.ShowSnackbar -> messages.show(effect.message)
+            is YourCirclesUiEffect.NavigateToHome -> onNavigateToHome(effect.fundId)
+            is YourCirclesUiEffect.NavigateToCreateCircle -> onNavigateToCreateCircle()
+            is YourCirclesUiEffect.NavigateToAuth -> onNavigateToAuth()
+            YourCirclesUiEffect.NavigateToDeleteAccount -> onNavigateToDeleteAccount()
+            is YourCirclesUiEffect.ShowSnackbar -> messages.show(effect.message)
         }
     }
     LaunchedEffect(state.errorMessage) {
         state.errorMessage?.let { error ->
             messages.showAndWait(error)
-            viewModel.onAction(CircleHubUiAction.DismissError)
+            viewModel.onAction(YourCirclesUiAction.DismissError)
         }
     }
 
     ScreenWithSnackbar(messages = messages, modifier = modifier) {
-        CircleHubScreen(state = state, onAction = viewModel::onAction)
+        YourCirclesScreen(state = state, onAction = viewModel::onAction)
     }
 }
 
 /** Your circles (spec 6.2): every circle in one list, and the account behind the avatar. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CircleHubScreen(
-    state: CircleHubUiState,
-    onAction: (CircleHubUiAction) -> Unit,
+fun YourCirclesScreen(
+    state: YourCirclesUiState,
+    onAction: (YourCirclesUiAction) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val accountName = stringResource(R.string.hub_account_cd)
+    val accountName = stringResource(R.string.your_circles_account_cd)
     // The top bar stays put; the list scrolls under it, never under the status bar.
     Column(
         modifier = modifier
@@ -107,14 +107,14 @@ fun CircleHubScreen(
     ) {
         TopBar(
             modifier = Modifier.background(MaterialTheme.colorScheme.background),
-            title = stringResource(R.string.hub_title),
+            title = stringResource(R.string.your_circles_title),
             actions = {
                 state.accountEmail?.let { email ->
                     Box(
                         modifier = Modifier
                             .size(DesignTokens.MinTouchTarget)
                             .clip(CircleShape)
-                            .clickable(role = Role.Button) { onAction(CircleHubUiAction.OpenAccount) }
+                            .clickable(role = Role.Button) { onAction(YourCirclesUiAction.OpenAccount) }
                             .semantics { contentDescription = accountName },
                         contentAlignment = Alignment.Center
                     ) {
@@ -139,22 +139,22 @@ fun CircleHubScreen(
                 state.isEmpty -> item(key = "empty") {
                     EmptyState(
                         modifier = Modifier.animateItem(),
-                        title = stringResource(R.string.hub_empty_title),
-                        message = stringResource(R.string.hub_empty_message),
-                        actionLabel = stringResource(R.string.hub_new_circle),
-                        onAction = { onAction(CircleHubUiAction.CreateCircleClicked) }
+                        title = stringResource(R.string.your_circles_empty_title),
+                        message = stringResource(R.string.your_circles_empty_message),
+                        actionLabel = stringResource(R.string.your_circles_new_circle),
+                        onAction = { onAction(YourCirclesUiAction.CreateCircleClicked) }
                     )
                 }
                 else -> {
                     item(key = "list") {
                         Panel(modifier = Modifier.animateItem().padding(top = 12.dp)) {
                             state.circles.forEachIndexed { index, circle ->
-                                CircleRow(circle, showDivider = index > 0) { onAction(CircleHubUiAction.CircleSelected(circle.id)) }
+                                CircleRow(circle, showDivider = index > 0) { onAction(YourCirclesUiAction.CircleSelected(circle.id)) }
                             }
                             if (state.canCreateMoreCircles) {
                                 LinkRow(
-                                    text = stringResource(R.string.hub_new_circle),
-                                    onClick = { onAction(CircleHubUiAction.CreateCircleClicked) },
+                                    text = stringResource(R.string.your_circles_new_circle),
+                                    onClick = { onAction(YourCirclesUiAction.CreateCircleClicked) },
                                     showDivider = state.circles.isNotEmpty()
                                 )
                             }
@@ -163,7 +163,7 @@ fun CircleHubScreen(
                     if (!state.canCreateMoreCircles) {
                         item(key = "limit") {
                             Text(
-                                text = stringResource(R.string.hub_limit_line),
+                                text = stringResource(R.string.your_circles_limit_line),
                                 style = FundCircleType.rowDetail,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.animateItem().padding(horizontal = DesignTokens.PanelLabelStart, vertical = 8.dp)
@@ -177,7 +177,7 @@ fun CircleHubScreen(
 
     if (state.showAccountSheet && state.accountEmail != null) {
         ModalBottomSheet(
-            onDismissRequest = { onAction(CircleHubUiAction.DismissAccount) },
+            onDismissRequest = { onAction(YourCirclesUiAction.DismissAccount) },
             shape = DesignTokens.SheetShape,
             containerColor = MaterialTheme.colorScheme.background
         ) {
@@ -190,11 +190,11 @@ fun CircleHubScreen(
                     modifier = Modifier.padding(horizontal = DesignTokens.ScreenEdge, vertical = 12.dp)
                 )
                 val uriHandler = LocalUriHandler.current
-                val privacyUrl = stringResource(R.string.hub_privacy_policy_url)
+                val privacyUrl = stringResource(R.string.your_circles_privacy_policy_url)
                 Panel {
                     LinkRow(
-                        text = stringResource(R.string.hub_privacy_policy),
-                        onClickLabel = stringResource(R.string.hub_privacy_policy_open),
+                        text = stringResource(R.string.your_circles_privacy_policy),
+                        onClickLabel = stringResource(R.string.your_circles_privacy_policy_open),
                         // AndroidUriHandler throws IllegalArgumentException when no app can open a link.
                         onClick = {
                             try {
@@ -206,13 +206,13 @@ fun CircleHubScreen(
                 }
                 Panel(modifier = Modifier.padding(top = 12.dp)) {
                     LinkRow(
-                        text = stringResource(R.string.hub_sign_out),
-                        onClick = { onAction(CircleHubUiAction.SignOutClicked) },
+                        text = stringResource(R.string.your_circles_sign_out),
+                        onClick = { onAction(YourCirclesUiAction.SignOutClicked) },
                         isDanger = true
                     )
                     LinkRow(
-                        text = stringResource(R.string.hub_delete_account),
-                        onClick = { onAction(CircleHubUiAction.DeleteAccountClicked) },
+                        text = stringResource(R.string.your_circles_delete_account),
+                        onClick = { onAction(YourCirclesUiAction.DeleteAccountClicked) },
                         isDanger = true,
                         showDivider = true
                     )
@@ -224,8 +224,8 @@ fun CircleHubScreen(
     if (state.showSignOutConfirm) {
         SignOutConfirmDialog(
             isSigningOut = state.isSigningOut,
-            onConfirm = { onAction(CircleHubUiAction.ConfirmSignOut) },
-            onDismiss = { onAction(CircleHubUiAction.DismissSignOut) }
+            onConfirm = { onAction(YourCirclesUiAction.ConfirmSignOut) },
+            onDismiss = { onAction(YourCirclesUiAction.DismissSignOut) }
         )
     }
 }
@@ -234,9 +234,9 @@ fun CircleHubScreen(
 @Composable
 private fun CircleRow(circle: CircleListItem, showDivider: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val members = pluralStringResource(R.plurals.hub_circle_members, circle.memberCount, circle.memberCount)
-    val managed = if (circle.isManagedByMe) stringResource(R.string.hub_circle_managed, members) else members
-    val detail = if (circle.isLocked) stringResource(R.string.hub_circle_locked, managed) else managed
+    val members = pluralStringResource(R.plurals.your_circles_circle_members, circle.memberCount, circle.memberCount)
+    val managed = if (circle.isManagedByMe) stringResource(R.string.your_circles_circle_managed, members) else members
+    val detail = if (circle.isLocked) stringResource(R.string.your_circles_circle_locked, managed) else managed
     Column {
         if (showDivider) {
             Box(
@@ -269,9 +269,9 @@ private fun CircleRow(circle: CircleListItem, showDivider: Boolean, onClick: () 
 @Composable
 private fun SignOutConfirmDialog(isSigningOut: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     ConfirmDialog(
-        title = stringResource(R.string.hub_sign_out_dialog_title),
-        message = stringResource(R.string.hub_sign_out_dialog_body),
-        confirmText = stringResource(R.string.hub_sign_out),
+        title = stringResource(R.string.your_circles_sign_out_dialog_title),
+        message = stringResource(R.string.your_circles_sign_out_dialog_body),
+        confirmText = stringResource(R.string.your_circles_sign_out),
         onConfirm = onConfirm,
         onDismiss = onDismiss,
         isDanger = true,
