@@ -84,7 +84,7 @@ flowchart TD
     EmptyHub --> TapCreateFromEmpty[User taps '+ Create Fund Circle']
     TapCreateFromEmpty --> CreateCircleScreen[CUJ-02: Create Circle Flow]
 
-    %% Navigation back to Hub
+    %% Navigation back to Your circles
     CircleHome --> NavSettings[User navigates to Settings tab]
     NavSettings --> TapSwitch[User taps 'Switch Fund Circle']
     TapSwitch --> HubScreen
@@ -102,7 +102,7 @@ flowchart TD
 
     %% Limit Blocked
     CheckLimit -- No (>= 5) --> LimitDialog[Limit Reached Dialog\n'Maximum limit of 5 active circles.\nArchive an existing circle to create a new one.']
-    LimitDialog --> ReturnHub([Return to Hub])
+    LimitDialog --> ReturnHub([Return to Your circles])
 
     %% Creation Form
     CheckLimit -- Yes (< 5) --> CreateForm[Create Fund Circle Screen\nInputs: Name, Currency, Description]
@@ -328,7 +328,7 @@ flowchart TD
 
     %% ---------------- 8A: SWITCH CIRCLE ----------------
     ChooseAction -- "Switch Fund Circle" --> TapSwitch[User taps 'Switch Fund Circle']
-    TapSwitch --> RouteHub([Navigate back to My Fund Circles Hub])
+    TapSwitch --> RouteHub([Navigate back to Your circles])
 
     %% ---------------- 8B: VOLUNTARY EXIT ----------------
     ChooseAction -- "Leave Circle (Stakeholder)" --> TapLeave[Stakeholder taps 'Leave Circle']
@@ -336,7 +336,7 @@ flowchart TD
     WarnDialog --> ConfirmLeave{User confirms?}
     ConfirmLeave -- Cancel --> Start
     ConfirmLeave -- Confirm --> WriteLeave[("Update /members/{memberId}:\nSet status = LEFT")]
-    WriteLeave --> MovePast[Circle moves to 'Past / Archived Circles' on Hub\nAccess becomes permanent Read-Only]
+    WriteLeave --> MovePast[Circle moves to 'Past / Archived Circles' on Your circles\nAccess becomes permanent Read-Only]
     MovePast --> RouteHub
 
     %% ---------------- 8C: ADMIN TRANSFER ----------------

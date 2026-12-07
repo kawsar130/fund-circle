@@ -174,7 +174,7 @@ Sign in
 - **Back** always goes one level up. From Home it goes to Your circles; from Your circles it leaves the app. This is today's behaviour.
 - Opening the app with a remembered circle still lands on its Home, with Your circles underneath.
 - Home's top bar has a back button on the left (to Your circles) and a "more" button on the right (to Circle settings). The old "Switch Fund Circle" row is gone; the back button does that job.
-- `CircleNavigation.openCircleTab` and the saved-tab handling in `openCircle` are removed with the tab bar. `openRememberedCircle` and `returnToHub` stay.
+- `CircleNavigation.openCircleTab` and the saved-tab handling in `openCircle` are removed with the tab bar. `openRememberedCircle` and `returnToYourCircles` stay.
 - Predictive back stays on.
 
 ## 6. Screens
