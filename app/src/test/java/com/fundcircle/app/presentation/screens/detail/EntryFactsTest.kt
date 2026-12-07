@@ -12,13 +12,15 @@ import com.fundcircle.app.domain.model.VoidMetadata
 import com.fundcircle.app.presentation.common.MoneyDirection
 import com.fundcircle.app.presentation.common.RelativeDate
 import com.fundcircle.app.presentation.common.asUiText
+import com.fundcircle.app.testutil.aDeposit
+import com.fundcircle.app.testutil.anExpense
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.mockk
-import org.junit.Test
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
+import org.junit.Test
 
 class EntryFactsTest {
 
@@ -36,13 +38,13 @@ class EntryFactsTest {
 
     private val members = listOf(member("Kawsar Ahmed", "admin@x.com"), member("Nasrin Akter", "na@x.com"))
 
-    private val deposit = Deposit(
+    private val deposit = aDeposit(
         id = "d1", fundId = "f1", memberDocId = "m1", memberEmail = "na@x.com", memberName = "Nasrin Akter",
         amount = 10_000L, depositDate = at(11, 24), paymentMethod = PaymentMethod.BANK_TRANSFER, note = "First part",
         createdAt = at(11, 30, hour = 15, minute = 45)
     )
 
-    private val expense = Expense(
+    private val expense = anExpense(
         id = "e1", fundId = "f1", amount = 8_500L, expenseDate = at(11, 28), category = ExpenseCategory.LEGAL_AND_DOCUMENTATION,
         description = "Land survey fee", paymentMethod = PaymentMethod.CASH, paidBy = "Rahim",
         createdBy = "admin-uid", creatorEmail = "ADMIN@x.com", createdAt = at(11, 28, hour = 9, minute = 5)

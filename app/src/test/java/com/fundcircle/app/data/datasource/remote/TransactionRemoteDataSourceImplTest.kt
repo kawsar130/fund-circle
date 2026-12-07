@@ -1,14 +1,12 @@
 package com.fundcircle.app.data.datasource.remote
 
-import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.core.common.WriteRejections
-import com.fundcircle.app.domain.model.WriteKind
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
-import com.fundcircle.app.core.network.NetworkMonitor
 import com.fundcircle.app.data.dto.DepositDto
 import com.fundcircle.app.data.dto.ExpenseDto
+import com.fundcircle.app.domain.model.FundCircleError
+import com.fundcircle.app.domain.model.WriteKind
 import com.fundcircle.app.domain.model.WriteStatus
+import com.fundcircle.app.testutil.FakeNetworkMonitor
 import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.android.gms.tasks.Tasks
 import com.google.common.truth.Truth.assertThat
@@ -25,8 +23,9 @@ import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.unmockkStatic
 import io.mockk.verify
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -42,9 +41,8 @@ class TransactionRemoteDataSourceImplTest {
     private val membersCollection: CollectionReference = mockk(relaxed = true)
     private val txDoc: DocumentReference = mockk(relaxed = true)
     private val memberDoc: DocumentReference = mockk(relaxed = true)
-    private val networkMonitor: NetworkMonitor = mockk()
+    private val networkMonitor = FakeNetworkMonitor()
     private val rejections = WriteRejections()
-    private val isOnline = MutableStateFlow(true)
 
     private lateinit var dataSource: TransactionRemoteDataSourceImpl
 
@@ -65,7 +63,6 @@ class TransactionRemoteDataSourceImplTest {
         every { expensesCollection.document(any()) } returns txDoc
         every { membersCollection.document(memberId) } returns memberDoc
         every { batch.commit() } returns Tasks.forResult(null)
-        every { networkMonitor.isOnline } returns isOnline
 
         dataSource = TransactionRemoteDataSourceImpl(firestore, networkMonitor, rejections)
     }
@@ -156,7 +153,7 @@ class TransactionRemoteDataSourceImplTest {
 
     @Test
     fun recordDeposit_whenOffline_returnsPendingSyncWithoutWaitingForTheServer() = runTest {
-        isOnline.value = false
+        networkMonitor.online.value = false
         // A commit made offline only completes once the device reconnects
         every { batch.commit() } returns TaskCompletionSource<Void>().task
 
@@ -243,7 +240,7 @@ class TransactionRemoteDataSourceImplTest {
 
     @Test
     fun voidTransaction_whenOffline_readsFromCacheAndQueuesTheReversal() = runTest {
-        isOnline.value = false
+        networkMonitor.online.value = false
         stubLedgerDoc(Source.CACHE)
         every { batch.commit() } returns TaskCompletionSource<Void>().task
 
@@ -298,7 +295,7 @@ class TransactionRemoteDataSourceImplTest {
 
     @Test
     fun recordDeposit_queuedOffline_thatTheServerLaterRefuses_isReportedAsADeposit() = runTest {
-        isOnline.value = false
+        networkMonitor.online.value = false
         val commit = TaskCompletionSource<Void>()
         every { batch.commit() } returns commit.task
 

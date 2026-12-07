@@ -1,13 +1,11 @@
 package com.fundcircle.app.data.datasource.remote
 
-import com.google.android.gms.tasks.TaskCompletionSource
 import com.fundcircle.app.core.common.WriteRejections
-import com.fundcircle.app.domain.model.WriteKind
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
-import com.fundcircle.app.core.network.NetworkMonitor
-import com.fundcircle.app.data.dto.FundCircleDto
 import com.fundcircle.app.data.dto.CircleMemberDto
+import com.fundcircle.app.data.dto.FundCircleDto
+import com.fundcircle.app.domain.model.WriteKind
+import com.fundcircle.app.testutil.FakeNetworkMonitor
+import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.android.gms.tasks.Tasks
 import com.google.common.truth.Truth.assertThat
 import com.google.firebase.firestore.CollectionReference
@@ -22,8 +20,9 @@ import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.unmockkStatic
 import io.mockk.verify
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -34,7 +33,7 @@ class FundRemoteDataSourceImplTest {
     private val batch: WriteBatch = mockk(relaxed = true)
     private val countsCollection: CollectionReference = mockk(relaxed = true)
     private val countDoc: DocumentReference = mockk(relaxed = true)
-    private val networkMonitor: NetworkMonitor = mockk()
+    private val networkMonitor = FakeNetworkMonitor()
     private val rejections = WriteRejections()
     private val incremented = mutableListOf<Long>()
 
@@ -51,7 +50,6 @@ class FundRemoteDataSourceImplTest {
         every { firestore.collection("circle_counts") } returns countsCollection
         every { countsCollection.document("creator@example.com") } returns countDoc
         every { batch.commit() } returns Tasks.forResult(null)
-        every { networkMonitor.isOnline } returns MutableStateFlow(true)
 
         dataSource = FundRemoteDataSourceImpl(firestore, networkMonitor, rejections)
     }

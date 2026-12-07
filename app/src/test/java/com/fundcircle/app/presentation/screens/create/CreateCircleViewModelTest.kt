@@ -3,19 +3,17 @@ package com.fundcircle.app.presentation.screens.create
 import app.cash.turbine.test
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
-import com.fundcircle.app.core.network.NetworkMonitor
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.usecase.CreateCircleUseCase
 import com.fundcircle.app.domain.usecase.SetActiveCircleUseCase
+import com.fundcircle.app.testutil.FakeNetworkMonitor
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -29,8 +27,7 @@ class CreateCircleViewModelTest {
 
     private val createCircleUseCase: CreateCircleUseCase = mockk(relaxed = true)
     private val setActiveCircleUseCase: SetActiveCircleUseCase = mockk(relaxed = true)
-    private val networkMonitor: NetworkMonitor = mockk(relaxed = true)
-    private val isOnlineFlow = MutableStateFlow(true)
+    private val networkMonitor = FakeNetworkMonitor()
     private val testDispatcher = StandardTestDispatcher()
 
     private lateinit var viewModel: CreateCircleViewModel
@@ -38,7 +35,6 @@ class CreateCircleViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        every { networkMonitor.isOnline } returns isOnlineFlow
         viewModel = CreateCircleViewModel(
             createCircleUseCase = createCircleUseCase,
             setActiveCircleUseCase = setActiveCircleUseCase,
@@ -53,7 +49,7 @@ class CreateCircleViewModelTest {
 
     @Test
     fun networkOffline_updatesIsOfflineState() = runTest {
-        isOnlineFlow.value = false
+        networkMonitor.online.value = false
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.isOffline).isTrue()

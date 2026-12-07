@@ -1,13 +1,13 @@
 package com.fundcircle.app.domain.usecase
 
 import com.fundcircle.app.domain.model.Currency
-import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.repository.FundRepository
+import com.fundcircle.app.testutil.aCircle
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
 
-internal fun testCircle(fundId: String, isLocked: Boolean = false) = FundCircle(
+internal fun testCircle(fundId: String, isLocked: Boolean = false) = aCircle(
     id = fundId,
     name = "Test Circle",
     description = null,

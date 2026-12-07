@@ -2,28 +2,26 @@ package com.fundcircle.app.presentation.screens.settings
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.testing.invoke
-import com.fundcircle.app.presentation.navigation.ScreenRoute
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import app.cash.turbine.test
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
-import com.fundcircle.app.core.network.NetworkMonitor
 import com.fundcircle.app.core.theme.AppearanceMode
 import com.fundcircle.app.core.theme.ThemePreferenceManager
-import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Currency
-import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
-import com.fundcircle.app.domain.model.UserSession
 import com.fundcircle.app.domain.repository.AuthRepository
 import com.fundcircle.app.domain.repository.FundRepository
-import com.fundcircle.app.domain.usecase.ToggleCircleLockUseCase
 import com.fundcircle.app.domain.usecase.LeaveCircleUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleMembersUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
+import com.fundcircle.app.domain.usecase.ToggleCircleLockUseCase
 import com.fundcircle.app.domain.usecase.TransferAdminOwnershipUseCase
+import com.fundcircle.app.presentation.navigation.ScreenRoute
+import com.fundcircle.app.testutil.FakeNetworkMonitor
+import com.fundcircle.app.testutil.aCircle
+import com.fundcircle.app.testutil.aMember
+import com.fundcircle.app.testutil.aSession
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -42,6 +40,8 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -54,14 +54,13 @@ class SettingsViewModelTest {
     private val transferAdminOwnershipUseCase: TransferAdminOwnershipUseCase = mockk(relaxed = true)
     private val authRepository: AuthRepository = mockk(relaxed = true)
     private val themePreferenceManager: ThemePreferenceManager = mockk(relaxed = true)
-    private val networkMonitor: NetworkMonitor = mockk(relaxed = true)
-    private val isOnlineFlow = MutableStateFlow(true)
+    private val networkMonitor = FakeNetworkMonitor()
     private val appearanceFlow = MutableStateFlow(AppearanceMode.SYSTEM)
 
     private val testDispatcher = StandardTestDispatcher()
     private val testFundId = "circle-123"
 
-    private val sampleAdminSession = UserSession(
+    private val sampleAdminSession = aSession(
         uid = "user-admin-1",
         email = "admin@example.com",
         displayName = "Admin User",
@@ -70,7 +69,7 @@ class SettingsViewModelTest {
         activeCircleId = testFundId
     )
 
-    private val sampleMemberSession = UserSession(
+    private val sampleMemberSession = aSession(
         uid = "user-member-2",
         email = "member@example.com",
         displayName = "Member User",
@@ -79,7 +78,7 @@ class SettingsViewModelTest {
         activeCircleId = testFundId
     )
 
-    private val sampleCircle = FundCircle(
+    private val sampleCircle = aCircle(
         id = testFundId,
         name = "Green Valley Syndicate",
         currency = Currency.BDT,
@@ -95,7 +94,7 @@ class SettingsViewModelTest {
         createdAt = 1700000000000L
     )
 
-    private val adminMember = CircleMember(
+    private val adminMember = aMember(
         memberDocId = "user-admin-1",
         memberCode = "FC-001",
         name = "Kawsar Admin",
@@ -107,7 +106,7 @@ class SettingsViewModelTest {
         lastActiveAt = 1700000000000L
     )
 
-    private val regularMember = CircleMember(
+    private val regularMember = aMember(
         memberDocId = "user-member-2",
         memberCode = "FC-002",
         name = "Tariqul Member",
@@ -127,7 +126,6 @@ class SettingsViewModelTest {
         every { observeCircleMembersUseCase(testFundId) } returns flowOf(listOf(adminMember, regularMember))
         every { authRepository.userSession } returns flowOf(sampleAdminSession)
         every { themePreferenceManager.appearance } returns appearanceFlow
-        every { networkMonitor.isOnline } returns isOnlineFlow
     }
 
     @After
@@ -455,11 +453,11 @@ class SettingsViewModelTest {
         advanceUntilIdle()
         assertThat(viewModel.uiState.value.isOffline).isFalse()
 
-        isOnlineFlow.value = false
+        networkMonitor.online.value = false
         advanceUntilIdle()
         assertThat(viewModel.uiState.value.isOffline).isTrue()
 
-        isOnlineFlow.value = true
+        networkMonitor.online.value = true
         advanceUntilIdle()
         assertThat(viewModel.uiState.value.isOffline).isFalse()
     }

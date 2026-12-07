@@ -1,8 +1,8 @@
 package com.fundcircle.app.domain.usecase
 
-import com.fundcircle.app.domain.model.Deposit
 import com.fundcircle.app.domain.model.PaymentMethod
 import com.fundcircle.app.domain.repository.TransactionRepository
+import com.fundcircle.app.testutil.aDeposit
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.mockk
@@ -65,7 +65,7 @@ class GetMemberDepositsUseCaseTest {
         assertThat(result.map { it.id }).containsExactly("dep-2", "dep-1").inOrder()
     }
 
-    private fun createDeposit(id: String, memberId: String, email: String, date: Long) = Deposit(
+    private fun createDeposit(id: String, memberId: String, email: String, date: Long) = aDeposit(
         id = id,
         fundId = fundId,
         memberDocId = memberId,

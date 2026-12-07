@@ -1,14 +1,14 @@
 package com.fundcircle.app.domain.usecase
 
-import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Currency
-import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.FundCircleError
-import com.fundcircle.app.domain.model.MemberKyc
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.repository.FundRepository
 import com.fundcircle.app.domain.repository.MemberRepository
+import com.fundcircle.app.testutil.aCircle
+import com.fundcircle.app.testutil.aKyc
+import com.fundcircle.app.testutil.aMember
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -33,7 +33,7 @@ class MemberUseCasesTest {
     private lateinit var getMemberKycUseCase: GetMemberKycUseCase
     private lateinit var toggleMemberStatusUseCase: ToggleMemberStatusUseCase
 
-    private val sampleMember = CircleMember(
+    private val sampleMember = aMember(
         memberDocId = userId,
         memberCode = "FC-001",
         email = "alice@example.com",
@@ -46,7 +46,7 @@ class MemberUseCasesTest {
         lastActiveAt = 2000L
     )
 
-    private val sampleKyc = MemberKyc(
+    private val sampleKyc = aKyc(
         memberDocId = userId,
         nidNumber = "19882692015000123",
         maskedNid = "•••• •••• 0123",
@@ -98,7 +98,7 @@ class MemberUseCasesTest {
 
     private fun circleListing(vararg emails: String) {
         every { fundRepository.observeCircle(fundId) } returns flowOf(
-            FundCircle(
+            aCircle(
                 id = fundId, name = "Circle", description = null, currency = Currency.BDT, adminId = "admin",
                 adminEmail = "admin@example.com", memberEmails = listOf("admin@example.com") + emails,
                 memberCount = emails.size + 1, totalDeposits = 0L, totalExpenses = 0L, recordedBalance = 0L,

@@ -14,12 +14,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.fundcircle.app.R
-import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Currency
-import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.presentation.theme.FundCircleTheme
+import com.fundcircle.app.testutil.aCircle
+import com.fundcircle.app.testutil.aMember
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -38,12 +38,12 @@ class CircleSettingsScreenTest {
 
     private val actions = mutableListOf<SettingsUiAction>()
 
-    private val circle = FundCircle(
+    private val circle = aCircle(
         id = "f1", name = "Land fund", description = null, currency = Currency.BDT, adminId = "u1", adminEmail = "a@x.com",
         memberEmails = emptyList(), memberCount = 2, totalDeposits = 0L, totalExpenses = 0L, recordedBalance = 0L,
         isLocked = false, createdAt = 1L
     )
-    private val nasrin = CircleMember(
+    private val nasrin = aMember(
         memberDocId = "u2", memberCode = "FC-002", email = "na@x.com", name = "Nasrin Akter", role = MemberRole.MEMBER,
         status = MemberStatus.ACTIVE, totalContributed = 0L, joinedAt = 1L, lastActiveAt = 1L
     )

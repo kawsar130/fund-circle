@@ -1,8 +1,8 @@
 package com.fundcircle.app.domain.usecase
 
 import com.fundcircle.app.domain.model.FundCircleError
-import com.fundcircle.app.domain.model.MemberKyc
 import com.fundcircle.app.domain.repository.MemberRepository
+import com.fundcircle.app.testutil.aKyc
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -101,7 +101,7 @@ class UpdateMemberKycUseCaseTest {
         nomineeName: String = "Nasrin Akter",
         nomineePhone: String = "01812345678",
         nomineeRelation: String = "Spouse"
-    ) = MemberKyc(
+    ) = aKyc(
         memberDocId = "usr-1",
         nidNumber = nid,
         maskedNid = "•••• •••• 0123",

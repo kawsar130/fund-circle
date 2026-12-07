@@ -11,12 +11,9 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -24,13 +21,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
-import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.ExpenseCategory
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.model.PaymentMethod
 import com.fundcircle.app.presentation.common.asUiText
 import com.fundcircle.app.presentation.theme.FundCircleTheme
+import com.fundcircle.app.testutil.aMember
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -47,7 +44,7 @@ class NewEntrySheetTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private fun member(id: String, name: String) = CircleMember(
+    private fun member(id: String, name: String) = aMember(
         memberDocId = id, memberCode = "FC-00$id", email = "$id@x.com", name = name, role = MemberRole.MEMBER,
         status = MemberStatus.ACTIVE, totalContributed = 0L, joinedAt = 1L, lastActiveAt = 1L
     )

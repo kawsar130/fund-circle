@@ -1,22 +1,23 @@
 package com.fundcircle.app.domain.usecase
 
-import com.fundcircle.app.core.network.NetworkMonitor
 import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
-import com.fundcircle.app.domain.model.UserSession
 import com.fundcircle.app.domain.repository.AccountRepository
 import com.fundcircle.app.domain.repository.AuthRepository
 import com.fundcircle.app.domain.repository.MemberRecordRef
+import com.fundcircle.app.testutil.FakeNetworkMonitor
+import com.fundcircle.app.testutil.aCircle
+import com.fundcircle.app.testutil.aMember
+import com.fundcircle.app.testutil.aSession
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -64,14 +65,14 @@ class DeleteAccountUseCaseTest {
     }
 
     private fun circle(id: String, admin: String = uid, adminEmail: String = me, emails: List<String>, shared: Boolean = true) =
-        FundCircle(
+        aCircle(
             id = id, name = id, description = null, currency = Currency.BDT, adminId = admin, adminEmail = adminEmail,
             memberEmails = emails, memberCount = emails.size, totalDeposits = 0L, totalExpenses = 0L, recordedBalance = 0L,
             isLocked = false, createdAt = 1L, hadOtherMembers = shared
         )
 
     private fun member(userId: String, email: String, status: MemberStatus = MemberStatus.ACTIVE, role: MemberRole = MemberRole.MEMBER) =
-        CircleMember(userId, "FC-$userId", email, userId, role = role, status = status, totalContributed = 0L, joinedAt = 1L, lastActiveAt = 1L)
+        aMember(userId, "FC-$userId", email, userId, role = role, status = status, totalContributed = 0L, joinedAt = 1L, lastActiveAt = 1L)
 
     private val nasrin = member("nasrin", "nasrin@x.com")
     private val rahim = member("rahim", "rahim@x.com")
@@ -150,7 +151,7 @@ class DeleteAccountUseCaseTest {
 
     private fun useCase(world: World, account: AccountRepository = FakeAccount(world), online: Boolean = true): DeleteAccountUseCase {
         val auth: AuthRepository = mockk()
-        every { auth.userSession } returns flowOf(UserSession(uid, me, "Me", null, "id"))
+        every { auth.userSession } returns flowOf(aSession(uid, me, "Me", null, "id"))
         coEvery { auth.signOut() } answers {
             if (world.signOutFails) {
                 Result.failure(IllegalStateException("credential state"))
@@ -159,7 +160,7 @@ class DeleteAccountUseCaseTest {
                 Result.success(Unit)
             }
         }
-        val network: NetworkMonitor = mockk { every { isOnline } returns MutableStateFlow(online) }
+        val network = FakeNetworkMonitor(online)
         return DeleteAccountUseCase(account, LoadDeletionPlanUseCase(account, auth), auth, network)
     }
 

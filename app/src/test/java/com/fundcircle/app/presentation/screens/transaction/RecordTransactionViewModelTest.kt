@@ -1,24 +1,25 @@
 package com.fundcircle.app.presentation.screens.transaction
 
-import com.fundcircle.app.domain.model.WriteStatus
 import app.cash.turbine.test
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
-import com.fundcircle.app.domain.model.CircleMember
-import com.fundcircle.app.domain.model.Deposit
-import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.Currency
+import com.fundcircle.app.domain.model.Deposit
 import com.fundcircle.app.domain.model.ExpenseCategory
-import com.fundcircle.app.domain.model.FundCircle
+import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.model.PaymentMethod
 import com.fundcircle.app.domain.model.UserSession
+import com.fundcircle.app.domain.model.WriteStatus
 import com.fundcircle.app.domain.repository.AuthRepository
 import com.fundcircle.app.domain.usecase.ObserveCircleMembersUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
 import com.fundcircle.app.domain.usecase.RecordDepositUseCase
 import com.fundcircle.app.domain.usecase.RecordExpenseUseCase
+import com.fundcircle.app.testutil.aCircle
+import com.fundcircle.app.testutil.aMember
+import com.fundcircle.app.testutil.aSession
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -50,7 +51,7 @@ class RecordTransactionViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
     private val testFundId = "fund-202"
 
-    private val sampleMember = CircleMember(
+    private val sampleMember = aMember(
         memberDocId = "user-1",
         memberCode = "FC-001",
         email = "member@fundcircle.app",
@@ -62,7 +63,7 @@ class RecordTransactionViewModelTest {
         lastActiveAt = 2_000L
     )
 
-    private val sampleCircle = FundCircle(
+    private val sampleCircle = aCircle(
         id = testFundId,
         name = "Test Syndicate",
         description = null,
@@ -78,7 +79,7 @@ class RecordTransactionViewModelTest {
         createdAt = 1_000L
     )
 
-    private val sampleUser = UserSession(
+    private val sampleUser = aSession(
         uid = "admin-1",
         email = "admin@fundcircle.app",
         displayName = "Admin User",

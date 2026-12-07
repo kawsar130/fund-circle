@@ -1,22 +1,22 @@
 package com.fundcircle.app.domain.usecase
 
 import com.fundcircle.app.domain.model.Currency
-import com.fundcircle.app.domain.model.Deposit
-import com.fundcircle.app.domain.model.Expense
 import com.fundcircle.app.domain.model.ExpenseCategory
-import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.PaymentMethod
 import com.fundcircle.app.domain.model.ReportPeriod
+import com.fundcircle.app.testutil.aCircle
+import com.fundcircle.app.testutil.aDeposit
+import com.fundcircle.app.testutil.anExpense
 import com.google.common.truth.Truth.assertThat
+import java.util.Calendar
 import org.junit.Before
 import org.junit.Test
-import java.util.Calendar
 
 class GenerateMonthlyReportUseCaseTest {
 
     private lateinit var useCase: GenerateMonthlyReportUseCase
 
-    private val circle = FundCircle(
+    private val circle = aCircle(
         id = "circle-1",
         name = "Green Valley Property Pool",
         currency = Currency.BDT,
@@ -54,7 +54,7 @@ class GenerateMonthlyReportUseCaseTest {
         val novTimestamp2 = cal.timeInMillis
 
         val deposits = listOf(
-            Deposit(
+            aDeposit(
                 id = "dep-oct",
                 fundId = "circle-1",
                 memberDocId = "FC-001",
@@ -65,7 +65,7 @@ class GenerateMonthlyReportUseCaseTest {
                 paymentMethod = PaymentMethod.BANK_TRANSFER,
                 note = null
             ),
-            Deposit(
+            aDeposit(
                 id = "dep-nov-1",
                 fundId = "circle-1",
                 memberDocId = "FC-001",
@@ -76,7 +76,7 @@ class GenerateMonthlyReportUseCaseTest {
                 paymentMethod = PaymentMethod.BANK_TRANSFER,
                 note = null
             ),
-            Deposit(
+            aDeposit(
                 id = "dep-nov-void",
                 fundId = "circle-1",
                 memberDocId = "FC-001",
@@ -91,7 +91,7 @@ class GenerateMonthlyReportUseCaseTest {
         )
 
         val expenses = listOf(
-            Expense(
+            anExpense(
                 id = "exp-oct",
                 fundId = "circle-1",
                 amount = 50000L,
@@ -103,7 +103,7 @@ class GenerateMonthlyReportUseCaseTest {
                 createdBy = "user-1",
                 creatorEmail = "admin@example.com"
             ),
-            Expense(
+            anExpense(
                 id = "exp-nov-1",
                 fundId = "circle-1",
                 amount = 20000L,
@@ -145,7 +145,7 @@ class GenerateMonthlyReportUseCaseTest {
         val janTimestamp = cal.timeInMillis
 
         val deposits = listOf(
-            Deposit(
+            aDeposit(
                 id = "dep-jan",
                 fundId = "circle-1",
                 memberDocId = "FC-001",
@@ -177,7 +177,7 @@ class GenerateMonthlyReportUseCaseTest {
     @Test
     fun `invoke with AllTime period computes cumulative active ledger balance`() {
         val deposits = listOf(
-            Deposit(
+            aDeposit(
                 id = "dep-1",
                 fundId = "circle-1",
                 memberDocId = "FC-001",
@@ -188,7 +188,7 @@ class GenerateMonthlyReportUseCaseTest {
                 paymentMethod = PaymentMethod.BANK_TRANSFER,
                 note = null
             ),
-            Deposit(
+            aDeposit(
                 id = "dep-2",
                 fundId = "circle-1",
                 memberDocId = "FC-001",
@@ -203,7 +203,7 @@ class GenerateMonthlyReportUseCaseTest {
         )
 
         val expenses = listOf(
-            Expense(
+            anExpense(
                 id = "exp-1",
                 fundId = "circle-1",
                 amount = 100000L,

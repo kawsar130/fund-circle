@@ -15,20 +15,21 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performScrollToNode
+import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.ExpenseCategory
 import com.fundcircle.app.domain.model.PaymentMethod
-import com.fundcircle.app.domain.model.TransactionItem
 import com.fundcircle.app.presentation.theme.FundCircleTheme
+import com.fundcircle.app.testutil.aTransactionItem
 import com.google.common.truth.Truth.assertThat
+import java.util.Calendar
+import java.util.TimeZone
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.util.Calendar
-import java.util.TimeZone
 
 /** Activity as it renders for a given state (spec 6.4). */
 @RunWith(RobolectricTestRunner::class)
@@ -45,13 +46,13 @@ class ActivityScreenTest {
 
     private val now = at(11, 30)
 
-    private val mine = TransactionItem(
+    private val mine = aTransactionItem(
         id = "d1", fundId = "f1", isExpense = false, title = "Kawsar Ahmed", amount = 20_000L, timestamp = at(11, 29),
         paymentMethod = PaymentMethod.CASH, isVoid = false, memberEmail = "ka@x.com"
     )
     private val nasrin = mine.copy(id = "d2", title = "Nasrin Akter", amount = 10_000L, timestamp = at(11, 24), memberEmail = "na@x.com",
         paymentMethod = PaymentMethod.BANK_TRANSFER)
-    private val survey = TransactionItem(
+    private val survey = aTransactionItem(
         id = "e1", fundId = "f1", isExpense = true, title = "Land survey fee", amount = 8_500L, timestamp = at(11, 28),
         paymentMethod = PaymentMethod.CASH, isVoid = false, category = ExpenseCategory.OTHERS, paidBy = "Rahim"
     )

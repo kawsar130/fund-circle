@@ -1,19 +1,20 @@
 package com.fundcircle.app.domain.usecase
 
-import com.fundcircle.app.domain.model.WriteStatus
 import com.fundcircle.app.domain.model.Deposit
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.PaymentMethod
+import com.fundcircle.app.domain.model.WriteStatus
 import com.fundcircle.app.domain.repository.TransactionRepository
+import com.fundcircle.app.testutil.aDeposit
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.slot
+import java.util.UUID
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
-import java.util.UUID
 
 class RecordDepositUseCaseTest {
 
@@ -30,7 +31,7 @@ class RecordDepositUseCaseTest {
 
     @Test
     fun invoke_rejectsZeroOrNegativeAmount() = runTest {
-        val zeroDeposit = Deposit(
+        val zeroDeposit = aDeposit(
             id = "",
             fundId = fundId,
             memberDocId = "mem-1",
@@ -56,7 +57,7 @@ class RecordDepositUseCaseTest {
 
     @Test
     fun invoke_rejectsFutureDate() = runTest {
-        val futureDeposit = Deposit(
+        val futureDeposit = aDeposit(
             id = "",
             fundId = fundId,
             memberDocId = "mem-1",
@@ -77,7 +78,7 @@ class RecordDepositUseCaseTest {
 
     @Test
     fun invoke_rejectsEmptyMemberSelection() = runTest {
-        val emptyMemberDeposit = Deposit(
+        val emptyMemberDeposit = aDeposit(
             id = "",
             fundId = fundId,
             memberDocId = "   ",
@@ -99,7 +100,7 @@ class RecordDepositUseCaseTest {
     @Test
     fun invoke_rejectsDeposit_whenCircleIsLocked() = runTest {
         useCase = RecordDepositUseCase(transactionRepository, fundRepositoryWith(fundId, isLocked = true))
-        val deposit = Deposit(
+        val deposit = aDeposit(
             id = "",
             fundId = fundId,
             memberDocId = "mem-1",
@@ -122,7 +123,7 @@ class RecordDepositUseCaseTest {
         val depositSlot = slot<Deposit>()
         coEvery { transactionRepository.recordDeposit(fundId, capture(depositSlot)) } returns Result.success(WriteStatus.SYNCED)
 
-        val depositWithoutId = Deposit(
+        val depositWithoutId = aDeposit(
             id = "",
             fundId = fundId,
             memberDocId = "mem-1",
@@ -150,7 +151,7 @@ class RecordDepositUseCaseTest {
         val depositSlot = slot<Deposit>()
         coEvery { transactionRepository.recordDeposit(fundId, capture(depositSlot)) } returns Result.success(WriteStatus.SYNCED)
 
-        val depositWithId = Deposit(
+        val depositWithId = aDeposit(
             id = existingId,
             fundId = fundId,
             memberDocId = "mem-1",

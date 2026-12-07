@@ -1,9 +1,9 @@
 package com.fundcircle.app.domain.usecase
 
-import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.repository.MemberRepository
+import com.fundcircle.app.testutil.aMember
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.mockk
@@ -18,7 +18,7 @@ class ObserveCurrentMemberUseCaseTest {
     private val useCase = ObserveCurrentMemberUseCase(memberRepository)
     private val fundId = "fund-1"
 
-    private fun member(docId: String, email: String) = CircleMember(
+    private fun member(docId: String, email: String) = aMember(
         memberDocId = docId,
         memberCode = "FC-00${docId.length}",
         email = email,

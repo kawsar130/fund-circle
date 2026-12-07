@@ -3,12 +3,13 @@ package com.fundcircle.app.presentation.screens.auth
 import app.cash.turbine.test
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
-import com.fundcircle.app.core.network.NetworkMonitor
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.UserSession
 import com.fundcircle.app.domain.usecase.GetActiveCircleUseCase
 import com.fundcircle.app.domain.usecase.ObserveAuthStateUseCase
 import com.fundcircle.app.domain.usecase.SignInWithGoogleUseCase
+import com.fundcircle.app.testutil.FakeNetworkMonitor
+import com.fundcircle.app.testutil.aSession
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.every
@@ -30,15 +31,14 @@ class AuthViewModelTest {
     private val signInWithGoogleUseCase: SignInWithGoogleUseCase = mockk(relaxed = true)
     private val observeAuthStateUseCase: ObserveAuthStateUseCase = mockk(relaxed = true)
     private val getActiveCircleUseCase: GetActiveCircleUseCase = mockk(relaxed = true)
-    private val networkMonitor: NetworkMonitor = mockk(relaxed = true)
+    private val networkMonitor = FakeNetworkMonitor()
 
-    private val isOnlineFlow = MutableStateFlow(true)
     private val authStateFlow = MutableStateFlow<UserSession?>(null)
     private val testDispatcher = StandardTestDispatcher()
 
     private lateinit var viewModel: AuthViewModel
 
-    private val sampleSession = UserSession(
+    private val sampleSession = aSession(
         uid = "user-123",
         email = "user@fundcircle.app",
         displayName = "Sample User",
@@ -50,7 +50,6 @@ class AuthViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        every { networkMonitor.isOnline } returns isOnlineFlow
         every { observeAuthStateUseCase() } returns authStateFlow
         coEvery { getActiveCircleUseCase() } returns null
 
@@ -80,7 +79,7 @@ class AuthViewModelTest {
 
     @Test
     fun networkOffline_updatesUiStateIsOffline() = runTest {
-        isOnlineFlow.value = false
+        networkMonitor.online.value = false
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.isOffline).isTrue()
@@ -88,7 +87,7 @@ class AuthViewModelTest {
 
     @Test
     fun signInClicked_whenOffline_showsNetworkErrorAndDoesNotLaunchSignIn() = runTest {
-        isOnlineFlow.value = false
+        networkMonitor.online.value = false
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.uiEffect.test {

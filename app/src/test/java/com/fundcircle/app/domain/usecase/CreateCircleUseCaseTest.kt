@@ -1,9 +1,9 @@
 package com.fundcircle.app.domain.usecase
 
 import com.fundcircle.app.domain.model.Currency
-import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.repository.FundRepository
+import com.fundcircle.app.testutil.aCircle
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -63,7 +63,7 @@ class CreateCircleUseCaseTest {
     @Test
     fun createCircle_when5CirclesExist_returnsCircleLimitReached() = runTest {
         val existingCircles = List(5) { i ->
-            FundCircle(
+            aCircle(
                 id = "id-$i",
                 name = "Circle $i",
                 description = null,

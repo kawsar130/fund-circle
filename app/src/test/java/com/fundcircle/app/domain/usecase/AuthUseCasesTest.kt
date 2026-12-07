@@ -1,7 +1,7 @@
 package com.fundcircle.app.domain.usecase
 
-import com.fundcircle.app.domain.model.UserSession
 import com.fundcircle.app.domain.repository.AuthRepository
+import com.fundcircle.app.testutil.aSession
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -22,7 +22,7 @@ class AuthUseCasesTest {
     private lateinit var getActiveCircleUseCase: GetActiveCircleUseCase
     private lateinit var setActiveCircleUseCase: SetActiveCircleUseCase
 
-    private val sampleSession = UserSession(
+    private val sampleSession = aSession(
         uid = "test-uid-123",
         email = "test@fundcircle.app",
         displayName = "Test User",

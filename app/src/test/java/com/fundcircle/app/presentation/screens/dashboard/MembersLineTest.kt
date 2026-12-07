@@ -1,14 +1,14 @@
 package com.fundcircle.app.presentation.screens.dashboard
 
-import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
+import com.fundcircle.app.testutil.aMember
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 class MembersLineTest {
 
-    private fun member(name: String, email: String, joinedAt: Long, status: MemberStatus = MemberStatus.ACTIVE) = CircleMember(
+    private fun member(name: String, email: String, joinedAt: Long, status: MemberStatus = MemberStatus.ACTIVE) = aMember(
         memberDocId = email, memberCode = "FC", email = email, name = name, role = MemberRole.MEMBER, status = status,
         totalContributed = 0L, joinedAt = joinedAt, lastActiveAt = 0L
     )

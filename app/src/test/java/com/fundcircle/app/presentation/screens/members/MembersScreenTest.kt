@@ -15,10 +15,11 @@ import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Currency
-import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.presentation.theme.FundCircleTheme
+import com.fundcircle.app.testutil.aCircle
+import com.fundcircle.app.testutil.aMember
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -38,12 +39,12 @@ class MembersScreenTest {
     private val actions = mutableListOf<MembersRosterUiAction>()
 
     private fun member(n: Int, name: String, status: MemberStatus = MemberStatus.ACTIVE, role: MemberRole = MemberRole.MEMBER, total: Long = 0L, deposits: Long = 0L) =
-        CircleMember(
+        aMember(
             memberDocId = "u$n", memberCode = "FC-00$n", email = "m$n@x.com", name = name, role = role, status = status,
             totalContributed = total, depositCount = deposits, joinedAt = 1L, lastActiveAt = 1L
         )
 
-    private val circle = FundCircle(
+    private val circle = aCircle(
         id = "f1", name = "Test", description = null, currency = Currency.BDT, adminId = "u1", adminEmail = "m1@x.com",
         memberEmails = emptyList(), memberCount = 3, totalDeposits = 0L, totalExpenses = 0L, recordedBalance = 0L,
         isLocked = false, createdAt = 1L

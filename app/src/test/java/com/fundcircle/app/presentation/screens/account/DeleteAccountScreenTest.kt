@@ -1,16 +1,20 @@
 package com.fundcircle.app.presentation.screens.account
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
-import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -18,19 +22,14 @@ import androidx.compose.ui.unit.dp
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.CircleInDeletion
-import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.DeletionCase
-import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.presentation.theme.FundCircleTheme
+import com.fundcircle.app.testutil.aCircle
+import com.fundcircle.app.testutil.aMember
 import com.google.common.truth.Truth.assertThat
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.onNodeWithContentDescription
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,8 +48,8 @@ class DeleteAccountScreenTest {
     private val actions = mutableListOf<DeleteAccountUiAction>()
     private fun text(id: Int, vararg args: Any) = rule.activity.getString(id, *args)
 
-    private fun circle(id: String) = FundCircle(id, id, null, Currency.BDT, "me", "me@x.com", listOf("me@x.com"), 1, 0L, 0L, 0L, false, 1L)
-    private val nasrin = CircleMember("n", "FC-n", "n@x.com", "Nasrin Akter", role = MemberRole.MEMBER, status = MemberStatus.ACTIVE,
+    private fun circle(id: String) = aCircle(id, id, null, Currency.BDT, "me", "me@x.com", listOf("me@x.com"), 1, 0L, 0L, 0L, false, 1L)
+    private val nasrin = aMember("n", "FC-n", "n@x.com", "Nasrin Akter", role = MemberRole.MEMBER, status = MemberStatus.ACTIVE,
         totalContributed = 0L, joinedAt = 1L, lastActiveAt = 1L)
     private val plan = listOf(
         CircleInDeletion(circle("Land fund"), DeletionCase.ONLY_YOURS, null),

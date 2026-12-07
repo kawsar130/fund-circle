@@ -1,29 +1,28 @@
 package com.fundcircle.app.presentation.screens.profile
 
-import org.robolectric.RobolectricTestRunner
-import org.junit.runner.RunWith
-import com.fundcircle.app.presentation.navigation.ScreenRoute
-import androidx.navigation.testing.invoke
-import com.fundcircle.app.domain.model.FundCircleError
-import io.mockk.coVerify
-import com.fundcircle.app.core.common.UiText
-import com.fundcircle.app.R
 import androidx.lifecycle.SavedStateHandle
+import androidx.navigation.testing.invoke
 import app.cash.turbine.test
-import com.fundcircle.app.domain.model.CircleMember
+import com.fundcircle.app.R
+import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.Currency
-import com.fundcircle.app.domain.model.FundCircle
+import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.MemberKyc
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
-import com.fundcircle.app.domain.model.UserSession
 import com.fundcircle.app.domain.repository.AuthRepository
 import com.fundcircle.app.domain.usecase.GetMemberKycUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
 import com.fundcircle.app.domain.usecase.ObserveCurrentMemberUseCase
 import com.fundcircle.app.domain.usecase.UpdateMemberKycUseCase
+import com.fundcircle.app.presentation.navigation.ScreenRoute
+import com.fundcircle.app.testutil.aCircle
+import com.fundcircle.app.testutil.aKyc
+import com.fundcircle.app.testutil.aMember
+import com.fundcircle.app.testutil.aSession
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -39,6 +38,8 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 @OptIn(ExperimentalCoroutinesApi::class)
 /** Robolectric: the ViewModel reads its route with toRoute, which needs a real Bundle. */
@@ -55,7 +56,7 @@ class ProfileEditViewModelTest {
     private val fundId = "fund-test-101"
     private val userId = "usr-1"
 
-    private val sampleSession = UserSession(
+    private val sampleSession = aSession(
         uid = userId,
         email = "rahim@example.com",
         displayName = "Rahim Uddin",
@@ -64,7 +65,7 @@ class ProfileEditViewModelTest {
         activeCircleId = fundId
     )
 
-    private val sampleCircle = FundCircle(
+    private val sampleCircle = aCircle(
         id = fundId,
         name = "Green Valley Pool",
         description = null,
@@ -80,7 +81,7 @@ class ProfileEditViewModelTest {
         createdAt = 1000L
     )
 
-    private val sampleMember = CircleMember(
+    private val sampleMember = aMember(
         memberDocId = userId,
         memberCode = "FC-002",
         email = "rahim@example.com",
@@ -93,7 +94,7 @@ class ProfileEditViewModelTest {
         lastActiveAt = 2000L
     )
 
-    private val sampleKyc = MemberKyc(
+    private val sampleKyc = aKyc(
         memberDocId = userId,
         nidNumber = "19882692015000123",
         maskedNid = "•••• •••• 0123",

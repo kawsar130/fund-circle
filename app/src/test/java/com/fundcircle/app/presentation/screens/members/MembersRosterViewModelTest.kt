@@ -1,30 +1,29 @@
 package com.fundcircle.app.presentation.screens.members
 
-import org.robolectric.RobolectricTestRunner
-import org.junit.runner.RunWith
-import com.fundcircle.app.presentation.navigation.ScreenRoute
-import androidx.navigation.testing.invoke
-import com.fundcircle.app.core.common.UiText
-import com.fundcircle.app.R
-import kotlinx.coroutines.flow.flow
 import androidx.lifecycle.SavedStateHandle
+import androidx.navigation.testing.invoke
 import app.cash.turbine.test
-import com.fundcircle.app.core.network.NetworkMonitor
-import com.fundcircle.app.domain.model.CircleMember
+import com.fundcircle.app.R
+import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.Currency
-import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.model.UserSession
 import com.fundcircle.app.domain.repository.AuthRepository
 import com.fundcircle.app.domain.usecase.ObserveCircleMembersUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
+import com.fundcircle.app.presentation.navigation.ScreenRoute
+import com.fundcircle.app.testutil.FakeNetworkMonitor
+import com.fundcircle.app.testutil.aCircle
+import com.fundcircle.app.testutil.aMember
+import com.fundcircle.app.testutil.aSession
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -34,6 +33,8 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 @OptIn(ExperimentalCoroutinesApi::class)
 /** Robolectric: the ViewModel reads its route with toRoute, which needs a real Bundle. */
@@ -43,14 +44,13 @@ class MembersRosterViewModelTest {
     private val observeCircleMembersUseCase: ObserveCircleMembersUseCase = mockk(relaxed = true)
     private val observeCircleUseCase: ObserveCircleUseCase = mockk(relaxed = true)
     private val authRepository: AuthRepository = mockk(relaxed = true)
-    private val networkMonitor: NetworkMonitor = mockk(relaxed = true)
+    private val networkMonitor = FakeNetworkMonitor()
 
     private val testDispatcher = StandardTestDispatcher()
     private val fundId = "fund-test-101"
-    private val isOnlineFlow = MutableStateFlow(true)
     private val userSessionFlow = MutableStateFlow<UserSession?>(null)
 
-    private val sampleAdmin = UserSession(
+    private val sampleAdmin = aSession(
         uid = "usr-admin",
         email = "admin@example.com",
         displayName = "Admin",
@@ -59,7 +59,7 @@ class MembersRosterViewModelTest {
         activeCircleId = fundId
     )
 
-    private val sampleCircle = FundCircle(
+    private val sampleCircle = aCircle(
         id = fundId,
         name = "Apex Syndicate",
         description = null,
@@ -76,7 +76,7 @@ class MembersRosterViewModelTest {
     )
 
     private val sampleMembers = listOf(
-        CircleMember(
+        aMember(
             memberDocId = "usr-admin",
             memberCode = "FC-001",
             email = "admin@example.com",
@@ -88,7 +88,7 @@ class MembersRosterViewModelTest {
             joinedAt = 1000L,
             lastActiveAt = 2000L
         ),
-        CircleMember(
+        aMember(
             memberDocId = "usr-2",
             memberCode = "FC-002",
             email = "rahim@example.com",
@@ -105,7 +105,6 @@ class MembersRosterViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        every { networkMonitor.isOnline } returns isOnlineFlow
         every { authRepository.userSession } returns userSessionFlow
         every { observeCircleUseCase(fundId) } returns flowOf(sampleCircle)
         every { observeCircleMembersUseCase(fundId) } returns flowOf(sampleMembers)
@@ -235,7 +234,7 @@ class MembersRosterViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
-        isOnlineFlow.value = false
+        networkMonitor.online.value = false
         advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.isOffline).isTrue()

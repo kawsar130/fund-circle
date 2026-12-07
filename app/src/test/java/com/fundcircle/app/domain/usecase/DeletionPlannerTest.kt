@@ -6,6 +6,8 @@ import com.fundcircle.app.domain.model.DeletionCase
 import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
+import com.fundcircle.app.testutil.aCircle
+import com.fundcircle.app.testutil.aMember
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
@@ -20,14 +22,14 @@ class DeletionPlannerTest {
         adminEmail: String = email,
         emails: List<String> = listOf(email),
         hadOtherMembers: Boolean = true
-    ) = FundCircle(
+    ) = aCircle(
         id = id, name = id, description = null, currency = Currency.BDT, adminId = adminId, adminEmail = adminEmail,
         memberEmails = emails, memberCount = emails.size, totalDeposits = 0L, totalExpenses = 0L, recordedBalance = 0L,
         isLocked = false, createdAt = 1L, hadOtherMembers = hadOtherMembers
     )
 
     private fun member(userId: String, email: String, status: MemberStatus = MemberStatus.ACTIVE, role: MemberRole = MemberRole.MEMBER) =
-        CircleMember(
+        aMember(
             memberDocId = userId, memberCode = "FC-$userId", email = email, name = userId, role = role, status = status,
             totalContributed = 0L, joinedAt = 1L, lastActiveAt = 1L
         )

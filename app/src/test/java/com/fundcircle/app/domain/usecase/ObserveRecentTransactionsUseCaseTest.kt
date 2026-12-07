@@ -1,8 +1,8 @@
 package com.fundcircle.app.domain.usecase
 
 import com.fundcircle.app.domain.model.PaymentMethod
-import com.fundcircle.app.domain.model.TransactionItem
 import com.fundcircle.app.domain.repository.TransactionRepository
+import com.fundcircle.app.testutil.aTransactionItem
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.mockk
@@ -28,7 +28,7 @@ class ObserveRecentTransactionsUseCaseTest {
         val fundId = "fund-xyz"
         val limit = 5
         val expectedTransactions = listOf(
-            TransactionItem(
+            aTransactionItem(
                 id = "tx-1",
                 fundId = fundId,
                 isExpense = false,

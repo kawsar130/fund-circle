@@ -1,18 +1,12 @@
 package com.fundcircle.app.presentation.screens.members.detail
 
-import org.robolectric.RobolectricTestRunner
-import org.junit.runner.RunWith
-import com.fundcircle.app.presentation.navigation.ScreenRoute
-import androidx.navigation.testing.invoke
 import androidx.lifecycle.SavedStateHandle
+import androidx.navigation.testing.invoke
 import app.cash.turbine.test
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
-import com.fundcircle.app.core.network.NetworkMonitor
 import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Currency
-import com.fundcircle.app.domain.model.Deposit
-import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.MemberKyc
 import com.fundcircle.app.domain.model.MemberRole
@@ -25,6 +19,12 @@ import com.fundcircle.app.domain.usecase.GetMemberKycUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
 import com.fundcircle.app.domain.usecase.ObserveMemberUseCase
 import com.fundcircle.app.domain.usecase.ToggleMemberStatusUseCase
+import com.fundcircle.app.presentation.navigation.ScreenRoute
+import com.fundcircle.app.testutil.FakeNetworkMonitor
+import com.fundcircle.app.testutil.aCircle
+import com.fundcircle.app.testutil.aDeposit
+import com.fundcircle.app.testutil.aMember
+import com.fundcircle.app.testutil.aSession
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -43,6 +43,8 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 @OptIn(ExperimentalCoroutinesApi::class)
 /** Robolectric: the ViewModel reads its route with toRoute, which needs a real Bundle. */
@@ -55,16 +57,15 @@ class MemberDetailViewModelTest {
     private val getMemberKycUseCase: GetMemberKycUseCase = mockk(relaxed = true)
     private val toggleMemberStatusUseCase: ToggleMemberStatusUseCase = mockk(relaxed = true)
     private val authRepository: AuthRepository = mockk(relaxed = true)
-    private val networkMonitor: NetworkMonitor = mockk(relaxed = true)
+    private val networkMonitor = FakeNetworkMonitor()
 
     private val testDispatcher = StandardTestDispatcher()
     private val fundId = "fund-test-101"
     private val targetUserId = "usr-2"
 
-    private val isOnlineFlow = MutableStateFlow(true)
     private val userSessionFlow = MutableStateFlow<UserSession?>(null)
 
-    private val sampleAdmin = UserSession(
+    private val sampleAdmin = aSession(
         uid = "usr-admin",
         email = "admin@example.com",
         displayName = "Admin",
@@ -73,7 +74,7 @@ class MemberDetailViewModelTest {
         activeCircleId = fundId
     )
 
-    private val sampleCircle = FundCircle(
+    private val sampleCircle = aCircle(
         id = fundId,
         name = "Apex Syndicate",
         description = null,
@@ -94,7 +95,7 @@ class MemberDetailViewModelTest {
         nomineePhone = "01812345678", nomineeRelation = "Spouse"
     )
 
-    private val sampleMember = CircleMember(
+    private val sampleMember = aMember(
         memberDocId = targetUserId,
         memberCode = "FC-002",
         email = "rahim@example.com",
@@ -108,7 +109,7 @@ class MemberDetailViewModelTest {
     )
 
     private val sampleDeposits = listOf(
-        Deposit(
+        aDeposit(
             id = "dep-1",
             fundId = fundId,
             memberDocId = targetUserId,
@@ -121,7 +122,7 @@ class MemberDetailViewModelTest {
             isVoid = false,
             voidMetadata = null
         ),
-        Deposit(
+        aDeposit(
             id = "dep-2",
             fundId = fundId,
             memberDocId = targetUserId,
@@ -139,7 +140,6 @@ class MemberDetailViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        every { networkMonitor.isOnline } returns isOnlineFlow
         every { authRepository.userSession } returns userSessionFlow
         every { observeCircleUseCase(fundId) } returns flowOf(sampleCircle)
         every { observeMemberUseCase(any(), any()) } returns flowOf(sampleMember)

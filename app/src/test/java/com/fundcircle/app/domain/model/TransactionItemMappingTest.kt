@@ -1,17 +1,19 @@
 package com.fundcircle.app.domain.model
 
+import com.fundcircle.app.testutil.aDeposit
+import com.fundcircle.app.testutil.anExpense
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 class TransactionItemMappingTest {
 
-    private val deposit = Deposit(
+    private val deposit = aDeposit(
         id = "d1", fundId = "f1", memberDocId = "m1", memberEmail = "na@x.com", memberName = "Nasrin Akter",
         amount = 10_000L, depositDate = 900L, paymentMethod = PaymentMethod.BANK_TRANSFER, note = "First part",
         createdAt = 1_000L, isPendingSync = true
     )
 
-    private val expense = Expense(
+    private val expense = anExpense(
         id = "e1", fundId = "f1", amount = 8_500L, expenseDate = 800L, category = ExpenseCategory.LEGAL_AND_DOCUMENTATION,
         description = "Land survey fee", paymentMethod = PaymentMethod.CASH, paidBy = "Rahim",
         createdBy = "admin", creatorEmail = "admin@x.com", createdAt = 1_100L

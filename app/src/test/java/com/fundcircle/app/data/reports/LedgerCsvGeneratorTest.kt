@@ -1,17 +1,18 @@
 package com.fundcircle.app.data.reports
 
-import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.Deposit
 import com.fundcircle.app.domain.model.Expense
 import com.fundcircle.app.domain.model.ExpenseCategory
-import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.model.MonthlyFinancialReport
 import com.fundcircle.app.domain.model.PaymentMethod
-import com.fundcircle.app.domain.model.ReportType
 import com.fundcircle.app.domain.model.VoidMetadata
+import com.fundcircle.app.testutil.aCircle
+import com.fundcircle.app.testutil.aDeposit
+import com.fundcircle.app.testutil.aMember
+import com.fundcircle.app.testutil.anExpense
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
@@ -20,7 +21,7 @@ class LedgerCsvGeneratorTest {
 
     private lateinit var generator: LedgerCsvGenerator
 
-    private val sampleCircle = FundCircle(
+    private val sampleCircle = aCircle(
         id = "circle-1",
         name = "Green Valley Property, LLC",
         currency = Currency.BDT,
@@ -67,7 +68,7 @@ class LedgerCsvGeneratorTest {
     @Test
     fun `generateMemberStatementCsv escapes quotes and commas and counts deposits`() {
         val members = listOf(
-            CircleMember(
+            aMember(
                 memberDocId = "u-1",
                 memberCode = "FC-001",
                 name = "Ahmed, Kawsar",
@@ -78,7 +79,7 @@ class LedgerCsvGeneratorTest {
                 joinedAt = 1700000000000L,
                 lastActiveAt = 1700000000000L
             ),
-            CircleMember(
+            aMember(
                 memberDocId = "u-2",
                 memberCode = "FC-002",
                 name = "Tariqul \"Invest\" Islam",
@@ -92,7 +93,7 @@ class LedgerCsvGeneratorTest {
         )
 
         val deposits = listOf(
-            Deposit(
+            aDeposit(
                 id = "dep-1",
                 fundId = "circle-1",
                 memberDocId = "FC-001",
@@ -103,7 +104,7 @@ class LedgerCsvGeneratorTest {
                 paymentMethod = PaymentMethod.BANK_TRANSFER,
                 note = "Tranche 1"
             ),
-            Deposit(
+            aDeposit(
                 id = "dep-2",
                 fundId = "circle-1",
                 memberDocId = "FC-001",
@@ -114,7 +115,7 @@ class LedgerCsvGeneratorTest {
                 paymentMethod = PaymentMethod.BANK_TRANSFER,
                 note = "Tranche 2"
             ),
-            Deposit(
+            aDeposit(
                 id = "dep-3",
                 fundId = "circle-1",
                 memberDocId = "FC-002",
@@ -140,7 +141,7 @@ class LedgerCsvGeneratorTest {
     @Test
     fun `generateDepositHistoryCsv handles active and reversed transactions`() {
         val deposits = listOf(
-            Deposit(
+            aDeposit(
                 id = "dep-1",
                 fundId = "circle-1",
                 memberDocId = "FC-001",
@@ -152,7 +153,7 @@ class LedgerCsvGeneratorTest {
                 note = "Payment note, with comma",
                 isVoid = false
             ),
-            Deposit(
+            aDeposit(
                 id = "dep-2",
                 fundId = "circle-1",
                 memberDocId = "FC-002",
@@ -190,7 +191,7 @@ class LedgerCsvGeneratorTest {
     @Test
     fun `generateExpenseHistoryCsv includes voided expenses and proper column headers`() {
         val expenses = listOf(
-            Expense(
+            anExpense(
                 id = "exp-1",
                 fundId = "circle-1",
                 amount = 12000L,
@@ -203,7 +204,7 @@ class LedgerCsvGeneratorTest {
                 creatorEmail = "admin@example.com",
                 isVoid = false
             ),
-            Expense(
+            anExpense(
                 id = "exp-2",
                 fundId = "circle-1",
                 amount = 8500L,
@@ -243,7 +244,7 @@ class LedgerCsvGeneratorTest {
         // Timestamp for 2026-11-20 00:00:00 UTC = 1795132800000L
         val timestampUtcMidnight = 1795132800000L
         val deposits = listOf(
-            Deposit(
+            aDeposit(
                 id = "dep-tz",
                 fundId = "circle-1",
                 memberDocId = "FC-001",
@@ -263,7 +264,7 @@ class LedgerCsvGeneratorTest {
 
     @Test
     fun `generateMemberStatementCsv accurately counts deposits when deposit memberId matches userId`() {
-        val member = CircleMember(
+        val member = aMember(
             memberDocId = "auth-uid-123",
             memberCode = "FC-099",
             name = "Test Member",
@@ -277,7 +278,7 @@ class LedgerCsvGeneratorTest {
 
         // Deposit stored with userId as memberId (as written by RecordTransactionViewModel)
         val deposits = listOf(
-            Deposit(
+            aDeposit(
                 id = "dep-1",
                 fundId = "circle-1",
                 memberDocId = "auth-uid-123",
@@ -289,7 +290,7 @@ class LedgerCsvGeneratorTest {
                 note = null,
                 isVoid = false
             ),
-            Deposit(
+            aDeposit(
                 id = "dep-2",
                 fundId = "circle-1",
                 memberDocId = "auth-uid-123",
@@ -310,7 +311,7 @@ class LedgerCsvGeneratorTest {
 
     @Test
     fun `generateDepositHistoryCsv resolves raw userId to FC display identifier when members are provided`() {
-        val member = CircleMember(
+        val member = aMember(
             memberDocId = "auth-uid-123",
             memberCode = "FC-099",
             name = "Test Member",
@@ -323,7 +324,7 @@ class LedgerCsvGeneratorTest {
         )
 
         val deposits = listOf(
-            Deposit(
+            aDeposit(
                 id = "dep-1",
                 fundId = "circle-1",
                 memberDocId = "auth-uid-123",
@@ -373,7 +374,7 @@ class LedgerCsvGeneratorTest {
 
     @Test
     fun `generateDepositHistoryCsv writes a formula-looking note as inert text`() {
-        val deposit = Deposit(
+        val deposit = aDeposit(
             id = "dep-1",
             fundId = "circle-1",
             memberDocId = "FC-001",
