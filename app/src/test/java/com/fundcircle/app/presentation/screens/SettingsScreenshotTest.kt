@@ -12,9 +12,9 @@ import com.fundcircle.app.presentation.screens.auth.AuthUiState
 import com.fundcircle.app.presentation.screens.auth.SignInContent
 import com.fundcircle.app.presentation.screens.create.CreateCircleUiState
 import com.fundcircle.app.presentation.screens.create.NewCircleScreen
-import com.fundcircle.app.presentation.screens.profile.DetailsSnapshot
-import com.fundcircle.app.presentation.screens.profile.MyDetailsScreen
-import com.fundcircle.app.presentation.screens.profile.ProfileEditUiState
+import com.fundcircle.app.presentation.screens.mydetails.DetailsSnapshot
+import com.fundcircle.app.presentation.screens.mydetails.MyDetailsScreen
+import com.fundcircle.app.presentation.screens.mydetails.MyDetailsUiState
 import com.fundcircle.app.presentation.screens.settings.CircleSettingsScreen
 import com.fundcircle.app.presentation.screens.settings.SettingsUiState
 import com.fundcircle.app.presentation.theme.FundCircleTheme
@@ -58,7 +58,7 @@ class SettingsScreenshotTest {
         isLoading = false, fundId = "f1", circle = circle, isAdmin = true,
         activeMembers = listOf(member(2, "Nasrin Akter"), member(3, "Tanvir Hasan"))
     )
-    private val details = ProfileEditUiState(
+    private val details = MyDetailsUiState(
         isLoading = false, fundId = "f1", memberDocId = "u1", name = "Kawsar Ahmed", phone = "01711111111",
         nidNumber = "1988269201500", nomineeName = "Nasrin Akter", nomineePhone = "01812345678", nomineeRelation = "Spouse",
         loaded = DetailsSnapshot("1988269201500", "Nasrin Akter", "01812345678", "Spouse")

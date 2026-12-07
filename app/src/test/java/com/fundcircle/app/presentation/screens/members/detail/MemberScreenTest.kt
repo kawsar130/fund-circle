@@ -121,7 +121,7 @@ class MemberScreenTest {
         show(state(isAdmin = false, isSelf = true))
         scrollTo(text(R.string.member_my_details))
         rule.onNodeWithText(text(R.string.member_my_details)).performClick()
-        assertThat(actions).contains(MemberDetailUiAction.NavigateToProfileEdit)
+        assertThat(actions).contains(MemberDetailUiAction.NavigateToMyDetails)
         rule.onNodeWithText(text(R.string.member_details)).assertDoesNotExist()
     }
 

@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.profile
+package com.fundcircle.app.presentation.screens.mydetails
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -57,18 +57,18 @@ import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
 
 @Composable
-fun ProfileEditRoute(
+fun MyDetailsRoute(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: ProfileEditViewModel = hiltViewModel()
+    viewModel: MyDetailsViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val messages = rememberScreenMessages()
 
     CollectEffects(viewModel.uiEffect) { effect ->
         when (effect) {
-            ProfileEditUiEffect.NavigateBack -> onNavigateBack()
-            is ProfileEditUiEffect.ShowSnackbar -> messages.show(effect.message)
+            MyDetailsUiEffect.NavigateBack -> onNavigateBack()
+            is MyDetailsUiEffect.ShowSnackbar -> messages.show(effect.message)
         }
     }
 
@@ -80,8 +80,8 @@ fun ProfileEditRoute(
 /** My details (spec 6.11): about you and your nominee. Only the ID and nominee can change here. */
 @Composable
 fun MyDetailsScreen(
-    state: ProfileEditUiState,
-    onAction: (ProfileEditUiAction) -> Unit,
+    state: MyDetailsUiState,
+    onAction: (MyDetailsUiAction) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val focusManager = LocalFocusManager.current
@@ -98,14 +98,14 @@ fun MyDetailsScreen(
                 RoundIconButton(
                     icon = Icons.AutoMirrored.Outlined.ArrowBack,
                     contentDescription = stringResource(R.string.common_back),
-                    onClick = { onAction(ProfileEditUiAction.NavigateBack) }
+                    onClick = { onAction(MyDetailsUiAction.NavigateBack) }
                 )
             },
             actions = {
                 if (state.loadError == null && !state.isLoading) {
                     TopBarTextAction(
                         text = stringResource(if (state.isSaving) R.string.my_details_saving else R.string.my_details_save),
-                        onClick = { onAction(ProfileEditUiAction.Save) },
+                        onClick = { onAction(MyDetailsUiAction.Save) },
                         enabled = state.canSave
                     )
                 }
@@ -117,7 +117,7 @@ fun MyDetailsScreen(
                 title = error.asString(),
                 message = stringResource(R.string.error_check_connection),
                 actionLabel = stringResource(R.string.common_try_again),
-                onAction = { onAction(ProfileEditUiAction.Retry) },
+                onAction = { onAction(MyDetailsUiAction.Retry) },
                 modifier = Modifier.padding(top = 48.dp)
             )
             state.isLoading -> Unit // Quiet while loading (spec 10).
@@ -141,7 +141,7 @@ fun MyDetailsScreen(
                         value = state.nidNumber.takeIf { it.isNotBlank() }?.let(PrivacyMaskUtils::maskNid),
                         placeholder = notProvided,
                         error = state.nidError?.asString(),
-                        onClick = { onAction(ProfileEditUiAction.OpenNidSheet) },
+                        onClick = { onAction(MyDetailsUiAction.OpenNidSheet) },
                         showDivider = true
                     )
                 }
@@ -152,7 +152,7 @@ fun MyDetailsScreen(
                     FieldInputRow(
                         label = stringResource(R.string.my_details_name),
                         value = state.nomineeName,
-                        onValueChange = { onAction(ProfileEditUiAction.NomineeNameChanged(it)) },
+                        onValueChange = { onAction(MyDetailsUiAction.NomineeNameChanged(it)) },
                         error = state.nomineeNameError?.asString(),
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
                         singleLine = true
@@ -166,14 +166,14 @@ fun MyDetailsScreen(
                         // the Relationship list closes.
                         onClick = {
                             focusManager.clearFocus()
-                            onAction(ProfileEditUiAction.OpenRelationSheet)
+                            onAction(MyDetailsUiAction.OpenRelationSheet)
                         },
                         showDivider = true
                     )
                     FieldInputRow(
                         label = stringResource(R.string.my_details_phone),
                         value = state.nomineePhone,
-                        onValueChange = { onAction(ProfileEditUiAction.NomineePhoneChanged(it)) },
+                        onValueChange = { onAction(MyDetailsUiAction.NomineePhoneChanged(it)) },
                         placeholder = stringResource(R.string.common_phone_placeholder),
                         error = state.nomineePhoneError?.asString(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
@@ -198,8 +198,8 @@ fun MyDetailsScreen(
             choices = labels,
             label = { it },
             selected = labels.firstOrNull { it.equals(state.nomineeRelation, ignoreCase = true) },
-            onChoose = { onAction(ProfileEditUiAction.SelectRelation(it)) },
-            onDismiss = { onAction(ProfileEditUiAction.DismissRelationSheet) }
+            onChoose = { onAction(MyDetailsUiAction.SelectRelation(it)) },
+            onDismiss = { onAction(MyDetailsUiAction.DismissRelationSheet) }
         )
     }
 }
@@ -207,9 +207,9 @@ fun MyDetailsScreen(
 /** A new National ID. The current one is never shown here, so the field starts empty. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun NidSheet(state: ProfileEditUiState, onAction: (ProfileEditUiAction) -> Unit) {
+private fun NidSheet(state: MyDetailsUiState, onAction: (MyDetailsUiAction) -> Unit) {
     ModalBottomSheet(
-        onDismissRequest = { onAction(ProfileEditUiAction.DismissNidSheet) },
+        onDismissRequest = { onAction(MyDetailsUiAction.DismissNidSheet) },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = DesignTokens.SheetShape,
         containerColor = MaterialTheme.colorScheme.background,
@@ -217,18 +217,18 @@ private fun NidSheet(state: ProfileEditUiState, onAction: (ProfileEditUiAction) 
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false)
     ) {
         SheetBarsFollowTheme()
-        BackHandler { onAction(ProfileEditUiAction.DismissNidSheet) }
+        BackHandler { onAction(MyDetailsUiAction.DismissNidSheet) }
         Column(Modifier.fillMaxWidth().imePadding().padding(bottom = 24.dp)) {
             SheetBar(
                 title = stringResource(R.string.my_details_nid),
-                leading = { TopBarTextAction(text = stringResource(R.string.common_cancel), onClick = { onAction(ProfileEditUiAction.DismissNidSheet) }) },
-                trailing = { TopBarTextAction(text = stringResource(R.string.my_details_done), onClick = { onAction(ProfileEditUiAction.ConfirmNid) }) }
+                leading = { TopBarTextAction(text = stringResource(R.string.common_cancel), onClick = { onAction(MyDetailsUiAction.DismissNidSheet) }) },
+                trailing = { TopBarTextAction(text = stringResource(R.string.my_details_done), onClick = { onAction(MyDetailsUiAction.ConfirmNid) }) }
             )
             Panel {
                 FieldInputRow(
                     label = stringResource(R.string.my_details_nid),
                     value = state.nidDraft,
-                    onValueChange = { onAction(ProfileEditUiAction.NidDraftChanged(it)) },
+                    onValueChange = { onAction(MyDetailsUiAction.NidDraftChanged(it)) },
                     placeholder = stringResource(R.string.my_details_nid_placeholder),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
                     singleLine = true,

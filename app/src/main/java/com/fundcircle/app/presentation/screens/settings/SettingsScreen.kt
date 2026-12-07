@@ -44,7 +44,7 @@ import com.fundcircle.app.presentation.theme.DesignTokens
 @Composable
 fun SettingsRoute(
     onNavigateToYourCircles: () -> Unit,
-    onNavigateToProfile: (String) -> Unit,
+    onNavigateToMyDetails: (String) -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel()
@@ -56,7 +56,7 @@ fun SettingsRoute(
         when (effect) {
             SettingsUiEffect.NavigateBack -> onNavigateBack()
             SettingsUiEffect.NavigateToYourCircles -> onNavigateToYourCircles()
-            is SettingsUiEffect.NavigateToProfile -> onNavigateToProfile(effect.fundId)
+            is SettingsUiEffect.NavigateToMyDetails -> onNavigateToMyDetails(effect.fundId)
             is SettingsUiEffect.ShowSnackbar -> messages.show(effect.message)
         }
     }
@@ -122,7 +122,7 @@ fun CircleSettingsScreen(
                     )
                 }
                 Panel(modifier = Modifier.padding(top = 8.dp)) {
-                    LinkRow(text = stringResource(R.string.settings_my_details), onClick = { onAction(SettingsUiAction.ClickMyProfile) })
+                    LinkRow(text = stringResource(R.string.settings_my_details), onClick = { onAction(SettingsUiAction.ClickMyDetails) })
                     FieldRow(
                         label = stringResource(R.string.settings_appearance),
                         value = stringResource(state.appearance.labelRes()),

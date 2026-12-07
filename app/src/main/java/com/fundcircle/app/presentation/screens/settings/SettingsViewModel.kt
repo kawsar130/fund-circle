@@ -107,7 +107,7 @@ class SettingsViewModel @Inject constructor(
         when (action) {
             SettingsUiAction.NavigateBack -> sendEffect(SettingsUiEffect.NavigateBack)
             SettingsUiAction.Retry -> loadSettingsData()
-            SettingsUiAction.ClickMyProfile -> sendEffect(SettingsUiEffect.NavigateToProfile(fundId))
+            SettingsUiAction.ClickMyDetails -> sendEffect(SettingsUiEffect.NavigateToMyDetails(fundId))
             SettingsUiAction.OpenAppearanceSheet -> setState { copy(showAppearanceSheet = true) }
             SettingsUiAction.DismissAppearanceSheet -> setState { copy(showAppearanceSheet = false) }
             is SettingsUiAction.SetAppearance -> themePreferenceManager.setAppearance(action.mode)

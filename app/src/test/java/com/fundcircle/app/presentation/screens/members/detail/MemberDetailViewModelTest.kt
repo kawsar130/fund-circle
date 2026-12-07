@@ -331,14 +331,14 @@ class MemberDetailViewModelTest {
     }
 
     @Test
-    fun navigateToProfileEdit_emitsEffect() = runTest {
+    fun navigateToMyDetails_emitsEffect() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
         viewModel.uiEffect.test {
-            viewModel.onAction(MemberDetailUiAction.NavigateToProfileEdit)
+            viewModel.onAction(MemberDetailUiAction.NavigateToMyDetails)
             val effect = awaitItem()
-            assertThat(effect).isEqualTo(MemberDetailUiEffect.NavigateToProfileEdit(fundId))
+            assertThat(effect).isEqualTo(MemberDetailUiEffect.NavigateToMyDetails(fundId))
         }
     }
 

@@ -57,7 +57,7 @@ class MemberDetailViewModel @Inject constructor(
             )
             MemberDetailUiAction.ToggleRevealNid -> setState { copy(isNidRevealed = !isNidRevealed).withPage() }
             MemberDetailUiAction.RetryDetails -> uiState.value.member?.let { loadKyc(uiState.value.fundId, it.memberDocId, retry = true) }
-            MemberDetailUiAction.NavigateToProfileEdit -> sendEffect(MemberDetailUiEffect.NavigateToProfileEdit(uiState.value.fundId))
+            MemberDetailUiAction.NavigateToMyDetails -> sendEffect(MemberDetailUiEffect.NavigateToMyDetails(uiState.value.fundId))
             is MemberDetailUiAction.RequestStatusChange -> setState { copy(pendingAction = action.action) }
             MemberDetailUiAction.DismissStatusChangeDialog -> if (!uiState.value.isUpdatingStatus) setState { copy(pendingAction = null) }
             MemberDetailUiAction.ConfirmStatusChange -> confirmStatusChange()

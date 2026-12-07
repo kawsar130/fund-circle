@@ -186,16 +186,16 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `ClickMyProfile sends NavigateToProfile effect`() = runTest {
+    fun `ClickMyDetails sends NavigateToMyDetails effect`() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
         viewModel.uiEffect.test {
-            viewModel.onAction(SettingsUiAction.ClickMyProfile)
+            viewModel.onAction(SettingsUiAction.ClickMyDetails)
             advanceUntilIdle()
 
             val effect = awaitItem()
-            assertThat(effect).isEqualTo(SettingsUiEffect.NavigateToProfile(testFundId))
+            assertThat(effect).isEqualTo(SettingsUiEffect.NavigateToMyDetails(testFundId))
         }
     }
 

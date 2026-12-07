@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.profile
+package com.fundcircle.app.presentation.screens.mydetails
 
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
@@ -17,7 +17,7 @@ val RelationshipChoices: List<Int> = listOf(
 )
 
 /** My details (spec 6.11): name and phone to read, National ID and nominee to change. */
-data class ProfileEditUiState(
+data class MyDetailsUiState(
     val isLoading: Boolean = true,
     val isSaving: Boolean = false,
     val fundId: String = "",
@@ -46,22 +46,22 @@ data class ProfileEditUiState(
     val canSave: Boolean get() = hasChanges && !isSaving
 }
 
-sealed interface ProfileEditUiAction : UiAction {
-    data object OpenNidSheet : ProfileEditUiAction
-    data class NidDraftChanged(val nid: String) : ProfileEditUiAction
-    data object ConfirmNid : ProfileEditUiAction
-    data object DismissNidSheet : ProfileEditUiAction
-    data class NomineeNameChanged(val name: String) : ProfileEditUiAction
-    data class NomineePhoneChanged(val phone: String) : ProfileEditUiAction
-    data object OpenRelationSheet : ProfileEditUiAction
-    data class SelectRelation(val relation: String) : ProfileEditUiAction
-    data object DismissRelationSheet : ProfileEditUiAction
-    data object Save : ProfileEditUiAction
-    data object Retry : ProfileEditUiAction
-    data object NavigateBack : ProfileEditUiAction
+sealed interface MyDetailsUiAction : UiAction {
+    data object OpenNidSheet : MyDetailsUiAction
+    data class NidDraftChanged(val nid: String) : MyDetailsUiAction
+    data object ConfirmNid : MyDetailsUiAction
+    data object DismissNidSheet : MyDetailsUiAction
+    data class NomineeNameChanged(val name: String) : MyDetailsUiAction
+    data class NomineePhoneChanged(val phone: String) : MyDetailsUiAction
+    data object OpenRelationSheet : MyDetailsUiAction
+    data class SelectRelation(val relation: String) : MyDetailsUiAction
+    data object DismissRelationSheet : MyDetailsUiAction
+    data object Save : MyDetailsUiAction
+    data object Retry : MyDetailsUiAction
+    data object NavigateBack : MyDetailsUiAction
 }
 
-sealed interface ProfileEditUiEffect : UiEffect {
-    data object NavigateBack : ProfileEditUiEffect
-    data class ShowSnackbar(val message: UiText) : ProfileEditUiEffect
+sealed interface MyDetailsUiEffect : UiEffect {
+    data object NavigateBack : MyDetailsUiEffect
+    data class ShowSnackbar(val message: UiText) : MyDetailsUiEffect
 }

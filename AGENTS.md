@@ -52,7 +52,7 @@ The UI wording follows the redesign spec. The code still uses older names. **Use
 | Reverse entry, "Reversed" | `void`, `VoidTransactionUseCase`, `isVoid`, `WriteKind.REVERSAL` | `isVoid`, `voidReason`, `voidedAt`, `voidedBy` |
 | Members, Member | `CircleMember`, `members`, `MembersRoster*`, `MemberDetail*` (older code says "stakeholder") | `members/{memberDocId}` |
 | Add member | `AddMemberUseCase` → `MemberRepository.inviteMember` | new member doc, the circle's `memberEmails`, and `/circle_counts/{email}` (one batch) |
-| My details | `profile`, `ProfileEdit*`, `MemberKyc` | `members/{id}/kyc/identity` |
+| My details | `mydetails`, `MyDetails*` (`MyDetailsScreen`, `MyDetailsViewModel`, `ScreenRoute.MyDetails`, `NavigateToMyDetails`), `MemberKyc` | `members/{id}/kyc/identity` |
 | Circle settings | `settings`, `CircleSettingsScreen` | n/a |
 | New circle | `create`, `CreateCircle*` | n/a |
 | Sign in | `auth`, `ScreenRoute.Welcome`, `SignInContent` | Firebase Auth |
@@ -100,7 +100,7 @@ presentation/
   components/  shared composables (rows, buttons, chips, sheets, TopBar, StatusLine …)
   navigation/  ScreenRoute, FundCircleNavHost, CircleNavigation (back-stack rules)
   theme/       Color, Type, Shape, DesignTokens, Theme
-  screens/     account activity auth create entry home members members/detail newentry profile settings yourcircles
+  screens/     account activity auth create entry home members members/detail mydetails newentry settings yourcircles
 ```
 
 Tests mirror this tree under `app/src/test/java/…`; shared test helpers (`Fixtures.kt`, `Screenshots.kt`) are in `testutil/`. Firestore rules tests live in `firestore-tests/`.

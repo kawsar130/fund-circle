@@ -130,7 +130,7 @@ class StringNamesTest {
             Family("members_", "members"),
             Family("member_", "members/detail"),
             Family("add_member_", "members"),
-            Family("my_details_", "profile"),
+            Family("my_details_", "mydetails"),
             Family("settings_", "settings"),
             Family("new_circle_", "create"),
         )
