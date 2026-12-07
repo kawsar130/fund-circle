@@ -44,7 +44,7 @@ The UI wording follows the redesign spec. The code still uses older names. **Use
 |---|---|---|
 | Circle | `FundCircle`, `fund`, `fundId`, `FundRepository` | `/funds/{fundId}` |
 | Your circles | `hub`, `CircleHub*` | n/a |
-| Home | `dashboard`, `Dashboard*`, `HomeEntries`, `HomeLayout` | circle doc totals |
+| Home | `home`, `Home*` (`HomeScreen`, `HomeViewModel`, `ScreenRoute.Home`, `HomeEntries`, `HomeLayout`) | circle doc totals |
 | Activity | `ledger`, `TransactionsLedger`, `LedgerViewModel`, `ActivityList` | `deposits`, `expenses` |
 | Entry | `Transaction*`, `TransactionItem`, `detail`, `EntryFacts` | a deposit or expense doc |
 | New entry | `transaction`, `RecordTransactionSheet`, `RecordDeposit/ExpenseUseCase` | n/a |
@@ -100,7 +100,7 @@ presentation/
   components/  shared composables (rows, buttons, chips, sheets, TopBar, StatusLine …)
   navigation/  ScreenRoute, FundCircleNavHost, CircleNavigation (back-stack rules)
   theme/       Color, Type, Shape, DesignTokens, Theme
-  screens/     account auth create dashboard detail hub ledger members members/detail profile settings transaction
+  screens/     account auth create detail home hub ledger members members/detail profile settings transaction
 ```
 
 Tests mirror this tree under `app/src/test/java/…`; shared test helpers (`Fixtures.kt`, `Screenshots.kt`) are in `testutil/`. Firestore rules tests live in `firestore-tests/`.
@@ -119,7 +119,7 @@ Dependencies flow `presentation → domain ← data`. `core` may be used by all 
 
 These rules are tests: [ArchitectureTest.kt](app/src/test/java/com/fundcircle/app/architecture/ArchitectureTest.kt) checks the imports of each layer, `BaseViewModel` and a Contract for every ViewModel, `operator fun invoke` on every use case, no floating-point money, `Clock` for the time, that presentation never shows `Throwable.message`, one way to collect effects, show messages, read route arguments and track the offline flag, that presentation never depends on the repositories that write circle data, and the data layer's single schema, listener helpers and error mapping. Where code breaks a rule today, the test has an allow-list that may **only shrink**: a new violation fails the build, and so does an entry that has been fixed and not removed. Never add an entry to make a test pass.
 
-**Known violations.** None in the layer rules. The audit tracks the debt that is left (naming, test fixtures): [the audit](docs/audits/2026-12-06-agentic-readiness-audit.md).
+**Known violations.** None in the layer rules. The audit tracks the debt that is left (renaming the remaining screens to the spec's words, N2): [the audit](docs/audits/2026-12-06-agentic-readiness-audit.md).
 
 ---
 

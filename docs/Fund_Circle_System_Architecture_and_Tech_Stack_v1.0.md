@@ -166,7 +166,7 @@ A screen folder normally holds three files: `XContract.kt` (State, Action and Ef
 
 - Routes are `@Serializable` types in [ScreenRoute.kt](../app/src/main/java/com/fundcircle/app/presentation/navigation/ScreenRoute.kt) (Navigation Compose type-safe routes). Circle screens carry `fundId`. A ViewModel reads its arguments only with `savedStateHandle.toRoute<...>()`, and route composables take none. Bottom sheets are not routes: the screen that opens one passes the circle in an `Open` action.
 - [FundCircleNavHost.kt](../app/src/main/java/com/fundcircle/app/presentation/navigation/FundCircleNavHost.kt) builds the graph, starting at `Welcome`.
-- [CircleNavigation.kt](../app/src/main/java/com/fundcircle/app/presentation/navigation/CircleNavigation.kt) owns the back-stack rule (Hub, Dashboard, circle screens, detail screens): inside a circle Back ends at the Hub, and Back from the Hub leaves the app. A cold start with a remembered circle puts the Hub under the Dashboard; switching circle clears the stack to a single Hub.
+- [CircleNavigation.kt](../app/src/main/java/com/fundcircle/app/presentation/navigation/CircleNavigation.kt) owns the back-stack rule (Hub, Home, circle screens, detail screens): inside a circle Back ends at the Hub, and Back from the Hub leaves the app. A cold start with a remembered circle puts the Hub under Home; switching circle clears the stack to a single Hub.
 
 ---
 
