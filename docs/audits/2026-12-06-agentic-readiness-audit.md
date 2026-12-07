@@ -36,7 +36,12 @@
   - **N4:** `ScreenWithSnackbar` and `ScreenMessages` replace 8 pasted snackbar setups. `BaseViewModel.observeConnectivity` replaces 10 offline observers.
 
   Four rules keep this in place, and each one flags the old code on `main`. AGENTS.md now lists no known violations.
-- **The rest of Phase 3 (strings, naming, test fixtures) and Phases 4–5 are open.** The finding tables below still describe the state at `cbb2ae0`.
+- **Phase 3, strings step, is done** on branch `refactor/phase-3-strings`:
+  - **N5:** 65 strings are renamed or merged, so no screen's string is used on another screen. `home_retry` is now `common_try_again`, `home_offline` is `common_offline`, and the shared entry-row and fact labels have their own families (`entry_row_`, `fact_`).
+  - The mixed prefixes are gone: `auth_` and `sign_` became `sign_in_`, `ledger_` became `activity_`, and `dashboard_` became `home_`. Three duplicates ("Cancel" twice, "Search" once) were merged into existing strings. No visible text changed.
+  - `strings.xml` is grouped by family in spec order, without the stale "Screen 07" and empty section comments.
+  - `StringNamesTest` enforces it: every string has a known prefix, a screen's strings stay on that screen, and a `common_` or `error_` string is really shared.
+- **The rest of Phase 3 (naming, test fixtures) and Phases 4–5 are open.** The finding tables below still describe the state at `cbb2ae0`.
 
 ---
 
