@@ -53,7 +53,7 @@ sealed interface CircleHubUiAction : UiAction {
 }
 
 sealed interface CircleHubUiEffect : UiEffect {
-    data class NavigateToDashboard(val fundId: String) : CircleHubUiEffect
+    data class NavigateToHome(val fundId: String) : CircleHubUiEffect
     data object NavigateToCreateCircle : CircleHubUiEffect
     data object NavigateToAuth : CircleHubUiEffect
     data object NavigateToDeleteAccount : CircleHubUiEffect

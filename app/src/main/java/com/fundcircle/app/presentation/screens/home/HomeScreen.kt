@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.dashboard
+package com.fundcircle.app.presentation.screens.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -74,36 +74,36 @@ import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
 
 @Composable
-fun DashboardRoute(
+fun HomeRoute(
     onNavigateToActivity: (String) -> Unit,
     onNavigateToEntry: (String, String, Boolean) -> Unit,
     onNavigateToMembers: (String) -> Unit,
     onNavigateToSettings: (String) -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: DashboardViewModel = hiltViewModel()
+    viewModel: HomeViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var addEntryFundId by rememberSaveable { mutableStateOf<String?>(null) }
     val messages = rememberScreenMessages()
 
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onAction(DashboardUiAction.ReturnedToHome) }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onAction(DashboardUiAction.LeftHome) }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onAction(HomeUiAction.ReturnedToHome) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onAction(HomeUiAction.LeftHome) }
 
     CollectEffects(viewModel.uiEffect) { effect ->
         when (effect) {
-            is DashboardUiEffect.NavigateToActivity -> onNavigateToActivity(effect.fundId)
-            is DashboardUiEffect.NavigateToEntry -> onNavigateToEntry(effect.fundId, effect.txId, effect.isExpense)
-            is DashboardUiEffect.NavigateToMembers -> onNavigateToMembers(effect.fundId)
-            is DashboardUiEffect.NavigateToSettings -> onNavigateToSettings(effect.fundId)
-            is DashboardUiEffect.OpenAddEntry -> addEntryFundId = effect.fundId
-            DashboardUiEffect.NavigateBack -> onNavigateBack()
+            is HomeUiEffect.NavigateToActivity -> onNavigateToActivity(effect.fundId)
+            is HomeUiEffect.NavigateToEntry -> onNavigateToEntry(effect.fundId, effect.txId, effect.isExpense)
+            is HomeUiEffect.NavigateToMembers -> onNavigateToMembers(effect.fundId)
+            is HomeUiEffect.NavigateToSettings -> onNavigateToSettings(effect.fundId)
+            is HomeUiEffect.OpenAddEntry -> addEntryFundId = effect.fundId
+            HomeUiEffect.NavigateBack -> onNavigateBack()
         }
     }
 
     // Messages sit above the floating button, so a "Saved" message never hides it.
     ScreenWithSnackbar(messages = messages, modifier = modifier, lift = animatedSnackbarLift(state.showsFloatingAddEntry)) {
-        DashboardScreen(state = state, onAction = viewModel::onAction)
+        HomeScreen(state = state, onAction = viewModel::onAction)
     }
 
     addEntryFundId?.let { fundId ->
@@ -117,9 +117,9 @@ fun DashboardRoute(
 
 /** Home for one circle (spec 6.3): the balance first, then what is new, then earlier entries. */
 @Composable
-fun DashboardScreen(
-    state: DashboardUiState,
-    onAction: (DashboardUiAction) -> Unit,
+fun HomeScreen(
+    state: HomeUiState,
+    onAction: (HomeUiAction) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val circle = state.circle
@@ -137,14 +137,14 @@ fun DashboardScreen(
                     RoundIconButton(
                         icon = Icons.AutoMirrored.Outlined.ArrowBack,
                         contentDescription = stringResource(R.string.home_back_cd),
-                        onClick = { onAction(DashboardUiAction.GoBack) }
+                        onClick = { onAction(HomeUiAction.GoBack) }
                     )
                 },
                 actions = {
                     RoundIconButton(
                         icon = Icons.Outlined.MoreHoriz,
                         contentDescription = stringResource(R.string.home_more_cd),
-                        onClick = { onAction(DashboardUiAction.OpenSettings) }
+                        onClick = { onAction(HomeUiAction.OpenSettings) }
                     )
                 }
             )
@@ -164,7 +164,7 @@ fun DashboardScreen(
                             title = stringResource(R.string.home_error_title),
                             message = state.errorMessage.asString(),
                             actionLabel = stringResource(R.string.common_try_again),
-                            onAction = { onAction(DashboardUiAction.Refresh) }
+                            onAction = { onAction(HomeUiAction.Refresh) }
                         )
                     }
                     circle == null -> item(key = "loading") { LoadingPlaceholder(Modifier.animateItem()) } // Quiet loading (spec 10).
@@ -177,7 +177,7 @@ fun DashboardScreen(
             FloatingPrimaryButton(
                 text = stringResource(R.string.common_add_entry),
                 icon = Icons.Outlined.Add,
-                onClick = { onAction(DashboardUiAction.AddEntry) },
+                onClick = { onAction(HomeUiAction.AddEntry) },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .windowInsetsPadding(WindowInsets.navigationBars)
@@ -187,7 +187,7 @@ fun DashboardScreen(
     }
 }
 
-private fun LazyListScope.homeContent(state: DashboardUiState, circle: FundCircle, onAction: (DashboardUiAction) -> Unit) {
+private fun LazyListScope.homeContent(state: HomeUiState, circle: FundCircle, onAction: (HomeUiAction) -> Unit) {
     item(key = "hero") {
         HeroAmount(
             label = stringResource(R.string.home_balance),
@@ -207,11 +207,11 @@ private fun LazyListScope.homeContent(state: DashboardUiState, circle: FundCircl
     }
     state.errorMessage?.let { message ->
         item(key = "update_error") {
-            UpdateError(message = message.asString(), modifier = Modifier.animateItem()) { onAction(DashboardUiAction.Refresh) }
+            UpdateError(message = message.asString(), modifier = Modifier.animateItem()) { onAction(HomeUiAction.Refresh) }
         }
     }
     state.membersLine?.let { line ->
-        item(key = "members") { MembersLineRow(line, Modifier.animateItem()) { onAction(DashboardUiAction.OpenMembers) } }
+        item(key = "members") { MembersLineRow(line, Modifier.animateItem()) { onAction(HomeUiAction.OpenMembers) } }
     }
 
     val entries = state.entries
@@ -229,7 +229,7 @@ private fun LazyListScope.homeContent(state: DashboardUiState, circle: FundCircl
                     }
                 ),
                 actionLabel = if (state.canAddEntries) stringResource(R.string.common_no_entries_action) else null,
-                onAction = { onAction(DashboardUiAction.AddEntry) },
+                onAction = { onAction(HomeUiAction.AddEntry) },
                 modifier = Modifier.animateItem()
             )
         }
@@ -280,7 +280,7 @@ private fun UpdateError(message: String, modifier: Modifier = Modifier, onRetry:
 
 /** The offline and locked lines under the balance. */
 @Composable
-private fun StatusLines(state: DashboardUiState, circle: FundCircle, modifier: Modifier = Modifier) {
+private fun StatusLines(state: HomeUiState, circle: FundCircle, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -325,8 +325,8 @@ private fun MembersLineRow(line: MembersLineContent, modifier: Modifier = Modifi
 @Composable
 private fun EntryPanel(
     entries: List<TransactionItem>,
-    state: DashboardUiState,
-    onAction: (DashboardUiAction) -> Unit,
+    state: HomeUiState,
+    onAction: (HomeUiAction) -> Unit,
     footer: Int?,
     modifier: Modifier = Modifier
 ) {
@@ -343,13 +343,13 @@ private fun EntryPanel(
                 isReversed = content.isReversed,
                 isPendingSync = content.isPendingSync,
                 showDivider = index > 0,
-                onClick = { onAction(DashboardUiAction.OpenEntry(item.id, item.isExpense)) }
+                onClick = { onAction(HomeUiAction.OpenEntry(item.id, item.isExpense)) }
             )
         }
         if (footer != null) {
             LinkRow(
                 text = stringResource(footer),
-                onClick = { onAction(DashboardUiAction.OpenAllActivity) },
+                onClick = { onAction(HomeUiAction.OpenAllActivity) },
                 showDivider = entries.isNotEmpty()
             )
         }

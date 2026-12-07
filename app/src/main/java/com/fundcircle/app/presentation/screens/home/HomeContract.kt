@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.dashboard
+package com.fundcircle.app.presentation.screens.home
 
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.FundCircle
@@ -10,7 +10,7 @@ import com.fundcircle.app.presentation.common.UiState
  * MVI contract for Home (spec 6.3): the balance, the members line, entries new since the last
  * visit, and the rest of the recent entries.
  */
-data class DashboardUiState(
+data class HomeUiState(
     val isLoading: Boolean = true,
     val circle: FundCircle? = null,
     val entries: HomeEntries = HomeEntries(),
@@ -31,26 +31,26 @@ data class DashboardUiState(
     val showsFloatingAddEntry: Boolean get() = canAddEntries && !hasNoEntries && circle != null
 }
 
-sealed interface DashboardUiAction : UiAction {
-    data object Refresh : DashboardUiAction
+sealed interface HomeUiAction : UiAction {
+    data object Refresh : HomeUiAction
     /** Home stopped being visible: store this visit. */
-    data object LeftHome : DashboardUiAction
+    data object LeftHome : HomeUiAction
     /** Home is visible again: refresh "today" for dates and the Since label. */
-    data object ReturnedToHome : DashboardUiAction
-    data class OpenEntry(val txId: String, val isExpense: Boolean) : DashboardUiAction
-    data object AddEntry : DashboardUiAction
-    data object OpenAllActivity : DashboardUiAction
-    data object OpenMembers : DashboardUiAction
-    data object OpenSettings : DashboardUiAction
-    data object GoBack : DashboardUiAction
-    data object DismissError : DashboardUiAction
+    data object ReturnedToHome : HomeUiAction
+    data class OpenEntry(val txId: String, val isExpense: Boolean) : HomeUiAction
+    data object AddEntry : HomeUiAction
+    data object OpenAllActivity : HomeUiAction
+    data object OpenMembers : HomeUiAction
+    data object OpenSettings : HomeUiAction
+    data object GoBack : HomeUiAction
+    data object DismissError : HomeUiAction
 }
 
-sealed interface DashboardUiEffect : UiEffect {
-    data class NavigateToActivity(val fundId: String) : DashboardUiEffect
-    data class NavigateToEntry(val fundId: String, val txId: String, val isExpense: Boolean) : DashboardUiEffect
-    data class OpenAddEntry(val fundId: String) : DashboardUiEffect
-    data class NavigateToMembers(val fundId: String) : DashboardUiEffect
-    data class NavigateToSettings(val fundId: String) : DashboardUiEffect
-    data object NavigateBack : DashboardUiEffect
+sealed interface HomeUiEffect : UiEffect {
+    data class NavigateToActivity(val fundId: String) : HomeUiEffect
+    data class NavigateToEntry(val fundId: String, val txId: String, val isExpense: Boolean) : HomeUiEffect
+    data class OpenAddEntry(val fundId: String) : HomeUiEffect
+    data class NavigateToMembers(val fundId: String) : HomeUiEffect
+    data class NavigateToSettings(val fundId: String) : HomeUiEffect
+    data object NavigateBack : HomeUiEffect
 }

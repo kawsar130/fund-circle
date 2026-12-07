@@ -59,7 +59,7 @@ class CreateCircleViewModel @Inject constructor(
                 onSuccess = { fundId ->
                     setActiveCircleUseCase(fundId)
                     setState { copy(isLoading = false) }
-                    sendEffect(CreateCircleUiEffect.NavigateToDashboard(fundId))
+                    sendEffect(CreateCircleUiEffect.NavigateToHome(fundId))
                 },
                 onFailure = { error ->
                     val message = when (error) {

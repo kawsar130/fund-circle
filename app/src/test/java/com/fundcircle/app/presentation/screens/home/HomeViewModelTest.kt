@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.dashboard
+package com.fundcircle.app.presentation.screens.home
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.testing.invoke
@@ -48,7 +48,7 @@ import org.robolectric.RobolectricTestRunner
 @OptIn(ExperimentalCoroutinesApi::class)
 /** Robolectric: the ViewModel reads its route with toRoute, which needs a real Bundle. */
 @RunWith(RobolectricTestRunner::class)
-class DashboardViewModelTest {
+class HomeViewModelTest {
 
     private val observeCircleUseCase: ObserveCircleUseCase = mockk(relaxed = true)
     private val observeRecentTransactionsUseCase: ObserveRecentTransactionsUseCase = mockk(relaxed = true)
@@ -113,8 +113,8 @@ class DashboardViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel(fundId: String = testFundId) = DashboardViewModel(
-        savedStateHandle = SavedStateHandle(route = ScreenRoute.Dashboard(fundId = fundId)),
+    private fun createViewModel(fundId: String = testFundId) = HomeViewModel(
+        savedStateHandle = SavedStateHandle(route = ScreenRoute.Home(fundId = fundId)),
         observeCircleUseCase = observeCircleUseCase,
         observeRecentTransactionsUseCase = observeRecentTransactionsUseCase,
         observeEntriesChangedSinceUseCase = observeEntriesChangedSinceUseCase,
@@ -200,7 +200,7 @@ class DashboardViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
-        viewModel.onAction(DashboardUiAction.LeftHome)
+        viewModel.onAction(HomeUiAction.LeftHome)
         advanceUntilIdle()
 
         verify(exactly = 1) { lastVisitRepository.markVisited(testFundId, "usr_admin_1", NOW) }
@@ -222,7 +222,7 @@ class DashboardViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
-        viewModel.onAction(DashboardUiAction.LeftHome)
+        viewModel.onAction(HomeUiAction.LeftHome)
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -244,8 +244,8 @@ class DashboardViewModelTest {
     @Test
     fun returningToHome_refreshesTodaysDate() = runTest {
         var time = NOW
-        val viewModel = DashboardViewModel(
-            savedStateHandle = SavedStateHandle(route = ScreenRoute.Dashboard(fundId = testFundId)),
+        val viewModel = HomeViewModel(
+            savedStateHandle = SavedStateHandle(route = ScreenRoute.Home(fundId = testFundId)),
             observeCircleUseCase = observeCircleUseCase,
             observeRecentTransactionsUseCase = observeRecentTransactionsUseCase,
             observeEntriesChangedSinceUseCase = observeEntriesChangedSinceUseCase,
@@ -260,7 +260,7 @@ class DashboardViewModelTest {
         assertThat(viewModel.uiState.value.now).isEqualTo(NOW)
 
         time = NOW + 86_400_000L
-        viewModel.onAction(DashboardUiAction.ReturnedToHome)
+        viewModel.onAction(HomeUiAction.ReturnedToHome)
         advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.now).isEqualTo(NOW + 86_400_000L)
@@ -291,12 +291,12 @@ class DashboardViewModelTest {
         advanceUntilIdle()
 
         viewModel.uiEffect.test {
-            viewModel.onAction(DashboardUiAction.AddEntry)
-            assertThat(awaitItem()).isEqualTo(DashboardUiEffect.OpenAddEntry(testFundId))
+            viewModel.onAction(HomeUiAction.AddEntry)
+            assertThat(awaitItem()).isEqualTo(HomeUiEffect.OpenAddEntry(testFundId))
 
             circleFlow.value = circle.copy(isLocked = true)
             advanceUntilIdle()
-            viewModel.onAction(DashboardUiAction.AddEntry)
+            viewModel.onAction(HomeUiAction.AddEntry)
             advanceUntilIdle()
             expectNoEvents()
         }
@@ -310,16 +310,16 @@ class DashboardViewModelTest {
         advanceUntilIdle()
 
         viewModel.uiEffect.test {
-            viewModel.onAction(DashboardUiAction.OpenAllActivity)
-            assertThat(awaitItem()).isEqualTo(DashboardUiEffect.NavigateToActivity(testFundId))
-            viewModel.onAction(DashboardUiAction.OpenEntry(txId = "tx-1", isExpense = true))
-            assertThat(awaitItem()).isEqualTo(DashboardUiEffect.NavigateToEntry(testFundId, "tx-1", isExpense = true))
-            viewModel.onAction(DashboardUiAction.OpenMembers)
-            assertThat(awaitItem()).isEqualTo(DashboardUiEffect.NavigateToMembers(testFundId))
-            viewModel.onAction(DashboardUiAction.OpenSettings)
-            assertThat(awaitItem()).isEqualTo(DashboardUiEffect.NavigateToSettings(testFundId))
-            viewModel.onAction(DashboardUiAction.GoBack)
-            assertThat(awaitItem()).isEqualTo(DashboardUiEffect.NavigateBack)
+            viewModel.onAction(HomeUiAction.OpenAllActivity)
+            assertThat(awaitItem()).isEqualTo(HomeUiEffect.NavigateToActivity(testFundId))
+            viewModel.onAction(HomeUiAction.OpenEntry(txId = "tx-1", isExpense = true))
+            assertThat(awaitItem()).isEqualTo(HomeUiEffect.NavigateToEntry(testFundId, "tx-1", isExpense = true))
+            viewModel.onAction(HomeUiAction.OpenMembers)
+            assertThat(awaitItem()).isEqualTo(HomeUiEffect.NavigateToMembers(testFundId))
+            viewModel.onAction(HomeUiAction.OpenSettings)
+            assertThat(awaitItem()).isEqualTo(HomeUiEffect.NavigateToSettings(testFundId))
+            viewModel.onAction(HomeUiAction.GoBack)
+            assertThat(awaitItem()).isEqualTo(HomeUiEffect.NavigateBack)
         }
     }
 
@@ -346,12 +346,12 @@ class DashboardViewModelTest {
         every { observeCircleUseCase(testFundId) } returns flow { throw RuntimeException("Stream failed") }
         val viewModel = createViewModel()
         advanceUntilIdle()
-        viewModel.onAction(DashboardUiAction.DismissError)
+        viewModel.onAction(HomeUiAction.DismissError)
         advanceUntilIdle()
         assertThat(viewModel.uiState.value.errorMessage).isNull()
 
         every { observeCircleUseCase(testFundId) } returns circleFlow
-        viewModel.onAction(DashboardUiAction.Refresh)
+        viewModel.onAction(HomeUiAction.Refresh)
         advanceUntilIdle()
         assertThat(viewModel.uiState.value.circle).isEqualTo(circle)
     }

@@ -54,7 +54,7 @@ class AuthRouteTest {
         var shown by mutableStateOf(true)
         rule.setContent {
             FundCircleTheme(darkTheme = false) {
-                if (shown) AuthScreen(onNavigateToHub = {}, onNavigateToDashboard = {}, viewModel = viewModel, googleAuthClient = authClient)
+                if (shown) AuthScreen(onNavigateToHub = {}, onNavigateToHome = {}, viewModel = viewModel, googleAuthClient = authClient)
             }
         }
         rule.runOnIdle { viewModel.onAction(AuthUiAction.SignInClicked) }

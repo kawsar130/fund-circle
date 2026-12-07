@@ -58,7 +58,7 @@ fun Currency.labelRes(): Int = when (this) {
 
 @Composable
 fun CreateCircleRoute(
-    onNavigateToDashboard: (String) -> Unit,
+    onNavigateToHome: (String) -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CreateCircleViewModel = hiltViewModel()
@@ -66,7 +66,7 @@ fun CreateCircleRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     CollectEffects(viewModel.uiEffect) { effect ->
         when (effect) {
-            is CreateCircleUiEffect.NavigateToDashboard -> onNavigateToDashboard(effect.fundId)
+            is CreateCircleUiEffect.NavigateToHome -> onNavigateToHome(effect.fundId)
             CreateCircleUiEffect.NavigateBack -> onNavigateBack()
         }
     }

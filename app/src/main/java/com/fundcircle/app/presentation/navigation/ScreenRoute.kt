@@ -12,7 +12,7 @@ sealed interface ScreenRoute {
     @Serializable data object CircleHub : ScreenRoute
     @Serializable data object DeleteAccount : ScreenRoute
     @Serializable data object CreateCircle : ScreenRoute
-    @Serializable data class Dashboard(val fundId: String) : ScreenRoute
+    @Serializable data class Home(val fundId: String) : ScreenRoute
     @Serializable data class TransactionsLedger(val fundId: String) : ScreenRoute
     @Serializable data class TransactionDetail(val fundId: String, val txId: String, val isExpense: Boolean) : ScreenRoute
     @Serializable data class MembersRoster(val fundId: String) : ScreenRoute

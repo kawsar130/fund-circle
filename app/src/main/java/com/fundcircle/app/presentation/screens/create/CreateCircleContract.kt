@@ -32,6 +32,6 @@ sealed interface CreateCircleUiAction : UiAction {
 }
 
 sealed interface CreateCircleUiEffect : UiEffect {
-    data class NavigateToDashboard(val fundId: String) : CreateCircleUiEffect
+    data class NavigateToHome(val fundId: String) : CreateCircleUiEffect
     data object NavigateBack : CreateCircleUiEffect
 }

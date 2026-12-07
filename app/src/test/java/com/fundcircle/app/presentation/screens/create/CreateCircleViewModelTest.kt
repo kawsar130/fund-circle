@@ -124,7 +124,7 @@ class CreateCircleViewModelTest {
             testDispatcher.scheduler.advanceUntilIdle()
 
             val effect = awaitItem()
-            assertThat(effect).isEqualTo(CreateCircleUiEffect.NavigateToDashboard("fund-uuid-999"))
+            assertThat(effect).isEqualTo(CreateCircleUiEffect.NavigateToHome("fund-uuid-999"))
             coVerify(exactly = 1) { setActiveCircleUseCase("fund-uuid-999") }
             assertThat(viewModel.uiState.value.isLoading).isFalse()
         }

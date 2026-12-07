@@ -1,4 +1,4 @@
-package com.fundcircle.app.presentation.screens.dashboard
+package com.fundcircle.app.presentation.screens.home
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box

@@ -55,8 +55,8 @@ import com.fundcircle.app.presentation.components.StatusLine
 import com.fundcircle.app.presentation.components.TopBar
 import com.fundcircle.app.presentation.components.rememberScreenMessages
 import com.fundcircle.app.presentation.components.topDivider
-import com.fundcircle.app.presentation.screens.dashboard.HomeLayout
-import com.fundcircle.app.presentation.screens.dashboard.animatedSnackbarLift
+import com.fundcircle.app.presentation.screens.home.HomeLayout
+import com.fundcircle.app.presentation.screens.home.animatedSnackbarLift
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
 

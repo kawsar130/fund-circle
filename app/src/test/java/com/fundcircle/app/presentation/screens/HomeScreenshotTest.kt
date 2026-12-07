@@ -4,10 +4,10 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.PaymentMethod
-import com.fundcircle.app.presentation.screens.dashboard.DashboardScreen
-import com.fundcircle.app.presentation.screens.dashboard.DashboardUiState
-import com.fundcircle.app.presentation.screens.dashboard.HomeEntries
-import com.fundcircle.app.presentation.screens.dashboard.MembersLineContent
+import com.fundcircle.app.presentation.screens.home.HomeScreen
+import com.fundcircle.app.presentation.screens.home.HomeUiState
+import com.fundcircle.app.presentation.screens.home.HomeEntries
+import com.fundcircle.app.presentation.screens.home.MembersLineContent
 import com.fundcircle.app.presentation.screens.hub.CircleHubScreen
 import com.fundcircle.app.presentation.screens.hub.CircleHubUiState
 import com.fundcircle.app.presentation.screens.hub.CircleListItem
@@ -61,7 +61,7 @@ class HomeScreenshotTest {
             paymentMethod = PaymentMethod.CASH, isVoid = reason != null, voidReason = reason, paidBy = paidBy, createdAt = at(day)
         )
 
-    private val homeState = DashboardUiState(
+    private val homeState = HomeUiState(
         isLoading = false,
         circle = circle,
         entries = HomeEntries(
@@ -97,10 +97,10 @@ class HomeScreenshotTest {
         rule.onRoot().captureRoboImage("$SCREENSHOTS/$name.png", roborazziOptions = SCREENSHOT_OPTIONS)
     }
 
-    @Test fun home_light() = capture("home_light", dark = false) { DashboardScreen(state = homeState, onAction = {}) }
-    @Test fun home_dark() = capture("home_dark", dark = true) { DashboardScreen(state = homeState, onAction = {}) }
+    @Test fun home_light() = capture("home_light", dark = false) { HomeScreen(state = homeState, onAction = {}) }
+    @Test fun home_dark() = capture("home_dark", dark = true) { HomeScreen(state = homeState, onAction = {}) }
     @Test fun home_empty_admin_light() = capture("home_empty_admin_light", dark = false) {
-        DashboardScreen(state = homeState.copy(entries = HomeEntries(), lastVisit = null), onAction = {})
+        HomeScreen(state = homeState.copy(entries = HomeEntries(), lastVisit = null), onAction = {})
     }
     @Test fun circles_light() = capture("circles_light", dark = false) { CircleHubScreen(state = hubState, onAction = {}) }
     @Test fun circles_dark() = capture("circles_dark", dark = true) { CircleHubScreen(state = hubState, onAction = {}) }
