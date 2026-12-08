@@ -43,10 +43,10 @@ data class EntryUiState(
     val loadProblem: EntryLoadProblem? = null
 ) : UiState {
     val canReverse: Boolean
-        get() = isAdmin && !isVoid && !isCircleLocked && facts != null
+        get() = isAdmin && !isReversed && !isCircleLocked && facts != null
 
-    val isVoid: Boolean
-        get() = if (isExpense) expense?.isVoid == true else deposit?.isVoid == true
+    val isReversed: Boolean
+        get() = if (isExpense) expense?.isReversed == true else deposit?.isReversed == true
 
     /** True while this transaction exists only on this device (Invariant 5). */
     val isPendingSync: Boolean

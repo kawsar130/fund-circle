@@ -17,7 +17,7 @@ class ObserveEntriesChangedSinceUseCaseTest {
     fun delegatesToRepository() = runTest {
         val item = aTransactionItem(
             id = "d1", fundId = "f1", isExpense = false, title = "M", amount = 1L, timestamp = 1L,
-            paymentMethod = PaymentMethod.CASH, isVoid = false, createdAt = 2_000L
+            paymentMethod = PaymentMethod.CASH, isReversed = false, createdAt = 2_000L
         )
         val repository: TransactionRepository = mockk()
         every { repository.observeEntriesChangedSince("f1", 1_000L, 11) } returns flowOf(listOf(item))

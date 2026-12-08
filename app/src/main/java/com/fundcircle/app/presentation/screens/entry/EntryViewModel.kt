@@ -14,7 +14,7 @@ import com.fundcircle.app.domain.usecase.ObserveCircleMembersUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
 import com.fundcircle.app.domain.usecase.ObserveDepositUseCase
 import com.fundcircle.app.domain.usecase.ObserveExpenseUseCase
-import com.fundcircle.app.domain.usecase.VoidTransactionUseCase
+import com.fundcircle.app.domain.usecase.ReverseEntryUseCase
 import com.fundcircle.app.presentation.common.BaseViewModel
 import com.fundcircle.app.presentation.common.toUiText
 import com.fundcircle.app.presentation.navigation.ScreenRoute
@@ -35,7 +35,7 @@ class EntryViewModel @Inject constructor(
     private val observeDepositUseCase: ObserveDepositUseCase,
     private val observeExpenseUseCase: ObserveExpenseUseCase,
     private val observeCircleUseCase: ObserveCircleUseCase,
-    private val voidTransactionUseCase: VoidTransactionUseCase,
+    private val reverseEntryUseCase: ReverseEntryUseCase,
     private val observeCircleMembersUseCase: ObserveCircleMembersUseCase,
     private val networkMonitor: NetworkMonitor,
     private val authRepository: AuthRepository,
@@ -70,7 +70,7 @@ class EntryViewModel @Inject constructor(
                 sendEffect(EntryUiEffect.NavigateBack)
             }
             is EntryUiAction.OpenReverseSheet -> {
-                if (uiState.value.isAdmin && !uiState.value.isCircleLocked && !uiState.value.isVoid) {
+                if (uiState.value.isAdmin && !uiState.value.isCircleLocked && !uiState.value.isReversed) {
                     setState { copy(showReverseSheet = true, reverseError = null) }
                 }
             }
@@ -208,7 +208,7 @@ class EntryViewModel @Inject constructor(
 
     private fun executeReversal(reason: String) {
         val currentState = uiState.value
-        if (currentState.isReversing || currentState.isVoid || !currentState.isAdmin || currentState.originalAmount < 1L) {
+        if (currentState.isReversing || currentState.isReversed || !currentState.isAdmin || currentState.originalAmount < 1L) {
             return
         }
 
@@ -220,12 +220,12 @@ class EntryViewModel @Inject constructor(
             }
             val originalAmount = currentState.originalAmount
 
-            val result = voidTransactionUseCase(
+            val result = reverseEntryUseCase(
                 fundId = fundId,
                 isExpense = isExpense,
                 transactionId = txId,
                 originalAmount = originalAmount,
-                voidReason = reason,
+                reversalReason = reason,
                 adminEmail = adminEmail
             )
 
@@ -240,9 +240,9 @@ class EntryViewModel @Inject constructor(
                 },
                 onFailure = { error ->
                     val errorUiText = when (error) {
-                        is FundCircleError.Validation.VoidReasonRequired ->
+                        is FundCircleError.Validation.ReversalReasonRequired ->
                             UiText.StringResource(R.string.reverse_reason_error)
-                        is FundCircleError.Conflict.TransactionAlreadyVoided ->
+                        is FundCircleError.Conflict.EntryAlreadyReversed ->
                             UiText.StringResource(R.string.reverse_error_already_reversed)
                         is FundCircleError.Authorization ->
                             UiText.StringResource(R.string.error_not_authorized)

@@ -7,9 +7,9 @@ import org.junit.Test
 
 class HomeEntriesTest {
 
-    private fun entry(id: String, createdAt: Long, voidedAt: Long? = null, timestamp: Long = createdAt) = aTransactionItem(
+    private fun entry(id: String, createdAt: Long, reversedAt: Long? = null, timestamp: Long = createdAt) = aTransactionItem(
         id = id, fundId = "f1", isExpense = false, title = id, amount = 1L, timestamp = timestamp,
-        paymentMethod = PaymentMethod.CASH, isVoid = voidedAt != null, createdAt = createdAt, voidedAt = voidedAt
+        paymentMethod = PaymentMethod.CASH, isReversed = reversedAt != null, createdAt = createdAt, reversedAt = reversedAt
     )
 
     private val lastVisit = 1_000L
@@ -32,7 +32,7 @@ class HomeEntriesTest {
 
     @Test
     fun build_reversalOfOldEntry_isNew() {
-        val old = entry("old", createdAt = 10L, voidedAt = 2_000L)
+        val old = entry("old", createdAt = 10L, reversedAt = 2_000L)
         val result = HomeEntriesBuilder.build(recent = emptyList(), changed = listOf(old), lastVisit = lastVisit)
         assertThat(result.sinceLastVisit.map { it.id }).containsExactly("old")
     }
@@ -67,7 +67,7 @@ class HomeEntriesTest {
 
     @Test
     fun build_sortsNewByLatestChange() {
-        val reversedLate = entry("r", createdAt = 100L, voidedAt = 3_000L)
+        val reversedLate = entry("r", createdAt = 100L, reversedAt = 3_000L)
         val createdMid = entry("c", createdAt = 2_000L)
         val result = HomeEntriesBuilder.build(recent = emptyList(), changed = listOf(createdMid, reversedLate), lastVisit = lastVisit)
         assertThat(result.sinceLastVisit.map { it.id }).containsExactly("r", "c").inOrder()
@@ -77,7 +77,7 @@ class HomeEntriesTest {
     fun build_newRecentEntryOutsideTheCappedChangedList_isNotShownAsEarlier() {
         // The repository returns at most MAX_NEW + 1 changes, ranked by change time. Eleven later
         // reversals fill it; a deposit saved after the visit but changed earlier is left out of it.
-        val reversals = (1..11).map { entry("r$it", createdAt = 10L + it, voidedAt = 5_000L + it) }
+        val reversals = (1..11).map { entry("r$it", createdAt = 10L + it, reversedAt = 5_000L + it) }
         val savedAfterVisit = entry("today", createdAt = 1_200L, timestamp = 9_999L)
         val recent = listOf(savedAfterVisit, entry("old", 500L))
 

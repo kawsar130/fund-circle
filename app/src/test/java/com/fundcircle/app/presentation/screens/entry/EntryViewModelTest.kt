@@ -12,14 +12,14 @@ import com.fundcircle.app.domain.model.ExpenseCategory
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.PaymentMethod
 import com.fundcircle.app.domain.model.UserSession
-import com.fundcircle.app.domain.model.VoidMetadata
+import com.fundcircle.app.domain.model.Reversal
 import com.fundcircle.app.domain.model.WriteStatus
 import com.fundcircle.app.domain.repository.AuthRepository
 import com.fundcircle.app.domain.usecase.ObserveCircleMembersUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
 import com.fundcircle.app.domain.usecase.ObserveDepositUseCase
 import com.fundcircle.app.domain.usecase.ObserveExpenseUseCase
-import com.fundcircle.app.domain.usecase.VoidTransactionUseCase
+import com.fundcircle.app.domain.usecase.ReverseEntryUseCase
 import com.fundcircle.app.presentation.navigation.ScreenRoute
 import com.fundcircle.app.testutil.FakeNetworkMonitor
 import com.fundcircle.app.testutil.aCircle
@@ -53,7 +53,7 @@ class EntryViewModelTest {
     private val observeDepositUseCase: ObserveDepositUseCase = mockk(relaxed = true)
     private val observeExpenseUseCase: ObserveExpenseUseCase = mockk(relaxed = true)
     private val observeCircleUseCase: ObserveCircleUseCase = mockk(relaxed = true)
-    private val voidTransactionUseCase: VoidTransactionUseCase = mockk(relaxed = true)
+    private val reverseEntryUseCase: ReverseEntryUseCase = mockk(relaxed = true)
     private val observeCircleMembersUseCase: ObserveCircleMembersUseCase = mockk()
     private val clock = Clock { 3_000L }
     private val networkMonitor = FakeNetworkMonitor()
@@ -111,7 +111,7 @@ class EntryViewModelTest {
         depositDate = 2_000L,
         paymentMethod = PaymentMethod.BANK_TRANSFER,
         note = "Tranche 1",
-        isVoid = false
+        isReversed = false
     )
 
     private val sampleExpense = anExpense(
@@ -125,7 +125,7 @@ class EntryViewModelTest {
         paidBy = "Apex Stationery",
         createdBy = "admin-uid-1",
         creatorEmail = "admin@fundcircle.app",
-        isVoid = false
+        isReversed = false
     )
 
     @Before
@@ -151,7 +151,7 @@ class EntryViewModelTest {
             observeDepositUseCase = observeDepositUseCase,
             observeExpenseUseCase = observeExpenseUseCase,
             observeCircleUseCase = observeCircleUseCase,
-            voidTransactionUseCase = voidTransactionUseCase,
+            reverseEntryUseCase = reverseEntryUseCase,
             observeCircleMembersUseCase = observeCircleMembersUseCase,
             networkMonitor = networkMonitor,
             authRepository = authRepository,
@@ -173,7 +173,7 @@ class EntryViewModelTest {
         assertThat(state.isAdmin).isTrue()
         assertThat(state.adminEmail).isEqualTo("admin@fundcircle.app")
         assertThat(state.currency).isEqualTo(Currency.BDT)
-        assertThat(state.isVoid).isFalse()
+        assertThat(state.isReversed).isFalse()
         assertThat(state.originalAmount).isEqualTo(100_000L)
     }
 
@@ -194,23 +194,23 @@ class EntryViewModelTest {
     }
 
     @Test
-    fun init_whenReversed_setsVoidAndExposesAuditMetadata() = runTest {
-        val voidedDeposit = sampleDeposit.copy(
-            isVoid = true,
-            voidMetadata = VoidMetadata(
+    fun init_whenReversed_setsReversedAndExposesAuditMetadata() = runTest {
+        val reversedDeposit = sampleDeposit.copy(
+            isReversed = true,
+            reversal = Reversal(
                 reason = "Duplicate voucher entered",
-                voidedAt = 5_000L,
-                voidedBy = "admin@fundcircle.app"
+                reversedAt = 5_000L,
+                reversedBy = "admin@fundcircle.app"
             )
         )
-        every { observeDepositUseCase(fundId, depositId) } returns flowOf(voidedDeposit)
+        every { observeDepositUseCase(fundId, depositId) } returns flowOf(reversedDeposit)
 
         val viewModel = createViewModel(isExpense = false, txId = depositId)
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
-        assertThat(state.isVoid).isTrue()
-        assertThat(state.deposit?.voidMetadata?.reason).isEqualTo("Duplicate voucher entered")
+        assertThat(state.isReversed).isTrue()
+        assertThat(state.deposit?.reversal?.reason).isEqualTo("Duplicate voucher entered")
     }
 
     @Test
@@ -308,7 +308,7 @@ class EntryViewModelTest {
     }
 
     @Test
-    fun openReverseDialog_whenAdminAndNotVoidAndNotLocked_showsDialog() = runTest {
+    fun openReverseDialog_whenAdminAndNotReversedAndNotLocked_showsDialog() = runTest {
         userSessionFlow.value = sampleAdminUser
         every { observeDepositUseCase(fundId, depositId) } returns flowOf(sampleDeposit)
 
@@ -351,10 +351,10 @@ class EntryViewModelTest {
     }
 
     @Test
-    fun openReverseDialog_whenAlreadyVoid_doesNotShowDialog() = runTest {
+    fun openReverseDialog_whenAlreadyReversed_doesNotShowDialog() = runTest {
         userSessionFlow.value = sampleAdminUser
-        val voidedDeposit = sampleDeposit.copy(isVoid = true)
-        every { observeDepositUseCase(fundId, depositId) } returns flowOf(voidedDeposit)
+        val reversedDeposit = sampleDeposit.copy(isReversed = true)
+        every { observeDepositUseCase(fundId, depositId) } returns flowOf(reversedDeposit)
 
         val viewModel = createViewModel(isExpense = false)
         advanceUntilIdle()
@@ -368,12 +368,12 @@ class EntryViewModelTest {
         userSessionFlow.value = sampleAdminUser
         every { observeDepositUseCase(fundId, depositId) } returns flowOf(sampleDeposit)
         coEvery {
-            voidTransactionUseCase(
+            reverseEntryUseCase(
                 fundId = fundId,
                 isExpense = false,
                 transactionId = depositId,
                 originalAmount = 100_000L,
-                voidReason = "Wrong entry recorded",
+                reversalReason = "Wrong entry recorded",
                 adminEmail = "admin@fundcircle.app"
             )
         } returns Result.success(WriteStatus.SYNCED)
@@ -398,9 +398,9 @@ class EntryViewModelTest {
 
     private fun stubReversal(reason: String, result: Result<WriteStatus>) {
         coEvery {
-            voidTransactionUseCase(
+            reverseEntryUseCase(
                 fundId = fundId, isExpense = false, transactionId = depositId, originalAmount = 100_000L,
-                voidReason = reason, adminEmail = "admin@fundcircle.app"
+                reversalReason = reason, adminEmail = "admin@fundcircle.app"
             )
         } returns result
     }
@@ -409,7 +409,7 @@ class EntryViewModelTest {
     fun alreadyReversed_keepsSheet_andShowsMessageInIt() = runTest {
         userSessionFlow.value = sampleAdminUser
         every { observeDepositUseCase(fundId, depositId) } returns flowOf(sampleDeposit)
-        stubReversal("Wrong entry", Result.failure(FundCircleError.Conflict.TransactionAlreadyVoided(depositId)))
+        stubReversal("Wrong entry", Result.failure(FundCircleError.Conflict.EntryAlreadyReversed(depositId)))
         val viewModel = createViewModel(isExpense = false)
         advanceUntilIdle()
 
@@ -428,7 +428,7 @@ class EntryViewModelTest {
     fun reasonTooShort_setsReverseError_andKeepsSheet() = runTest {
         userSessionFlow.value = sampleAdminUser
         every { observeDepositUseCase(fundId, depositId) } returns flowOf(sampleDeposit)
-        stubReversal("abcd", Result.failure(FundCircleError.Validation.VoidReasonRequired(4)))
+        stubReversal("abcd", Result.failure(FundCircleError.Validation.ReversalReasonRequired(4)))
         val viewModel = createViewModel(isExpense = false)
         advanceUntilIdle()
 
@@ -470,7 +470,7 @@ class EntryViewModelTest {
         }
         every { observeCircleMembersUseCase(fundId) } returns flowOf(listOf(tareq))
         every { observeDepositUseCase(fundId, depositId) } returns flowOf(
-            sampleDeposit.copy(isVoid = true, voidMetadata = VoidMetadata("Duplicate", 2_900L, "member@fundcircle.app"))
+            sampleDeposit.copy(isReversed = true, reversal = Reversal("Duplicate", 2_900L, "member@fundcircle.app"))
         )
         val viewModel = createViewModel(isExpense = false)
         advanceUntilIdle()

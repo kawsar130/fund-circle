@@ -20,15 +20,15 @@ class ActivityListTest {
         Calendar.getInstance(zone).apply { clear(); set(2026, month - 1, day, hour, minute) }.timeInMillis
 
     private fun deposit(id: String, amount: Long, time: Long, name: String = "Nasrin Akter", email: String = "na@x.com",
-                        note: String? = null, method: PaymentMethod = PaymentMethod.CASH, isVoid: Boolean = false) =
+                        note: String? = null, method: PaymentMethod = PaymentMethod.CASH, isReversed: Boolean = false) =
         aTransactionItem(id = id, fundId = "f1", isExpense = false, title = name, amount = amount, timestamp = time,
-            paymentMethod = method, isVoid = isVoid, memberEmail = email, note = note)
+            paymentMethod = method, isReversed = isReversed, memberEmail = email, note = note)
 
     private fun expense(id: String, amount: Long, time: Long, title: String = "Land survey fee", paidBy: String? = null,
                         category: ExpenseCategory = ExpenseCategory.LEGAL_AND_DOCUMENTATION,
-                        method: PaymentMethod = PaymentMethod.CASH, isVoid: Boolean = false) =
+                        method: PaymentMethod = PaymentMethod.CASH, isReversed: Boolean = false) =
         aTransactionItem(id = id, fundId = "f1", isExpense = true, title = title, amount = amount, timestamp = time,
-            paymentMethod = method, isVoid = isVoid, category = category, paidBy = paidBy)
+            paymentMethod = method, isReversed = isReversed, category = category, paidBy = paidBy)
 
     private fun build(
         deposits: List<TransactionItem>,
@@ -138,7 +138,7 @@ class ActivityListTest {
     fun build_reversedEntries_areListedButNotCounted() {
         val months = build(
             deposits = listOf(deposit("d1", 10_000, at(11, 24))),
-            expenses = listOf(expense("e1", 8_500, at(11, 28)), expense("e2", 2_000, at(11, 20), isVoid = true))
+            expenses = listOf(expense("e1", 8_500, at(11, 28)), expense("e2", 2_000, at(11, 20), isReversed = true))
         )
         val november = months.single()
         assertThat(november.moneyIn).isEqualTo(10_000)

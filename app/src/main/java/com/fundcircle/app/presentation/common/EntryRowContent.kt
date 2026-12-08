@@ -58,7 +58,7 @@ fun TransactionItem.toEntryRowContent(
     }
     val date = RelativeDate.format(timestamp, now, zone, locale)
     val detail = when {
-        isVoid -> EntryDetail.Reversed(voidReason)
+        isReversed -> EntryDetail.Reversed(reversalReason)
         isExpense && paidBy != null -> EntryDetail.PaidBy(date, paidBy)
         else -> EntryDetail.Method(date, paymentMethod)
     }
@@ -69,7 +69,7 @@ fun TransactionItem.toEntryRowContent(
         amount = MoneyText.signed(amount, currency, direction),
         direction = direction,
         leading = leading,
-        isReversed = isVoid,
+        isReversed = isReversed,
         isPendingSync = isPendingSync
     )
 }

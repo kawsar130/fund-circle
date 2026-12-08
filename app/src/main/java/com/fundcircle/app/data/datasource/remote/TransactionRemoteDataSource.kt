@@ -14,7 +14,7 @@ interface TransactionRemoteDataSource {
     fun observeRecentExpenses(fundId: String, limit: Int = 5): Flow<List<ExpenseDto>>
 
     /**
-     * Deposits whose [field] ("createdAt" or "voidedAt") is later than [since], newest first,
+     * Deposits whose [field] (the CREATED_AT or VOIDED_AT field of FirestoreSchema.Entry) is later than [since], newest first,
      * at most [limit]. One field each, so Firestore's automatic single-field index serves it.
      */
     fun observeDepositsChangedSince(fundId: String, field: String, since: Long, limit: Int): Flow<List<DepositDto>>
@@ -27,12 +27,12 @@ interface TransactionRemoteDataSource {
     fun observeExpense(fundId: String, expenseId: String): Flow<ExpenseDto?>
     suspend fun recordDeposit(fundId: String, deposit: DepositDto): Result<WriteStatus>
     suspend fun recordExpense(fundId: String, expense: ExpenseDto): Result<WriteStatus>
-    suspend fun voidTransaction(
+    suspend fun reverseEntry(
         fundId: String,
         isExpense: Boolean,
         transactionId: String,
         originalAmount: Long,
-        voidReason: String,
+        reversalReason: String,
         adminEmail: String
     ): Result<WriteStatus>
 }

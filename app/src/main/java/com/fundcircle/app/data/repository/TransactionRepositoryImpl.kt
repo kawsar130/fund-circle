@@ -52,12 +52,12 @@ class TransactionRepositoryImpl @Inject constructor(
             transactionRemoteDataSource.observeDepositsChangedSince(fundId, FirestoreSchema.Entry.VOIDED_AT, since, limit),
             transactionRemoteDataSource.observeExpensesChangedSince(fundId, FirestoreSchema.Entry.CREATED_AT, since, limit),
             transactionRemoteDataSource.observeExpensesChangedSince(fundId, FirestoreSchema.Entry.VOIDED_AT, since, limit)
-        ) { depositsCreated, depositsVoided, expensesCreated, expensesVoided ->
-            val deposits = (depositsCreated + depositsVoided).mapNotNull { runCatching { it.toTransactionItem() }.getOrNull() }
-            val expenses = (expensesCreated + expensesVoided).mapNotNull { runCatching { it.toTransactionItem() }.getOrNull() }
+        ) { depositsCreated, depositsReversed, expensesCreated, expensesReversed ->
+            val deposits = (depositsCreated + depositsReversed).mapNotNull { runCatching { it.toTransactionItem() }.getOrNull() }
+            val expenses = (expensesCreated + expensesReversed).mapNotNull { runCatching { it.toTransactionItem() }.getOrNull() }
             (deposits + expenses)
                 .distinctBy { it.isExpense to it.id }
-                .sortedWith(compareByDescending<TransactionItem> { maxOf(it.createdAt, it.voidedAt ?: 0L) }.thenByDescending { it.id })
+                .sortedWith(compareByDescending<TransactionItem> { maxOf(it.createdAt, it.reversedAt ?: 0L) }.thenByDescending { it.id })
                 .take(limit)
         }.catch { e ->
             throw e.toDomainError()
@@ -103,24 +103,24 @@ class TransactionRepositoryImpl @Inject constructor(
             )
         }
 
-    override suspend fun voidTransaction(
+    override suspend fun reverseEntry(
         fundId: String,
         isExpense: Boolean,
         transactionId: String,
         originalAmount: Long,
-        voidReason: String,
+        reversalReason: String,
         adminEmail: String
     ): Result<WriteStatus> = withContext(ioDispatcher) {
-        transactionRemoteDataSource.voidTransaction(
+        transactionRemoteDataSource.reverseEntry(
             fundId = fundId,
             isExpense = isExpense,
             transactionId = transactionId,
             originalAmount = originalAmount,
-            voidReason = voidReason,
+            reversalReason = reversalReason,
             adminEmail = adminEmail
         ).fold(
             onSuccess = { Result.success(it) },
-            // The data source raises TransactionAlreadyVoided and ResourceNotFound itself.
+            // The data source raises EntryAlreadyReversed and ResourceNotFound itself.
             onFailure = { error -> Result.failure(error.toDomainError()) }
         )
     }

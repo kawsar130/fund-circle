@@ -69,8 +69,8 @@ class SanityUnitTest {
         val authFailed: FundCircleError = FundCircleError.Authorization.AuthenticationFailed("Invalid ID token")
         assertThat(authFailed.message).isEqualTo("Invalid ID token")
 
-        val voided: FundCircleError = FundCircleError.Conflict.TransactionAlreadyVoided("tx-123")
-        assertThat(voided.message).contains("tx-123")
+        val reversed: FundCircleError = FundCircleError.Conflict.EntryAlreadyReversed("tx-123")
+        assertThat(reversed.message).contains("tx-123")
     }
 
     @Test

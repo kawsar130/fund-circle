@@ -56,13 +56,13 @@ fun DepositDto.toTransactionItem(): TransactionItem {
         amount = amount,
         timestamp = effectiveTimestamp,
         paymentMethod = method,
-        isVoid = isVoid,
+        isReversed = isVoid,
         category = null,
-        voidReason = voidReason?.takeIf { isVoid && it.isNotBlank() },
+        reversalReason = voidReason?.takeIf { isVoid && it.isNotBlank() },
         isPendingSync = isPendingSync,
         memberEmail = memberEmail.takeIf { it.isNotBlank() },
         createdAt = createdAt,
-        voidedAt = voidedAt.takeIf { isVoid },
+        reversedAt = voidedAt.takeIf { isVoid },
         note = note?.takeIf { it.isNotBlank() }
     )
 }
@@ -82,12 +82,12 @@ fun DepositDto.toDomain(): com.fundcircle.app.domain.model.Deposit {
         depositDate = effectiveTimestamp,
         paymentMethod = PaymentMethod.fromString(paymentMethod),
         note = note?.takeIf { it.isNotBlank() },
-        isVoid = isVoid,
-        voidMetadata = if (isVoid) {
-            com.fundcircle.app.domain.model.VoidMetadata(
+        isReversed = isVoid,
+        reversal = if (isVoid) {
+            com.fundcircle.app.domain.model.Reversal(
                 reason = voidReason.orEmpty(),
-                voidedAt = voidedAt ?: 0L,
-                voidedBy = voidedBy.orEmpty()
+                reversedAt = voidedAt ?: 0L,
+                reversedBy = voidedBy.orEmpty()
             )
         } else null,
         isPendingSync = isPendingSync,
@@ -105,9 +105,9 @@ fun com.fundcircle.app.domain.model.Deposit.toDto(): DepositDto = DepositDto(
     depositDate = depositDate,
     paymentMethod = paymentMethod.wireValue,
     note = note,
-    isVoid = isVoid,
-    voidReason = voidMetadata?.reason,
-    voidedAt = voidMetadata?.voidedAt,
-    voidedBy = voidMetadata?.voidedBy,
+    isVoid = isReversed,
+    voidReason = reversal?.reason,
+    voidedAt = reversal?.reversedAt,
+    voidedBy = reversal?.reversedBy,
     createdAt = depositDate
 )

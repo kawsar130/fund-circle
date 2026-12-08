@@ -21,14 +21,14 @@ class EntryRowContentTest {
     private fun at(day: Int): Long = Calendar.getInstance(dhaka).apply { clear(); set(2026, 10, day, 12, 0) }.timeInMillis
     private val now = at(30)
 
-    private fun deposit(email: String, name: String, day: Int = 30, voidReason: String? = null) = aTransactionItem(
+    private fun deposit(email: String, name: String, day: Int = 30, reversalReason: String? = null) = aTransactionItem(
         id = "d", fundId = "f", isExpense = false, title = name, amount = 5_000L, timestamp = at(day),
-        paymentMethod = PaymentMethod.CASH, isVoid = voidReason != null, voidReason = voidReason, memberEmail = email
+        paymentMethod = PaymentMethod.CASH, isReversed = reversalReason != null, reversalReason = reversalReason, memberEmail = email
     )
 
     private fun expense(paidBy: String?, day: Int = 29) = aTransactionItem(
         id = "e", fundId = "f", isExpense = true, title = "Land survey fee", amount = 8_500L, timestamp = at(day),
-        paymentMethod = PaymentMethod.BANK_TRANSFER, isVoid = false, paidBy = paidBy
+        paymentMethod = PaymentMethod.BANK_TRANSFER, isReversed = false, paidBy = paidBy
     )
 
     private fun TransactionItem.content() =
@@ -69,7 +69,7 @@ class EntryRowContentTest {
 
     @Test
     fun reversed_showsReason_andIsReversed() {
-        val content = deposit("na@example.com", "Nasrin Akter", voidReason = "entered twice").content()
+        val content = deposit("na@example.com", "Nasrin Akter", reversalReason = "entered twice").content()
 
         assertThat(content.isReversed).isTrue()
         assertThat(content.detail).isEqualTo(EntryDetail.Reversed("entered twice"))

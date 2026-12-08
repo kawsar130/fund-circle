@@ -103,6 +103,16 @@ class ArchitectureTest {
     )
 
     @Test
+    fun aReversalIsCalledAReversal() = assertViolatorsAre(
+        rule = "call a reversal a reversal in Kotlin (ReverseEntryUseCase, Reversal, isReversed, reversalReason, " +
+            "reversedAt, reversedBy); only the DTOs and FirestoreSchema keep the Firestore names isVoid, voidReason, voidedAt and voidedBy",
+        violators = files
+            .filter { !it.path.relative().startsWith("data/dto/") && it.name != "FirestoreSchema" }
+            .filter { file -> VOID_NAME.containsMatchIn(file.text) },
+        allowed = emptySet(),
+    )
+
+    @Test
     fun testsBuildSampleDataWithTheSharedFixtures() {
         val strays = Konsist.scopeFromTest(moduleName = "app").files
             .filter { it.name != "Fixtures" && it.name != "ArchitectureTest" }
@@ -274,6 +284,7 @@ class ArchitectureTest {
 
         /** A property, local or parameter declared as `memberId` (named arguments to a DTO are fine). */
         val AMBIGUOUS_MEMBER_ID = Regex("""\b(?:val|var)\s+memberId\b|\bmemberId\s*:\s*[A-Z]""")
+        val VOID_NAME = Regex("""\bisVoid\b|\b[Vv]oid(?:ed)?[A-Z]\w*|\w+Voided\b""")
 
         /** `viewModel.uiEffect.collect`, `effects.collect`, or a hand-made lifecycle-aware collector. */
         val EFFECT_COLLECTION = Regex("""\w*[eE]ffects?\.collect\b|repeatOnLifecycle""")

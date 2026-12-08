@@ -18,7 +18,7 @@ import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.Deposit
 import com.fundcircle.app.domain.model.ExpenseCategory
 import com.fundcircle.app.domain.model.PaymentMethod
-import com.fundcircle.app.domain.model.VoidMetadata
+import com.fundcircle.app.domain.model.Reversal
 import com.fundcircle.app.presentation.components.CHEVRON_TEST_TAG
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.fundcircle.app.testutil.aDeposit
@@ -59,7 +59,7 @@ class EntryScreenTest {
     private val expense = anExpense(
         id = "exp-1", fundId = "f1", amount = 2_000L, expenseDate = at(11, 20), category = ExpenseCategory.OTHERS,
         description = "Registration fee", paymentMethod = PaymentMethod.CASH, paidBy = "", createdBy = "a", creatorEmail = "admin@x.com",
-        isVoid = true, voidMetadata = VoidMetadata("Entered twice", at(11, 21), "admin@x.com")
+        isReversed = true, reversal = Reversal("Entered twice", at(11, 21), "admin@x.com")
     )
 
     private fun depositState(isAdmin: Boolean = true, isLocked: Boolean = false, d: Deposit = deposit) = EntryUiState(

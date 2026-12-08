@@ -58,13 +58,13 @@ fun ExpenseDto.toTransactionItem(): TransactionItem {
         amount = amount,
         timestamp = effectiveTimestamp,
         paymentMethod = method,
-        isVoid = isVoid,
+        isReversed = isVoid,
         category = cat,
-        voidReason = voidReason?.takeIf { isVoid && it.isNotBlank() },
+        reversalReason = voidReason?.takeIf { isVoid && it.isNotBlank() },
         isPendingSync = isPendingSync,
         paidBy = paidBy.takeIf { it.isNotBlank() },
         createdAt = createdAt,
-        voidedAt = voidedAt.takeIf { isVoid }
+        reversedAt = voidedAt.takeIf { isVoid }
     )
 }
 
@@ -85,12 +85,12 @@ fun ExpenseDto.toDomain(): com.fundcircle.app.domain.model.Expense {
         paidBy = paidBy,
         createdBy = createdBy,
         creatorEmail = creatorEmail,
-        isVoid = isVoid,
-        voidMetadata = if (isVoid) {
-            com.fundcircle.app.domain.model.VoidMetadata(
+        isReversed = isVoid,
+        reversal = if (isVoid) {
+            com.fundcircle.app.domain.model.Reversal(
                 reason = voidReason.orEmpty(),
-                voidedAt = voidedAt ?: 0L,
-                voidedBy = voidedBy.orEmpty()
+                reversedAt = voidedAt ?: 0L,
+                reversedBy = voidedBy.orEmpty()
             )
         } else null,
         isPendingSync = isPendingSync,
@@ -109,9 +109,9 @@ fun com.fundcircle.app.domain.model.Expense.toDto(): ExpenseDto = ExpenseDto(
     paidBy = paidBy,
     createdBy = createdBy,
     creatorEmail = creatorEmail,
-    isVoid = isVoid,
-    voidReason = voidMetadata?.reason,
-    voidedAt = voidMetadata?.voidedAt,
-    voidedBy = voidMetadata?.voidedBy,
+    isVoid = isReversed,
+    voidReason = reversal?.reason,
+    voidedAt = reversal?.reversedAt,
+    voidedBy = reversal?.reversedBy,
     createdAt = expenseDate
 )
