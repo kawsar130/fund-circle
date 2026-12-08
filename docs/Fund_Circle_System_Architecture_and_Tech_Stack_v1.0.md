@@ -103,7 +103,7 @@ sequenceDiagram
     R-->>FS: allow only if entry, totals and lastTxId agree on a
 
     Note over VM,R: Reverse an entry (admin)
-    VM->>DS: voidTransaction(fundId, isExpense, txId, reason)
+    VM->>DS: reverseEntry(fundId, isExpense, txId, reason)
     DS->>FS: read entry (server if online, else cache): amount, memberId
     DS->>FS: batch: void fields on entry; fund totals back by a, lastTxId = txId; deposit only: member -a, count -1
     FS->>R: commit

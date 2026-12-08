@@ -38,7 +38,7 @@ Other fixed decisions: on-device CSV export through `FileProvider` ([ADR 0001](d
 
 ## 3. Glossary: UI words and code words
 
-The UI wording follows the redesign spec. The code still uses older names. **Use the UI word in strings and the code word in identifiers**, until the code is renamed (audit item N2).
+The UI wording follows the redesign spec. Every screen and the reversal now use the spec's words in code (audit item N2). A few older names remain, such as `FundCircle` and `fund` for Circle, and Firestore's field names never change. **Use the UI word in strings and the code word in identifiers.**
 
 | UI word | Code name(s) | Firestore |
 |---|---|---|
@@ -49,7 +49,7 @@ The UI wording follows the redesign spec. The code still uses older names. **Use
 | Entry | `entry`, `Entry*` (`EntryScreen`, `EntryViewModel`, `ScreenRoute.Entry`, `EntryFacts`); a list row is still `TransactionItem` | a deposit or expense doc |
 | New entry | `newentry`, `NewEntry*` (`NewEntrySheet`, `NewEntryViewModel`, `NewEntryMode`); saved by `RecordDeposit/ExpenseUseCase` | n/a |
 | Deposit / Expense | `Deposit`, `Expense` | `deposits/{id}`, `expenses/{id}` |
-| Reverse entry, "Reversed" | `void`, `VoidTransactionUseCase`, `isVoid`, `WriteKind.REVERSAL` | `isVoid`, `voidReason`, `voidedAt`, `voidedBy` |
+| Reverse entry, "Reversed" | `ReverseEntryUseCase`, `Reversal`, `isReversed`, `reversalReason`, `reversedAt`, `reversedBy`, `WriteKind.REVERSAL`; only the DTOs and `FirestoreSchema` keep the Firestore names (`ArchitectureTest` checks) | `isVoid`, `voidReason`, `voidedAt`, `voidedBy` |
 | Members, Member | `CircleMember`, `members`, `MembersRoster*`, `MemberDetail*` (older code says "stakeholder") | `members/{memberDocId}` |
 | Add member | `AddMemberUseCase` → `MemberRepository.inviteMember` | new member doc, the circle's `memberEmails`, and `/circle_counts/{email}` (one batch) |
 | My details | `mydetails`, `MyDetails*` (`MyDetailsScreen`, `MyDetailsViewModel`, `ScreenRoute.MyDetails`, `NavigateToMyDetails`), `MemberKyc` | `members/{id}/kyc/identity` |
@@ -119,7 +119,7 @@ Dependencies flow `presentation → domain ← data`. `core` may be used by all 
 
 These rules are tests: [ArchitectureTest.kt](app/src/test/java/com/fundcircle/app/architecture/ArchitectureTest.kt) checks the imports of each layer, `BaseViewModel` and a Contract for every ViewModel, `operator fun invoke` on every use case, no floating-point money, `Clock` for the time, that presentation never shows `Throwable.message`, one way to collect effects, show messages, read route arguments and track the offline flag, that presentation never depends on the repositories that write circle data, and the data layer's single schema, listener helpers and error mapping. Where code breaks a rule today, the test has an allow-list that may **only shrink**: a new violation fails the build, and so does an entry that has been fixed and not removed. Never add an entry to make a test pass.
 
-**Known violations.** None in the layer rules. The audit tracks the debt that is left (renaming the remaining screens to the spec's words, N2): [the audit](docs/audits/2026-12-06-agentic-readiness-audit.md).
+**Known violations.** None in the layer rules. The N2 renames the audit planned are done; the older names the glossary still lists are not scheduled. The rest of the improvement plan is in [the audit](docs/audits/2026-12-06-agentic-readiness-audit.md).
 
 ---
 
