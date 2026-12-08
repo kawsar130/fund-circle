@@ -174,14 +174,14 @@ class TransactionRemoteDataSourceImpl @Inject constructor(
     /**
      * Reverses a deposit or expense as one atomic batch. A batch (unlike a
      * transaction) also works offline; firestore.rules reject a second
-     * reversal of the same document, so concurrent admins can't double-void.
+     * reversal of the same document, so concurrent admins can't reverse it twice.
      */
-    override suspend fun voidTransaction(
+    override suspend fun reverseEntry(
         fundId: String,
         isExpense: Boolean,
         transactionId: String,
         originalAmount: Long,
-        voidReason: String,
+        reversalReason: String,
         adminEmail: String
     ): Result<WriteStatus> = try {
         val fundRef = firestore.collection(FirestoreSchema.FUNDS).document(fundId)
@@ -196,9 +196,9 @@ class TransactionRemoteDataSourceImpl @Inject constructor(
             throw FundCircleError.NotFound.ResourceNotFound
         }
 
-        val alreadyVoid = txSnapshot.getBoolean(Entry.IS_VOID) ?: false
-        if (alreadyVoid) {
-            throw FundCircleError.Conflict.TransactionAlreadyVoided(transactionId)
+        val alreadyReversed = txSnapshot.getBoolean(Entry.IS_VOID) ?: false
+        if (alreadyReversed) {
+            throw FundCircleError.Conflict.EntryAlreadyReversed(transactionId)
         }
 
         val docAmount = txSnapshot.getLong(Entry.AMOUNT)
@@ -210,7 +210,7 @@ class TransactionRemoteDataSourceImpl @Inject constructor(
             txRef,
             mapOf<String, Any>(
                 Entry.IS_VOID to true,
-                Entry.VOID_REASON to voidReason,
+                Entry.VOID_REASON to reversalReason,
                 Entry.VOIDED_BY to adminEmail,
                 Entry.VOIDED_AT to now
             )

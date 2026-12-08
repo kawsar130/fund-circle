@@ -3,7 +3,7 @@ package com.fundcircle.app.domain.model
 /**
  * Domain entity representing an operational or group expenditure incurred by a circle.
  * Invariant 1: amount is a 64-bit Long integer >= 1.
- * Invariant 4: isVoid marks reversed transactions without physical deletion.
+ * Invariant 4: isReversed marks reversed transactions without physical deletion.
  */
 data class Expense(
     val id: String,
@@ -16,8 +16,8 @@ data class Expense(
     val paidBy: String,
     val createdBy: String,
     val creatorEmail: String,
-    val isVoid: Boolean = false,
-    val voidMetadata: VoidMetadata? = null,
+    val isReversed: Boolean = false,
+    val reversal: Reversal? = null,
     /** True while the write exists only on this device and the server has not acknowledged it (Invariant 5). */
     val isPendingSync: Boolean = false,
     /** When the entry was saved (device time of the writer); 0 for entries saved before this was recorded. */

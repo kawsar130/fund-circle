@@ -36,7 +36,7 @@ class ObserveRecentTransactionsUseCaseTest {
                 amount = 100_000L,
                 timestamp = 1_000L,
                 paymentMethod = PaymentMethod.CASH,
-                isVoid = false
+                isReversed = false
             )
         )
 

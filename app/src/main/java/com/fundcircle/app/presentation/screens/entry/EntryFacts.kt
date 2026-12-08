@@ -8,7 +8,7 @@ import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.Deposit
 import com.fundcircle.app.domain.model.Expense
 import com.fundcircle.app.domain.model.MemberNames
-import com.fundcircle.app.domain.model.VoidMetadata
+import com.fundcircle.app.domain.model.Reversal
 import com.fundcircle.app.presentation.common.MoneyDirection
 import com.fundcircle.app.presentation.common.MoneyText
 import com.fundcircle.app.presentation.common.RelativeDate
@@ -49,7 +49,7 @@ object EntryFacts {
         return EntryFactsContent(
             amount = MoneyText.signed(deposit.amount, currency, MoneyDirection.In),
             direction = MoneyDirection.In,
-            isReversed = deposit.isVoid,
+            isReversed = deposit.isReversed,
             isPendingSync = deposit.isPendingSync,
             summary = UiText.StringResource(R.string.entry_summary_deposit, from),
             facts = listOfNotNull(
@@ -59,7 +59,7 @@ object EntryFacts {
                 deposit.note?.takeIf { it.isNotBlank() }?.let { EntryFact(R.string.fact_note, UiText.DynamicString(it)) },
                 recordedOn(deposit.createdAt, dates)
             ),
-            reversal = reversal(deposit.isVoid, deposit.voidMetadata, members, dates),
+            reversal = reversal(deposit.isReversed, deposit.reversal, members, dates),
             entryId = deposit.id
         )
     }
@@ -76,7 +76,7 @@ object EntryFacts {
         return EntryFactsContent(
             amount = MoneyText.signed(expense.amount, currency, MoneyDirection.Out),
             direction = MoneyDirection.Out,
-            isReversed = expense.isVoid,
+            isReversed = expense.isReversed,
             isPendingSync = expense.isPendingSync,
             summary = UiText.StringResource(R.string.entry_summary_expense, expense.description),
             facts = listOfNotNull(
@@ -88,7 +88,7 @@ object EntryFacts {
                 expense.creatorEmail.takeIf { it.isNotBlank() }?.let { EntryFact(R.string.fact_recorded_by, personName(it, members)) },
                 recordedOn(expense.createdAt, dates)
             ),
-            reversal = reversal(expense.isVoid, expense.voidMetadata, members, dates),
+            reversal = reversal(expense.isReversed, expense.reversal, members, dates),
             entryId = expense.id
         )
     }
@@ -96,12 +96,12 @@ object EntryFacts {
     private fun recordedOn(createdAt: Long, dates: Dates): EntryFact? =
         createdAt.takeIf { it > 0L }?.let { EntryFact(R.string.fact_recorded_on, dates.dayAndTime(it)) }
 
-    private fun reversal(isVoid: Boolean, metadata: VoidMetadata?, members: List<CircleMember>, dates: Dates): List<EntryFact> {
-        if (!isVoid || metadata == null) return emptyList()
+    private fun reversal(isReversed: Boolean, metadata: Reversal?, members: List<CircleMember>, dates: Dates): List<EntryFact> {
+        if (!isReversed || metadata == null) return emptyList()
         return listOfNotNull(
             EntryFact(R.string.fact_reason, UiText.DynamicString(metadata.reason)),
-            metadata.voidedBy.takeIf { it.isNotBlank() }?.let { EntryFact(R.string.fact_reversed_by, personName(it, members)) },
-            metadata.voidedAt.takeIf { it > 0L }?.let { EntryFact(R.string.fact_reversed_on, dates.dayAndTime(it)) }
+            metadata.reversedBy.takeIf { it.isNotBlank() }?.let { EntryFact(R.string.fact_reversed_by, personName(it, members)) },
+            metadata.reversedAt.takeIf { it > 0L }?.let { EntryFact(R.string.fact_reversed_on, dates.dayAndTime(it)) }
         )
     }
 

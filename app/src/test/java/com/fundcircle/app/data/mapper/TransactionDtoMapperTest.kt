@@ -43,7 +43,7 @@ class TransactionDtoMapperTest {
         assertThat(item.amount).isEqualTo(150_000L)
         assertThat(item.timestamp).isEqualTo(1_700_000_000_000L)
         assertThat(item.paymentMethod).isEqualTo(PaymentMethod.BANK_TRANSFER)
-        assertThat(item.isVoid).isFalse()
+        assertThat(item.isReversed).isFalse()
         assertThat(item.category).isNull()
     }
 
@@ -57,7 +57,7 @@ class TransactionDtoMapperTest {
 
         assertThat(item.memberEmail).isEqualTo("nasrin@example.com")
         assertThat(item.createdAt).isEqualTo(1_000L)
-        assertThat(item.voidedAt).isEqualTo(2_000L)
+        assertThat(item.reversedAt).isEqualTo(2_000L)
         assertThat(item.paidBy).isNull()
     }
 
@@ -72,13 +72,13 @@ class TransactionDtoMapperTest {
     }
 
     @Test
-    fun deposit_notReversed_hasNoVoidedAt() {
+    fun deposit_notReversed_hasNoReversedAt() {
         val item = DepositDto(
             depositId = "dep-1", fundId = "fund-1", amount = 5_000L, depositDate = 900L, paymentMethod = "Cash",
             isVoid = false, voidedAt = 2_000L, createdAt = 1_000L
         ).toTransactionItem()
 
-        assertThat(item.voidedAt).isNull()
+        assertThat(item.reversedAt).isNull()
     }
 
     @Test
@@ -91,7 +91,7 @@ class TransactionDtoMapperTest {
 
         assertThat(item.paidBy).isEqualTo("Rahim")
         assertThat(item.createdAt).isEqualTo(1_000L)
-        assertThat(item.voidedAt).isEqualTo(2_000L)
+        assertThat(item.reversedAt).isEqualTo(2_000L)
         assertThat(item.memberEmail).isNull()
     }
 
@@ -123,7 +123,7 @@ class TransactionDtoMapperTest {
     }
 
     @Test
-    fun depositDto_retainsVoidStateAndPositiveAmount() {
+    fun depositDto_retainsReversedStateAndPositiveAmount() {
         val dto = DepositDto(
             depositId = "dep-void",
             fundId = "fund-1",
@@ -137,22 +137,22 @@ class TransactionDtoMapperTest {
 
         val item = dto.toTransactionItem()
 
-        assertThat(item.isVoid).isTrue()
+        assertThat(item.isReversed).isTrue()
         assertThat(item.amount).isEqualTo(75_000L)
-        assertThat(item.voidReason).isEqualTo("Typo in entry")
+        assertThat(item.reversalReason).isEqualTo("Typo in entry")
     }
 
     @Test
-    fun transactionItem_hasNoVoidReasonUnlessReversed() {
+    fun transactionItem_hasNoReversalReasonUnlessReversed() {
         val active = DepositDto(
             depositId = "dep-1", fundId = "fund-1", memberName = "Rahim", amount = 500L,
             depositDate = 1_700_000_000_000L, paymentMethod = "Cash",
             isVoid = false, voidReason = "stale reason left on an active document"
         )
-        val voidBlankReason = active.copy(isVoid = true, voidReason = "  ")
+        val reversedWithBlankReason = active.copy(isVoid = true, voidReason = "  ")
 
-        assertThat(active.toTransactionItem().voidReason).isNull()
-        assertThat(voidBlankReason.toTransactionItem().voidReason).isNull()
+        assertThat(active.toTransactionItem().reversalReason).isNull()
+        assertThat(reversedWithBlankReason.toTransactionItem().reversalReason).isNull()
     }
 
     @Test
@@ -164,7 +164,7 @@ class TransactionDtoMapperTest {
             isVoid = true, voidReason = "Duplicate bank payment voucher entry."
         )
 
-        assertThat(dto.toTransactionItem().voidReason).isEqualTo("Duplicate bank payment voucher entry.")
+        assertThat(dto.toTransactionItem().reversalReason).isEqualTo("Duplicate bank payment voucher entry.")
     }
 
     @Test
@@ -234,7 +234,7 @@ class TransactionDtoMapperTest {
         assertThat(item.timestamp).isEqualTo(1_700_000_050_000L)
         assertThat(item.paymentMethod).isEqualTo(PaymentMethod.CASH)
         assertThat(item.category).isEqualTo(ExpenseCategory.OFFICE_AND_ADMINISTRATION)
-        assertThat(item.isVoid).isFalse()
+        assertThat(item.isReversed).isFalse()
     }
 
     @Test
@@ -353,10 +353,10 @@ class TransactionDtoMapperTest {
         assertThat(domain.depositDate).isEqualTo(1_700_000_000_000L)
         assertThat(domain.paymentMethod).isEqualTo(PaymentMethod.BANK_TRANSFER)
         assertThat(domain.note).isEqualTo("First tranche")
-        assertThat(domain.isVoid).isTrue()
-        assertThat(domain.voidMetadata?.reason).isEqualTo("Reversal reason")
-        assertThat(domain.voidMetadata?.voidedAt).isEqualTo(1_700_000_100_000L)
-        assertThat(domain.voidMetadata?.voidedBy).isEqualTo("admin@fundcircle.app")
+        assertThat(domain.isReversed).isTrue()
+        assertThat(domain.reversal?.reason).isEqualTo("Reversal reason")
+        assertThat(domain.reversal?.reversedAt).isEqualTo(1_700_000_100_000L)
+        assertThat(domain.reversal?.reversedBy).isEqualTo("admin@fundcircle.app")
 
         val mappedBackDto = domain.toDto()
         assertThat(mappedBackDto.depositId).isEqualTo(dto.depositId)
@@ -387,7 +387,7 @@ class TransactionDtoMapperTest {
         assertThat(domain.amount).isEqualTo(25_000L)
         assertThat(domain.category).isEqualTo(ExpenseCategory.OFFICE_AND_ADMINISTRATION)
         assertThat(domain.description).isEqualTo("Desk Supplies")
-        assertThat(domain.isVoid).isFalse()
+        assertThat(domain.isReversed).isFalse()
 
         val mappedBackDto = domain.toDto()
         assertThat(mappedBackDto.expenseId).isEqualTo(dto.expenseId)

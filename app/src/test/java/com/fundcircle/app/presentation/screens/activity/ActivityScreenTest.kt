@@ -48,16 +48,16 @@ class ActivityScreenTest {
 
     private val mine = aTransactionItem(
         id = "d1", fundId = "f1", isExpense = false, title = "Kawsar Ahmed", amount = 20_000L, timestamp = at(11, 29),
-        paymentMethod = PaymentMethod.CASH, isVoid = false, memberEmail = "ka@x.com"
+        paymentMethod = PaymentMethod.CASH, isReversed = false, memberEmail = "ka@x.com"
     )
     private val nasrin = mine.copy(id = "d2", title = "Nasrin Akter", amount = 10_000L, timestamp = at(11, 24), memberEmail = "na@x.com",
         paymentMethod = PaymentMethod.BANK_TRANSFER)
     private val survey = aTransactionItem(
         id = "e1", fundId = "f1", isExpense = true, title = "Land survey fee", amount = 8_500L, timestamp = at(11, 28),
-        paymentMethod = PaymentMethod.CASH, isVoid = false, category = ExpenseCategory.OTHERS, paidBy = "Rahim"
+        paymentMethod = PaymentMethod.CASH, isReversed = false, category = ExpenseCategory.OTHERS, paidBy = "Rahim"
     )
     private val registration = survey.copy(id = "e2", title = "Registration fee", amount = 2_000L, timestamp = at(11, 20),
-        isVoid = true, voidReason = "entered twice")
+        isReversed = true, reversalReason = "entered twice")
 
     private val november = ActivityMonth(2026, 11, moneyIn = 30_000L, moneyOut = 8_500L,
         entries = listOf(mine, survey, nasrin, registration))

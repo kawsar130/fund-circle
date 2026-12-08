@@ -13,7 +13,7 @@ sealed class FundCircleError(override val message: String) : Exception(message) 
         data class DescriptionTooShort(val length: Int) : Validation("Description must be between 3 and 250 characters.")
         data class DescriptionTooLong(val length: Int) : Validation("Description cannot exceed 250 characters.")
         data object MemberRequired : Validation("Contributing member must be selected.")
-        data class VoidReasonRequired(val length: Int) : Validation("A void reason of at least 5 characters is mandatory.")
+        data class ReversalReasonRequired(val length: Int) : Validation("A reversal reason of at least 5 characters is required.")
         data class InvalidNid(val detail: String = "NID must be 10, 13, or 17 numeric digits.") : Validation(detail)
         data class InvalidPhone(val detail: String = "Phone number must be a valid 11-digit mobile number.") : Validation(detail)
         data class InvalidEmail(val detail: String = "Please enter a valid email address.") : Validation(detail)
@@ -35,7 +35,7 @@ sealed class FundCircleError(override val message: String) : Exception(message) 
     }
 
     sealed class Conflict(override val message: String) : FundCircleError(message) {
-        data class TransactionAlreadyVoided(val txId: String) : Conflict("Transaction $txId has already been voided.")
+        data class EntryAlreadyReversed(val txId: String) : Conflict("Entry $txId has already been reversed.")
         data object CurrencyLocked : Conflict("Base currency is permanently locked once transactions exist.")
         data class DuplicateEntry(val detail: String = "A circle or entry with this ID already exists.") : Conflict(detail)
     }

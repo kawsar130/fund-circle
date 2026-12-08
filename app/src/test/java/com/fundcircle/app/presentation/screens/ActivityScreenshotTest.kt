@@ -8,7 +8,7 @@ import com.fundcircle.app.domain.model.Deposit
 import com.fundcircle.app.domain.model.Expense
 import com.fundcircle.app.domain.model.ExpenseCategory
 import com.fundcircle.app.domain.model.PaymentMethod
-import com.fundcircle.app.domain.model.VoidMetadata
+import com.fundcircle.app.domain.model.Reversal
 import com.fundcircle.app.presentation.screens.entry.EntryFacts
 import com.fundcircle.app.presentation.screens.entry.ReverseEntrySheet
 import com.fundcircle.app.presentation.screens.entry.EntryScreen
@@ -63,11 +63,11 @@ class ActivityScreenshotTest {
 
     private fun deposit(id: String, name: String, email: String, amount: Long, month: Int, day: Int, method: PaymentMethod) =
         aTransactionItem(id = id, fundId = "f1", isExpense = false, title = name, amount = amount, timestamp = at(month, day),
-            paymentMethod = method, isVoid = false, memberEmail = email)
+            paymentMethod = method, isReversed = false, memberEmail = email)
 
     private fun expense(id: String, what: String, amount: Long, month: Int, day: Int, paidBy: String? = null, reason: String? = null) =
         aTransactionItem(id = id, fundId = "f1", isExpense = true, title = what, amount = amount, timestamp = at(month, day),
-            paymentMethod = PaymentMethod.CASH, isVoid = reason != null, voidReason = reason, paidBy = paidBy,
+            paymentMethod = PaymentMethod.CASH, isReversed = reason != null, reversalReason = reason, paidBy = paidBy,
             category = ExpenseCategory.LEGAL_AND_DOCUMENTATION)
 
     private val activity = ActivityUiState(
@@ -97,7 +97,7 @@ class ActivityScreenshotTest {
         id = "exp-22c0", fundId = "f1", amount = 2_000L, expenseDate = at(11, 22), category = ExpenseCategory.LEGAL_AND_DOCUMENTATION,
         description = "Registration fee", paymentMethod = PaymentMethod.CASH, paidBy = "Rahim", createdBy = "a",
         creatorEmail = "ka@x.com", createdAt = at(11, 22, 9),
-        isVoid = true, voidMetadata = VoidMetadata("Entered twice", at(11, 23, 18), "ka@x.com")
+        isReversed = true, reversal = Reversal("Entered twice", at(11, 23, 18), "ka@x.com")
     )
 
     private fun entryState(deposit: Deposit? = null, expense: Expense? = null) = EntryUiState(

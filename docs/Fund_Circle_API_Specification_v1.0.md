@@ -174,7 +174,7 @@ An expense (admin only) skips the member: `totalExpenses +a`, `recordedBalance �
 
 ### 4.3 Reverse entry
 
-Read the entry (server online, cache offline): missing is `ResourceNotFound`, already reversed is `TransactionAlreadyVoided`. Use its stored amount. One batch: entry `isVoid = true`, `voidReason`, `voidedBy`, `voidedAt`; fund moved back (deposit: `totalDeposits −a`, `recordedBalance −a`; expense: `totalExpenses −a`, `recordedBalance +a`) with `updatedAt`, `lastTxId`; deposit only: member `totalContributed −a`, `depositCount −1`. A batch, not a transaction, so it works offline; a second reversal is refused by the rules.
+Read the entry (server online, cache offline): missing is `ResourceNotFound`, already reversed is `EntryAlreadyReversed`. Use its stored amount. One batch: entry `isVoid = true`, `voidReason`, `voidedBy`, `voidedAt`; fund moved back (deposit: `totalDeposits −a`, `recordedBalance −a`; expense: `totalExpenses −a`, `recordedBalance +a`) with `updatedAt`, `lastTxId`; deposit only: member `totalContributed −a`, `depositCount −1`. A batch, not a transaction, so it works offline; a second reversal is refused by the rules.
 
 ### 4.4 Members
 
@@ -235,7 +235,7 @@ All are snapshot listeners except account deletion.
 | [LocalDataEraser.kt](../app/src/main/java/com/fundcircle/app/domain/repository/LocalDataEraser.kt) | Clear local data | `eraseCachedData` |
 | [ReportGenerator.kt](../app/src/main/java/com/fundcircle/app/domain/repository/ReportGenerator.kt) | Build export text (CSV) | `generateCsv` |
 | [MemberRepository.kt](../app/src/main/java/com/fundcircle/app/domain/repository/MemberRepository.kt) | Members, My details | `observeMembers`, `observeMember`, `getMemberKyc`, `updateMemberKyc`, `rejoinMember`, `getCircleCount`, `inviteMember`, `toggleMemberStatus`, `leaveCircle` |
-| [TransactionRepository.kt](../app/src/main/java/com/fundcircle/app/domain/repository/TransactionRepository.kt) | Entries | `observeRecentTransactions`, `observeEntriesChangedSince`, `observeDeposits`, `observeExpenses`, `observeDeposit`, `observeExpense`, `recordDeposit`, `recordExpense`, `voidTransaction` |
+| [TransactionRepository.kt](../app/src/main/java/com/fundcircle/app/domain/repository/TransactionRepository.kt) | Entries | `observeRecentTransactions`, `observeEntriesChangedSince`, `observeDeposits`, `observeExpenses`, `observeDeposit`, `observeExpense`, `recordDeposit`, `recordExpense`, `reverseEntry` |
 
 ---
 
@@ -248,7 +248,7 @@ All are snapshot listeners except account deletion.
 | `Validation.InvalidAmount`, `FutureDateNotAllowed` | Record or reverse: amount < 1; record: date after now |
 | `Validation.InvalidName` | Create circle: name not 3 to 50 |
 | `Validation.DescriptionTooShort`, `DescriptionTooLong` | Expense description < 3 or > 250; circle description > 250 |
-| `Validation.MemberRequired`, `VoidReasonRequired` | Deposit without a member; reverse reason not 5 to 250 |
+| `Validation.MemberRequired`, `ReversalReasonRequired` | Deposit without a member; reverse reason not 5 to 250 |
 | `Validation.InvalidNid`, `InvalidNomineeName`, `InvalidNomineeRelation` | My details |
 | `Validation.InvalidPhone` | Add member or My details: not 11 digits |
 | `Validation.InvalidEmail`, `MemberNameRequired` | Add member |
@@ -257,7 +257,7 @@ All are snapshot listeners except account deletion.
 | `Authorization.AuthenticationFailed` | Sign-in: `FirebaseAuthException` or other non-network failure |
 | `Authorization.NotAuthorized` | Firestore `PERMISSION_DENIED` |
 | `Authorization.RecentSignInRequired`, `WrongAccount` | Deletion: `FirebaseAuthRecentLoginRequiredException`; `ERROR_USER_MISMATCH` |
-| `Conflict.TransactionAlreadyVoided` | Reverse: already reversed |
+| `Conflict.EntryAlreadyReversed` | Reverse: already reversed |
 | `Conflict.DuplicateEntry` | Firestore `ALREADY_EXISTS`; add member: email already a member |
 | `Business.CircleLimitReached`, `MemberCircleLimitReached` | You are in 5 (create circle); the added email is in 5 (add member, change status) |
 | `Business.CircleLocked` | Record or reverse in a circle known to be locked |

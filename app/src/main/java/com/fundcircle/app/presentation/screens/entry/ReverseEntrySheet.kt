@@ -42,7 +42,7 @@ import com.fundcircle.app.presentation.components.TopBarTextAction
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
 
-/** The reason rule of [com.fundcircle.app.domain.usecase.VoidTransactionUseCase]: 5 to 250 characters after trimming. */
+/** The reason rule of [com.fundcircle.app.domain.usecase.ReverseEntryUseCase]: 5 to 250 characters after trimming. */
 private const val MIN_REASON = 5
 private const val MAX_REASON = 250
 

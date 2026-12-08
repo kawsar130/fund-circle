@@ -189,7 +189,7 @@ class TransactionRepositoryImplTest {
 
     @Test
     fun observeRecentTransactions_retainsReversedTransactionsWithOriginalAmount() = runTest(testDispatcher) {
-        val voidedDeposit = DepositDto(
+        val reversedDeposit = DepositDto(
             depositId = "dep-voided",
             fundId = fundId,
             memberName = "Sajjad",
@@ -202,7 +202,7 @@ class TransactionRepositoryImplTest {
             voidedBy = "admin@example.com"
         )
 
-        every { remoteDataSource.observeRecentDeposits(fundId, 5) } returns flowOf(listOf(voidedDeposit))
+        every { remoteDataSource.observeRecentDeposits(fundId, 5) } returns flowOf(listOf(reversedDeposit))
         every { remoteDataSource.observeRecentExpenses(fundId, 5) } returns flowOf(emptyList())
 
         val result = repository.observeRecentTransactions(fundId, 5).first()
@@ -210,8 +210,8 @@ class TransactionRepositoryImplTest {
         assertThat(result).hasSize(1)
         val item = result[0]
         assertThat(item.id).isEqualTo("dep-voided")
-        // Invariant 4: isVoid is true, amount is preserved as original positive integer
-        assertThat(item.isVoid).isTrue()
+        // Invariant 4: isReversed is true, amount is preserved as original positive integer
+        assertThat(item.isReversed).isTrue()
         assertThat(item.amount).isEqualTo(50_000L)
     }
 
@@ -418,7 +418,7 @@ class TransactionRepositoryImplTest {
         assertThat(result?.amount).isEqualTo(100_000L)
         assertThat(result?.paymentMethod).isEqualTo(PaymentMethod.BANK_TRANSFER)
         assertThat(result?.memberName).isEqualTo("Rahim Uddin")
-        assertThat(result?.isVoid).isFalse()
+        assertThat(result?.isReversed).isFalse()
     }
 
     @Test
@@ -466,127 +466,127 @@ class TransactionRepositoryImplTest {
     }
 
     @Test
-    fun voidTransaction_forDeposit_delegatesToRemoteDataSourceSuccessfully() = runTest(testDispatcher) {
+    fun reverseEntry_forDeposit_delegatesToRemoteDataSourceSuccessfully() = runTest(testDispatcher) {
         coEvery {
-            remoteDataSource.voidTransaction(
+            remoteDataSource.reverseEntry(
                 fundId = fundId,
                 isExpense = false,
                 transactionId = "dep-101",
                 originalAmount = 100_000L,
-                voidReason = "Accidental duplicate entry",
+                reversalReason = "Accidental duplicate entry",
                 adminEmail = "admin@example.com"
             )
         } returns Result.success(WriteStatus.SYNCED)
 
-        val result = repository.voidTransaction(
+        val result = repository.reverseEntry(
             fundId = fundId,
             isExpense = false,
             transactionId = "dep-101",
             originalAmount = 100_000L,
-            voidReason = "Accidental duplicate entry",
+            reversalReason = "Accidental duplicate entry",
             adminEmail = "admin@example.com"
         )
 
         assertThat(result.isSuccess).isTrue()
         coVerify {
-            remoteDataSource.voidTransaction(
+            remoteDataSource.reverseEntry(
                 fundId = fundId,
                 isExpense = false,
                 transactionId = "dep-101",
                 originalAmount = 100_000L,
-                voidReason = "Accidental duplicate entry",
+                reversalReason = "Accidental duplicate entry",
                 adminEmail = "admin@example.com"
             )
         }
     }
 
     @Test
-    fun voidTransaction_forExpense_delegatesToRemoteDataSourceSuccessfully() = runTest(testDispatcher) {
+    fun reverseEntry_forExpense_delegatesToRemoteDataSourceSuccessfully() = runTest(testDispatcher) {
         coEvery {
-            remoteDataSource.voidTransaction(
+            remoteDataSource.reverseEntry(
                 fundId = fundId,
                 isExpense = true,
                 transactionId = "exp-202",
                 originalAmount = 25_000L,
-                voidReason = "Incorrect invoice billed",
+                reversalReason = "Incorrect invoice billed",
                 adminEmail = "admin@example.com"
             )
         } returns Result.success(WriteStatus.SYNCED)
 
-        val result = repository.voidTransaction(
+        val result = repository.reverseEntry(
             fundId = fundId,
             isExpense = true,
             transactionId = "exp-202",
             originalAmount = 25_000L,
-            voidReason = "Incorrect invoice billed",
+            reversalReason = "Incorrect invoice billed",
             adminEmail = "admin@example.com"
         )
 
         assertThat(result.isSuccess).isTrue()
         coVerify {
-            remoteDataSource.voidTransaction(
+            remoteDataSource.reverseEntry(
                 fundId = fundId,
                 isExpense = true,
                 transactionId = "exp-202",
                 originalAmount = 25_000L,
-                voidReason = "Incorrect invoice billed",
+                reversalReason = "Incorrect invoice billed",
                 adminEmail = "admin@example.com"
             )
         }
     }
 
     @Test
-    fun voidTransaction_whenAlreadyVoided_passesTheConflictOn() = runTest(testDispatcher) {
+    fun reverseEntry_whenAlreadyReversed_passesTheConflictOn() = runTest(testDispatcher) {
         coEvery {
-            remoteDataSource.voidTransaction(any(), any(), any(), any(), any(), any())
-        } returns Result.failure(FundCircleError.Conflict.TransactionAlreadyVoided("dep-101"))
+            remoteDataSource.reverseEntry(any(), any(), any(), any(), any(), any())
+        } returns Result.failure(FundCircleError.Conflict.EntryAlreadyReversed("dep-101"))
 
-        val result = repository.voidTransaction(
+        val result = repository.reverseEntry(
             fundId = fundId,
             isExpense = false,
             transactionId = "dep-101",
             originalAmount = 100_000L,
-            voidReason = "Accidental duplicate entry",
+            reversalReason = "Accidental duplicate entry",
             adminEmail = "admin@example.com"
         )
 
         assertThat(result.isFailure).isTrue()
-        assertThat(result.exceptionOrNull()).isInstanceOf(FundCircleError.Conflict.TransactionAlreadyVoided::class.java)
-        val conflict = result.exceptionOrNull() as FundCircleError.Conflict.TransactionAlreadyVoided
+        assertThat(result.exceptionOrNull()).isInstanceOf(FundCircleError.Conflict.EntryAlreadyReversed::class.java)
+        val conflict = result.exceptionOrNull() as FundCircleError.Conflict.EntryAlreadyReversed
         assertThat(conflict.txId).isEqualTo("dep-101")
     }
 
     // B3: an unrelated SDK IllegalStateException used to be reported as "already reversed".
     @Test
-    fun voidTransaction_whenTheSdkThrowsIllegalState_isNotReportedAsAlreadyReversed() = runTest(testDispatcher) {
+    fun reverseEntry_whenTheSdkThrowsIllegalState_isNotReportedAsAlreadyReversed() = runTest(testDispatcher) {
         coEvery {
-            remoteDataSource.voidTransaction(any(), any(), any(), any(), any(), any())
+            remoteDataSource.reverseEntry(any(), any(), any(), any(), any(), any())
         } returns Result.failure(IllegalStateException("Firestore instance has been terminated"))
 
-        val result = repository.voidTransaction(
+        val result = repository.reverseEntry(
             fundId = fundId,
             isExpense = false,
             transactionId = "dep-101",
             originalAmount = 100_000L,
-            voidReason = "Accidental duplicate entry",
+            reversalReason = "Accidental duplicate entry",
             adminEmail = "admin@example.com"
         )
 
-        assertThat(result.exceptionOrNull()).isNotInstanceOf(FundCircleError.Conflict.TransactionAlreadyVoided::class.java)
+        assertThat(result.exceptionOrNull()).isNotInstanceOf(FundCircleError.Conflict.EntryAlreadyReversed::class.java)
     }
 
     @Test
-    fun voidTransaction_whenNotFound_passesResourceNotFoundOn() = runTest(testDispatcher) {
+    fun reverseEntry_whenNotFound_passesResourceNotFoundOn() = runTest(testDispatcher) {
         coEvery {
-            remoteDataSource.voidTransaction(any(), any(), any(), any(), any(), any())
+            remoteDataSource.reverseEntry(any(), any(), any(), any(), any(), any())
         } returns Result.failure(FundCircleError.NotFound.ResourceNotFound)
 
-        val result = repository.voidTransaction(
+        val result = repository.reverseEntry(
             fundId = fundId,
             isExpense = false,
             transactionId = "dep-missing",
             originalAmount = 100_000L,
-            voidReason = "Accidental duplicate entry",
+            reversalReason = "Accidental duplicate entry",
             adminEmail = "admin@example.com"
         )
 
@@ -596,36 +596,36 @@ class TransactionRepositoryImplTest {
 
     // --- Entries changed since a time (Home's "Since …" panel) ---------------------------------
 
-    private fun deposit(id: String, createdAt: Long, voidedAt: Long? = null) = DepositDto(
+    private fun deposit(id: String, createdAt: Long, reversedAt: Long? = null) = DepositDto(
         depositId = id, fundId = fundId, memberEmail = "m@example.com", memberName = "M",
         amount = 1_000L, depositDate = createdAt, paymentMethod = "Cash",
-        isVoid = voidedAt != null, voidReason = voidedAt?.let { "Dup" }, voidedAt = voidedAt, createdAt = createdAt
+        isVoid = reversedAt != null, voidReason = reversedAt?.let { "Dup" }, voidedAt = reversedAt, createdAt = createdAt
     )
 
-    private fun expense(id: String, createdAt: Long, voidedAt: Long? = null) = ExpenseDto(
+    private fun expense(id: String, createdAt: Long, reversedAt: Long? = null) = ExpenseDto(
         expenseId = id, fundId = fundId, amount = 1_000L, expenseDate = createdAt, category = "Others",
         description = "E", paymentMethod = "Cash",
-        isVoid = voidedAt != null, voidReason = voidedAt?.let { "Dup" }, voidedAt = voidedAt, createdAt = createdAt
+        isVoid = reversedAt != null, voidReason = reversedAt?.let { "Dup" }, voidedAt = reversedAt, createdAt = createdAt
     )
 
     private fun stubChanged(
         depositsCreated: List<DepositDto> = emptyList(),
-        depositsVoided: List<DepositDto> = emptyList(),
+        depositsReversed: List<DepositDto> = emptyList(),
         expensesCreated: List<ExpenseDto> = emptyList(),
-        expensesVoided: List<ExpenseDto> = emptyList(),
+        expensesReversed: List<ExpenseDto> = emptyList(),
         since: Long = 1_000L,
         limit: Int = 11
     ) {
         every { remoteDataSource.observeDepositsChangedSince(fundId, "createdAt", since, limit) } returns flowOf(depositsCreated)
-        every { remoteDataSource.observeDepositsChangedSince(fundId, "voidedAt", since, limit) } returns flowOf(depositsVoided)
+        every { remoteDataSource.observeDepositsChangedSince(fundId, "voidedAt", since, limit) } returns flowOf(depositsReversed)
         every { remoteDataSource.observeExpensesChangedSince(fundId, "createdAt", since, limit) } returns flowOf(expensesCreated)
-        every { remoteDataSource.observeExpensesChangedSince(fundId, "voidedAt", since, limit) } returns flowOf(expensesVoided)
+        every { remoteDataSource.observeExpensesChangedSince(fundId, "voidedAt", since, limit) } returns flowOf(expensesReversed)
     }
 
     @Test
     fun changedSince_mergesCreatedAndReversed_withoutDuplicates() = runTest(testDispatcher) {
-        val d1 = deposit("d1", createdAt = 1_500L, voidedAt = 1_800L)
-        stubChanged(depositsCreated = listOf(d1), depositsVoided = listOf(d1))
+        val d1 = deposit("d1", createdAt = 1_500L, reversedAt = 1_800L)
+        stubChanged(depositsCreated = listOf(d1), depositsReversed = listOf(d1))
 
         val result = repository.observeEntriesChangedSince(fundId, since = 1_000L, limit = 11).first()
 
@@ -635,7 +635,7 @@ class TransactionRepositoryImplTest {
     @Test
     fun changedSince_sortsByLatestChange() = runTest(testDispatcher) {
         stubChanged(
-            depositsVoided = listOf(deposit("d1", createdAt = 100L, voidedAt = 1_900L)),
+            depositsReversed = listOf(deposit("d1", createdAt = 100L, reversedAt = 1_900L)),
             expensesCreated = listOf(expense("e1", createdAt = 1_500L))
         )
 

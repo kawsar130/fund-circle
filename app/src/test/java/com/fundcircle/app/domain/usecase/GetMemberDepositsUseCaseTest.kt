@@ -75,7 +75,7 @@ class GetMemberDepositsUseCaseTest {
         depositDate = date,
         paymentMethod = PaymentMethod.BANK_TRANSFER,
         note = null,
-        isVoid = false,
-        voidMetadata = null
+        isReversed = false,
+        reversal = null
     )
 }

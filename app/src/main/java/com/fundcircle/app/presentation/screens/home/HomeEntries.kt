@@ -24,9 +24,9 @@ object HomeEntriesBuilder {
 
         // Recent entries count too: the changed list is capped, so a new entry can be missing from it.
         val new = (changed + recent)
-            .filter { it.createdAt > lastVisit || (it.voidedAt ?: 0L) > lastVisit }
+            .filter { it.createdAt > lastVisit || (it.reversedAt ?: 0L) > lastVisit }
             .distinctBy { it.isExpense to it.id }
-            .sortedWith(compareByDescending<TransactionItem> { maxOf(it.createdAt, it.voidedAt ?: 0L) }.thenByDescending { it.id })
+            .sortedWith(compareByDescending<TransactionItem> { maxOf(it.createdAt, it.reversedAt ?: 0L) }.thenByDescending { it.id })
         val newKeys = new.map { it.isExpense to it.id }.toSet()
 
         return HomeEntries(

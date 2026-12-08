@@ -8,7 +8,7 @@ import com.fundcircle.app.domain.model.Deposit
 import com.fundcircle.app.domain.model.Expense
 import com.fundcircle.app.domain.model.ExpenseCategory
 import com.fundcircle.app.domain.model.PaymentMethod
-import com.fundcircle.app.domain.model.VoidMetadata
+import com.fundcircle.app.domain.model.Reversal
 import com.fundcircle.app.presentation.common.MoneyDirection
 import com.fundcircle.app.presentation.common.RelativeDate
 import com.fundcircle.app.presentation.common.asUiText
@@ -123,7 +123,7 @@ class EntryFactsTest {
 
     @Test
     fun reversed_hasReasonByAndOn() {
-        val reversed = build(expense.copy(isVoid = true, voidMetadata = VoidMetadata("Entered twice", at(11, 29, hour = 8), "na@x.com")))
+        val reversed = build(expense.copy(isReversed = true, reversal = Reversal("Entered twice", at(11, 29, hour = 8), "na@x.com")))
         assertThat(reversed.isReversed).isTrue()
         assertThat(reversed.reversal.map { it.label }).containsExactly(
             R.string.fact_reason, R.string.fact_reversed_by, R.string.fact_reversed_on
@@ -135,7 +135,7 @@ class EntryFactsTest {
 
     @Test
     fun reversed_withoutTime_hidesReversedOn() {
-        val reversed = build(deposit.copy(isVoid = true, voidMetadata = VoidMetadata("Wrong member", 0L, "admin@x.com")))
+        val reversed = build(deposit.copy(isReversed = true, reversal = Reversal("Wrong member", 0L, "admin@x.com")))
         assertThat(reversed.reversal.map { it.label }).containsExactly(R.string.fact_reason, R.string.fact_reversed_by).inOrder()
     }
 

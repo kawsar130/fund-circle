@@ -9,12 +9,12 @@ fun Deposit.toTransactionItem(): TransactionItem = TransactionItem(
     amount = amount,
     timestamp = depositDate,
     paymentMethod = paymentMethod,
-    isVoid = isVoid,
-    voidReason = voidMetadata?.reason?.takeIf { isVoid && it.isNotBlank() },
+    isReversed = isReversed,
+    reversalReason = reversal?.reason?.takeIf { isReversed && it.isNotBlank() },
     isPendingSync = isPendingSync,
     memberEmail = memberEmail.takeIf { it.isNotBlank() },
     createdAt = createdAt,
-    voidedAt = voidMetadata?.voidedAt?.takeIf { isVoid },
+    reversedAt = reversal?.reversedAt?.takeIf { isReversed },
     note = note?.takeIf { it.isNotBlank() }
 )
 
@@ -27,11 +27,11 @@ fun Expense.toTransactionItem(): TransactionItem = TransactionItem(
     amount = amount,
     timestamp = expenseDate,
     paymentMethod = paymentMethod,
-    isVoid = isVoid,
+    isReversed = isReversed,
     category = category,
-    voidReason = voidMetadata?.reason?.takeIf { isVoid && it.isNotBlank() },
+    reversalReason = reversal?.reason?.takeIf { isReversed && it.isNotBlank() },
     isPendingSync = isPendingSync,
     paidBy = paidBy.takeIf { it.isNotBlank() },
     createdAt = createdAt,
-    voidedAt = voidMetadata?.voidedAt?.takeIf { isVoid }
+    reversedAt = reversal?.reversedAt?.takeIf { isReversed }
 )

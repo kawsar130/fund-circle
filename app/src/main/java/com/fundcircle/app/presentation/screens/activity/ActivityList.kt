@@ -90,7 +90,7 @@ object ActivityList {
                 calendar.get(Calendar.YEAR) to calendar.get(Calendar.MONTH) + 1
             }
             .map { (yearMonth, monthEntries) ->
-                val counted = monthEntries.filterNot { it.isVoid }
+                val counted = monthEntries.filterNot { it.isReversed }
                 ActivityMonth(
                     year = yearMonth.first,
                     month = yearMonth.second,

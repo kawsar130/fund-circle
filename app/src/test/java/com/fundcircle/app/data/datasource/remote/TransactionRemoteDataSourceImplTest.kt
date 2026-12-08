@@ -91,10 +91,10 @@ class TransactionRemoteDataSourceImplTest {
         paymentMethod = "Cash"
     )
 
-    private fun stubLedgerDoc(source: Source, isVoid: Boolean = false, exists: Boolean = true, amount: Long = 100_000L) {
+    private fun stubLedgerDoc(source: Source, isReversed: Boolean = false, exists: Boolean = true, amount: Long = 100_000L) {
         val snapshot: DocumentSnapshot = mockk(relaxed = true)
         every { snapshot.exists() } returns exists
-        every { snapshot.getBoolean("isVoid") } returns isVoid
+        every { snapshot.getBoolean("isVoid") } returns isReversed
         every { snapshot.getLong("amount") } returns amount
         every { snapshot.getString("memberId") } returns memberId
         every { txDoc.get(source) } returns Tasks.forResult(snapshot)
@@ -182,7 +182,7 @@ class TransactionRemoteDataSourceImplTest {
     }
 
     @Test
-    fun voidTransaction_reversingDeposit_flipsDocAndLowersFundAndMemberTotals() = runTest {
+    fun reverseEntry_reversingDeposit_flipsDocAndLowersFundAndMemberTotals() = runTest {
         stubLedgerDoc(Source.DEFAULT, amount = 100_000L)
         val childSlot = slot<Map<String, Any>>()
         val fundSlot = slot<Map<String, Any>>()
@@ -191,12 +191,12 @@ class TransactionRemoteDataSourceImplTest {
         every { batch.update(fundDoc, capture(fundSlot)) } returns batch
         every { batch.update(memberDoc, capture(memberSlot)) } returns batch
 
-        val result = dataSource.voidTransaction(
+        val result = dataSource.reverseEntry(
             fundId = fundId,
             isExpense = false,
             transactionId = "dep-100",
             originalAmount = 100_000L,
-            voidReason = "Reversing accidental duplicate",
+            reversalReason = "Reversing accidental duplicate",
             adminEmail = "admin@example.com"
         )
 
@@ -216,17 +216,17 @@ class TransactionRemoteDataSourceImplTest {
     }
 
     @Test
-    fun voidTransaction_reversingExpense_restoresBalance_andLeavesMemberTotalsAlone() = runTest {
+    fun reverseEntry_reversingExpense_restoresBalance_andLeavesMemberTotalsAlone() = runTest {
         stubLedgerDoc(Source.DEFAULT, amount = 25_000L)
         val fundSlot = slot<Map<String, Any>>()
         every { batch.update(fundDoc, capture(fundSlot)) } returns batch
 
-        val result = dataSource.voidTransaction(
+        val result = dataSource.reverseEntry(
             fundId = fundId,
             isExpense = true,
             transactionId = "exp-200",
             originalAmount = 25_000L,
-            voidReason = "Wrong vendor billed",
+            reversalReason = "Wrong vendor billed",
             adminEmail = "admin@example.com"
         )
 
@@ -239,17 +239,17 @@ class TransactionRemoteDataSourceImplTest {
     }
 
     @Test
-    fun voidTransaction_whenOffline_readsFromCacheAndQueuesTheReversal() = runTest {
+    fun reverseEntry_whenOffline_readsFromCacheAndQueuesTheReversal() = runTest {
         networkMonitor.online.value = false
         stubLedgerDoc(Source.CACHE)
         every { batch.commit() } returns TaskCompletionSource<Void>().task
 
-        val result = dataSource.voidTransaction(
+        val result = dataSource.reverseEntry(
             fundId = fundId,
             isExpense = false,
             transactionId = "dep-100",
             originalAmount = 100_000L,
-            voidReason = "Reversing duplicate",
+            reversalReason = "Reversing duplicate",
             adminEmail = "admin@example.com"
         )
 
@@ -258,32 +258,32 @@ class TransactionRemoteDataSourceImplTest {
     }
 
     @Test
-    fun voidTransaction_whenAlreadyVoided_failsWithTransactionAlreadyVoided() = runTest {
-        stubLedgerDoc(Source.DEFAULT, isVoid = true)
+    fun reverseEntry_whenAlreadyReversed_failsWithEntryAlreadyReversed() = runTest {
+        stubLedgerDoc(Source.DEFAULT, isReversed = true)
 
-        val result = dataSource.voidTransaction(
+        val result = dataSource.reverseEntry(
             fundId = fundId,
             isExpense = false,
             transactionId = "dep-100",
             originalAmount = 100_000L,
-            voidReason = "Reversing duplicate",
+            reversalReason = "Reversing duplicate",
             adminEmail = "admin@example.com"
         )
 
-        assertThat(result.exceptionOrNull()).isEqualTo(FundCircleError.Conflict.TransactionAlreadyVoided("dep-100"))
+        assertThat(result.exceptionOrNull()).isEqualTo(FundCircleError.Conflict.EntryAlreadyReversed("dep-100"))
         verify(exactly = 0) { batch.commit() }
     }
 
     @Test
-    fun voidTransaction_whenDocumentNotFound_failsWithResourceNotFound() = runTest {
+    fun reverseEntry_whenDocumentNotFound_failsWithResourceNotFound() = runTest {
         stubLedgerDoc(Source.DEFAULT, exists = false)
 
-        val result = dataSource.voidTransaction(
+        val result = dataSource.reverseEntry(
             fundId = fundId,
             isExpense = false,
             transactionId = "dep-missing",
             originalAmount = 100_000L,
-            voidReason = "Reversing missing",
+            reversalReason = "Reversing missing",
             adminEmail = "admin@example.com"
         )
 

@@ -14,7 +14,7 @@ import javax.inject.Inject
  * Invariant 4: Mandatory reason (5-250 chars) and admin attribution with zero hard deletes.
  * A locked circle accepts no reversals.
  */
-class VoidTransactionUseCase @Inject constructor(
+class ReverseEntryUseCase @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val fundRepository: FundRepository
 ) {
@@ -23,13 +23,13 @@ class VoidTransactionUseCase @Inject constructor(
         isExpense: Boolean,
         transactionId: String,
         originalAmount: Long,
-        voidReason: String,
+        reversalReason: String,
         adminEmail: String
     ): Result<WriteStatus> {
-        val trimmedReason = voidReason.trim()
+        val trimmedReason = reversalReason.trim()
         if (trimmedReason.length !in 5..250) {
             return Result.failure(
-                FundCircleError.Validation.VoidReasonRequired(trimmedReason.length)
+                FundCircleError.Validation.ReversalReasonRequired(trimmedReason.length)
             )
         }
 
@@ -55,12 +55,12 @@ class VoidTransactionUseCase @Inject constructor(
             return Result.failure(FundCircleError.Business.CircleLocked)
         }
 
-        return transactionRepository.voidTransaction(
+        return transactionRepository.reverseEntry(
             fundId = fundId,
             isExpense = isExpense,
             transactionId = transactionId,
             originalAmount = originalAmount,
-            voidReason = trimmedReason,
+            reversalReason = trimmedReason,
             adminEmail = adminEmail.trim()
         )
     }

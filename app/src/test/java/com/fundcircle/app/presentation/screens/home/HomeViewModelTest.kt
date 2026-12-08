@@ -81,7 +81,7 @@ class HomeViewModelTest {
 
     private fun entry(id: String, createdAt: Long) = aTransactionItem(
         id = id, fundId = testFundId, isExpense = false, title = "Nasrin Akter", amount = 5_000L,
-        timestamp = createdAt, paymentMethod = PaymentMethod.CASH, isVoid = false, createdAt = createdAt
+        timestamp = createdAt, paymentMethod = PaymentMethod.CASH, isReversed = false, createdAt = createdAt
     )
 
     private fun circleMember(name: String, email: String, joinedAt: Long) = aMember(

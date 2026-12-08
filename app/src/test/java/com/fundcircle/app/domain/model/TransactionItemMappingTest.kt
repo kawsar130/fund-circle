@@ -56,17 +56,17 @@ class TransactionItemMappingTest {
 
     @Test
     fun reversed_carriesReasonAndTime() {
-        val item = expense.copy(isVoid = true, voidMetadata = VoidMetadata("Entered twice", 5_000L, "a@x.com")).toTransactionItem()
-        assertThat(item.isVoid).isTrue()
-        assertThat(item.voidReason).isEqualTo("Entered twice")
-        assertThat(item.voidedAt).isEqualTo(5_000L)
+        val item = expense.copy(isReversed = true, reversal = Reversal("Entered twice", 5_000L, "a@x.com")).toTransactionItem()
+        assertThat(item.isReversed).isTrue()
+        assertThat(item.reversalReason).isEqualTo("Entered twice")
+        assertThat(item.reversedAt).isEqualTo(5_000L)
     }
 
     @Test
-    fun notReversed_dropsStrayVoidData() {
-        val item = deposit.copy(isVoid = false, voidMetadata = VoidMetadata("x", 5_000L, "a@x.com")).toTransactionItem()
-        assertThat(item.voidReason).isNull()
-        assertThat(item.voidedAt).isNull()
+    fun notReversed_dropsStrayReversalData() {
+        val item = deposit.copy(isReversed = false, reversal = Reversal("x", 5_000L, "a@x.com")).toTransactionItem()
+        assertThat(item.reversalReason).isNull()
+        assertThat(item.reversedAt).isNull()
     }
 
     @Test

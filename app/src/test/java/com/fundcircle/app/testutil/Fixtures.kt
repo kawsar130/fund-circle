@@ -13,7 +13,7 @@ import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.model.PaymentMethod
 import com.fundcircle.app.domain.model.TransactionItem
 import com.fundcircle.app.domain.model.UserSession
-import com.fundcircle.app.domain.model.VoidMetadata
+import com.fundcircle.app.domain.model.Reversal
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -90,13 +90,13 @@ fun aDeposit(
     depositDate: Long = NOW,
     paymentMethod: PaymentMethod = PaymentMethod.CASH,
     note: String? = null,
-    isVoid: Boolean = false,
-    voidMetadata: VoidMetadata? = null,
+    isReversed: Boolean = false,
+    reversal: Reversal? = null,
     isPendingSync: Boolean = false,
     createdAt: Long = 0L,
 ) = Deposit(
     id, fundId, memberDocId, memberEmail, memberName, amount, depositDate, paymentMethod, note,
-    isVoid, voidMetadata, isPendingSync, createdAt,
+    isReversed, reversal, isPendingSync, createdAt,
 )
 
 fun anExpense(
@@ -110,13 +110,13 @@ fun anExpense(
     paidBy: String = ADMIN_EMAIL,
     createdBy: String = ADMIN_UID,
     creatorEmail: String = ADMIN_EMAIL,
-    isVoid: Boolean = false,
-    voidMetadata: VoidMetadata? = null,
+    isReversed: Boolean = false,
+    reversal: Reversal? = null,
     isPendingSync: Boolean = false,
     createdAt: Long = 0L,
 ) = Expense(
     id, fundId, amount, expenseDate, category, description, paymentMethod, paidBy, createdBy, creatorEmail,
-    isVoid, voidMetadata, isPendingSync, createdAt,
+    isReversed, reversal, isPendingSync, createdAt,
 )
 
 fun aTransactionItem(
@@ -127,18 +127,18 @@ fun aTransactionItem(
     amount: Long = 1_000L,
     timestamp: Long = NOW,
     paymentMethod: PaymentMethod = PaymentMethod.CASH,
-    isVoid: Boolean = false,
+    isReversed: Boolean = false,
     category: ExpenseCategory? = null,
-    voidReason: String? = null,
+    reversalReason: String? = null,
     isPendingSync: Boolean = false,
     memberEmail: String? = null,
     paidBy: String? = null,
     createdAt: Long = 0L,
-    voidedAt: Long? = null,
+    reversedAt: Long? = null,
     note: String? = null,
 ) = TransactionItem(
-    id, fundId, isExpense, title, amount, timestamp, paymentMethod, isVoid, category, voidReason,
-    isPendingSync, memberEmail, paidBy, createdAt, voidedAt, note,
+    id, fundId, isExpense, title, amount, timestamp, paymentMethod, isReversed, category, reversalReason,
+    isPendingSync, memberEmail, paidBy, createdAt, reversedAt, note,
 )
 
 /** Signed in as the admin unless told otherwise. */

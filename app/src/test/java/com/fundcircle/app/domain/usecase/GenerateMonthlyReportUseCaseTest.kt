@@ -86,7 +86,7 @@ class GenerateMonthlyReportUseCaseTest {
                 depositDate = novTimestamp2,
                 paymentMethod = PaymentMethod.BANK_TRANSFER,
                 note = null,
-                isVoid = true // Reversed transaction must NOT be counted
+                isReversed = true // Reversed transaction must NOT be counted
             )
         )
 
@@ -126,7 +126,7 @@ class GenerateMonthlyReportUseCaseTest {
 
         // Prior deposits = 1,000,000, Prior expenses = 50,000 => Opening Balance = 950,000
         assertThat(report.openingBalance).isEqualTo(950000L)
-        // November active deposits = 500,000 (excluding 200,000 voided)
+        // November active deposits = 500,000 (excluding 200,000 reversed)
         assertThat(report.totalDeposits).isEqualTo(500000L)
         // November active expenses = 20,000
         assertThat(report.totalExpenses).isEqualTo(200000L.let { 20000L })
@@ -198,7 +198,7 @@ class GenerateMonthlyReportUseCaseTest {
                 depositDate = 1700010000000L,
                 paymentMethod = PaymentMethod.BANK_TRANSFER,
                 note = null,
-                isVoid = true
+                isReversed = true
             )
         )
 

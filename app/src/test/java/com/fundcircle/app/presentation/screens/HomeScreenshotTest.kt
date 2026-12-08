@@ -52,13 +52,13 @@ class HomeScreenshotTest {
     private fun deposit(id: String, name: String, email: String, amount: Long, day: Int, method: PaymentMethod, reason: String? = null) =
         aTransactionItem(
             id = id, fundId = "f1", isExpense = false, title = name, amount = amount, timestamp = at(day),
-            paymentMethod = method, isVoid = reason != null, voidReason = reason, memberEmail = email, createdAt = at(day)
+            paymentMethod = method, isReversed = reason != null, reversalReason = reason, memberEmail = email, createdAt = at(day)
         )
 
     private fun expense(id: String, what: String, amount: Long, day: Int, paidBy: String? = null, reason: String? = null) =
         aTransactionItem(
             id = id, fundId = "f1", isExpense = true, title = what, amount = amount, timestamp = at(day),
-            paymentMethod = PaymentMethod.CASH, isVoid = reason != null, voidReason = reason, paidBy = paidBy, createdAt = at(day)
+            paymentMethod = PaymentMethod.CASH, isReversed = reason != null, reversalReason = reason, paidBy = paidBy, createdAt = at(day)
         )
 
     private val homeState = HomeUiState(

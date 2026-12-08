@@ -19,7 +19,7 @@ import javax.inject.Singleton
  * Zero-server-fee, offline-capable, and compatible with Microsoft Excel and Google Sheets.
  *
  * Invariant 1: Monetary figures formatted strictly as whole-integer Long (no poisha/cents).
- * Invariant 4: Audit trail preserves reversed transactions with original whole-integer amount and void reason.
+ * Invariant 4: Audit trail preserves reversed transactions with original whole-integer amount and reversal reason.
  * Invariant 5: 100% on-device pure Kotlin with zero external server dependencies.
  */
 @Singleton
@@ -91,8 +91,8 @@ class LedgerCsvGenerator @Inject constructor() : ReportGenerator {
         sb.append(UTF8_BOM)
         sb.appendLine("Member ID,Name,Email,Total Contributed,Deposit Count,Status")
 
-        // Filter out voided transactions for contribution counts
-        val activeDeposits = deposits.filter { !it.isVoid }
+        // Filter out reversed transactions for contribution counts
+        val activeDeposits = deposits.filter { !it.isReversed }
 
         members.forEach { member ->
             val count = activeDeposits.count { deposit ->
@@ -134,8 +134,8 @@ class LedgerCsvGenerator @Inject constructor() : ReportGenerator {
         val memberMap = members.associateBy { it.memberDocId }
 
         deposits.forEach { deposit ->
-            val status = if (deposit.isVoid) "REVERSED" else "POSTED"
-            val voidReason = deposit.voidMetadata?.reason.orEmpty()
+            val status = if (deposit.isReversed) "REVERSED" else "POSTED"
+            val reversalReason = deposit.reversal?.reason.orEmpty()
             val dateStr = dateFormat.format(Date(deposit.depositDate))
             val resolvedMemberId = memberMap[deposit.memberDocId]?.memberCode
                 ?: members.firstOrNull { it.email.equals(deposit.memberEmail, ignoreCase = true) }?.memberCode
@@ -151,7 +151,7 @@ class LedgerCsvGenerator @Inject constructor() : ReportGenerator {
                 escapeCsv(deposit.paymentMethod.name),
                 escapeCsv(deposit.note.orEmpty()),
                 escapeCsv(status),
-                escapeCsv(voidReason)
+                escapeCsv(reversalReason)
             ).joinToString(",")
             sb.appendLine(row)
         }
@@ -176,8 +176,8 @@ class LedgerCsvGenerator @Inject constructor() : ReportGenerator {
         }
 
         expenses.forEach { expense ->
-            val status = if (expense.isVoid) "REVERSED" else "POSTED"
-            val voidReason = expense.voidMetadata?.reason.orEmpty()
+            val status = if (expense.isReversed) "REVERSED" else "POSTED"
+            val reversalReason = expense.reversal?.reason.orEmpty()
             val dateStr = dateFormat.format(Date(expense.expenseDate))
 
             val row = listOf(
@@ -190,7 +190,7 @@ class LedgerCsvGenerator @Inject constructor() : ReportGenerator {
                 escapeCsv(expense.paidBy),
                 escapeCsv(expense.creatorEmail),
                 escapeCsv(status),
-                escapeCsv(voidReason)
+                escapeCsv(reversalReason)
             ).joinToString(",")
             sb.appendLine(row)
         }

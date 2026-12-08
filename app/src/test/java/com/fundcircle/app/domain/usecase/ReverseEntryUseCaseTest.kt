@@ -11,10 +11,10 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 
-class VoidTransactionUseCaseTest {
+class ReverseEntryUseCaseTest {
 
     private val transactionRepository: TransactionRepository = mockk(relaxed = true)
-    private lateinit var useCase: VoidTransactionUseCase
+    private lateinit var useCase: ReverseEntryUseCase
 
     private val fundId = "fund-circle-1"
     private val txId = "tx-001"
@@ -23,11 +23,11 @@ class VoidTransactionUseCaseTest {
 
     @Before
     fun setUp() {
-        useCase = VoidTransactionUseCase(transactionRepository, fundRepositoryWith(fundId))
+        useCase = ReverseEntryUseCase(transactionRepository, fundRepositoryWith(fundId))
     }
 
     @Test
-    fun invoke_whenReasonUnder5Chars_returnsVoidReasonRequiredError() = runTest {
+    fun invoke_whenReasonUnder5Chars_returnsReversalReasonRequiredError() = runTest {
         val shortReason = "No"
 
         val result = useCase(
@@ -35,17 +35,17 @@ class VoidTransactionUseCaseTest {
             isExpense = false,
             transactionId = txId,
             originalAmount = 50_000L,
-            voidReason = shortReason,
+            reversalReason = shortReason,
             adminEmail = adminEmail
         )
 
         assertThat(result.isFailure).isTrue()
-        assertThat(result.exceptionOrNull()).isInstanceOf(FundCircleError.Validation.VoidReasonRequired::class.java)
-        coVerify(exactly = 0) { transactionRepository.voidTransaction(any(), any(), any(), any(), any(), any()) }
+        assertThat(result.exceptionOrNull()).isInstanceOf(FundCircleError.Validation.ReversalReasonRequired::class.java)
+        coVerify(exactly = 0) { transactionRepository.reverseEntry(any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
-    fun invoke_whenReasonOnlyWhitespaceUnder5Chars_returnsVoidReasonRequiredError() = runTest {
+    fun invoke_whenReasonOnlyWhitespaceUnder5Chars_returnsReversalReasonRequiredError() = runTest {
         val whitespaceReason = "  abc  " // trimmed length is 3
 
         val result = useCase(
@@ -53,16 +53,16 @@ class VoidTransactionUseCaseTest {
             isExpense = false,
             transactionId = txId,
             originalAmount = 50_000L,
-            voidReason = whitespaceReason,
+            reversalReason = whitespaceReason,
             adminEmail = adminEmail
         )
 
         assertThat(result.isFailure).isTrue()
-        assertThat(result.exceptionOrNull()).isInstanceOf(FundCircleError.Validation.VoidReasonRequired::class.java)
+        assertThat(result.exceptionOrNull()).isInstanceOf(FundCircleError.Validation.ReversalReasonRequired::class.java)
     }
 
     @Test
-    fun invoke_whenReasonExceeds250Chars_returnsVoidReasonRequiredError() = runTest {
+    fun invoke_whenReasonExceeds250Chars_returnsReversalReasonRequiredError() = runTest {
         val overLongReason = "A".repeat(251)
 
         val result = useCase(
@@ -70,13 +70,13 @@ class VoidTransactionUseCaseTest {
             isExpense = false,
             transactionId = txId,
             originalAmount = 50_000L,
-            voidReason = overLongReason,
+            reversalReason = overLongReason,
             adminEmail = adminEmail
         )
 
         assertThat(result.isFailure).isTrue()
-        assertThat(result.exceptionOrNull()).isInstanceOf(FundCircleError.Validation.VoidReasonRequired::class.java)
-        coVerify(exactly = 0) { transactionRepository.voidTransaction(any(), any(), any(), any(), any(), any()) }
+        assertThat(result.exceptionOrNull()).isInstanceOf(FundCircleError.Validation.ReversalReasonRequired::class.java)
+        coVerify(exactly = 0) { transactionRepository.reverseEntry(any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -86,13 +86,13 @@ class VoidTransactionUseCaseTest {
             isExpense = false,
             transactionId = txId,
             originalAmount = 0L,
-            voidReason = validReason,
+            reversalReason = validReason,
             adminEmail = adminEmail
         )
 
         assertThat(result.isFailure).isTrue()
         assertThat(result.exceptionOrNull()).isInstanceOf(FundCircleError.Validation.InvalidAmount::class.java)
-        coVerify(exactly = 0) { transactionRepository.voidTransaction(any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { transactionRepository.reverseEntry(any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -102,13 +102,13 @@ class VoidTransactionUseCaseTest {
             isExpense = false,
             transactionId = txId,
             originalAmount = 50_000L,
-            voidReason = validReason,
+            reversalReason = validReason,
             adminEmail = "   "
         )
 
         assertThat(result.isFailure).isTrue()
         assertThat(result.exceptionOrNull()).isInstanceOf(FundCircleError.Authorization.AdminPrivilegeRequired::class.java)
-        coVerify(exactly = 0) { transactionRepository.voidTransaction(any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { transactionRepository.reverseEntry(any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -118,7 +118,7 @@ class VoidTransactionUseCaseTest {
             isExpense = false,
             transactionId = txId,
             originalAmount = 50_000L,
-            voidReason = validReason,
+            reversalReason = validReason,
             adminEmail = adminEmail
         )
         assertThat(resultBlankFund.isFailure).isTrue()
@@ -129,7 +129,7 @@ class VoidTransactionUseCaseTest {
             isExpense = false,
             transactionId = "   ",
             originalAmount = 50_000L,
-            voidReason = validReason,
+            reversalReason = validReason,
             adminEmail = adminEmail
         )
         assertThat(resultBlankTx.isFailure).isTrue()
@@ -138,30 +138,30 @@ class VoidTransactionUseCaseTest {
 
     @Test
     fun invoke_whenCircleIsLocked_returnsCircleLockedWithoutReversing() = runTest {
-        useCase = VoidTransactionUseCase(transactionRepository, fundRepositoryWith(fundId, isLocked = true))
+        useCase = ReverseEntryUseCase(transactionRepository, fundRepositoryWith(fundId, isLocked = true))
 
         val result = useCase(
             fundId = fundId,
             isExpense = false,
             transactionId = txId,
             originalAmount = 25_000L,
-            voidReason = validReason,
+            reversalReason = validReason,
             adminEmail = adminEmail
         )
 
         assertThat(result.exceptionOrNull()).isEqualTo(FundCircleError.Business.CircleLocked)
-        coVerify(exactly = 0) { transactionRepository.voidTransaction(any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { transactionRepository.reverseEntry(any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
     fun invoke_whenValid_trimsInputAndDelegatesToRepository() = runTest {
         coEvery {
-            transactionRepository.voidTransaction(
+            transactionRepository.reverseEntry(
                 fundId = fundId,
                 isExpense = true,
                 transactionId = txId,
                 originalAmount = 25_000L,
-                voidReason = validReason,
+                reversalReason = validReason,
                 adminEmail = adminEmail
             )
         } returns Result.success(WriteStatus.SYNCED)
@@ -171,18 +171,18 @@ class VoidTransactionUseCaseTest {
             isExpense = true,
             transactionId = txId,
             originalAmount = 25_000L,
-            voidReason = "   $validReason   ",
+            reversalReason = "   $validReason   ",
             adminEmail = "  $adminEmail  "
         )
 
         assertThat(result.isSuccess).isTrue()
         coVerify {
-            transactionRepository.voidTransaction(
+            transactionRepository.reverseEntry(
                 fundId = fundId,
                 isExpense = true,
                 transactionId = txId,
                 originalAmount = 25_000L,
-                voidReason = validReason,
+                reversalReason = validReason,
                 adminEmail = adminEmail
             )
         }

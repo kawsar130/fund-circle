@@ -119,8 +119,8 @@ class MemberDetailViewModelTest {
             depositDate = 2000L,
             paymentMethod = PaymentMethod.BANK_TRANSFER,
             note = "Seed capital",
-            isVoid = false,
-            voidMetadata = null
+            isReversed = false,
+            reversal = null
         ),
         aDeposit(
             id = "dep-2",
@@ -132,8 +132,8 @@ class MemberDetailViewModelTest {
             depositDate = 3000L,
             paymentMethod = PaymentMethod.BANK_TRANSFER,
             note = "Tranche 2",
-            isVoid = false,
-            voidMetadata = null
+            isReversed = false,
+            reversal = null
         )
     )
 
@@ -188,11 +188,11 @@ class MemberDetailViewModelTest {
 
     @Test
     fun loadDeposits_keepsTheStoredMemberTotal_insteadOfSummingTheLedger() = runTest {
-        val depositsWithVoid = listOf(
+        val depositsWithAReversal = listOf(
             sampleDeposits[0], // 150_000 active
-            sampleDeposits[1].copy(isVoid = true) // 100_000 voided
+            sampleDeposits[1].copy(isReversed = true) // 100_000 reversed
         )
-        every { getMemberDepositsUseCase(any(), any(), any()) } returns flowOf(depositsWithVoid)
+        every { getMemberDepositsUseCase(any(), any(), any()) } returns flowOf(depositsWithAReversal)
 
         val viewModel = createViewModel()
         advanceUntilIdle()

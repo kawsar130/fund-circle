@@ -40,18 +40,18 @@ class GenerateMonthlyReportUseCase @Inject constructor() {
                 val endMs = calendar.timeInMillis
 
                 val priorDeposits = deposits
-                    .filter { !it.isVoid && it.depositDate < startMs }
+                    .filter { !it.isReversed && it.depositDate < startMs }
                     .sumOf { it.amount }
                 val priorExpenses = expenses
-                    .filter { !it.isVoid && it.expenseDate < startMs }
+                    .filter { !it.isReversed && it.expenseDate < startMs }
                     .sumOf { it.amount }
                 val openingBalance = priorDeposits - priorExpenses
 
                 val periodDeposits = deposits
-                    .filter { !it.isVoid && it.depositDate in startMs..endMs }
+                    .filter { !it.isReversed && it.depositDate in startMs..endMs }
                     .sumOf { it.amount }
                 val periodExpenses = expenses
-                    .filter { !it.isVoid && it.expenseDate in startMs..endMs }
+                    .filter { !it.isReversed && it.expenseDate in startMs..endMs }
                     .sumOf { it.amount }
 
                 val netChange = periodDeposits - periodExpenses
@@ -79,10 +79,10 @@ class GenerateMonthlyReportUseCase @Inject constructor() {
             }
             is ReportPeriod.AllTime -> {
                 val totalDeposits = deposits
-                    .filter { !it.isVoid }
+                    .filter { !it.isReversed }
                     .sumOf { it.amount }
                 val totalExpenses = expenses
-                    .filter { !it.isVoid }
+                    .filter { !it.isReversed }
                     .sumOf { it.amount }
                 val netChange = totalDeposits - totalExpenses
 

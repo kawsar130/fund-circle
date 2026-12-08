@@ -53,11 +53,11 @@ class HomeScreenTest {
 
     private val mine = aTransactionItem(
         id = "d1", fundId = "f1", isExpense = false, title = "Kawsar Ahmed", amount = 5_000L, timestamp = now,
-        paymentMethod = PaymentMethod.CASH, isVoid = false, memberEmail = "ka@x.com", createdAt = now
+        paymentMethod = PaymentMethod.CASH, isReversed = false, memberEmail = "ka@x.com", createdAt = now
     )
     private val nasrin = aTransactionItem(
         id = "d2", fundId = "f1", isExpense = false, title = "Nasrin Akter", amount = 10_000L, timestamp = at(24),
-        paymentMethod = PaymentMethod.BANK_TRANSFER, isVoid = false, memberEmail = "na@x.com", createdAt = at(24)
+        paymentMethod = PaymentMethod.BANK_TRANSFER, isReversed = false, memberEmail = "na@x.com", createdAt = at(24)
     )
 
     private fun state(

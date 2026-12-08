@@ -8,7 +8,7 @@ import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.model.MonthlyFinancialReport
 import com.fundcircle.app.domain.model.PaymentMethod
-import com.fundcircle.app.domain.model.VoidMetadata
+import com.fundcircle.app.domain.model.Reversal
 import com.fundcircle.app.testutil.aCircle
 import com.fundcircle.app.testutil.aDeposit
 import com.fundcircle.app.testutil.aMember
@@ -151,7 +151,7 @@ class LedgerCsvGeneratorTest {
                 depositDate = 1700000000000L,
                 paymentMethod = PaymentMethod.BANK_TRANSFER,
                 note = "Payment note, with comma",
-                isVoid = false
+                isReversed = false
             ),
             aDeposit(
                 id = "dep-2",
@@ -163,11 +163,11 @@ class LedgerCsvGeneratorTest {
                 depositDate = 1700010000000L,
                 paymentMethod = PaymentMethod.CASH,
                 note = "Voided entry",
-                isVoid = true,
-                voidMetadata = VoidMetadata(
+                isReversed = true,
+                reversal = Reversal(
                     reason = "Duplicate bank voucher entry",
-                    voidedAt = 1700020000000L,
-                    voidedBy = "admin@example.com"
+                    reversedAt = 1700020000000L,
+                    reversedBy = "admin@example.com"
                 )
             )
         )
@@ -176,12 +176,12 @@ class LedgerCsvGeneratorTest {
 
         assertThat(csv.startsWith(LedgerCsvGenerator.UTF8_BOM)).isTrue()
         assertThat(csv).contains("Deposit ID,Date,Member ID,Member Name,Member Email,Amount,Payment Method,Note,Status,Void Reason")
-        // Non-voided row has POSTED status and empty void reason
+        // A row that was not reversed has POSTED status and an empty Void Reason column
         assertThat(csv).contains("dep-1")
         assertThat(csv).contains("POSTED")
         assertThat(csv).contains("\"Payment note, with comma\"")
 
-        // Voided row has REVERSED status, original whole-integer amount preserved (Invariant 4), and void reason
+        // A reversed row has REVERSED status, its original whole-integer amount (Invariant 4) and its reason
         assertThat(csv).contains("dep-2")
         assertThat(csv).contains("25000")
         assertThat(csv).contains("REVERSED")
@@ -189,7 +189,7 @@ class LedgerCsvGeneratorTest {
     }
 
     @Test
-    fun `generateExpenseHistoryCsv includes voided expenses and proper column headers`() {
+    fun `generateExpenseHistoryCsv includes reversed expenses and proper column headers`() {
         val expenses = listOf(
             anExpense(
                 id = "exp-1",
@@ -202,7 +202,7 @@ class LedgerCsvGeneratorTest {
                 paidBy = "Kawsar Ahmed",
                 createdBy = "user-1",
                 creatorEmail = "admin@example.com",
-                isVoid = false
+                isReversed = false
             ),
             anExpense(
                 id = "exp-2",
@@ -215,11 +215,11 @@ class LedgerCsvGeneratorTest {
                 paidBy = "Tariqul Islam",
                 createdBy = "user-1",
                 creatorEmail = "admin@example.com",
-                isVoid = true,
-                voidMetadata = VoidMetadata(
+                isReversed = true,
+                reversal = Reversal(
                     reason = "Duplicate vendor invoice",
-                    voidedAt = 1700020000000L,
-                    voidedBy = "admin@example.com"
+                    reversedAt = 1700020000000L,
+                    reversedBy = "admin@example.com"
                 )
             )
         )
@@ -254,7 +254,7 @@ class LedgerCsvGeneratorTest {
                 depositDate = timestampUtcMidnight,
                 paymentMethod = PaymentMethod.BANK_TRANSFER,
                 note = null,
-                isVoid = false
+                isReversed = false
             )
         )
 
@@ -288,7 +288,7 @@ class LedgerCsvGeneratorTest {
                 depositDate = 1700000000000L,
                 paymentMethod = PaymentMethod.BANK_TRANSFER,
                 note = null,
-                isVoid = false
+                isReversed = false
             ),
             aDeposit(
                 id = "dep-2",
@@ -300,7 +300,7 @@ class LedgerCsvGeneratorTest {
                 depositDate = 1700001000000L,
                 paymentMethod = PaymentMethod.BANK_TRANSFER,
                 note = null,
-                isVoid = false
+                isReversed = false
             )
         )
 
@@ -334,7 +334,7 @@ class LedgerCsvGeneratorTest {
                 depositDate = 1700000000000L,
                 paymentMethod = PaymentMethod.BANK_TRANSFER,
                 note = null,
-                isVoid = false
+                isReversed = false
             )
         )
 
@@ -384,7 +384,7 @@ class LedgerCsvGeneratorTest {
             depositDate = 1700000000000L,
             paymentMethod = PaymentMethod.CASH,
             note = "=HYPERLINK(\"http://x\",\"click\")",
-            isVoid = false
+            isReversed = false
         )
 
         val csv = generator.generateDepositHistoryCsv(listOf(deposit))

@@ -14,7 +14,7 @@ interface TransactionRepository {
     /**
      * Observes the most recent transactions for Home.
      * Invariant 2: Aggregates are not calculated here (they are read O(1) from the parent circle).
-     * Invariant 4: Reversed transactions (isVoid == true) are included.
+     * Invariant 4: Reversed transactions (isReversed == true) are included.
      */
     fun observeRecentTransactions(fundId: String, limit: Int = 5): Flow<List<TransactionItem>>
 
@@ -59,14 +59,14 @@ interface TransactionRepository {
     /**
      * Reverses an entry and moves the parent circle (and, for a deposit, member) totals back.
      * Invariant 2: one WriteBatch, so it also works offline (API Specification § 4.3).
-     * Invariant 4: Marks isVoid = true with mandatory audit metadata; zero hard deletes.
+     * Invariant 4: Marks isReversed = true with mandatory audit metadata; zero hard deletes.
      */
-    suspend fun voidTransaction(
+    suspend fun reverseEntry(
         fundId: String,
         isExpense: Boolean,
         transactionId: String,
         originalAmount: Long,
-        voidReason: String,
+        reversalReason: String,
         adminEmail: String
     ): Result<WriteStatus>
 }
