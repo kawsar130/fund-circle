@@ -11,7 +11,7 @@ navigationCompose = "2.8.3"
 hilt = "2.61"
 hiltNavigationCompose = "1.2.0"
 coroutines = "1.9.0"
-firebaseBom = "33.5.1"
+firebaseBom = "35.2.0"
 credentialsManager = "1.3.0"
 googleId = "1.1.1"
 securityCrypto = "1.1.0-alpha06"
@@ -66,9 +66,9 @@ kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 
 # Firebase BOM (100% $0 Free Tier Client BaaS)
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
-firebase-auth-ktx = { group = "com.google.firebase", name = "firebase-auth-ktx" }
-firebase-firestore-ktx = { group = "com.google.firebase", name = "firebase-firestore-ktx" }
-firebase-crashlytics-ktx = { group = "com.google.firebase", name = "firebase-crashlytics-ktx" }
+firebase-auth = { group = "com.google.firebase", name = "firebase-auth" }
+firebase-firestore = { group = "com.google.firebase", name = "firebase-firestore" }
+firebase-crashlytics = { group = "com.google.firebase", name = "firebase-crashlytics" }
 
 # Google Identity (Credential Manager)
 androidx-credentials = { group = "androidx.credentials", name = "credentials", version.ref = "credentialsManager" }
