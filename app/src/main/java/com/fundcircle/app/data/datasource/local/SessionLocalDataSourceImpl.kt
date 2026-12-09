@@ -31,8 +31,7 @@ class SessionLocalDataSourceImpl @Inject constructor(
 
     // Read once, blocking, when Hilt first creates this: callers read the session synchronously
     // (getUserSession) and the first screen decides where to go from it, so it must be loaded before
-    // anyone asks. The old EncryptedSharedPreferences read from disk synchronously at this point too.
-    // On the first launch after the update this read also runs LegacySessionMigration.
+    // anyone asks.
     private val current = MutableStateFlow(loadInitial())
 
     override fun getUserSession(): UserSession? = current.value.toUserSession()

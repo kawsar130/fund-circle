@@ -310,8 +310,6 @@ dependencies {
 
     // Session storage: DataStore, encrypted with an Android Keystore key (ADR 0006)
     implementation(libs.androidx.datastore)
-    // MIGRATION ONLY: reads the old EncryptedSharedPreferences session once. Remove in a later release.
-    implementation(libs.androidx.security.crypto)
 
     // Unit & Integration Testing
     testImplementation(libs.junit)
