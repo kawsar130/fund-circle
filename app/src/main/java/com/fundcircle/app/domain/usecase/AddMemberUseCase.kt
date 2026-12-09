@@ -1,5 +1,6 @@
 package com.fundcircle.app.domain.usecase
 
+import com.fundcircle.app.domain.model.CircleLimits
 import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.MemberStatus
@@ -69,7 +70,7 @@ class AddMemberUseCase @Inject constructor(
         // a sixth circle when the write reaches the server.
         if (!emailInCircle) {
             val circleCount = memberRepository.getCircleCount(trimmedEmail).getOrNull()
-            if (circleCount != null && circleCount >= MAX_CIRCLES) {
+            if (circleCount != null && circleCount >= CircleLimits.MAX_CIRCLES) {
                 return Result.failure(FundCircleError.Business.MemberCircleLimitReached)
             }
         }
@@ -108,9 +109,6 @@ class AddMemberUseCase @Inject constructor(
     }
 
     companion object {
-        /** A person can be in at most this many circles; the security rules enforce the same number. */
-        const val MAX_CIRCLES = 5
-
         fun computeNextMemberCode(existingMembers: List<CircleMember>): String {
             val maxIndex = existingMembers.mapNotNull { member ->
                 val id = member.memberCode.trim()

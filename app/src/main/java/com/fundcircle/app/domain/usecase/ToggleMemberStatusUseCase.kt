@@ -1,5 +1,6 @@
 package com.fundcircle.app.domain.usecase
 
+import com.fundcircle.app.domain.model.CircleLimits
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.model.normalizedEmail
@@ -48,7 +49,7 @@ class ToggleMemberStatusUseCase @Inject constructor(
         // a sixth circle when the write reaches the server.
         if (circleChange > 0) {
             val circleCount = memberRepository.getCircleCount(normalized).getOrNull()
-            if (circleCount != null && circleCount >= AddMemberUseCase.MAX_CIRCLES) {
+            if (circleCount != null && circleCount >= CircleLimits.MAX_CIRCLES) {
                 return Result.failure(FundCircleError.Business.MemberCircleLimitReached)
             }
         }

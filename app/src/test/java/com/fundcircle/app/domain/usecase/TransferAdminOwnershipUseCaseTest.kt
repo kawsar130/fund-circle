@@ -1,5 +1,6 @@
 package com.fundcircle.app.domain.usecase
 
+import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.repository.FundRepository
 import com.fundcircle.app.testutil.aCircle
@@ -48,12 +49,12 @@ class TransferAdminOwnershipUseCaseTest {
         )
 
         assertThat(result.isFailure).isTrue()
-        assertThat(result.exceptionOrNull()).isInstanceOf(IllegalStateException::class.java)
+        assertThat(result.exceptionOrNull()).isEqualTo(FundCircleError.Authorization.AdminPrivilegeRequired)
         coVerify(exactly = 0) { fundRepository.transferAdminRole(any(), any(), any(), any()) }
     }
 
     @Test
-    fun `transferring to self fails with IllegalArgumentException`() = runTest {
+    fun `transferring to self fails with CannotTransferToSelf`() = runTest {
         val result = useCase(
             fundId = "fund-101",
             currentAdminUserId = "user-admin-1",
@@ -63,12 +64,12 @@ class TransferAdminOwnershipUseCaseTest {
         )
 
         assertThat(result.isFailure).isTrue()
-        assertThat(result.exceptionOrNull()).isInstanceOf(IllegalArgumentException::class.java)
+        assertThat(result.exceptionOrNull()).isEqualTo(FundCircleError.Business.CannotTransferToSelf)
         coVerify(exactly = 0) { fundRepository.transferAdminRole(any(), any(), any(), any()) }
     }
 
     @Test
-    fun `blank target member fails with IllegalArgumentException`() = runTest {
+    fun `blank target member fails with MemberRequired`() = runTest {
         val result = useCase(
             fundId = "fund-101",
             currentAdminUserId = "user-admin-1",
@@ -78,12 +79,12 @@ class TransferAdminOwnershipUseCaseTest {
         )
 
         assertThat(result.isFailure).isTrue()
-        assertThat(result.exceptionOrNull()).isInstanceOf(IllegalArgumentException::class.java)
+        assertThat(result.exceptionOrNull()).isEqualTo(FundCircleError.Validation.MemberRequired)
         coVerify(exactly = 0) { fundRepository.transferAdminRole(any(), any(), any(), any()) }
     }
 
     @Test
-    fun `blank target email fails with IllegalArgumentException`() = runTest {
+    fun `blank target email fails with MemberRequired`() = runTest {
         val result = useCase(
             fundId = "fund-101",
             currentAdminUserId = "user-admin-1",
@@ -93,7 +94,7 @@ class TransferAdminOwnershipUseCaseTest {
         )
 
         assertThat(result.isFailure).isTrue()
-        assertThat(result.exceptionOrNull()).isInstanceOf(IllegalArgumentException::class.java)
+        assertThat(result.exceptionOrNull()).isEqualTo(FundCircleError.Validation.MemberRequired)
         coVerify(exactly = 0) { fundRepository.transferAdminRole(any(), any(), any(), any()) }
     }
 

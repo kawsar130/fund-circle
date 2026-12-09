@@ -63,11 +63,11 @@ class DeleteAccountUseCase @Inject constructor(
             accountRepository.deleteOnlyYoursCircle(circle.id, email).getOrThrow()
             return
         }
-        val self = item.self ?: throw IllegalStateException("No member record of yours in ${circle.id}.")
+        val self = item.self ?: throw FundCircleError.Unexpected("deletion-no-own-member-record")
         when (item.case) {
             DeletionCase.ONLY_YOURS -> Unit
             DeletionCase.HAND_OVER -> {
-                val next = checkNotNull(chosenAdmin(item, newAdmins))
+                val next = chosenAdmin(item, newAdmins) ?: throw FundCircleError.Unexpected("deletion-no-new-admin")
                 accountRepository.handOver(circle.id, self.memberDocId, next.memberDocId, next.email).getOrThrow()
                 // You're a member now: leave as members do.
                 leave(circle.id, self, email)

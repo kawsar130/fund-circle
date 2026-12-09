@@ -115,7 +115,7 @@ Dependencies flow `presentation → domain ← data`. `core` may be used by all 
 - `presentation` imports `domain` and `core`, never `data`. ViewModels never use `Context`.
 - `data` implements the `domain/repository` interfaces, and nothing outside `data` uses a data source.
 - **Writes** always go through a use case. **Reads** may come from a repository's `observe*` method.
-- Failures are reported as `Result.failure(FundCircleError.…)`. Domain code never throws a raw `IllegalStateException` for a business rule.
+- Failures are reported as `Result.failure(FundCircleError.…)`. Use cases never fail with a raw `IllegalStateException`, `IllegalArgumentException`, `checkNotNull` or `error()`; `ArchitectureTest` checks.
 
 These rules are tests: [ArchitectureTest.kt](app/src/test/java/com/fundcircle/app/architecture/ArchitectureTest.kt) checks the imports of each layer, `BaseViewModel` and a Contract for every ViewModel, `operator fun invoke` on every use case, no floating-point money, `Clock` for the time, that presentation never shows `Throwable.message`, one way to collect effects, show messages, read route arguments and track the offline flag, that presentation never depends on the repositories that write circle data, and the data layer's single schema, listener helpers and error mapping. Where code breaks a rule today, the test has an allow-list that may **only shrink**: a new violation fails the build, and so does an entry that has been fixed and not removed. Never add an entry to make a test pass.
 

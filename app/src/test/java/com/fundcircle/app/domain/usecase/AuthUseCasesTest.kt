@@ -1,5 +1,6 @@
 package com.fundcircle.app.domain.usecase
 
+import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.repository.AuthRepository
 import com.fundcircle.app.testutil.aSession
 import com.google.common.truth.Truth.assertThat
@@ -45,7 +46,7 @@ class AuthUseCasesTest {
         val result = signInWithGoogleUseCase("   ")
 
         assertThat(result.isFailure).isTrue()
-        assertThat(result.exceptionOrNull()).isInstanceOf(IllegalArgumentException::class.java)
+        assertThat(result.exceptionOrNull()).isInstanceOf(FundCircleError.Authorization.AuthenticationFailed::class.java)
         coVerify(exactly = 0) { authRepository.signInWithGoogle(any()) }
     }
 
@@ -96,7 +97,7 @@ class AuthUseCasesTest {
         val result = setActiveCircleUseCase("")
 
         assertThat(result.isFailure).isTrue()
-        assertThat(result.exceptionOrNull()).isInstanceOf(IllegalArgumentException::class.java)
+        assertThat(result.exceptionOrNull()).isEqualTo(FundCircleError.NotFound.ResourceNotFound)
         coVerify(exactly = 0) { authRepository.setActiveCircleId(any()) }
     }
 

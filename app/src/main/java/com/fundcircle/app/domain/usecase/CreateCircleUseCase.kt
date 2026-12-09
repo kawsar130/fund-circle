@@ -1,5 +1,6 @@
 package com.fundcircle.app.domain.usecase
 
+import com.fundcircle.app.domain.model.CircleLimits
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.repository.FundRepository
@@ -36,7 +37,7 @@ class CreateCircleUseCase @Inject constructor(
             emptyList()
         }
 
-        if (existingCircles.size >= 5) {
+        if (existingCircles.size >= CircleLimits.MAX_CIRCLES) {
             return Result.failure(FundCircleError.Business.CircleLimitReached)
         }
 

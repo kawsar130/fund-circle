@@ -41,8 +41,10 @@ sealed class FundCircleError(override val message: String) : Exception(message) 
     }
 
     sealed class Business(override val message: String) : FundCircleError(message) {
-        data object CircleLimitReached : Business("You have reached the maximum limit of 5 circles.")
-        data object MemberCircleLimitReached : Business("This person is already in 5 circles.")
+        data object CircleLimitReached : Business("You have reached the maximum limit of ${CircleLimits.MAX_CIRCLES} circles.")
+        data object MemberCircleLimitReached : Business("This person is already in ${CircleLimits.MAX_CIRCLES} circles.")
+        data object AdminMustHandOver : Business("The admin must hand the circle to another member before leaving.")
+        data object CannotTransferToSelf : Business("The admin role must go to another member.")
         data object CannotDeleteActiveFund : Business("Circles with recorded deposits or expenses cannot be deleted.")
         data object CircleLocked : Business("This circle is locked. New transactions and reversals are paused.")
     }

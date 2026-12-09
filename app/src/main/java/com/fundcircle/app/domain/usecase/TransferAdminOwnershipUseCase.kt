@@ -1,5 +1,6 @@
 package com.fundcircle.app.domain.usecase
 
+import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.repository.FundRepository
 import javax.inject.Inject
@@ -20,16 +21,16 @@ class TransferAdminOwnershipUseCase @Inject constructor(
         circle: FundCircle
     ): Result<Unit> {
         if (currentAdminUserId.isBlank() || circle.adminId != currentAdminUserId) {
-            return Result.failure(IllegalStateException("Only active Admin can transfer circle ownership."))
+            return Result.failure(FundCircleError.Authorization.AdminPrivilegeRequired)
         }
         if (newAdminUserId.isBlank()) {
-            return Result.failure(IllegalArgumentException("Target member must be selected."))
+            return Result.failure(FundCircleError.Validation.MemberRequired)
         }
         if (newAdminEmail.isBlank()) {
-            return Result.failure(IllegalArgumentException("Target member email cannot be blank."))
+            return Result.failure(FundCircleError.Validation.MemberRequired)
         }
         if (newAdminUserId == currentAdminUserId) {
-            return Result.failure(IllegalArgumentException("Cannot transfer admin ownership to yourself."))
+            return Result.failure(FundCircleError.Business.CannotTransferToSelf)
         }
 
         return fundRepository.transferAdminRole(
