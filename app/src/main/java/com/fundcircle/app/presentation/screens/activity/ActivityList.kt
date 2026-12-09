@@ -1,5 +1,6 @@
 package com.fundcircle.app.presentation.screens.activity
 
+import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.ExpenseCategory
@@ -34,13 +35,16 @@ data class ActivityFilters(
 data class SearchLabels(
     /** Each method's words as Entry shows them and as a row's detail line says them. */
     val methods: Map<PaymentMethod, List<String>> = emptyMap(),
-    val categories: Map<ExpenseCategory, String> = emptyMap()
+    val categories: Map<ExpenseCategory, String> = emptyMap(),
+    /** The word a row shows instead of your own name ("You"), so searching it finds your deposits. */
+    val you: String = ""
 )
 
 /** The words shown for every payment method and category, as [text] renders them. */
 fun searchLabels(text: (UiText) -> String): SearchLabels = SearchLabels(
     methods = PaymentMethod.entries.associateWith { listOf(text(it.asUiText()), text(it.rowUiText())).distinct() },
-    categories = ExpenseCategory.entries.associateWith { text(it.asUiText()) }
+    categories = ExpenseCategory.entries.associateWith { text(it.asUiText()) },
+    you = text(UiText.StringResource(R.string.entry_row_you))
 )
 
 data class ActivityMonth(
@@ -68,7 +72,8 @@ object ActivityList {
         filters: ActivityFilters,
         query: String,
         zone: TimeZone,
-        labels: SearchLabels = SearchLabels()
+        labels: SearchLabels = SearchLabels(),
+        selfEmail: String? = null
     ): List<ActivityMonth> {
         val includeDeposits = kind != ActivityKind.MONEY_OUT && filters.category == null
         val includeExpenses = kind != ActivityKind.MONEY_IN
@@ -80,7 +85,7 @@ object ActivityList {
         }.filter { entry ->
             (filters.method == null || entry.paymentMethod == filters.method) &&
                 (filters.dateRange == null || filters.dateRange.contains(entry.timestamp, zone)) &&
-                (needle.isEmpty() || entry.matches(needle, labels))
+                (needle.isEmpty() || entry.matches(needle, labels, selfEmail))
         }.sortedWith(newestFirst)
 
         val calendar = Calendar.getInstance(zone)
@@ -102,10 +107,10 @@ object ActivityList {
     }
 
     /**
-     * Matches what the row and Entry show: the title, the payer or member, the note, and the method and
-     * category labels. A category without a label (before the screen sends them) matches its stored name.
+     * Matches what the row and Entry show: the title, the payer or member, the note, the method and
+     * category labels, and "You" on your own deposits. A category without a label (before the screen sends them) matches its stored name.
      */
-    private fun TransactionItem.matches(needle: String, labels: SearchLabels): Boolean {
+    private fun TransactionItem.matches(needle: String, labels: SearchLabels, selfEmail: String?): Boolean {
         fun String?.has() = this?.contains(needle, ignoreCase = true) == true
         val method = labels.methods[paymentMethod].orEmpty().any { it.has() }
         return if (isExpense) {
@@ -113,7 +118,9 @@ object ActivityList {
             val shownCategory = category?.let { labels.categories[it] ?: it.wireValue }
             title.has() || paidBy.has() || method || shownCategory.has()
         } else {
-            title.has() || memberEmail.has() || note.has() || method
+            // Same rule as the row's "You" (EntryRowContent): your own deposit, matched by email.
+            val isSelf = selfEmail != null && memberEmail?.equals(selfEmail, ignoreCase = true) == true
+            title.has() || memberEmail.has() || note.has() || method || (isSelf && labels.you.has())
         }
     }
 

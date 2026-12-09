@@ -132,7 +132,7 @@ class ActivityViewModel @Inject constructor(
         val expenseItems = expenses.orEmpty().map { it.toTransactionItem() }
         val earliest = (depositItems + expenseItems).minOfOrNull { it.timestamp }
         return copy(
-            months = ActivityList.build(depositItems, expenseItems, kind, filters, searchQuery, zone, searchLabels),
+            months = ActivityList.build(depositItems, expenseItems, kind, filters, searchQuery, zone, searchLabels, selfEmail),
             hasAnyEntries = depositItems.isNotEmpty() || expenseItems.isNotEmpty(),
             pickableMonths = ExportChoices.pickableMonths(earliest, now, zone),
             isLoading = loadError == null && (deposits == null || expenses == null)
@@ -156,7 +156,8 @@ class ActivityViewModel @Inject constructor(
                     val email = session?.email.orEmpty()
                     val isAdmin = uid.isNotBlank() &&
                         (circle.adminId == uid || (email.isNotBlank() && circle.adminEmail.equals(email, ignoreCase = true)))
-                    setState {
+                    // A list rebuild, because search matches "You" by the signed-in email.
+                    updateList {
                         copy(
                             currency = circle.currency,
                             isLocked = circle.isLocked,
