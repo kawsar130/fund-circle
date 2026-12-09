@@ -1,7 +1,7 @@
 # Privacy Policy for Fund Circle
 
 **Effective Date:** November 17, 2026  
-**Last Updated:** December 6, 2026  
+**Last Updated:** December 9, 2026  
 
 Welcome to **Fund Circle** ("we", "our", or "us"). We are committed to protecting your privacy and ensuring transparency regarding how your data is handled. This Privacy Policy explains our practices regarding the collection, use, and disclosure of personal data when you use the Fund Circle mobile application (the "App") and the services provided through it.
 
