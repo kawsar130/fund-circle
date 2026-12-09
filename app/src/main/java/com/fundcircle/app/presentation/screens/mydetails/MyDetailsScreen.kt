@@ -20,7 +20,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -52,6 +51,7 @@ import com.fundcircle.app.presentation.components.SheetBar
 import com.fundcircle.app.presentation.components.SheetBarsFollowTheme
 import com.fundcircle.app.presentation.components.TopBar
 import com.fundcircle.app.presentation.components.TopBarTextAction
+import com.fundcircle.app.presentation.components.rememberFullSheetState
 import com.fundcircle.app.presentation.components.rememberScreenMessages
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
@@ -178,7 +178,8 @@ fun MyDetailsScreen(
                         error = state.nomineePhoneError?.asString(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
                         singleLine = true,
-                        showDivider = true
+                        showDivider = true,
+                        filter = MyDetailsViewModel::nomineePhoneInput
                     )
                 }
                 state.generalError?.let {
@@ -210,7 +211,7 @@ fun MyDetailsScreen(
 private fun NidSheet(state: MyDetailsUiState, onAction: (MyDetailsUiAction) -> Unit) {
     ModalBottomSheet(
         onDismissRequest = { onAction(MyDetailsUiAction.DismissNidSheet) },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberFullSheetState(),
         shape = DesignTokens.SheetShape,
         containerColor = MaterialTheme.colorScheme.background,
         // The sheet's own Back hides it without asking; the content's BackHandler closes it instead.
@@ -232,7 +233,8 @@ private fun NidSheet(state: MyDetailsUiState, onAction: (MyDetailsUiAction) -> U
                     placeholder = stringResource(R.string.my_details_nid_placeholder),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
                     singleLine = true,
-                    autoFocus = true
+                    autoFocus = true,
+                    filter = MyDetailsViewModel::nidInput
                 )
             }
         }

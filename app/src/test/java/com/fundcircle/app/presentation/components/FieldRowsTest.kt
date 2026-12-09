@@ -8,7 +8,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -116,7 +115,6 @@ class FieldRowsTest {
         assertThat(rule.onNodeWithText("Name").fetchSemanticsNode().id).isEqualTo(rule.onNodeWithText("Enter a name").fetchSemanticsNode().id)
     }
 
-    @OptIn(ExperimentalComposeUiApi::class)
     @Test
     fun fieldRow_error_isReadOnce() {
         rule.setContent { FundCircleTheme { FieldRow(label = "Relationship", value = null, error = "Choose one") } }
@@ -125,7 +123,7 @@ class FieldRowsTest {
         // nodes, so the visible error text must not be one of them, or it is read twice.
         assertThat(nodeInfo("Relationship").error?.toString()).isEqualTo("Choose one")
         rule.onNodeWithText("Choose one", useUnmergedTree = true)
-            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.InvisibleToUser))
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility))
     }
 
     @Test
@@ -211,6 +209,78 @@ class FieldRowsTest {
         rule.waitForIdle()
 
         field("Note").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
+    }
+
+    @Test
+    @OptIn(ExperimentalTestApi::class)
+    fun fieldInputRow_aPasteCutToFit_putsTheCursorAfterWhatWasKept() {
+        var note by mutableStateOf("abcd")
+        rule.setContent { FundCircleTheme { FieldInputRow(label = "Note", value = note, onValueChange = { note = it }, maxLength = 5) } }
+        field("Note").performClick()
+        field("Note").performTextInputSelection(TextRange(2))
+
+        field("Note").performTextInput("XYZ")
+        rule.waitForIdle()
+
+        assertThat(note).isEqualTo("abXcd")
+        field("Note").assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(3)))
+    }
+
+    @Test
+    fun fieldInputRow_filter_keepsOnlyWhatTheRuleAllows() {
+        var phone by mutableStateOf("")
+        rule.setContent {
+            FundCircleTheme {
+                FieldInputRow(label = "Phone", value = phone, onValueChange = { phone = it }, filter = { it.filter(Char::isDigit).take(4) })
+            }
+        }
+
+        field("Phone").performTextInput("+88 017")
+        rule.waitForIdle()
+        assertThat(phone).isEqualTo("8801")
+        field("Phone").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("8801")))
+
+        // A letter, or a fifth digit, changes nothing.
+        field("Phone").performTextInput("a")
+        field("Phone").performTextInput("5")
+        rule.waitForIdle()
+        assertThat(phone).isEqualTo("8801")
+        field("Phone").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("8801")))
+    }
+
+    @Test
+    fun fieldInputRow_sendsEachEdit_butNotTextSetFromOutside() {
+        var name by mutableStateOf("Rahim")
+        val sent = mutableListOf<String>()
+        rule.setContent { FundCircleTheme { FieldInputRow(label = "Name", value = name, onValueChange = { sent += it; name = it }) } }
+        rule.waitForIdle()
+        assertThat(sent).isEmpty()
+
+        field("Name").performTextInput("a")
+        rule.waitForIdle()
+        name = ""
+        rule.waitForIdle()
+
+        assertThat(sent).containsExactly("Rahima")
+        field("Name").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
+    }
+
+    @Test
+    fun fieldInputRow_aViewModelTrailingBehind_neverUndoesTyping() {
+        var name by mutableStateOf("")
+        val sent = mutableListOf<String>()
+        // The ViewModel's copy lags: edits are recorded, and handed back later.
+        rule.setContent { FundCircleTheme { FieldInputRow(label = "Name", value = name, onValueChange = { sent += it }) } }
+
+        field("Name").performTextInput("a")
+        field("Name").performTextInput("b")
+        name = "a"
+        rule.waitForIdle()
+        name = "ab"
+        rule.waitForIdle()
+
+        assertThat(sent).containsExactly("a", "ab").inOrder()
+        field("Name").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("ab")))
     }
 
     @Test

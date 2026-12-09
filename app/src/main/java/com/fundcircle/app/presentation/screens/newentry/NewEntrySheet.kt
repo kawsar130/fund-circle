@@ -24,7 +24,6 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,8 +34,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -72,6 +71,7 @@ import com.fundcircle.app.presentation.components.SheetBar
 import com.fundcircle.app.presentation.components.SheetBarsFollowTheme
 import com.fundcircle.app.presentation.components.StatusLine
 import com.fundcircle.app.presentation.components.TopBarTextAction
+import com.fundcircle.app.presentation.components.rememberFullSheetState
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
 import java.util.TimeZone
@@ -150,8 +150,7 @@ fun NewEntrySheet(
         // The sheet's own Back handling hides it without asking confirmValueChange, which would leave a
         // hidden sheet behind on a picker page or mid-save. The content's BackHandler decides instead.
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
-        sheetState = rememberModalBottomSheetState(
-            skipPartiallyExpanded = true,
+        sheetState = rememberFullSheetState(
             confirmValueChange = { target ->
                 if (target != SheetValue.Hidden) {
                     true

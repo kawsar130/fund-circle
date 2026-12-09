@@ -180,6 +180,8 @@ class RowsTest {
         text("What for").assertExists()
         text("Required").assertExists()
         rule.onNode(hasSetTextAction()).performTextInput("Land survey")
+        // The field reports an edit once it is applied, not inside the keystroke.
+        rule.waitForIdle()
         assertThat(typed).isEqualTo("Land survey")
     }
 

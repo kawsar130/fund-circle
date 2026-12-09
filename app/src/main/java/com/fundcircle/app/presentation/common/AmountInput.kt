@@ -1,9 +1,8 @@
 package com.fundcircle.app.presentation.common
 
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.input.OffsetMapping
-import androidx.compose.ui.text.input.TransformedText
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.foundation.text.input.insert
 
 /**
  * Typed or pasted amounts are kept as whole-unit digits (Invariant 1). A pasted fraction such as
@@ -35,32 +34,20 @@ object AmountInput {
     fun toAmount(digits: String): Long? = digits.takeIf { it.isNotEmpty() }?.toLong()
 }
 
-/** Shows a digit string with thousands separators ("1234567" as "1,234,567") while typing. */
-class GroupedDigitsTransformation : VisualTransformation {
+/**
+ * Shows a digit string with thousands separators ("1234567" as "1,234,567") while typing. The commas
+ * are only drawn: the field's text stays plain digits, and the cursor steps over them.
+ */
+object GroupedDigitsTransformation : OutputTransformation {
 
-    override fun filter(text: AnnotatedString): TransformedText {
-        val digits = text.text
-        val grouped = buildString {
-            digits.forEachIndexed { index, char ->
-                if (index > 0 && (digits.length - index) % 3 == 0) append(',')
-                append(char)
-            }
-        }
-        return TransformedText(AnnotatedString(grouped), GroupedOffsetMapping(digits.length))
+    override fun TextFieldBuffer.transformOutput() {
+        commaPositions(length).forEach { insert(it, ",") }
     }
 
-    /** A comma sits before every position whose remaining digit count is a positive multiple of 3. */
-    private class GroupedOffsetMapping(private val length: Int) : OffsetMapping {
+    /** [digits] as the field shows them, for measuring. */
+    fun grouped(digits: String): String =
+        StringBuilder(digits).apply { commaPositions(length).forEach { insert(it, ',') } }.toString()
 
-        private fun commasBefore(offset: Int): Int =
-            (1 until offset).count { index -> (length - index) % 3 == 0 }
-
-        override fun originalToTransformed(offset: Int): Int = offset + commasBefore(offset)
-
-        override fun transformedToOriginal(offset: Int): Int {
-            var original = 0
-            while (original < length && originalToTransformed(original + 1) <= offset) original++
-            return original
-        }
-    }
+    /** A comma goes before every digit that has a positive multiple of 3 after it; rightmost first, so each insert leaves the rest in place. */
+    private fun commaPositions(length: Int): IntProgression = (length - 3) downTo 1 step 3
 }

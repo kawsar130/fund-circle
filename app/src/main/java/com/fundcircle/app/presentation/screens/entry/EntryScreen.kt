@@ -1,5 +1,6 @@
 package com.fundcircle.app.presentation.screens.entry
 
+import android.content.ClipData
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -28,11 +29,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -55,6 +57,7 @@ import com.fundcircle.app.presentation.components.TopBar
 import com.fundcircle.app.presentation.components.rememberScreenMessages
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
+import kotlinx.coroutines.launch
 
 @Composable
 fun EntryRoute(
@@ -201,7 +204,9 @@ private fun EntryContent(
 @Composable
 private fun EntryIdRow(id: String, onCopied: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    val clipLabel = stringResource(R.string.fact_id)
     Column {
         Box(
             Modifier
@@ -229,9 +234,11 @@ private fun EntryIdRow(id: String, onCopied: () -> Unit) {
             )
             IconButton(
                 onClick = {
-                    clipboard.setText(AnnotatedString(id))
-                    // Android 13 and later confirm a copy themselves.
-                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) onCopied()
+                    scope.launch {
+                        clipboard.setClipEntry(ClipData.newPlainText(clipLabel, id).toClipEntry())
+                        // Android 13 and later confirm a copy themselves.
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) onCopied()
+                    }
                 },
                 modifier = Modifier.size(DesignTokens.MinTouchTarget)
             ) {

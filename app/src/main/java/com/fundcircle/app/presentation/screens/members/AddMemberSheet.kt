@@ -14,7 +14,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +43,7 @@ import com.fundcircle.app.presentation.components.PrimaryButton
 import com.fundcircle.app.presentation.components.SheetBar
 import com.fundcircle.app.presentation.components.SheetBarsFollowTheme
 import com.fundcircle.app.presentation.components.TopBarTextAction
+import com.fundcircle.app.presentation.components.rememberFullSheetState
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
 
@@ -72,8 +72,7 @@ fun AddMemberSheet(
     ModalBottomSheet(
         onDismissRequest = { if (!adding) onDismiss() },
         // While adding, the sheet stays: the result must land somewhere the admin can see it.
-        sheetState = rememberModalBottomSheetState(
-            skipPartiallyExpanded = true,
+        sheetState = rememberFullSheetState(
             confirmValueChange = { it != SheetValue.Hidden || !adding }
         ),
         shape = DesignTokens.SheetShape,
@@ -134,7 +133,8 @@ internal fun AddMemberContent(
                 error = state.phoneError?.asString(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
                 singleLine = true,
-                showDivider = true
+                showDivider = true,
+                filter = AddMemberViewModel::phoneInput
             )
         }
         if (gmailFocused) {

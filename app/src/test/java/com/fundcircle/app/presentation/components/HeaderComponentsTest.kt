@@ -8,11 +8,17 @@ import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasContentDescription
@@ -23,6 +29,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Density
@@ -130,7 +137,68 @@ class HeaderComponentsTest {
         show { AmountField(contentDescription = "Amount", digits = "", onDigitsChange = { digits = it }, currencySymbol = "৳") }
 
         rule.onNode(hasSetTextAction()).performTextInput("৳5,000")
+        rule.waitForIdle()
         assertThat(digits).isEqualTo("5000")
+    }
+
+    @Test
+    fun amountField_dropsAPastedFraction_andShowsTheRestGrouped() {
+        var digits = "unset"
+        show { AmountField(contentDescription = "Amount", digits = "", onDigitsChange = { digits = it }, currencySymbol = "৳") }
+
+        rule.onNode(hasSetTextAction()).performTextInput("5,000.00")
+        rule.waitForIdle()
+
+        assertThat(digits).isEqualTo("5000")
+        rule.onNode(hasSetTextAction()).assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("5,000")))
+    }
+
+    @Test
+    fun amountField_refusesADecimalPointAndLeadingZeros() {
+        var digits by mutableStateOf("")
+        show { AmountField(contentDescription = "Amount", digits = digits, onDigitsChange = { digits = it }, currencySymbol = "৳") }
+        val field = rule.onNode(hasSetTextAction())
+
+        field.performTextInput("0")
+        field.performTextInput("12")
+        field.performTextInput(".")
+
+        assertThat(digits).isEqualTo("12")
+        field.assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("12")))
+    }
+
+    @Test
+    fun amountField_atTwelveDigits_refusesMore() {
+        var digits by mutableStateOf("999999999999")
+        show { AmountField(contentDescription = "Amount", digits = digits, onDigitsChange = { digits = it }, currencySymbol = "৳") }
+
+        rule.onNode(hasSetTextAction()).performTextInput("1")
+        rule.waitForIdle()
+
+        assertThat(digits).isEqualTo("999999999999")
+    }
+
+    @Test
+    fun amountField_typedDigits_showGrouped() {
+        var digits by mutableStateOf("")
+        show { AmountField(contentDescription = "Amount", digits = digits, onDigitsChange = { digits = it }, currencySymbol = "৳") }
+
+        rule.onNode(hasSetTextAction()).performTextInput("1250000")
+        rule.waitForIdle()
+
+        assertThat(digits).isEqualTo("1250000")
+        assertThat(rule.onNode(hasSetTextAction()).layout().layoutInput.text.text).isEqualTo("1,250,000")
+    }
+
+    @Test
+    fun amountField_clearedByTheViewModel_isEmptyAgain() {
+        var digits by mutableStateOf("5000")
+        show { AmountField(contentDescription = "Amount", digits = digits, onDigitsChange = { digits = it }, currencySymbol = "৳") }
+
+        digits = ""
+        rule.waitForIdle()
+
+        rule.onNode(hasSetTextAction()).assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
     }
 
     @Test

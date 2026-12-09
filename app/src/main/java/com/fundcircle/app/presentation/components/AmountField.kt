@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,9 +22,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import com.fundcircle.app.presentation.common.AcceptEdit
 import com.fundcircle.app.presentation.common.AmountInput
 import com.fundcircle.app.presentation.common.GroupedDigitsTransformation
 import com.fundcircle.app.presentation.theme.DesignTokens
@@ -37,7 +38,8 @@ internal val AmountFieldKeyboard = KeyboardOptions(keyboardType = KeyboardType.N
 
 /**
  * The large amount on the New entry sheet. It holds whole-unit digits only: typed or pasted text
- * goes through [AmountInput.accept], and the number shows with thousands separators. It stays on
+ * goes through [AmountInput.accept] before the field takes it, and the number shows with thousands
+ * separators ([GroupedDigitsTransformation]). It stays on
  * one line and shrinks to fit, never below 40sp. [contentDescription] names the field for TalkBack.
  */
 @Composable
@@ -50,7 +52,8 @@ fun AmountField(
     focusRequester: FocusRequester = remember { FocusRequester() }
 ) {
     val colors = MaterialTheme.colorScheme
-    val transformation = remember { GroupedDigitsTransformation() }
+    val state = rememberSyncedTextFieldState(digits, onDigitsChange)
+    val acceptDigits = remember { AcceptEdit(AmountInput::accept) }
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
@@ -61,9 +64,9 @@ fun AmountField(
             .padding(horizontal = DesignTokens.ScreenEdge),
         contentAlignment = Alignment.Center
     ) {
-        val shown = transformation.filter(AnnotatedString(digits)).text
+        val shown = GroupedDigitsTransformation.grouped(state.text.toString())
         val fitted = rememberFittingFontSize(
-            text = amountText(currencySymbol, shown.text.ifEmpty { "0" }, colors.outline),
+            text = amountText(currencySymbol, shown.ifEmpty { "0" }, colors.outline),
             style = FundCircleType.entryAmount,
             maxWidthPx = constraints.maxWidth
         )
@@ -75,12 +78,12 @@ fun AmountField(
                 maxLines = 1
             )
             BasicTextField(
-                value = digits,
-                onValueChange = { onDigitsChange(AmountInput.accept(previous = digits, raw = it)) },
+                state = state,
+                inputTransformation = acceptDigits,
                 textStyle = style,
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 cursorBrush = SolidColor(colors.onSurface),
-                visualTransformation = transformation,
+                outputTransformation = GroupedDigitsTransformation,
                 keyboardOptions = AmountFieldKeyboard,
                 // Hug the digits so the symbol and number stay centred together.
                 modifier = Modifier

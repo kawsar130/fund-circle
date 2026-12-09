@@ -1,5 +1,6 @@
 package com.fundcircle.app.presentation.screens.entry
 
+import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -130,6 +131,17 @@ class EntryScreenTest {
         show(depositState())
         rule.onNodeWithContentDescription("Copy entry ID").performScrollTo()
             .assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun copyButton_putsTheEntryIdOnTheClipboard() {
+        show(depositState())
+
+        rule.onNodeWithContentDescription("Copy entry ID").performScrollTo().performClick()
+        rule.waitForIdle()
+
+        val clipboard = ApplicationProvider.getApplicationContext<Context>().getSystemService(ClipboardManager::class.java)
+        assertThat(clipboard.primaryClip?.getItemAt(0)?.text?.toString()).isEqualTo(deposit.id)
     }
 
     @Test

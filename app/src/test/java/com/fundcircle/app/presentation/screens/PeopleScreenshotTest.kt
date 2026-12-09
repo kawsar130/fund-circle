@@ -3,7 +3,6 @@ package com.fundcircle.app.presentation.screens
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -14,6 +13,7 @@ import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.model.PaymentMethod
+import com.fundcircle.app.presentation.components.rememberFullSheetState
 import com.fundcircle.app.presentation.screens.members.AddMemberContent
 import com.fundcircle.app.presentation.screens.members.AddMemberUiState
 import com.fundcircle.app.presentation.screens.members.MembersList
@@ -24,8 +24,8 @@ import com.fundcircle.app.presentation.screens.members.detail.MemberDetailScreen
 import com.fundcircle.app.presentation.screens.members.detail.MemberDetailUiState
 import com.fundcircle.app.presentation.screens.members.detail.MemberPage
 import com.fundcircle.app.presentation.screens.newentry.NewEntryContent
-import com.fundcircle.app.presentation.screens.newentry.NewEntryPage
 import com.fundcircle.app.presentation.screens.newentry.NewEntryMode
+import com.fundcircle.app.presentation.screens.newentry.NewEntryPage
 import com.fundcircle.app.presentation.screens.newentry.NewEntryUiState
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleTheme
@@ -124,7 +124,7 @@ class PeopleScreenshotTest {
             FundCircleTheme(darkTheme = dark) {
                 ModalBottomSheet(
                     onDismissRequest = {},
-                    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                    sheetState = rememberFullSheetState(),
                     shape = DesignTokens.SheetShape,
                     containerColor = MaterialTheme.colorScheme.background
                 ) { content() }

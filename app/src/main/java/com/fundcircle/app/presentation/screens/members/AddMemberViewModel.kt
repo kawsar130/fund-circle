@@ -24,7 +24,7 @@ class AddMemberViewModel @Inject constructor(
             }
             // Editing a row clears that row's message; no new message appears before Add member.
             is AddMemberUiAction.NameChanged -> setState { copy(name = action.name, nameError = null) }
-            is AddMemberUiAction.PhoneChanged -> setState { copy(phone = action.phone.filter { it.isDigit() }.take(PHONE_DIGITS), phoneError = null) }
+            is AddMemberUiAction.PhoneChanged -> setState { copy(phone = phoneInput(action.phone), phoneError = null) }
             is AddMemberUiAction.EmailChanged -> setState { copy(email = action.email, emailError = null) }
             AddMemberUiAction.Submit -> submit()
         }
@@ -73,6 +73,10 @@ class AddMemberViewModel @Inject constructor(
 
     companion object {
         private const val PHONE_DIGITS = 11
+
+        /** What the phone field keeps of what is typed or pasted: its digits, 11 at most. The field applies it too. */
+        fun phoneInput(raw: String): String = raw.filter { it.isDigit() }.take(PHONE_DIGITS)
+
         private val EMAIL = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
     }
 }

@@ -50,7 +50,7 @@ class MyDetailsViewModel @Inject constructor(
     override fun onAction(action: MyDetailsUiAction) {
         when (action) {
             MyDetailsUiAction.OpenNidSheet -> setState { copy(showNidSheet = true, nidDraft = "") }
-            is MyDetailsUiAction.NidDraftChanged -> setState { copy(nidDraft = action.nid.filter { it.isDigit() }.take(17)) }
+            is MyDetailsUiAction.NidDraftChanged -> setState { copy(nidDraft = nidInput(action.nid)) }
             MyDetailsUiAction.ConfirmNid -> setState {
                 // An empty draft changes nothing; the stored number stays.
                 if (nidDraft.isBlank()) copy(showNidSheet = false) else copy(nidNumber = nidDraft, nidDraft = "", showNidSheet = false, nidError = null)
@@ -58,7 +58,7 @@ class MyDetailsViewModel @Inject constructor(
             MyDetailsUiAction.DismissNidSheet -> setState { copy(showNidSheet = false, nidDraft = "") }
             is MyDetailsUiAction.NomineeNameChanged -> setState { copy(nomineeName = action.name, nomineeNameError = null) }
             is MyDetailsUiAction.NomineePhoneChanged -> setState {
-                copy(nomineePhone = action.phone.filter { it.isDigit() }.take(11), nomineePhoneError = null)
+                copy(nomineePhone = nomineePhoneInput(action.phone), nomineePhoneError = null)
             }
             MyDetailsUiAction.OpenRelationSheet -> setState { copy(showRelationSheet = true) }
             is MyDetailsUiAction.SelectRelation -> setState {
@@ -183,4 +183,9 @@ class MyDetailsViewModel @Inject constructor(
         else -> UiText.StringResource(R.string.my_details_error_save)
     }
 
+    /** What the ID and phone fields keep of what is typed or pasted. The fields apply these too. */
+    companion object {
+        fun nidInput(raw: String): String = raw.filter { it.isDigit() }.take(17)
+        fun nomineePhoneInput(raw: String): String = raw.filter { it.isDigit() }.take(11)
+    }
 }
