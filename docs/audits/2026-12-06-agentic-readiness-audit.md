@@ -76,13 +76,13 @@
   - The deprecated Compose APIs are gone (#84): state-based text fields, one full-height sheet state, the new clipboard API and `hideFromAccessibility`. The amount, phone, National ID, search and reversal-reason fields were checked on the phone.
   - The app targets Android 17, targetSdk 37 (#82). The system bars now go through `enableEdgeToEdge`, and `OldTargetApi` lint is on again.
   - The architecture doc names `isTotalsMove`, and the `firestore.rules` header no longer names SDK levels (T13, #81).
-- **Still open:**
-  - Move to Kotlin 2.5 once Hilt can read its class metadata. Hilt 2.61 reads up to 2.4.
-  - Move the Compose tests from `createComposeRule` and `createAndroidComposeRule` to the `v2` rules that BOM 2026.12 recommends.
-  - Remove the stale lint-baseline entry `CredentialManagerSignInWithGoogle` (`GoogleAuthClient.kt`), and the "unnecessary safe call" warnings in `MyDetailsViewModel.kt`.
-  - Activity search doesn't match "You", the label your own entries show. It matches the stored name, the email, the note and the payment method.
-  - On Android 17 a keyboard that was open closes when the screen rotates. That is a platform change; nothing breaks.
-  - The rest of T13: `audit_logs` is allowed by the rules, but the app never writes it.
+- **Remaining items (2026-12-09):**
+  - **The v2 Compose test rules:** done in #89 (imports only).
+  - **The stale lint-baseline entry and the safe-call warnings in `MyDetailsViewModel.kt`:** done in #86.
+  - **Activity search:** it now finds "You" on your own deposits (#87).
+  - **T13, `audit_logs`:** removed from the rules and the app (#88). Deploy the rules only after the new app is installed, because an older build still reads it during account deletion.
+  - **Android 17 keyboard on rotation:** accepted as platform behaviour, with no app change.
+  - **Still blocked:** Kotlin 2.5 waits for a Hilt version that reads its class metadata (2.61 reads up to 2.4).
 - **Phase 5 (optional) is open.** The finding tables below still describe the state at `cbb2ae0`.
 
 ---
