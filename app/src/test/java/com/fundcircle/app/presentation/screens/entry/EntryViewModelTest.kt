@@ -1,7 +1,5 @@
 package com.fundcircle.app.presentation.screens.entry
 
-import androidx.lifecycle.SavedStateHandle
-import androidx.navigation.testing.invoke
 import app.cash.turbine.test
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.Clock
@@ -26,6 +24,7 @@ import com.fundcircle.app.testutil.aCircle
 import com.fundcircle.app.testutil.aDeposit
 import com.fundcircle.app.testutil.aSession
 import com.fundcircle.app.testutil.anExpense
+import com.fundcircle.app.testutil.circleHandle
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.every
@@ -145,7 +144,7 @@ class EntryViewModelTest {
         isExpense: Boolean = false,
         txId: String = if (isExpense) expenseId else depositId
     ): EntryViewModel {
-        val savedStateHandle = SavedStateHandle(route = ScreenRoute.Entry(fundId = fundId, txId = txId, isExpense = isExpense))
+        val savedStateHandle = circleHandle(fundId = fundId, route = ScreenRoute.Entry(txId = txId, isExpense = isExpense))
         return EntryViewModel(
             savedStateHandle = savedStateHandle,
             observeDepositUseCase = observeDepositUseCase,

@@ -36,11 +36,10 @@ class MyDetailsViewModel @Inject constructor(
     MyDetailsUiState()
 ) {
     init {
-        val fundId = savedStateHandle.toRoute<ScreenRoute.MyDetails>().fundId
+        val fundId = savedStateHandle.toRoute<ScreenRoute.Circle>().fundId
         viewModelScope.launch {
-            val resolvedFundId = fundId.ifBlank { null } ?: authRepository.getActiveCircleId().orEmpty()
-            if (resolvedFundId.isNotBlank()) {
-                loadDetails(resolvedFundId)
+            if (fundId.isNotBlank()) {
+                loadDetails(fundId)
             } else {
                 setState { copy(isLoading = false, loadError = UiText.StringResource(R.string.my_details_error_loading)) }
             }

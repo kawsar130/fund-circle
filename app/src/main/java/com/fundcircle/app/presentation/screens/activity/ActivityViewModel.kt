@@ -54,7 +54,7 @@ class ActivityViewModel @Inject constructor(
     private val clock: Clock
 ) : BaseViewModel<ActivityUiState, ActivityUiAction, ActivityUiEffect>(ActivityUiState()) {
 
-    val fundId: String = savedStateHandle.toRoute<ScreenRoute.Activity>().fundId
+    val fundId: String = savedStateHandle.toRoute<ScreenRoute.Circle>().fundId
 
     private var circle: FundCircle? = null
     private var deposits: List<Deposit>? = null
@@ -93,7 +93,7 @@ class ActivityViewModel @Inject constructor(
             }
             is ActivityUiAction.UpdateSearchQuery -> updateList { copy(searchQuery = action.query) }
             is ActivityUiAction.SetSearchLabels -> updateList { copy(searchLabels = action.labels) }
-            is ActivityUiAction.OpenEntry -> sendEffect(ActivityUiEffect.NavigateToEntry(fundId, action.txId, action.isExpense))
+            is ActivityUiAction.OpenEntry -> sendEffect(ActivityUiEffect.NavigateToEntry(action.txId, action.isExpense))
             ActivityUiAction.AddEntry -> if (uiState.value.canAddEntries) sendEffect(ActivityUiEffect.OpenAddEntry(fundId))
             // The month list follows the calendar: a month that began while Activity was open is offered.
             ActivityUiAction.OpenExport -> {

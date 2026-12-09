@@ -63,8 +63,8 @@ import com.fundcircle.app.presentation.theme.FundCircleType
 @Composable
 fun MemberDetailRoute(
     onNavigateBack: () -> Unit,
-    onNavigateToEntry: (String, String, Boolean) -> Unit,
-    onNavigateToMyDetails: (String) -> Unit,
+    onNavigateToEntry: (txId: String, isExpense: Boolean) -> Unit,
+    onNavigateToMyDetails: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MemberDetailViewModel = hiltViewModel()
 ) {
@@ -73,8 +73,8 @@ fun MemberDetailRoute(
 
     CollectEffects(viewModel.uiEffect) { effect ->
         when (effect) {
-            is MemberDetailUiEffect.NavigateToEntry -> onNavigateToEntry(effect.fundId, effect.txId, effect.isExpense)
-            is MemberDetailUiEffect.NavigateToMyDetails -> onNavigateToMyDetails(effect.fundId)
+            is MemberDetailUiEffect.NavigateToEntry -> onNavigateToEntry(effect.txId, effect.isExpense)
+            MemberDetailUiEffect.NavigateToMyDetails -> onNavigateToMyDetails()
             MemberDetailUiEffect.NavigateBack -> onNavigateBack()
             is MemberDetailUiEffect.ShowSnackbar -> messages.show(effect.message)
         }

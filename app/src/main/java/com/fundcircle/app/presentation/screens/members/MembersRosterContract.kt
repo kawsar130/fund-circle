@@ -50,6 +50,6 @@ sealed interface MembersRosterUiAction : UiAction {
 }
 
 sealed interface MembersRosterUiEffect : UiEffect {
-    data class NavigateToMemberDetail(val fundId: String, val memberDocId: String) : MembersRosterUiEffect
+    data class NavigateToMemberDetail(val memberDocId: String) : MembersRosterUiEffect
     data object NavigateBack : MembersRosterUiEffect
 }

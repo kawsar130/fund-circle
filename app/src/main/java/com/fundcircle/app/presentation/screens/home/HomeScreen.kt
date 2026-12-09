@@ -75,10 +75,10 @@ import com.fundcircle.app.presentation.theme.FundCircleType
 
 @Composable
 fun HomeRoute(
-    onNavigateToActivity: (String) -> Unit,
-    onNavigateToEntry: (String, String, Boolean) -> Unit,
-    onNavigateToMembers: (String) -> Unit,
-    onNavigateToSettings: (String) -> Unit,
+    onNavigateToActivity: () -> Unit,
+    onNavigateToEntry: (txId: String, isExpense: Boolean) -> Unit,
+    onNavigateToMembers: () -> Unit,
+    onNavigateToSettings: () -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel()
@@ -92,10 +92,10 @@ fun HomeRoute(
 
     CollectEffects(viewModel.uiEffect) { effect ->
         when (effect) {
-            is HomeUiEffect.NavigateToActivity -> onNavigateToActivity(effect.fundId)
-            is HomeUiEffect.NavigateToEntry -> onNavigateToEntry(effect.fundId, effect.txId, effect.isExpense)
-            is HomeUiEffect.NavigateToMembers -> onNavigateToMembers(effect.fundId)
-            is HomeUiEffect.NavigateToSettings -> onNavigateToSettings(effect.fundId)
+            HomeUiEffect.NavigateToActivity -> onNavigateToActivity()
+            is HomeUiEffect.NavigateToEntry -> onNavigateToEntry(effect.txId, effect.isExpense)
+            HomeUiEffect.NavigateToMembers -> onNavigateToMembers()
+            HomeUiEffect.NavigateToSettings -> onNavigateToSettings()
             is HomeUiEffect.OpenAddEntry -> addEntryFundId = effect.fundId
             HomeUiEffect.NavigateBack -> onNavigateBack()
         }

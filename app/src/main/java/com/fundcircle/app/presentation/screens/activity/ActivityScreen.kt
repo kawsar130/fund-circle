@@ -73,7 +73,7 @@ import com.fundcircle.app.presentation.screens.newentry.NewEntrySheet
 @Composable
 fun ActivityRoute(
     onNavigateBack: () -> Unit,
-    onNavigateToEntry: (fundId: String, txId: String, isExpense: Boolean) -> Unit,
+    onNavigateToEntry: (txId: String, isExpense: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ActivityViewModel = hiltViewModel()
 ) {
@@ -93,7 +93,7 @@ fun ActivityRoute(
 
     CollectEffects(viewModel.uiEffect) { effect ->
         when (effect) {
-            is ActivityUiEffect.NavigateToEntry -> onNavigateToEntry(effect.fundId, effect.txId, effect.isExpense)
+            is ActivityUiEffect.NavigateToEntry -> onNavigateToEntry(effect.txId, effect.isExpense)
             is ActivityUiEffect.OpenAddEntry -> addEntryFundId = effect.fundId
             is ActivityUiEffect.ShareCsv -> {
                 val send = Intent(Intent.ACTION_SEND).apply {

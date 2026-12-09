@@ -75,7 +75,7 @@ class SanityUnitTest {
 
     @Test
     fun screenRoute_kotlinxSerialization_serializesCorrectly() {
-        val route: ScreenRoute = ScreenRoute.Home(fundId = "fund-abc-123")
+        val route: ScreenRoute = ScreenRoute.Circle(fundId = "fund-abc-123")
         val json = Json.encodeToString(route)
         assertThat(json).contains("fund-abc-123")
 

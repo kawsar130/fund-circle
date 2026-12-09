@@ -1,7 +1,5 @@
 package com.fundcircle.app.presentation.screens.mydetails
 
-import androidx.lifecycle.SavedStateHandle
-import androidx.navigation.testing.invoke
 import app.cash.turbine.test
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
@@ -15,11 +13,11 @@ import com.fundcircle.app.domain.usecase.GetMemberKycUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
 import com.fundcircle.app.domain.usecase.ObserveCurrentMemberUseCase
 import com.fundcircle.app.domain.usecase.UpdateMemberKycUseCase
-import com.fundcircle.app.presentation.navigation.ScreenRoute
 import com.fundcircle.app.testutil.aCircle
 import com.fundcircle.app.testutil.aKyc
 import com.fundcircle.app.testutil.aMember
 import com.fundcircle.app.testutil.aSession
+import com.fundcircle.app.testutil.circleHandle
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -107,7 +105,6 @@ class MyDetailsViewModelTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         every { authRepository.userSession } returns MutableStateFlow(sampleSession)
-        coEvery { authRepository.getActiveCircleId() } returns fundId
         every { observeCircleUseCase(fundId) } returns flowOf(sampleCircle)
         every { observeCurrentMemberUseCase(fundId, userId, "rahim@example.com") } returns flowOf(sampleMember)
         coEvery { getMemberKycUseCase(fundId, userId) } returns Result.success(sampleKyc)
@@ -119,7 +116,7 @@ class MyDetailsViewModelTest {
     }
 
     private fun createViewModel(): MyDetailsViewModel {
-        val savedStateHandle = SavedStateHandle(route = ScreenRoute.MyDetails(fundId = fundId))
+        val savedStateHandle = circleHandle(fundId = fundId)
         return MyDetailsViewModel(
             getMemberKycUseCase = getMemberKycUseCase,
             updateMemberKycUseCase = updateMemberKycUseCase,

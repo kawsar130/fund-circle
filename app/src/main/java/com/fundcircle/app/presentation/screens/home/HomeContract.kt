@@ -47,10 +47,10 @@ sealed interface HomeUiAction : UiAction {
 }
 
 sealed interface HomeUiEffect : UiEffect {
-    data class NavigateToActivity(val fundId: String) : HomeUiEffect
-    data class NavigateToEntry(val fundId: String, val txId: String, val isExpense: Boolean) : HomeUiEffect
+    data object NavigateToActivity : HomeUiEffect
+    data class NavigateToEntry(val txId: String, val isExpense: Boolean) : HomeUiEffect
     data class OpenAddEntry(val fundId: String) : HomeUiEffect
-    data class NavigateToMembers(val fundId: String) : HomeUiEffect
-    data class NavigateToSettings(val fundId: String) : HomeUiEffect
+    data object NavigateToMembers : HomeUiEffect
+    data object NavigateToSettings : HomeUiEffect
     data object NavigateBack : HomeUiEffect
 }

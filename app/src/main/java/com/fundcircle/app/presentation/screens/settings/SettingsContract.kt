@@ -54,6 +54,6 @@ sealed interface SettingsUiAction : UiAction {
 sealed interface SettingsUiEffect : UiEffect {
     data object NavigateBack : SettingsUiEffect
     data object NavigateToYourCircles : SettingsUiEffect
-    data class NavigateToMyDetails(val fundId: String) : SettingsUiEffect
+    data object NavigateToMyDetails : SettingsUiEffect
     data class ShowSnackbar(val message: UiText) : SettingsUiEffect
 }

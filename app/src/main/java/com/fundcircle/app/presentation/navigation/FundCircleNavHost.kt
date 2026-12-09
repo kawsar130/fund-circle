@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import com.fundcircle.app.presentation.screens.account.DeleteAccountRoute
 import com.fundcircle.app.presentation.screens.auth.AuthScreen
@@ -90,84 +91,69 @@ fun FundCircleNavHost(
             )
         }
 
-        composable<ScreenRoute.Home> {
-            HomeRoute(
-                onNavigateToActivity = { fundId -> navController.navigate(ScreenRoute.Activity(fundId = fundId)) },
-                onNavigateToEntry = { fundId, txId, isExpense ->
-                    navController.navigate(ScreenRoute.Entry(fundId = fundId, txId = txId, isExpense = isExpense))
-                },
-                onNavigateToMembers = { fundId -> navController.navigate(ScreenRoute.MembersRoster(fundId = fundId)) },
-                onNavigateToSettings = { fundId -> navController.navigate(ScreenRoute.Settings(fundId = fundId)) },
-                onNavigateBack = { navController.popBackStack() }
-            )
-        }
+        // The open circle. Its route holds the fundId; the screens inside carry only their own IDs.
+        navigation<ScreenRoute.Circle>(startDestination = ScreenRoute.Home) {
+            circleScreen<ScreenRoute.Home>(navController) {
+                HomeRoute(
+                    onNavigateToActivity = { navController.navigate(ScreenRoute.Activity) },
+                    onNavigateToEntry = { txId, isExpense ->
+                        navController.navigate(ScreenRoute.Entry(txId = txId, isExpense = isExpense))
+                    },
+                    onNavigateToMembers = { navController.navigate(ScreenRoute.MembersRoster) },
+                    onNavigateToSettings = { navController.navigate(ScreenRoute.Settings) },
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
 
-        composable<ScreenRoute.Activity> {
-            ActivityRoute(
-                onNavigateBack = { navController.popBackStack() },
-                onNavigateToEntry = { fundId, txId, isExpense ->
-                    navController.navigate(ScreenRoute.Entry(fundId = fundId, txId = txId, isExpense = isExpense))
-                }
-            )
-        }
+            circleScreen<ScreenRoute.Activity>(navController) {
+                ActivityRoute(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToEntry = { txId, isExpense ->
+                        navController.navigate(ScreenRoute.Entry(txId = txId, isExpense = isExpense))
+                    }
+                )
+            }
 
-        composable<ScreenRoute.Entry> {
-            EntryRoute(
-                onNavigateBack = {
-                    navController.popBackStack()
-                }
-            )
-        }
+            circleScreen<ScreenRoute.Entry>(navController) {
+                EntryRoute(
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
 
-        composable<ScreenRoute.Settings> {
-            SettingsRoute(
-                onNavigateBack = { navController.popBackStack() },
-                onNavigateToYourCircles = {
-                    CircleNavigation.returnToYourCircles(navController)
-                },
-                onNavigateToMyDetails = { fundId ->
-                    navController.navigate(ScreenRoute.MyDetails(fundId = fundId))
-                }
-            )
-        }
+            circleScreen<ScreenRoute.Settings>(navController) {
+                SettingsRoute(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToYourCircles = {
+                        CircleNavigation.returnToYourCircles(navController)
+                    },
+                    onNavigateToMyDetails = { navController.navigate(ScreenRoute.MyDetails) }
+                )
+            }
 
-        composable<ScreenRoute.MembersRoster> {
-            MembersRosterRoute(
-                onNavigateBack = {
-                    navController.popBackStack()
-                },
-                onNavigateToMemberDetail = { fundId, userId ->
-                    navController.navigate(
-                        ScreenRoute.MemberDetail(fundId = fundId, memberDocId = userId)
-                    )
-                }
-            )
-        }
+            circleScreen<ScreenRoute.MembersRoster>(navController) {
+                MembersRosterRoute(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToMemberDetail = { memberDocId ->
+                        navController.navigate(ScreenRoute.MemberDetail(memberDocId = memberDocId))
+                    }
+                )
+            }
 
-        composable<ScreenRoute.MemberDetail> {
-            MemberDetailRoute(
-                onNavigateBack = {
-                    navController.popBackStack()
-                },
-                onNavigateToEntry = { fundId, txId, isExpense ->
-                    navController.navigate(
-                        ScreenRoute.Entry(fundId = fundId, txId = txId, isExpense = isExpense)
-                    )
-                },
-                onNavigateToMyDetails = { fundId ->
-                    navController.navigate(
-                        ScreenRoute.MyDetails(fundId = fundId)
-                    )
-                }
-            )
-        }
+            circleScreen<ScreenRoute.MemberDetail>(navController) {
+                MemberDetailRoute(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToEntry = { txId, isExpense ->
+                        navController.navigate(ScreenRoute.Entry(txId = txId, isExpense = isExpense))
+                    },
+                    onNavigateToMyDetails = { navController.navigate(ScreenRoute.MyDetails) }
+                )
+            }
 
-        composable<ScreenRoute.MyDetails> {
-            MyDetailsRoute(
-                onNavigateBack = {
-                    navController.popBackStack()
-                }
-            )
+            circleScreen<ScreenRoute.MyDetails>(navController) {
+                MyDetailsRoute(
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
         }
     }
 }
