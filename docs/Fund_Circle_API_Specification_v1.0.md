@@ -127,7 +127,7 @@ DTO `DepositDto.kt`; `isPendingSync` is local only (`@Exclude`).
 
 ### 3.5 `/funds/{fundId}/expenses/{expenseId}`
 
-DTO `ExpenseDto.kt`. As deposits, without the member fields, plus `expenseId`, `expenseDate`, `category`, `description` (3 to 250; `ExpenseDto.toDomain` rejects others, so full-list reads skip them), `paidBy` (defaults to the recorder's name), `createdBy` (uid), `creatorEmail`. **Create:** admin only. Only the 15 keys of `ExpenseDto` are allowed (`expenseFieldsValid`), and `category`, `description`, `paymentMethod`, `paidBy`, `createdBy` and `creatorEmail` must be strings if present. The rules do not check the description's length or the category's value. **Update:** the same reversal as a deposit.
+DTO `ExpenseDto.kt`. As deposits, without the member fields, plus `expenseId`, `expenseDate`, `category`, `description` (3 to 250; `ExpenseDto.toDomain` rejects others, so every read leaves them out, as section 5 says), `paidBy` (defaults to the recorder's name), `createdBy` (uid), `creatorEmail`. **Create:** admin only. Only the 15 keys of `ExpenseDto` are allowed (`expenseFieldsValid`), and `category`, `description`, `paymentMethod`, `paidBy`, `createdBy` and `creatorEmail` must be strings if present. The rules do not check the description's length or the category's value. **Update:** the same reversal as a deposit.
 
 ### 3.6 `/funds/{fundId}/audit_logs/{logId}`
 
@@ -216,6 +216,8 @@ Then: blank `name`, `phone` and KYC fields on every member record with your emai
 | Account deletion | `AccountRemoteDataSourceImpl` | `funds` array-contains; collection group `members` where `email ==`; whole subcollections to delete (all from the server) |
 
 All are snapshot listeners except account deletion.
+
+**From document to row.** Every entry read, whether a list row (Home recent, new since last visit, Activity, member page) or one entry, goes through the DTO's validating `toDomain()` and then, for a row, the domain `toTransactionItem()` (`domain/model/TransactionItemMapping.kt`). There is no other path. `toDomain()` rejects an amount below 1, an entry with no date, and an expense description outside 3 to 250. `TransactionRepositoryImpl` leaves a rejected document out, so one bad document never breaks a screen, and logs one warning line with the collection, document ID and reason, for example `Left out deposits/dep-1: Deposit amount must be a positive integer >= 1`. The reason never reaches the user.
 
 **Indexes** ([firestore.indexes.json](../firestore.indexes.json)): all of these run on automatic single-field indexes, except the collection-group `members.email` query, served by the `fieldOverrides` entry for `members.email` (it keeps the collection-scope ascending index and adds the collection-group one). The file has no composite indexes. The two it used to have, `deposits (memberId, depositDate desc)` and `expenses (category, expenseDate desc)`, matched no query (member deposits are filtered in memory by `GetMemberDepositsUseCase`, and there is no category query), so they were removed. A query that filters on one field and orders by another needs a composite index added here first.
 
