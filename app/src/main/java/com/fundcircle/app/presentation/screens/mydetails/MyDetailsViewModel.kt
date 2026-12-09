@@ -104,10 +104,10 @@ class MyDetailsViewModel @Inject constructor(
                     return@launch
                 }
                 val snapshot = DetailsSnapshot(
-                    nid = kyc?.nidNumber.orEmpty().trim(),
-                    nomineeName = kyc?.nomineeName.orEmpty().trim(),
-                    nomineePhone = kyc?.nomineePhone.orEmpty().trim(),
-                    nomineeRelation = kyc?.nomineeRelation.orEmpty().trim()
+                    nid = kyc.nidNumber.trim(),
+                    nomineeName = kyc.nomineeName.trim(),
+                    nomineePhone = kyc.nomineePhone.trim(),
+                    nomineeRelation = kyc.nomineeRelation.trim()
                 )
 
                 setState {
