@@ -1,5 +1,6 @@
 package com.fundcircle.app.presentation.screens.activity
 
+import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.ExpenseCategory
 import com.fundcircle.app.domain.model.PaymentMethod
@@ -37,5 +38,9 @@ class SearchLabelsTest {
             assertThat(labels.methods[method]).containsAtLeast(shown(method.asUiText()), shown(method.rowUiText()))
         }
     }
-}
 
+    @Test
+    fun searchLabels_holdTheRowsWordForYou() {
+        assertThat(searchLabels(::shown).you).isEqualTo(shown(UiText.StringResource(R.string.entry_row_you)))
+    }
+}

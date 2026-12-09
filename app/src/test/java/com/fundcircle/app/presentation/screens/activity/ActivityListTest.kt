@@ -36,8 +36,9 @@ class ActivityListTest {
         kind: ActivityKind = ActivityKind.ALL,
         filters: ActivityFilters = ActivityFilters(),
         query: String = "",
-        labels: SearchLabels = SearchLabels()
-    ) = ActivityList.build(deposits, expenses, kind, filters, query, dhaka, labels)
+        labels: SearchLabels = SearchLabels(),
+        selfEmail: String? = null
+    ) = ActivityList.build(deposits, expenses, kind, filters, query, dhaka, labels, selfEmail)
 
     private fun ids(months: List<ActivityMonth>) = months.flatMap { m -> m.entries.map { it.id } }
 
@@ -230,5 +231,33 @@ class ActivityListTest {
 
         assertThat(ids(months)).containsExactly("d1")
     }
-}
 
+    @Test
+    fun search_you_findsYourOwnDeposits() {
+        // A row shows "You" for your own deposit, so searching that word finds it.
+        val months = build(
+            deposits = listOf(
+                deposit("mine", 5_000, at(11, 4), email = "Kawsar@Example.com"),
+                deposit("theirs", 5_000, at(11, 3), email = "nasrin@example.com")
+            ),
+            expenses = emptyList(),
+            query = "you",
+            labels = SearchLabels(you = "You"),
+            selfEmail = "kawsar@example.com"
+        )
+
+        assertThat(ids(months)).containsExactly("mine")
+    }
+
+    @Test
+    fun search_you_withoutASignedInEmail_findsNothing() {
+        val months = build(
+            deposits = listOf(deposit("mine", 5_000, at(11, 4), email = "kawsar@example.com")),
+            expenses = emptyList(),
+            query = "you",
+            labels = SearchLabels(you = "You")
+        )
+
+        assertThat(ids(months)).isEmpty()
+    }
+}
