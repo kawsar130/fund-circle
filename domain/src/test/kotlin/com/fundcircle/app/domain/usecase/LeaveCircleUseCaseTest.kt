@@ -4,6 +4,7 @@ import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
+import com.fundcircle.app.domain.repository.AuthRepository
 import com.fundcircle.app.domain.repository.MemberRepository
 import com.fundcircle.app.testutil.aCircle
 import com.fundcircle.app.testutil.aMember
@@ -18,6 +19,7 @@ import org.junit.Test
 class LeaveCircleUseCaseTest {
 
     private val memberRepository: MemberRepository = mockk(relaxed = true)
+    private val authRepository: AuthRepository = mockk(relaxed = true)
     private lateinit var useCase: LeaveCircleUseCase
 
     private val sampleCircle = aCircle(
@@ -58,7 +60,7 @@ class LeaveCircleUseCaseTest {
 
     @Before
     fun setUp() {
-        useCase = LeaveCircleUseCase(memberRepository)
+        useCase = LeaveCircleUseCase(memberRepository, ForgetActiveCircleUseCase(authRepository))
     }
 
     @Test
@@ -110,10 +112,32 @@ class LeaveCircleUseCaseTest {
 
     @Test
     fun `a deactivated member who leaves was already off the count`() = runTest {
+        coEvery { memberRepository.leaveCircle(any(), any(), any(), any()) } returns Result.success(Unit)
+
         useCase(fundId = "fund-101", member = member.copy(status = MemberStatus.INACTIVE), circle = sampleCircle)
 
         coVerify(exactly = 1) {
             memberRepository.leaveCircle("fund-101", "user-member-2", "member@fundcircle.app", 0)
         }
+    }
+
+    @Test
+    fun `after leaving, the app stops reopening the circle at launch`() = runTest {
+        coEvery { memberRepository.leaveCircle(any(), any(), any(), any()) } returns Result.success(Unit)
+
+        useCase(fundId = "fund-101", member = member, circle = sampleCircle)
+
+        coVerify(exactly = 1) { authRepository.forgetActiveCircle("fund-101") }
+    }
+
+    @Test
+    fun `a leave that fails keeps the circle remembered`() = runTest {
+        coEvery { memberRepository.leaveCircle(any(), any(), any(), any()) } returns
+            Result.failure(FundCircleError.Authorization.NotAuthorized)
+
+        val result = useCase(fundId = "fund-101", member = member, circle = sampleCircle)
+
+        assertThat(result.isFailure).isTrue()
+        coVerify(exactly = 0) { authRepository.forgetActiveCircle(any()) }
     }
 }

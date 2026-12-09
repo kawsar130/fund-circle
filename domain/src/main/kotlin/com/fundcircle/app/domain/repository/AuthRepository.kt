@@ -22,4 +22,10 @@ interface AuthRepository {
 
     /** Persists the last viewed circle ID for fast-path launch */
     suspend fun setActiveCircleId(fundId: String): Result<Unit>
+
+    /**
+     * Stops reopening [fundId] at launch, once the person is no longer in it. Leaves the remembered
+     * circle alone if it is another one.
+     */
+    suspend fun forgetActiveCircle(fundId: String): Result<Unit>
 }

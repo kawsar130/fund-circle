@@ -133,6 +133,30 @@ class SessionLocalDataSourceTest {
     }
 
     @Test
+    fun forgetActiveCircleId_clearsThatCircle_inMemoryAndOnDisk() {
+        val store = newStore()
+        val dataSource = dataSourceOn(store)
+        dataSource.saveUserSession(session)
+
+        dataSource.forgetActiveCircleId("fund-001")
+
+        assertThat(dataSource.getActiveCircleId()).isNull()
+        assertThat(dataSource.getUserSession()?.uid).isEqualTo("uid-123")
+        store.awaitBackgroundWrites()
+        assertThat(store.onDisk().activeCircleId).isNull()
+    }
+
+    @Test
+    fun forgetActiveCircleId_ofAnotherCircle_keepsTheRememberedOne() {
+        val dataSource = dataSourceOn(newStore())
+        dataSource.saveUserSession(session)
+
+        dataSource.forgetActiveCircleId("fund-other")
+
+        assertThat(dataSource.getActiveCircleId()).isEqualTo("fund-001")
+    }
+
+    @Test
     fun setActiveCircleId_whenSignedOut_isKeptWithoutASession() {
         val dataSource = dataSourceOn(newStore())
 

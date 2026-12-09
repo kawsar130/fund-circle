@@ -16,6 +16,7 @@ import com.fundcircle.app.domain.usecase.ObserveCircleMembersUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
 import com.fundcircle.app.domain.usecase.ObserveEntriesChangedSinceUseCase
 import com.fundcircle.app.domain.usecase.ObserveRecentTransactionsUseCase
+import com.fundcircle.app.domain.usecase.ForgetActiveCircleUseCase
 import com.fundcircle.app.domain.usecase.SetActiveCircleUseCase
 import com.fundcircle.app.testutil.FakeNetworkMonitor
 import com.fundcircle.app.testutil.aCircle
@@ -25,6 +26,7 @@ import com.fundcircle.app.testutil.aTransactionItem
 import com.fundcircle.app.testutil.circleHandle
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -121,6 +123,7 @@ class HomeViewModelTest {
         networkMonitor = networkMonitor,
         authRepository = authRepository,
         setActiveCircleUseCase = SetActiveCircleUseCase(authRepository),
+        forgetActiveCircleUseCase = ForgetActiveCircleUseCase(authRepository),
         clock = clock
     )
 
@@ -252,6 +255,7 @@ class HomeViewModelTest {
             networkMonitor = networkMonitor,
             authRepository = authRepository,
             setActiveCircleUseCase = SetActiveCircleUseCase(authRepository),
+            forgetActiveCircleUseCase = ForgetActiveCircleUseCase(authRepository),
             clock = Clock { time }
         )
         advanceUntilIdle()
@@ -329,6 +333,37 @@ class HomeViewModelTest {
         advanceUntilIdle()
         assertThat(viewModel.uiState.value.isLoading).isFalse()
         assertThat(viewModel.uiState.value.errorMessage).isEqualTo(UiText.StringResource(R.string.error_circle_not_found))
+    }
+
+    @Test
+    fun lostAccess_forgetsTheCircle_soTheNextLaunchOpensYourCircles() = runTest {
+        // Left on another phone, or removed by the admin: the rules now refuse the read.
+        every { observeCircleUseCase(testFundId) } returns flow { throw FundCircleError.Authorization.NotAuthorized }
+        createViewModel()
+        advanceUntilIdle()
+
+        coVerifyOrder {
+            authRepository.setActiveCircleId(testFundId)
+            authRepository.forgetActiveCircle(testFundId)
+        }
+    }
+
+    @Test
+    fun goneCircle_forgetsIt() = runTest {
+        every { observeCircleUseCase(testFundId) } returns flow { throw FundCircleError.NotFound.ResourceNotFound }
+        createViewModel()
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { authRepository.forgetActiveCircle(testFundId) }
+    }
+
+    @Test
+    fun networkError_keepsTheCircleRemembered() = runTest {
+        every { observeCircleUseCase(testFundId) } returns flow { throw FundCircleError.Network.OfflineNoCache }
+        createViewModel()
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { authRepository.forgetActiveCircle(any()) }
     }
 
     @Test
