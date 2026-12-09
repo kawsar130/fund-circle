@@ -34,7 +34,7 @@ The placeholder Firebase config is enough to build, run the tests and lint, but 
 
 ## Releases
 
-Pushing a `v*` tag runs [release.yml](.github/workflows/release.yml). It runs the unit tests, builds a signed AAB with `./gradlew bundleRelease`, and uploads it to the Play internal track. Set these repository secrets (names only; never commit their values):
+Pushing a `v*` tag runs [release.yml](.github/workflows/release.yml). It first runs the same checks as CI: `./scripts/verify.sh` (static checks, unit tests, screenshot comparison and lint) and the Firestore rules suite. Only if both pass does it build a signed AAB with `./gradlew bundleRelease` and upload it to the Play internal testing track. Set these repository secrets (names only; never commit their values):
 
 | Secret | Purpose |
 | --- | --- |
@@ -48,9 +48,19 @@ Pushing a `v*` tag runs [release.yml](.github/workflows/release.yml). It runs th
 
 Gradle resolves each value from `-P<NAME>`, then from the `<NAME>` environment variable, then from `local.properties`. To use a keystore other than `app/release-keystore.jks`, set `KEYSTORE_FILE`.
 
-Without signing values, release builds fall back to the debug key so that `assembleRelease` still works in CI. `bundleRelease` fails straight away unless release signing, `WEB_CLIENT_ID` and a real (non-placeholder) `google-services.json` are all configured.
+Without signing values, release builds fall back to the debug key so that `assembleRelease` still works in CI. `bundleRelease` fails straight away unless release signing, `WEB_CLIENT_ID`, `VERSION_NAME` and a real (non-placeholder) `google-services.json` are all configured.
 
-`versionCode` is still fixed at 1 in `app/build.gradle.kts`, so bump it by hand before each upload (audit item T5).
+**Versions come from the tag.** Tag releases `vMAJOR.MINOR.PATCH`, with MINOR and PATCH from 0 to 99, for example:
+
+```bash
+git tag v1.4.2
+```
+
+```bash
+git push origin v1.4.2
+```
+
+`release.yml` passes the tag to Gradle as `VERSION_NAME`. `app/build.gradle.kts` sets `versionName` to `1.4.2` and `versionCode` to MAJOR × 10000 + MINOR × 100 + PATCH, which is `10402`. So each higher tag gets a higher code, and Play accepts it. Play never accepts the same code twice, so if a tag's build already reached Play, fix forward with a new tag rather than re-running the old one. A tag in any other form stops the release in its first Gradle step. For a local release build, pass `-PVERSION_NAME=1.4.2` (or set the `VERSION_NAME` environment variable). Without it, builds get `versionCode` 1 and `versionName` `1.0.0-dev`, and `bundleRelease` refuses to run.
 
 ## Store listing and policy
 

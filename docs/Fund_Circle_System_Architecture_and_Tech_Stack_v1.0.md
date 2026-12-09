@@ -189,9 +189,11 @@ Authoritative values: [gradle/libs.versions.toml](../gradle/libs.versions.toml) 
 
 **Firebase config.** `app/google-services.json` is git-ignored: developers download their own, CI copies `app/google-services.placeholder.json` (project `fund-circle-mock`), and `release.yml` decodes the real one from a secret. A build that needs it fails with setup steps if it is missing.
 
-**Release safety guards.** `bundleRelease` (the Play AAB) refuses to run with the placeholder config, an empty `WEB_CLIENT_ID`, or incomplete release signing. Without signing secrets, other release builds use the debug key so CI's `assembleRelease` can still exercise R8.
+**Versions.** `VERSION_NAME` (Gradle `-P` property, then environment variable, then `local.properties`) sets the version. `release.yml` sets it to the `v*` tag it builds. `v1.4.2` gives `versionName` `1.4.2` and `versionCode` `10402` (MAJOR × 10000 + MINOR × 100 + PATCH, with MINOR and PATCH at most 99), so a higher tag always gets a higher code. Any other form fails at configuration. Without it, builds are `1` / `1.0.0-dev`.
 
-**R8.** Release has `isMinifyEnabled = true` and `isShrinkResources = true`, with rules in [app/proguard-rules.pro](../app/proguard-rules.pro). Release unit-test variants are disabled; the debug unit tests are the gate.
+**Release safety guards.** `bundleRelease` (the Play AAB) refuses to run with the placeholder config, an empty `WEB_CLIENT_ID`, no `VERSION_NAME`, or incomplete release signing. Without signing secrets, other release builds use the debug key so CI's `assembleRelease` can still exercise R8.
+
+**R8.** Release has `isMinifyEnabled = true` and `isShrinkResources = true` (full mode, the AGP default). The libraries' own consumer rules cover Firebase, coroutines, Compose, Hilt, Navigation, kotlinx-serialization and Credential Manager. [app/proguard-rules.pro](../app/proguard-rules.pro) adds only what the app's own code needs: the Firestore DTOs in `data/dto/` (built and read by reflection, so their constructors, fields, getters, setters and annotations keep their names), the three Firestore annotations they use, and `SourceFile`/`LineNumberTable` for Crashlytics. The `@Serializable` routes need no rule of their own. The merged rules R8 applied are in `app/build/outputs/mapping/release/configuration.txt` after a release build. Release unit-test variants are disabled; the debug unit tests are the gate.
 
 ---
 
@@ -240,6 +242,12 @@ Runs on push and pull request to `main`.
 
 ### 8.3 Release (`.github/workflows/release.yml`, "Google Play Store Release Pipeline")
 
-Runs on tags matching `v*`. One job, `deploy`: fail if any required secret is missing; decode the real `google-services.json`; `./gradlew testDebugUnitTest`; decode the keystore; `./gradlew bundleRelease`; always delete the keystore and config; upload `app-release.aab` as a workflow artifact; then, only if `PLAY_CONSOLE_SERVICE_ACCOUNT_JSON` is set, upload to Play with `r0adkll/upload-google-play@v1` on the `internal` track.
+Runs on tags matching `v*`, with `VERSION_NAME` set to the tag for every job.
+
+| Job | What it runs |
+| --- | --- |
+| `verify` ("Quality gate (scripts/verify.sh)") | copies the placeholder Firebase config, then `./scripts/verify.sh`: the static checks, `verifyRoborazziDebug` and `lintDebug` (uploading the screenshot differences if it fails) |
+| `firestore-rules-tests` | the same rules suite as CI |
+| `deploy` (needs both) | fail if any required secret is missing; decode the real `google-services.json`; decode the keystore; `./gradlew bundleRelease`; always delete the keystore and config; upload `app-release.aab` as a workflow artifact; then, only if `PLAY_CONSOLE_SERVICE_ACCOUNT_JSON` is set, upload to the Play `internal` testing track with `r0adkll/upload-google-play`, pinned by commit SHA (v1.1.5) |
 
 No workflow deploys Firebase Hosting.
