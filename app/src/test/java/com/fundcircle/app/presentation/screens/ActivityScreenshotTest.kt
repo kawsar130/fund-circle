@@ -1,7 +1,7 @@
 package com.fundcircle.app.presentation.screens
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.Deposit

@@ -1,7 +1,7 @@
 package com.fundcircle.app.presentation.components
 
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import org.junit.Rule
