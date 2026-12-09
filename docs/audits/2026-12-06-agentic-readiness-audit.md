@@ -90,7 +90,11 @@
   - **N8 (#92):** the CSV writes payment methods and categories as their Firestore values. The member statement uses the stored totals and no longer matches deposits by two IDs.
   - **T12 (#93):** the Firestore cache is excluded from backup and from phone-to-phone transfer.
   - **Still blocked:** Kotlin 2.5, until Hilt can read it.
-- **Phase 5 (optional) is open.** The finding tables below still describe the state at `cbb2ae0`.
+- **Phase 5, done (2026-12-09):**
+  - **A10, `:domain` module (#96):** the domain layer is a pure-JVM Kotlin module, so the compiler now keeps Android and Firebase out of it. `Clock` and `NetworkMonitor` moved into it, `EntryDates.isInFuture` replaces `DateUtils.isDateInFuture`, and the shared test builders are its `testFixtures`. `verify.sh` and CI run `:domain:test`. There are no `:feature:*` modules: build times and team size don't call for them (ADR 0008).
+  - **Circle navigation graph (#97):** the open circle is a nested graph, `navigation<ScreenRoute.Circle>`, and its screens read `fundId` from the graph's route instead of passing it along. Home, Activity, Members, My details and Settings take no arguments, and `CircleBackStackTest` has 18 cases (ADR 0009). On the owner's phone, every circle screen, Back, switching circle, a cold start and rotation all worked.
+  - **Still blocked:** Kotlin 2.5, until Hilt can read it.
+- **All five phases are done.** The finding tables below still describe the state at `cbb2ae0`.
 
 ---
 
