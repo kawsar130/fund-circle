@@ -76,6 +76,10 @@ describe('hosted policy pages', () => {
     }
   });
 
+  test('the privacy policy says signing out removes the offline copy (ADR 0010)', () => {
+    both('hosting/public/privacy.html', 'Signing out or deleting your account removes it');
+  });
+
   // The app's own words (redesign spec 7): circles, entries and members, not ledgers,
   // transactions or stakeholders. Members are added by their Gmail address, not invited.
   const OLD_WORDS = /\b(stakeholders?|kyc|ledgers?|transactions?|invited|invitations?|workspaces?|audit trail)\b/i;
