@@ -51,7 +51,35 @@
   - New tests for the shared data-layer helpers: `MembershipWritesTest` (the leave and hand-over batches the rules check) and `FirestoreListenersTest` (mapping, errors, listener removal). Mutation checks confirmed they fail on broken code.
   - An architecture rule keeps tests on the fixtures.
 - **Phase 3, N2 renames, done:** Home is renamed (`screens/home`, `Home*`, `ScreenRoute.Home`, `NavigateToHome`) on branch `refactor/rename-home`, Activity (`screens/activity`, `Activity*`, `ScreenRoute.Activity`) on branch `refactor/rename-activity`, Entry (`screens/entry`, `Entry*`, `ScreenRoute.Entry`, `NavigateToEntry`) on branch `refactor/rename-entry`, New entry (`screens/newentry`, `NewEntry*`) on branch `refactor/rename-new-entry`, Your circles (`screens/yourcircles`, `YourCircles*`, `ScreenRoute.YourCircles`, `NavigateToYourCircles`, strings `your_circles_`) on branch `refactor/rename-your-circles`, My details (`screens/mydetails`, `MyDetails*`, `ScreenRoute.MyDetails`, `NavigateToMyDetails`) on branch `refactor/rename-my-details`, and the reversal (`ReverseEntryUseCase`, `Reversal`, `isReversed`, `reversalReason`, `reversedAt`, `reversedBy`, `EntryAlreadyReversed`, `ReversalReasonRequired`) on branch `refactor/rename-reverse`, with an architecture rule that keeps the Firestore names (`isVoid`, `voidReason`, `voidedAt`, `voidedBy`) in the DTOs and `FirestoreSchema`. The CSV export's "Void Reason" column keeps its header, because changing it would change exported files. The `/users/{uid}` profile document (`deleteProfile`, `syncUserProfile`) keeps its name: it is the sign-in profile, not the screen. `LedgerCsvGenerator` keeps its name: it is the data layer's export, not the screen.
-- **Phase 3 is done.** Phases 4–5 are open. The finding tables below still describe the state at `cbb2ae0`.
+- **Phase 3 is done.**
+- **Phase 4 is done** in PRs #73–#79:
+  - **T4, upgrades:**
+    - Kotlin 2.4.21, compiled by AGP 9's built-in Kotlin, with the `compilerOptions` DSL. It is 2.4 rather than 2.5 because Hilt 2.61 reads class metadata only up to 2.4.
+    - AGP 9.5.3 on Gradle 9.9.3.
+    - Compose BOM 2026.12.00 with compileSdk 37.2.
+    - Firebase BoM 35.2.0 on the main modules, without `-ktx`.
+    - Hilt 2.61, KSP 2.3.15 and Roborazzi 1.81.0.
+    - All 47 screenshots were re-recorded, because each capture is now the full 891 dp window.
+  - **Session storage (also T11):** the session moved from the deprecated `security-crypto` to DataStore, encrypted with an Android Keystore key (ADR 0006). Signed-in users are migrated, and corrupt data reads as signed out.
+  - **T5:** the version comes from the release tag (ADR 0007): `v1.4.2` gives versionCode 10402.
+  - **T6:** the ProGuard rules keep only the Firestore DTOs and their annotations, and the APK is about 17% smaller.
+  - **T10:** `release.yml` runs `verify.sh` and the rules suite before it uploads, labels the internal track correctly, and pins the Play upload action by SHA.
+  - **T7:**
+    - Deposits and expenses accept only the fields the app writes, with type checks.
+    - One `isTotalsMove` function replaces the four totals functions.
+    - The suite grows from 146 to 170 rules cases.
+    - The two unused indexes are removed.
+- **Still open after Phase 4:**
+  - Deploy the new rules and indexes.
+  - Redeploy the hosted privacy page.
+  - Test a signed release build on a phone. This is the only check that catches R8 problems at runtime.
+  - Remove `security-crypto` and the migration code once installs have updated.
+  - Move off the Compose APIs that are now deprecated: the value-based text fields and `rememberModalBottomSheetState`.
+  - Raise targetSdk to 37, tested on a device.
+  - Move to Kotlin 2.5 when Hilt supports it.
+  - In the architecture doc, rename the four old rules functions to `isTotalsMove`.
+  - T13: fix the "SDK 35" header in `firestore.rules`.
+- **Phase 5 (optional) is open.** The finding tables below still describe the state at `cbb2ae0`.
 
 ---
 
