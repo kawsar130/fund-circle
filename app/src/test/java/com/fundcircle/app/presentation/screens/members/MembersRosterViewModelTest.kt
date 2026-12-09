@@ -1,7 +1,5 @@
 package com.fundcircle.app.presentation.screens.members
 
-import androidx.lifecycle.SavedStateHandle
-import androidx.navigation.testing.invoke
 import app.cash.turbine.test
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
@@ -12,11 +10,11 @@ import com.fundcircle.app.domain.model.UserSession
 import com.fundcircle.app.domain.repository.AuthRepository
 import com.fundcircle.app.domain.usecase.ObserveCircleMembersUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
-import com.fundcircle.app.presentation.navigation.ScreenRoute
 import com.fundcircle.app.testutil.FakeNetworkMonitor
 import com.fundcircle.app.testutil.aCircle
 import com.fundcircle.app.testutil.aMember
 import com.fundcircle.app.testutil.aSession
+import com.fundcircle.app.testutil.circleHandle
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.mockk
@@ -117,7 +115,7 @@ class MembersRosterViewModelTest {
     }
 
     private fun createViewModel(initialFundId: String = fundId): MembersRosterViewModel {
-        val savedStateHandle = SavedStateHandle(route = ScreenRoute.MembersRoster(fundId = initialFundId))
+        val savedStateHandle = circleHandle(fundId = initialFundId)
         return MembersRosterViewModel(
             observeCircleMembersUseCase = observeCircleMembersUseCase,
             observeCircleUseCase = observeCircleUseCase,
@@ -212,7 +210,7 @@ class MembersRosterViewModelTest {
             viewModel.onAction(MembersRosterUiAction.ClickMember("usr-2"))
             val effect = awaitItem()
             assertThat(effect).isEqualTo(
-                MembersRosterUiEffect.NavigateToMemberDetail(fundId, "usr-2")
+                MembersRosterUiEffect.NavigateToMemberDetail("usr-2")
             )
         }
     }

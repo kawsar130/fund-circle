@@ -45,19 +45,20 @@ class MemberDetailViewModel @Inject constructor(
     private var kycLoadedFor: String? = null
 
     init {
+        val circle = savedStateHandle.toRoute<ScreenRoute.Circle>()
         val route = savedStateHandle.toRoute<ScreenRoute.MemberDetail>()
-        loadMember(route.fundId, route.memberDocId)
+        loadMember(circle.fundId, route.memberDocId)
         observeConnectivity(networkMonitor) { offline -> copy(isOffline = offline) }
     }
 
     override fun onAction(action: MemberDetailUiAction) {
         when (action) {
             is MemberDetailUiAction.ClickDeposit -> sendEffect(
-                MemberDetailUiEffect.NavigateToEntry(uiState.value.fundId, action.txId, isExpense = false)
+                MemberDetailUiEffect.NavigateToEntry(action.txId, isExpense = false)
             )
             MemberDetailUiAction.ToggleRevealNid -> setState { copy(isNidRevealed = !isNidRevealed).withPage() }
             MemberDetailUiAction.RetryDetails -> uiState.value.member?.let { loadKyc(uiState.value.fundId, it.memberDocId, retry = true) }
-            MemberDetailUiAction.NavigateToMyDetails -> sendEffect(MemberDetailUiEffect.NavigateToMyDetails(uiState.value.fundId))
+            MemberDetailUiAction.NavigateToMyDetails -> sendEffect(MemberDetailUiEffect.NavigateToMyDetails)
             is MemberDetailUiAction.RequestStatusChange -> setState { copy(pendingAction = action.action) }
             MemberDetailUiAction.DismissStatusChangeDialog -> if (!uiState.value.isUpdatingStatus) setState { copy(pendingAction = null) }
             MemberDetailUiAction.ConfirmStatusChange -> confirmStatusChange()

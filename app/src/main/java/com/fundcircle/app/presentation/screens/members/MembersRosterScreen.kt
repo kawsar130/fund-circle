@@ -63,7 +63,7 @@ import com.fundcircle.app.presentation.theme.FundCircleType
 @Composable
 fun MembersRosterRoute(
     onNavigateBack: () -> Unit,
-    onNavigateToMemberDetail: (String, String) -> Unit,
+    onNavigateToMemberDetail: (memberDocId: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MembersRosterViewModel = hiltViewModel()
 ) {
@@ -72,7 +72,7 @@ fun MembersRosterRoute(
 
     CollectEffects(viewModel.uiEffect) { effect ->
         when (effect) {
-            is MembersRosterUiEffect.NavigateToMemberDetail -> onNavigateToMemberDetail(effect.fundId, effect.memberDocId)
+            is MembersRosterUiEffect.NavigateToMemberDetail -> onNavigateToMemberDetail(effect.memberDocId)
             MembersRosterUiEffect.NavigateBack -> onNavigateBack()
         }
     }

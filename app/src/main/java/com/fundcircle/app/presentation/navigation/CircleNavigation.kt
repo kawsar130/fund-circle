@@ -7,7 +7,11 @@ import androidx.navigation.NavOptionsBuilder
  * Back-stack moves shared by the nav graph. They keep one rule: inside a circle, system
  * Back ends at Your circles, and Back from Your circles leaves the app.
  *
- *   Your circles -> Home -> circle screens (Activity, Members, Settings) -> detail screens
+ *   Your circles -> [Circle graph: Home -> circle screens (Activity, Members, Settings) -> detail screens]
+ *
+ * The circle's screens live in the nested `ScreenRoute.Circle` graph, whose route holds the
+ * fundId. Opening a circle navigates to the graph, which starts at Home; popping its last screen
+ * pops the graph too, so Back from Home still lands on Your circles.
  */
 internal object CircleNavigation {
 
@@ -22,13 +26,16 @@ internal object CircleNavigation {
         openCircle(navController, fundId)
     }
 
-    /** Every way into a circle from outside it (Your circles, the create flow, launch) goes through here. */
+    /**
+     * Every way into a circle from outside it (Your circles, the create flow, launch) goes through
+     * here: it opens the circle's graph, which starts at Home.
+     */
     fun openCircle(
         navController: NavController,
         fundId: String,
         builder: NavOptionsBuilder.() -> Unit = {}
     ) {
-        navController.navigate(ScreenRoute.Home(fundId = fundId), builder)
+        navController.navigate(ScreenRoute.Circle(fundId = fundId), builder)
     }
 
     /** "Switch Fund Circle": leave the circle and show Your circles alone at the root. */

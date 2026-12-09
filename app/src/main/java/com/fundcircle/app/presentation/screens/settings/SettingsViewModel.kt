@@ -37,7 +37,7 @@ class SettingsViewModel @Inject constructor(
     private val networkMonitor: NetworkMonitor
 ) : BaseViewModel<SettingsUiState, SettingsUiAction, SettingsUiEffect>(SettingsUiState()) {
 
-    val fundId: String = savedStateHandle.toRoute<ScreenRoute.Settings>().fundId
+    val fundId: String = savedStateHandle.toRoute<ScreenRoute.Circle>().fundId
 
     init {
         setState {
@@ -107,7 +107,7 @@ class SettingsViewModel @Inject constructor(
         when (action) {
             SettingsUiAction.NavigateBack -> sendEffect(SettingsUiEffect.NavigateBack)
             SettingsUiAction.Retry -> loadSettingsData()
-            SettingsUiAction.ClickMyDetails -> sendEffect(SettingsUiEffect.NavigateToMyDetails(fundId))
+            SettingsUiAction.ClickMyDetails -> sendEffect(SettingsUiEffect.NavigateToMyDetails)
             SettingsUiAction.OpenAppearanceSheet -> setState { copy(showAppearanceSheet = true) }
             SettingsUiAction.DismissAppearanceSheet -> setState { copy(showAppearanceSheet = false) }
             is SettingsUiAction.SetAppearance -> themePreferenceManager.setAppearance(action.mode)

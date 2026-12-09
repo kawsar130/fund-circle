@@ -1,7 +1,5 @@
 package com.fundcircle.app.presentation.screens.members.detail
 
-import androidx.lifecycle.SavedStateHandle
-import androidx.navigation.testing.invoke
 import app.cash.turbine.test
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
@@ -25,6 +23,7 @@ import com.fundcircle.app.testutil.aCircle
 import com.fundcircle.app.testutil.aDeposit
 import com.fundcircle.app.testutil.aMember
 import com.fundcircle.app.testutil.aSession
+import com.fundcircle.app.testutil.circleHandle
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -155,7 +154,7 @@ class MemberDetailViewModelTest {
     }
 
     private fun createViewModel(): MemberDetailViewModel {
-        val savedStateHandle = SavedStateHandle(route = ScreenRoute.MemberDetail(fundId = fundId, memberDocId = targetUserId))
+        val savedStateHandle = circleHandle(fundId = fundId, route = ScreenRoute.MemberDetail(memberDocId = targetUserId))
         return MemberDetailViewModel(
             observeMemberUseCase = observeMemberUseCase,
             observeCircleUseCase = observeCircleUseCase,
@@ -212,7 +211,7 @@ class MemberDetailViewModelTest {
             viewModel.onAction(MemberDetailUiAction.ClickDeposit("dep-1"))
             val effect = awaitItem()
             assertThat(effect).isEqualTo(
-                MemberDetailUiEffect.NavigateToEntry(fundId, "dep-1", isExpense = false)
+                MemberDetailUiEffect.NavigateToEntry("dep-1", isExpense = false)
             )
         }
     }
@@ -338,13 +337,13 @@ class MemberDetailViewModelTest {
         viewModel.uiEffect.test {
             viewModel.onAction(MemberDetailUiAction.NavigateToMyDetails)
             val effect = awaitItem()
-            assertThat(effect).isEqualTo(MemberDetailUiEffect.NavigateToMyDetails(fundId))
+            assertThat(effect).isEqualTo(MemberDetailUiEffect.NavigateToMyDetails)
         }
     }
 
     @Test
     fun confirmStatusChange_circleAdminIsNeverChanged() = runTest {
-        val savedStateHandle = SavedStateHandle(route = ScreenRoute.MemberDetail(fundId = fundId, memberDocId = "usr-admin"))
+        val savedStateHandle = circleHandle(fundId = fundId, route = ScreenRoute.MemberDetail(memberDocId = "usr-admin"))
         val viewModel = MemberDetailViewModel(
             observeMemberUseCase = observeMemberUseCase,
             observeCircleUseCase = observeCircleUseCase,

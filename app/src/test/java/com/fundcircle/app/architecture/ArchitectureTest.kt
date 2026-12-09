@@ -222,12 +222,15 @@ class ArchitectureTest {
 
     @Test
     fun routeArgumentsAreReadWithToRouteInTheViewModel() = assertViolatorsAre(
-        rule = "a ViewModel reads its route with savedStateHandle.toRoute<ScreenRoute.X>(); no keys, no Init actions, " +
-            "and route composables take no route arguments",
+        rule = "a ViewModel reads its route with savedStateHandle.toRoute<ScreenRoute.X>(), and a screen inside the " +
+            "circle graph reads the circle with savedStateHandle.toRoute<ScreenRoute.Circle>() (circleScreen in " +
+            "presentation/navigation/ puts it there); no keys, no Init actions, route composables take no route " +
+            "arguments, and only presentation/navigation/ looks up back-stack entries or swaps the ViewModel owner",
         violators = files.inLayer("presentation").filter { file ->
             ROUTE_ARGUMENT_BY_KEY.containsMatchIn(file.text) ||
                 INIT_ACTION.containsMatchIn(file.text) ||
-                (!file.name.endsWith("ViewModel") && file.text.contains(".toRoute<"))
+                (!file.name.endsWith("ViewModel") && file.text.contains(".toRoute<")) ||
+                (!file.path.relative().startsWith("presentation/navigation/") && NAVIGATION_PLUMBING.containsMatchIn(file.text))
         },
         allowed = emptySet(),
     )
@@ -351,6 +354,9 @@ class ArchitectureTest {
 
         /** A route screen told its arguments by an action instead of reading its route. */
         val INIT_ACTION = Regex("""data class Init(ialize)?\(""")
+
+        /** Reading another back-stack entry, or giving a screen's ViewModels a different owner. */
+        val NAVIGATION_PLUMBING = Regex("""getBackStackEntry|LocalViewModelStoreOwner\s+provides""")
 
         /** `error.message`, `e.message`, `throwable.message` and the like, or a bare `message?.` fallback. */
         val THROWABLE_MESSAGE = Regex("""\b(error|e|t|throwable|exception|cause|failure)\.message\b|^\s*else -> message\?""", RegexOption.MULTILINE)

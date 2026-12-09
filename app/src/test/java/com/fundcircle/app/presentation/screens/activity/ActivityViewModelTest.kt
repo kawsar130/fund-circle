@@ -1,8 +1,6 @@
 package com.fundcircle.app.presentation.screens.activity
 
 import android.net.Uri
-import androidx.lifecycle.SavedStateHandle
-import androidx.navigation.testing.invoke
 import app.cash.turbine.test
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.Clock
@@ -23,12 +21,12 @@ import com.fundcircle.app.domain.usecase.ObserveCircleMembersUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
 import com.fundcircle.app.domain.usecase.ObserveDepositsUseCase
 import com.fundcircle.app.domain.usecase.ObserveExpensesUseCase
-import com.fundcircle.app.presentation.navigation.ScreenRoute
 import com.fundcircle.app.testutil.FakeNetworkMonitor
 import com.fundcircle.app.testutil.aCircle
 import com.fundcircle.app.testutil.aDeposit
 import com.fundcircle.app.testutil.aSession
 import com.fundcircle.app.testutil.anExpense
+import com.fundcircle.app.testutil.circleHandle
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.mockk
@@ -120,7 +118,7 @@ class ActivityViewModelTest {
     }
 
     private fun createViewModel(circleId: String = fundId) = ActivityViewModel(
-        savedStateHandle = SavedStateHandle(route = ScreenRoute.Activity(fundId = circleId)),
+        savedStateHandle = circleHandle(fundId = circleId),
         observeDepositsUseCase = observeDepositsUseCase,
         observeExpensesUseCase = observeExpensesUseCase,
         observeCircleUseCase = observeCircleUseCase,
@@ -336,7 +334,7 @@ class ActivityViewModelTest {
         vm.uiEffect.test {
             vm.onAction(ActivityUiAction.OpenEntry("d1", isExpense = false))
             advanceUntilIdle()
-            assertThat(awaitItem()).isEqualTo(ActivityUiEffect.NavigateToEntry(fundId, "d1", false))
+            assertThat(awaitItem()).isEqualTo(ActivityUiEffect.NavigateToEntry("d1", false))
         }
     }
 
@@ -426,7 +424,7 @@ class ActivityViewModelTest {
     fun returnedToActivity_refreshesToday() = runTest {
         var time = now
         val vm = ActivityViewModel(
-            SavedStateHandle(route = ScreenRoute.Activity(fundId = fundId)), observeDepositsUseCase, observeExpensesUseCase,
+            circleHandle(fundId = fundId), observeDepositsUseCase, observeExpensesUseCase,
             observeCircleUseCase, observeCircleMembersUseCase, generateMonthlyReportUseCase, generateReportCsvUseCase,
             reportFileManager, networkMonitor, authRepository, Clock { time }
         )

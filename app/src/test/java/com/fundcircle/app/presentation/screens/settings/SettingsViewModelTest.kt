@@ -1,7 +1,5 @@
 package com.fundcircle.app.presentation.screens.settings
 
-import androidx.lifecycle.SavedStateHandle
-import androidx.navigation.testing.invoke
 import app.cash.turbine.test
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
@@ -17,11 +15,11 @@ import com.fundcircle.app.domain.usecase.ObserveCircleMembersUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
 import com.fundcircle.app.domain.usecase.ToggleCircleLockUseCase
 import com.fundcircle.app.domain.usecase.TransferAdminOwnershipUseCase
-import com.fundcircle.app.presentation.navigation.ScreenRoute
 import com.fundcircle.app.testutil.FakeNetworkMonitor
 import com.fundcircle.app.testutil.aCircle
 import com.fundcircle.app.testutil.aMember
 import com.fundcircle.app.testutil.aSession
+import com.fundcircle.app.testutil.circleHandle
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -134,7 +132,7 @@ class SettingsViewModelTest {
     }
 
     private fun createViewModel(): SettingsViewModel {
-        val savedStateHandle = SavedStateHandle(route = ScreenRoute.Settings(fundId = testFundId))
+        val savedStateHandle = circleHandle(fundId = testFundId)
         return SettingsViewModel(
             savedStateHandle = savedStateHandle,
             observeCircleUseCase = observeCircleUseCase,
@@ -195,7 +193,7 @@ class SettingsViewModelTest {
             advanceUntilIdle()
 
             val effect = awaitItem()
-            assertThat(effect).isEqualTo(SettingsUiEffect.NavigateToMyDetails(testFundId))
+            assertThat(effect).isEqualTo(SettingsUiEffect.NavigateToMyDetails)
         }
     }
 

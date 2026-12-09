@@ -1,7 +1,5 @@
 package com.fundcircle.app.presentation.screens.home
 
-import androidx.lifecycle.SavedStateHandle
-import androidx.navigation.testing.invoke
 import app.cash.turbine.test
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.Clock
@@ -19,12 +17,12 @@ import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
 import com.fundcircle.app.domain.usecase.ObserveEntriesChangedSinceUseCase
 import com.fundcircle.app.domain.usecase.ObserveRecentTransactionsUseCase
 import com.fundcircle.app.domain.usecase.SetActiveCircleUseCase
-import com.fundcircle.app.presentation.navigation.ScreenRoute
 import com.fundcircle.app.testutil.FakeNetworkMonitor
 import com.fundcircle.app.testutil.aCircle
 import com.fundcircle.app.testutil.aMember
 import com.fundcircle.app.testutil.aSession
 import com.fundcircle.app.testutil.aTransactionItem
+import com.fundcircle.app.testutil.circleHandle
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coVerify
 import io.mockk.every
@@ -114,7 +112,7 @@ class HomeViewModelTest {
     }
 
     private fun createViewModel(fundId: String = testFundId) = HomeViewModel(
-        savedStateHandle = SavedStateHandle(route = ScreenRoute.Home(fundId = fundId)),
+        savedStateHandle = circleHandle(fundId = fundId),
         observeCircleUseCase = observeCircleUseCase,
         observeRecentTransactionsUseCase = observeRecentTransactionsUseCase,
         observeEntriesChangedSinceUseCase = observeEntriesChangedSinceUseCase,
@@ -245,7 +243,7 @@ class HomeViewModelTest {
     fun returningToHome_refreshesTodaysDate() = runTest {
         var time = NOW
         val viewModel = HomeViewModel(
-            savedStateHandle = SavedStateHandle(route = ScreenRoute.Home(fundId = testFundId)),
+            savedStateHandle = circleHandle(fundId = testFundId),
             observeCircleUseCase = observeCircleUseCase,
             observeRecentTransactionsUseCase = observeRecentTransactionsUseCase,
             observeEntriesChangedSinceUseCase = observeEntriesChangedSinceUseCase,
@@ -311,13 +309,13 @@ class HomeViewModelTest {
 
         viewModel.uiEffect.test {
             viewModel.onAction(HomeUiAction.OpenAllActivity)
-            assertThat(awaitItem()).isEqualTo(HomeUiEffect.NavigateToActivity(testFundId))
+            assertThat(awaitItem()).isEqualTo(HomeUiEffect.NavigateToActivity)
             viewModel.onAction(HomeUiAction.OpenEntry(txId = "tx-1", isExpense = true))
-            assertThat(awaitItem()).isEqualTo(HomeUiEffect.NavigateToEntry(testFundId, "tx-1", isExpense = true))
+            assertThat(awaitItem()).isEqualTo(HomeUiEffect.NavigateToEntry("tx-1", isExpense = true))
             viewModel.onAction(HomeUiAction.OpenMembers)
-            assertThat(awaitItem()).isEqualTo(HomeUiEffect.NavigateToMembers(testFundId))
+            assertThat(awaitItem()).isEqualTo(HomeUiEffect.NavigateToMembers)
             viewModel.onAction(HomeUiAction.OpenSettings)
-            assertThat(awaitItem()).isEqualTo(HomeUiEffect.NavigateToSettings(testFundId))
+            assertThat(awaitItem()).isEqualTo(HomeUiEffect.NavigateToSettings)
             viewModel.onAction(HomeUiAction.GoBack)
             assertThat(awaitItem()).isEqualTo(HomeUiEffect.NavigateBack)
         }

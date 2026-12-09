@@ -32,7 +32,7 @@ class MembersRosterViewModel @Inject constructor(
     private var dataCollectionJob: Job? = null
 
     init {
-        loadMembers(savedStateHandle.toRoute<ScreenRoute.MembersRoster>().fundId)
+        loadMembers(savedStateHandle.toRoute<ScreenRoute.Circle>().fundId)
         observeConnectivity(networkMonitor) { offline -> copy(isOffline = offline) }
     }
 
@@ -47,10 +47,7 @@ class MembersRosterViewModel @Inject constructor(
             }
             is MembersRosterUiAction.ClickMember -> {
                 sendEffect(
-                    MembersRosterUiEffect.NavigateToMemberDetail(
-                        fundId = uiState.value.fundId,
-                        memberDocId = action.memberDocId
-                    )
+                    MembersRosterUiEffect.NavigateToMemberDetail(memberDocId = action.memberDocId)
                 )
             }
             is MembersRosterUiAction.OpenAddMemberSheet -> {

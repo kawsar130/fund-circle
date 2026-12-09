@@ -45,7 +45,7 @@ class EntryViewModel @Inject constructor(
 ) {
 
     private val route = savedStateHandle.toRoute<ScreenRoute.Entry>()
-    val fundId: String = route.fundId
+    val fundId: String = savedStateHandle.toRoute<ScreenRoute.Circle>().fundId
     val txId: String = route.txId
     val isExpense: Boolean = route.isExpense
 

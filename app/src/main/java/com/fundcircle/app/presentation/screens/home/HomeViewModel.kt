@@ -53,7 +53,7 @@ class HomeViewModel @Inject constructor(
     private val clock: Clock
 ) : BaseViewModel<HomeUiState, HomeUiAction, HomeUiEffect>(HomeUiState()) {
 
-    val fundId: String = savedStateHandle.toRoute<ScreenRoute.Home>().fundId
+    val fundId: String = savedStateHandle.toRoute<ScreenRoute.Circle>().fundId
 
     private var homeJob: Job? = null
 
@@ -147,11 +147,11 @@ class HomeViewModel @Inject constructor(
         when (action) {
             HomeUiAction.Refresh -> observeHome()
             HomeUiAction.LeftHome -> signedInUserId?.let { lastVisitRepository.markVisited(fundId, it, clock.now()) }
-            is HomeUiAction.OpenEntry -> sendEffect(HomeUiEffect.NavigateToEntry(fundId, action.txId, action.isExpense))
+            is HomeUiAction.OpenEntry -> sendEffect(HomeUiEffect.NavigateToEntry(action.txId, action.isExpense))
             HomeUiAction.AddEntry -> if (uiState.value.canAddEntries) sendEffect(HomeUiEffect.OpenAddEntry(fundId))
-            HomeUiAction.OpenAllActivity -> sendEffect(HomeUiEffect.NavigateToActivity(fundId))
-            HomeUiAction.OpenMembers -> sendEffect(HomeUiEffect.NavigateToMembers(fundId))
-            HomeUiAction.OpenSettings -> sendEffect(HomeUiEffect.NavigateToSettings(fundId))
+            HomeUiAction.OpenAllActivity -> sendEffect(HomeUiEffect.NavigateToActivity)
+            HomeUiAction.OpenMembers -> sendEffect(HomeUiEffect.NavigateToMembers)
+            HomeUiAction.OpenSettings -> sendEffect(HomeUiEffect.NavigateToSettings)
             HomeUiAction.GoBack -> sendEffect(HomeUiEffect.NavigateBack)
             HomeUiAction.DismissError -> setState { copy(errorMessage = null) }
             HomeUiAction.ReturnedToHome -> setState { copy(now = clock.now()) }

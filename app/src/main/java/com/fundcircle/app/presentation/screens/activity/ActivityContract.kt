@@ -103,7 +103,7 @@ sealed interface ActivityUiAction : UiAction {
 }
 
 sealed interface ActivityUiEffect : UiEffect {
-    data class NavigateToEntry(val fundId: String, val txId: String, val isExpense: Boolean) : ActivityUiEffect
+    data class NavigateToEntry(val txId: String, val isExpense: Boolean) : ActivityUiEffect
     data class OpenAddEntry(val fundId: String) : ActivityUiEffect
     data class ShareCsv(val fileUri: Uri, val fileName: String) : ActivityUiEffect
     data class ShowSnackbar(val message: UiText) : ActivityUiEffect
