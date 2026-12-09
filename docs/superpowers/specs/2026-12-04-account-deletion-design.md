@@ -106,7 +106,7 @@ These definitions use a new circle field `hadOtherMembers: Boolean`. A new circl
 
 | Case | Test | What deletion does |
 |---|---|---|
-| **Only ever yours** | You're admin, `memberEmails == [you]`, `hadOtherMembers == false` | Delete every entry, audit log, member record and KYC document, then the circle, and lower your circle count in the same write. |
+| **Only ever yours** | You're admin, `memberEmails == [you]`, `hadOtherMembers == false` | Delete every entry, member record and KYC document, then the circle, and lower your circle count in the same write. |
 | **Shared, another active member** | You're admin and at least one other member is ACTIVE | Hand over to the chosen ACTIVE member (existing transfer), then treat as "member". |
 | **Shared, no active member left** | You're admin and no other member is ACTIVE (everyone else is Left, invited or deactivated) | Cancel each pending invite (the admin's existing mark-Left path, which also lowers that person's circle count). Erase your details. Then leave the "last one" way: your email comes off, the circle is locked, and `adminId` and `adminEmail` are cleared. Deactivated members stay on the list and keep read-only access to the locked circle, which has no admin. New rule. |
 | **Member or invitee** | You're not admin | Erase your details, then leave, as "Leave circle" does today. |
@@ -138,7 +138,7 @@ Steps 2–6 skip work that's already done, for example a circle you've already l
    - `validNewFund` allows it and requires `false`.
    - Adding a member (`addsOneMember` paths) requires it to be `true` afterwards.
    - It can never go back to `false`.
-2. **The Invariant 4 exception.** `delete` is allowed on `/funds/{fundId}` and on its `members`, `kyc`, `deposits`, `expenses` and `audit_logs` documents, only when all of these hold:
+2. **The Invariant 4 exception.** `delete` is allowed on `/funds/{fundId}` and on its `members`, `kyc`, `deposits` and `expenses` documents, only when all of these hold:
    - the requester is the circle's admin;
    - `memberEmails == [requester]`;
    - `hadOtherMembers == false`.
