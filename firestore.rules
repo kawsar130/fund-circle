@@ -3,7 +3,7 @@ rules_version = '2';
 // ===============================================================
 // Fund Circle — Production Cloud Firestore Security Rules
 // ===============================================================
-// Target Platform: Android 8.0+ (Min SDK 26, Target SDK 35, Compile SDK 35)
+// Client: the Fund Circle Android app (its SDK levels are in app/build.gradle.kts)
 // Backend Architecture: 100% Serverless BaaS on Firebase Spark Plan ($0 Free Tier)
 //
 // Core Architectural & Security Invariants:
