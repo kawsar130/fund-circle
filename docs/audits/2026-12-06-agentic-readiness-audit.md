@@ -23,7 +23,7 @@
   - **N7:** `MemberDto` is deleted.
   - Emails are normalised everywhere with `normalizedEmail()`.
 
-  New architecture rules keep all of this in place. Still open: A8 (one DTO → domain → item path) and use cases that throw raw exceptions.
+  New architecture rules keep all of this in place. A8 and the raw exceptions in use cases were fixed later, in #94 and #91.
 - **Phase 3, domain step, is done** on branch `refactor/phase-3-domain`:
   - **A1:** the `ReportGenerator` interface in domain.
   - **A2:** `GoogleAuthClient` and `ReportFileManager` moved to core, and Your circles reads the session through `ObserveAuthStateUseCase`.
@@ -83,6 +83,13 @@
   - **T13, `audit_logs`:** removed from the rules and the app (#88). Deploy the rules only after the new app is installed, because an older build still reads it during account deletion.
   - **Android 17 keyboard on rotation:** accepted as platform behaviour, with no app change.
   - **Still blocked:** Kotlin 2.5 waits for a Hilt version that reads its class metadata (2.61 reads up to 2.4).
+- **Findings left between phases, fixed before Phase 5 (2026-12-09):**
+  - **A8 (#94):** every read builds a list row through one path: DTO, then `toDomain()`, which validates, then `toTransactionItem()`. A document that fails validation is left out and logged. Home now hides the same invalid entries Activity already hid.
+  - **A9 (#91):** the five-circle limit is one constant, `CircleLimits.MAX_CIRCLES`, and only the use cases check it (the rules enforce it on the server).
+  - **Raw exceptions (#91):** five use cases now fail with a `FundCircleError`, and `ArchitectureTest.useCasesFailWithAFundCircleError` keeps raw exceptions out. This closes the API spec's A6 note.
+  - **N8 (#92):** the CSV writes payment methods and categories as their Firestore values. The member statement uses the stored totals and no longer matches deposits by two IDs.
+  - **T12 (#93):** the Firestore cache is excluded from backup and from phone-to-phone transfer.
+  - **Still blocked:** Kotlin 2.5, until Hilt can read it.
 - **Phase 5 (optional) is open.** The finding tables below still describe the state at `cbb2ae0`.
 
 ---
