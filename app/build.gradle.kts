@@ -274,9 +274,9 @@ dependencies {
 
     // Firebase (100% Client BaaS — Spark Free Tier)
     implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.auth.ktx)
-    implementation(libs.firebase.firestore.ktx)
-    implementation(libs.firebase.crashlytics.ktx)
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.firebase.crashlytics)
 
     // Google Identity (Credential Manager)
     implementation(libs.androidx.credentials)

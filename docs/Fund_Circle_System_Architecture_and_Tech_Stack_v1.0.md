@@ -179,7 +179,7 @@ A screen folder normally holds three files: `XContract.kt` (State, Action and Ef
 | Kotlin | 2.4.21, compiled by AGP's built-in Kotlin (no `kotlin-android` plugin); KSP 2.3.15; `compilerOptions` DSL |
 | Android Gradle Plugin | 9.5.3 (Gradle 9.9.3) |
 | Compose BOM | 2026.12.00 |
-| Firebase BoM | 33.5.1 |
+| Firebase BoM | 35.2.0 (main modules; the `-ktx` artifacts are gone) |
 | Hilt | 2.61, with KSP |
 | Roborazzi | 1.81.0 (Robolectric 4.13, Android 14 runtime) |
 
