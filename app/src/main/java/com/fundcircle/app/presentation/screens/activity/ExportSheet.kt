@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -43,7 +44,6 @@ import com.fundcircle.app.presentation.components.TopBarTextAction
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
 import java.time.YearMonth
-import java.util.Locale
 
 /** The test tag of the line under Export that says why it is off; it is there, empty, while Export is on. */
 internal const val EXPORT_LINE_TAG = "exportLine"
@@ -186,7 +186,7 @@ private fun ExportChoicesContent(
             Panel(modifier = Modifier.padding(top = 12.dp)) {
                 FieldRow(
                     label = stringResource(R.string.export_month),
-                    value = ExportChoices.monthLabel(period.month, Locale.getDefault()),
+                    value = ExportChoices.monthLabel(period.month, LocalConfiguration.current.locales[0]),
                     onClick = { onAction(ActivityUiAction.StartPickingMonth) }
                 )
             }
@@ -254,7 +254,7 @@ private fun MonthPicker(state: ExportSheetState, months: List<YearMonth>, onActi
     Panel {
         months.forEachIndexed { index, month ->
             CheckRow(
-                text = ExportChoices.monthLabel(month, Locale.getDefault()),
+                text = ExportChoices.monthLabel(month, LocalConfiguration.current.locales[0]),
                 selected = month == picked,
                 showDivider = index > 0,
                 onClick = { onAction(ActivityUiAction.SelectExportPeriod(ExportPeriod.PickedMonth(month))) }
