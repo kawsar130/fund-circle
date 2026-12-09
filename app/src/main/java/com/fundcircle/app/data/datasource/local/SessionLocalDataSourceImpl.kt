@@ -59,6 +59,11 @@ class SessionLocalDataSourceImpl @Inject constructor(
         persistInBackground()
     }
 
+    override fun forgetActiveCircleId(fundId: String) {
+        current.update { if (it.activeCircleId == fundId) it.copy(activeCircleId = null) else it }
+        persistInBackground()
+    }
+
     /**
      * Writes whatever is in memory when the write runs, not a snapshot from when it was asked for, so
      * writes that overlap still leave the latest value on disk.

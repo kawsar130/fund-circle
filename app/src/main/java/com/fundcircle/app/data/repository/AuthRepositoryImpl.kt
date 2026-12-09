@@ -82,4 +82,15 @@ class AuthRepositoryImpl @Inject constructor(
             Result.failure(e)
         }
     }
+
+    override suspend fun forgetActiveCircle(fundId: String): Result<Unit> = withContext(ioDispatcher) {
+        try {
+            sessionLocalDataSource.forgetActiveCircleId(fundId)
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Result.failure(e)
+        }
+    }
 }

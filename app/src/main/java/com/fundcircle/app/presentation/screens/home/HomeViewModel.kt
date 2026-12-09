@@ -11,6 +11,7 @@ import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.repository.AuthRepository
 import com.fundcircle.app.domain.repository.LastVisitRepository
+import com.fundcircle.app.domain.usecase.ForgetActiveCircleUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleMembersUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
 import com.fundcircle.app.domain.usecase.ObserveEntriesChangedSinceUseCase
@@ -50,6 +51,7 @@ class HomeViewModel @Inject constructor(
     private val networkMonitor: NetworkMonitor,
     private val authRepository: AuthRepository,
     private val setActiveCircleUseCase: SetActiveCircleUseCase,
+    private val forgetActiveCircleUseCase: ForgetActiveCircleUseCase,
     private val clock: Clock
 ) : BaseViewModel<HomeUiState, HomeUiAction, HomeUiEffect>(HomeUiState()) {
 
@@ -57,16 +59,19 @@ class HomeViewModel @Inject constructor(
 
     private var homeJob: Job? = null
 
+    /** Marks this circle as the one to reopen at launch; a later forget must run after it. */
+    private var rememberJob: Job? = null
+
     /** Last visits read so far, per signed-in user; a stored null means "no visit before". */
     private val lastVisits = mutableMapOf<String, Long?>()
     private var signedInUserId: String? = null
 
     init {
         observeConnectivity(networkMonitor) { offline -> copy(isOffline = offline) }
-        observeHome()
         if (fundId.isNotBlank()) {
-            viewModelScope.launch { setActiveCircleUseCase(fundId) }
+            rememberJob = viewModelScope.launch { setActiveCircleUseCase(fundId) }
         }
+        observeHome()
     }
 
     private fun lastVisitFor(userId: String): Long? =
@@ -117,6 +122,7 @@ class HomeViewModel @Inject constructor(
                 HomeData(circle, session, entries, MembersLine.build(members, session.email, circle.memberCount))
             }.catch { error ->
                 setState { copy(isLoading = false, errorMessage = error.toLoadErrorText()) }
+                if (error.meansNoLongerInCircle()) forgetThisCircle()
             }.collectLatest { data ->
                 signedInUserId = data.session.userId
                 val email = data.session.email.orEmpty()
@@ -135,6 +141,22 @@ class HomeViewModel @Inject constructor(
                     )
                 }
             }
+        }
+    }
+
+    /**
+     * The person left on another phone, the admin removed them, or the circle is gone: the rules refuse
+     * the read. Launch must stop reopening it, or every start lands on this error.
+     */
+    private fun Throwable.meansNoLongerInCircle(): Boolean =
+        this is FundCircleError.Authorization.NotAuthorized ||
+            this is FundCircleError.Authorization.NotCircleMember ||
+            this is FundCircleError.NotFound
+
+    private fun forgetThisCircle() {
+        viewModelScope.launch {
+            rememberJob?.join()
+            forgetActiveCircleUseCase(fundId)
         }
     }
 

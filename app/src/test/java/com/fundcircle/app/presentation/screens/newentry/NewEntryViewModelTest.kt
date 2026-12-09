@@ -130,6 +130,24 @@ class NewEntryViewModelTest {
     }
 
     @Test
+    fun from_startsOnTheSignedInMember_notTheFirstMember() = runTest {
+        // An admin who took over the circle is not its first member: the sheet must not
+        // put their entry under someone else's name.
+        val self = sampleMember.copy(memberDocId = "mem-2", memberCode = "FC-002", name = "Admin", email = "Admin@FundCircle.app")
+        membersFlow.value = listOf(sampleMember, self)
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.selectedMember).isEqualTo(self)
+
+        // A fresh sheet starts on them again.
+        viewModel.onAction(NewEntryUiAction.SelectMember(sampleMember))
+        viewModel.onAction(NewEntryUiAction.Open(testFundId, sessionKey = "sheet-2"))
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.selectedMember).isEqualTo(self)
+    }
+
+    @Test
     fun updateAmount_restrictsToDigitsOnly_rejectingDecimalsAndSymbols() = runTest {
         viewModel.onAction(NewEntryUiAction.UpdateAmount("100.50"))
         assertThat(viewModel.uiState.value.amountInput).isEqualTo("100")

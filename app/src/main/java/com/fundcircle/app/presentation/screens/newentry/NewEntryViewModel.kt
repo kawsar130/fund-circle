@@ -4,12 +4,14 @@ import androidx.lifecycle.viewModelScope
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.Clock
 import com.fundcircle.app.core.common.UiText
+import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.Deposit
 import com.fundcircle.app.domain.model.EntryDates
 import com.fundcircle.app.domain.model.Expense
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.model.WriteStatus
+import com.fundcircle.app.domain.model.normalizedEmail
 import com.fundcircle.app.domain.repository.AuthRepository
 import com.fundcircle.app.domain.usecase.ObserveCircleMembersUseCase
 import com.fundcircle.app.domain.usecase.ObserveCircleUseCase
@@ -47,6 +49,9 @@ class NewEntryViewModel @Inject constructor(
     private var membersJob: Job? = null
     private var lastSessionKey: String? = null
 
+    /** Who is signed in, so "From" starts on them rather than on whoever joined first. */
+    private var selfEmail: String? = null
+
     init {
         loadCircleAndMembers()
     }
@@ -75,6 +80,7 @@ class NewEntryViewModel @Inject constructor(
 
         membersJob?.cancel()
         membersJob = viewModelScope.launch {
+            selfEmail = authRepository.userSession.firstOrNull()?.email
             observeCircleMembersUseCase(fundId)
                 .catch { /* Handled in collector */ }
                 .collectLatest { membersList ->
@@ -83,11 +89,20 @@ class NewEntryViewModel @Inject constructor(
                     setState {
                         copy(
                             members = activeMembers,
-                            selectedMember = selectedMember ?: activeMembers.firstOrNull()
+                            selectedMember = selectedMember ?: activeMembers.defaultFrom()
                         )
                     }
                 }
         }
+    }
+
+    /**
+     * The person adding the entry, if they are in the list, else the first member. An admin who took over
+     * the circle is not its first member, and their own deposit must not start under someone else's name.
+     */
+    private fun List<CircleMember>.defaultFrom(): CircleMember? {
+        val self = selfEmail?.normalizedEmail()?.takeIf { it.isNotBlank() }
+        return firstOrNull { self != null && it.email.normalizedEmail() == self } ?: firstOrNull()
     }
 
     override fun onAction(action: NewEntryUiAction) {
@@ -108,7 +123,7 @@ class NewEntryViewModel @Inject constructor(
                             amountInput = "",
                             dateEpochMs = clock.now(),
                             paymentMethod = defaults.paymentMethod,
-                            selectedMember = members.firstOrNull(),
+                            selectedMember = members.defaultFrom(),
                             note = "",
                             category = defaults.category,
                             description = "",

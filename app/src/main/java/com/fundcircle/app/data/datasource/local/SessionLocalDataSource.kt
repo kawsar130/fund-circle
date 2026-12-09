@@ -15,4 +15,7 @@ interface SessionLocalDataSource {
     suspend fun clearSession()
     fun getActiveCircleId(): String?
     fun setActiveCircleId(fundId: String)
+
+    /** Clears the remembered circle if it is [fundId]; any other circle stays remembered. */
+    fun forgetActiveCircleId(fundId: String)
 }

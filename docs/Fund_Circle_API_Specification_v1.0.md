@@ -230,7 +230,7 @@ All are snapshot listeners except account deletion.
 | File | Purpose | Methods |
 |---|---|---|
 | [AccountRepository.kt](../domain/src/main/kotlin/com/fundcircle/app/domain/repository/AccountRepository.kt) | Account deletion; `MemberRecordRef` | `reauthenticate`, `loadMyCircles`, `loadMembers`, `handOver`, `leaveCircle`, `cancelInvite`, `deleteOnlyYoursCircle`, `eraseMyDetails`, `leaveAsLastAdmin`, `findMyMemberRecords`, `deleteProfile`, `deleteCircleCount`, `deleteSignInAccount` |
-| [AuthRepository.kt](../domain/src/main/kotlin/com/fundcircle/app/domain/repository/AuthRepository.kt) | Sign-in, session | `userSession`, `signInWithGoogle`, `signOut`, `getActiveCircleId`, `setActiveCircleId` |
+| [AuthRepository.kt](../domain/src/main/kotlin/com/fundcircle/app/domain/repository/AuthRepository.kt) | Sign-in, session | `userSession`, `signInWithGoogle`, `signOut`, `getActiveCircleId`, `setActiveCircleId`, `forgetActiveCircle` |
 | [FundRepository.kt](../domain/src/main/kotlin/com/fundcircle/app/domain/repository/FundRepository.kt) | Circles | `observeUserCircles`, `observeCircle`, `createCircle`, `toggleCircleLock`, `transferAdminRole` |
 | [LastVisitRepository.kt](../domain/src/main/kotlin/com/fundcircle/app/domain/repository/LastVisitRepository.kt) | Last Home visit | `lastVisit`, `markVisited` |
 | [LocalDataEraser.kt](../domain/src/main/kotlin/com/fundcircle/app/domain/repository/LocalDataEraser.kt) | Clear local data | `eraseCachedData` |

@@ -138,4 +138,12 @@ class AuthRepositoryImplTest {
         assertThat(result.isSuccess).isTrue()
         verify(exactly = 1) { sessionLocalDataSource.setActiveCircleId("fund-target-123") }
     }
+
+    @Test
+    fun forgetActiveCircle_delegatesToLocalDataSource() = runTest {
+        val result = repository.forgetActiveCircle("fund-left-7")
+
+        assertThat(result.isSuccess).isTrue()
+        verify(exactly = 1) { sessionLocalDataSource.forgetActiveCircleId("fund-left-7") }
+    }
 }

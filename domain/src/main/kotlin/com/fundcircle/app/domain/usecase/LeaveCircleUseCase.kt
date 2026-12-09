@@ -10,10 +10,12 @@ import javax.inject.Inject
 /**
  * A member leaves a circle: membership ends, history stays.
  * The member document is marked LEFT and kept, with every deposit (Invariant 4), and the
- * member's email comes off the circle so it leaves Your circles and the five-circle limit.
+ * member's email comes off the circle so it leaves Your circles and the five-circle limit. The app
+ * also stops reopening the circle at launch.
  */
 class LeaveCircleUseCase @Inject constructor(
-    private val memberRepository: MemberRepository
+    private val memberRepository: MemberRepository,
+    private val forgetActiveCircle: ForgetActiveCircleUseCase
 ) {
 
     suspend operator fun invoke(
@@ -37,6 +39,9 @@ class LeaveCircleUseCase @Inject constructor(
             member.memberDocId,
             member.email,
             MemberStatus.memberCountChange(member.status, MemberStatus.LEFT)
-        )
+        ).onSuccess {
+            // The person can no longer read the circle, so launch must not reopen it.
+            forgetActiveCircle(fundId)
+        }
     }
 }
