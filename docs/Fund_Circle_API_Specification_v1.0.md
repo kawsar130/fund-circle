@@ -80,14 +80,14 @@ DTO `data/dto/FundCircleDto.kt`, plus `lastTxId` (written inline by `Transaction
 
 | Shape | Who | May change |
 |---|---|---|
-| `isDepositRecord` | member | `totalDeposits`, `recordedBalance` (+a), `updatedAt`, `lastTxId` |
-| `isExpenseRecord` | admin | `totalExpenses` (+a), `recordedBalance` (−a), `updatedAt`, `lastTxId` |
-| `isDepositVoid`, `isExpenseVoid` | admin | The same, moved back by the entry's stored amount |
+| `isTotalsMove('deposits', false)` (record deposit) | member | `totalDeposits`, `recordedBalance` (+a), `updatedAt`, `lastTxId` |
+| `isTotalsMove('expenses', false)` (record expense) | admin | `totalExpenses` (+a), `recordedBalance` (−a), `updatedAt`, `lastTxId` |
+| `isTotalsMove(…, true)` (reverse deposit or expense) | admin | The same, moved back by the entry's stored amount |
 | `isAdminGovernance` | admin | `name`, `description`, `isLocked`, `memberCount`, `memberEmails`, `adminId`, `adminEmail`, `hadOtherMembers`, `updatedAt` |
 | `isSelfLeave` | non-admin | own email off `memberEmails`; `memberCount` same or −1 |
 | `isLastAdminLeave` | admin, shared circle | own email off, `memberCount` −1, locked, `adminId`/`adminEmail` `""` |
 
-Money shapes need the circle unlocked. **Delete:** only by the admin when `memberEmails == [caller]` and `hadOtherMembers == false`, with their count −1 in the same write.
+Money shapes need the circle unlocked. One function, `isTotalsMove(fundId, collection, reversing)`, covers all four money shapes: a recorded entry must be new in the same write with `amount` equal to the change, and a reversed entry must turn from active to `isVoid == true` in the same write, with its stored `amount` equal to the change. **Delete:** only by the admin when `memberEmails == [caller]` and `hadOtherMembers == false`, with their count −1 in the same write.
 
 ### 3.2 `/funds/{fundId}/members/{memberDocId}`
 
@@ -119,16 +119,16 @@ DTO `DepositDto.kt`; `isPendingSync` is local only (`@Exclude`).
 | `memberId`, `memberEmail`, `memberName` | string | Contributor (member document ID, email, name at the time) |
 | `amount` | int | ≥ 1 |
 | `depositDate` | int | Chosen date, not in the future |
-| `paymentMethod`, `note` | string, string or null | |
+| `paymentMethod`, `note` | string, string or null | Type checked |
 | `isVoid` | bool | `false` at create |
 | `voidReason`, `voidedAt`, `voidedBy` | null at create | Reason ≥ 5 (rules), 5 to 250 trimmed (use case); `voidedBy` = admin email |
 | `createdAt` | int | Device time when saved |
 
-**Create:** a member, circle unlocked, in a batch that names it in `lastTxId` and raises `totalDeposits` and the contributor's `totalContributed` by `amount`. **Update:** only the four void fields, once, to reversed; all else is **immutable after create**. **Delete:** only-ever-mine circles. The rules do not restrict extra keys and do not check `memberEmail`, `memberName`, `paymentMethod` or `note`.
+**Create:** a member, circle unlocked, in a batch that names it in `lastTxId` and raises `totalDeposits` and the contributor's `totalContributed` by `amount`. Only the 14 keys in this table are allowed (`depositFieldsValid`); any other key is refused. Each field must have the type in the table: `memberId` is required, and the other text fields, `createdAt` and the void fields may be missing but never of another type. **Update:** only the four void fields, once, to reversed (`validVoidUpdate`: `isVoid` true, `voidReason` a string of 5 or more, `voidedAt` an int, `voidedBy` the caller's email); all else, the amount included, is **immutable after create**. **Delete:** only-ever-mine circles. The rules check the types of `memberEmail`, `memberName`, `paymentMethod` and `note`, not their values.
 
 ### 3.5 `/funds/{fundId}/expenses/{expenseId}`
 
-DTO `ExpenseDto.kt`. As deposits, without the member fields, plus `expenseId`, `expenseDate`, `category`, `description` (3 to 250; `ExpenseDto.toDomain` rejects others, so full-list reads skip them), `paidBy` (defaults to the recorder's name), `createdBy` (uid), `creatorEmail`. **Create:** admin only.
+DTO `ExpenseDto.kt`. As deposits, without the member fields, plus `expenseId`, `expenseDate`, `category`, `description` (3 to 250; `ExpenseDto.toDomain` rejects others, so full-list reads skip them), `paidBy` (defaults to the recorder's name), `createdBy` (uid), `creatorEmail`. **Create:** admin only. Only the 15 keys of `ExpenseDto` are allowed (`expenseFieldsValid`), and `category`, `description`, `paymentMethod`, `paidBy`, `createdBy` and `creatorEmail` must be strings if present. The rules do not check the description's length or the category's value. **Update:** the same reversal as a deposit.
 
 ### 3.6 `/funds/{fundId}/audit_logs/{logId}`
 
@@ -218,7 +218,7 @@ Then: blank `name`, `phone` and KYC fields on every member record with your emai
 
 All are snapshot listeners except account deletion.
 
-**Indexes** ([firestore.indexes.json](../firestore.indexes.json)): all of these run on automatic single-field indexes, except the collection-group `members.email` query, served by the `fieldOverrides` entry for `members.email`. The composite indexes `deposits (memberId, depositDate desc)` and `expenses (category, expenseDate desc)` **match no query**: member deposits are filtered in memory (`GetMemberDepositsUseCase`) and there is no category query.
+**Indexes** ([firestore.indexes.json](../firestore.indexes.json)): all of these run on automatic single-field indexes, except the collection-group `members.email` query, served by the `fieldOverrides` entry for `members.email` (it keeps the collection-scope ascending index and adds the collection-group one). The file has no composite indexes. The two it used to have, `deposits (memberId, depositDate desc)` and `expenses (category, expenseDate desc)`, matched no query (member deposits are filtered in memory by `GetMemberDepositsUseCase`, and there is no category query), so they were removed. A query that filters on one field and orders by another needs a composite index added here first.
 
 ---
 

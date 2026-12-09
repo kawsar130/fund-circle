@@ -92,10 +92,10 @@ const depositDoc = (id, amount, extra = {}) => ({
   isVoid: false, voidReason: null, voidedAt: null, voidedBy: null, createdAt: NOW() - 1000, ...extra,
 });
 
-const expenseDoc = (id, amount) => ({
+const expenseDoc = (id, amount, extra = {}) => ({
   expenseId: id, fundId: F, amount, expenseDate: NOW() - 1000, category: 'Other', description: 'Stationery',
   paymentMethod: 'Cash', paidBy: '', createdBy: 'adminUid', creatorEmail: 'admin@x.com',
-  isVoid: false, voidReason: null, voidedAt: null, voidedBy: null, createdAt: NOW() - 1000,
+  isVoid: false, voidReason: null, voidedAt: null, voidedBy: null, createdAt: NOW() - 1000, ...extra,
 });
 
 const newFundDoc = (id, overrides = {}) => ({
@@ -108,11 +108,12 @@ const newFundDoc = (id, overrides = {}) => ({
 
 function recordDeposit(db, id, amount, {
   depositAmount = amount, memberAmount = amount, memberDoc = 'invite-1', touchMember = true, extra = {},
+  balance = amount,
 } = {}) {
   const b = writeBatch(db);
   b.set(doc(db, `funds/${F}/deposits/${id}`), depositDoc(id, depositAmount, extra));
   b.update(doc(db, 'funds', F), {
-    totalDeposits: increment(amount), recordedBalance: increment(amount), updatedAt: NOW(), lastTxId: id,
+    totalDeposits: increment(amount), recordedBalance: increment(balance), updatedAt: NOW(), lastTxId: id,
   });
   if (touchMember) {
     b.update(doc(db, `funds/${F}/members/${memberDoc}`), {
@@ -122,20 +123,25 @@ function recordDeposit(db, id, amount, {
   return b.commit();
 }
 
-function recordExpense(db, id, amount) {
+function recordExpense(db, id, amount, { extra = {}, balance = -amount } = {}) {
   const b = writeBatch(db);
-  b.set(doc(db, `funds/${F}/expenses/${id}`), expenseDoc(id, amount));
+  b.set(doc(db, `funds/${F}/expenses/${id}`), expenseDoc(id, amount, extra));
   b.update(doc(db, 'funds', F), {
-    totalExpenses: increment(amount), recordedBalance: increment(-amount), updatedAt: NOW(), lastTxId: id,
+    totalExpenses: increment(amount), recordedBalance: increment(balance), updatedAt: NOW(), lastTxId: id,
   });
   return b.commit();
 }
 
 // Same shape as voidTransaction: one batch; for a deposit it also lowers the member's totals.
-function reverse(db, coll, id, amount, voidedBy = 'admin@x.com', { touchMember = true, memberAmount = amount } = {}) {
+// `entry` adds fields to the entry's update; `totals` replaces the circle's totals move.
+function reverse(db, coll, id, amount, voidedBy = 'admin@x.com', {
+  touchMember = true, memberAmount = amount, entry = {}, totals = null,
+} = {}) {
   const b = writeBatch(db);
-  b.update(doc(db, `funds/${F}/${coll}/${id}`), { isVoid: true, voidReason: 'Duplicate entry', voidedBy, voidedAt: NOW() });
-  const totals = coll === 'deposits'
+  b.update(doc(db, `funds/${F}/${coll}/${id}`), {
+    isVoid: true, voidReason: 'Duplicate entry', voidedBy, voidedAt: NOW(), ...entry,
+  });
+  totals ??= coll === 'deposits'
     ? { totalDeposits: increment(-amount), recordedBalance: increment(-amount) }
     : { totalExpenses: increment(-amount), recordedBalance: increment(amount) };
   b.update(doc(db, 'funds', F), { ...totals, updatedAt: NOW(), lastTxId: id });
@@ -222,7 +228,12 @@ describe('app flows that must keep working', () => {
   allow('member records deposit with matching increment', () => recordDeposit(member(), 'dep-new', 250));
   allow('deposit for a member doc that has no depositCount yet', () =>
     recordDeposit(member(), 'dep-new', 250, { memberDoc: 'adminUid', extra: { memberId: 'adminUid' } }));
+  allow('member records deposit with a written note', () =>
+    recordDeposit(member(), 'dep-new', 250, { extra: { note: 'March share', paymentMethod: 'Bank Transfer' } }));
   allow('admin records expense', () => recordExpense(admin(), 'exp-new', 40));
+  allow('admin records expense with every text field filled', () => recordExpense(admin(), 'exp-new', 40, {
+    extra: { category: 'Office & Administration', paidBy: 'Admin', paymentMethod: 'Mobile Banking' },
+  }));
   allow('admin reverses deposit (batch, member totals fall)', () => reverse(admin(), 'deposits', 'dep-old', 500));
   allow('admin reverses expense (transaction)', () => reverse(admin(), 'expenses', 'exp-old', 100));
   allow('admin toggles lock', () => updateDoc(doc(admin(), 'funds', F), { isLocked: true, updatedAt: NOW() }));
@@ -456,6 +467,56 @@ describe('attacks that must be denied', () => {
       reverse(admin(), 'deposits', 'dep-old', 500, 'admin@x.com', { memberAmount: 50 }));
     deny('reverse without touching totals', () => updateDoc(doc(admin(), `funds/${F}/deposits/dep-old`),
       { isVoid: true, voidReason: 'Duplicate entry', voidedBy: 'admin@x.com', voidedAt: NOW() }));
+  });
+
+  // Every case below is a full app batch with matching totals, so the field check is the only
+  // reason it fails.
+  describe('allowed fields and types on entries', () => {
+    deny('deposit with an extra unknown field', () =>
+      recordDeposit(member(), 'd9', 100, { extra: { approved: true } }));
+    deny('deposit with a correctionHistory field', () =>
+      recordDeposit(member(), 'd9', 100, { extra: { correctionHistory: [] } }));
+    deny('expense with an extra unknown field', () =>
+      recordExpense(admin(), 'e9', 10, { extra: { approved: true } }));
+    deny('deposit with a number for memberName', () =>
+      recordDeposit(member(), 'd9', 100, { extra: { memberName: 42 } }));
+    deny('deposit with a number for note', () =>
+      recordDeposit(member(), 'd9', 100, { extra: { note: 7 } }));
+    deny('deposit with a string for createdAt', () =>
+      recordDeposit(member(), 'd9', 100, { extra: { createdAt: 'today' } }));
+    deny('deposit with a number for memberEmail', () =>
+      recordDeposit(member(), 'd9', 100, { extra: { memberEmail: 5 } }));
+    deny('expense with a number for description', () =>
+      recordExpense(admin(), 'e9', 10, { extra: { description: 123 } }));
+    deny('expense with null for createdBy', () =>
+      recordExpense(admin(), 'e9', 10, { extra: { createdBy: null } }));
+    deny('expense with a bool for paymentMethod', () =>
+      recordExpense(admin(), 'e9', 10, { extra: { paymentMethod: true } }));
+    deny('reversal that also edits the deposit note', () =>
+      reverse(admin(), 'deposits', 'dep-old', 500, 'admin@x.com', { entry: { note: 'changed' } }));
+    deny('reversal that also edits the deposit payment method', () =>
+      reverse(admin(), 'deposits', 'dep-old', 500, 'admin@x.com', { entry: { paymentMethod: 'Bank Transfer' } }));
+    deny('reversal that also edits the expense description', () =>
+      reverse(admin(), 'expenses', 'exp-old', 100, 'admin@x.com', { entry: { description: 'Something else' } }));
+    deny('reversal that adds an unknown field', () =>
+      reverse(admin(), 'expenses', 'exp-old', 100, 'admin@x.com', { entry: { approved: true } }));
+    deny('reversal with a string for voidedAt', () =>
+      reverse(admin(), 'expenses', 'exp-old', 100, 'admin@x.com', { entry: { voidedAt: 'now' } }));
+  });
+
+  // One case per row of isTotalsMove's table that the cases above don't already pin.
+  describe('totals move the right way', () => {
+    deny('deposit that lowers the balance', () => recordDeposit(member(), 'd9', 100, { balance: -100 }));
+    deny('expense that raises the balance', () => recordExpense(admin(), 'e9', 10, { balance: 10 }));
+    deny('member reverses an expense', () => reverse(member(), 'expenses', 'exp-old', 100, 'member@x.com'));
+    deny('expense reversal that lowers the balance', () => reverse(admin(), 'expenses', 'exp-old', 100, 'admin@x.com',
+      { totals: { totalExpenses: increment(-100), recordedBalance: increment(-100) } }));
+    deny('deposit reversal that raises the balance', () => reverse(admin(), 'deposits', 'dep-old', 500, 'admin@x.com',
+      { totals: { totalDeposits: increment(-500), recordedBalance: increment(500) } }));
+    deny('expense reversal that moves totalDeposits instead', () => reverse(admin(), 'expenses', 'exp-old', 100, 'admin@x.com',
+      { totals: { totalDeposits: increment(-100), recordedBalance: increment(100) } }));
+    deny('reverse an expense while the circle is locked', () => reverse(admin(), 'expenses', 'exp-old', 100),
+      () => seed({ isLocked: true }));
   });
 
   describe('membership and strangers', () => {

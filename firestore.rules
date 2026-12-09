@@ -70,7 +70,7 @@ rules_version = '2';
 //   - verifiedByAdmin: bool - Admin verification flag
 //   - updatedAt: int (epoch ms) - Last update timestamp
 //
-// Subcollection: /funds/{fundId}/deposits/{depositId}
+// Subcollection: /funds/{fundId}/deposits/{depositId} (exactly these fields: depositFieldsValid)
 // Document ID: depositId (UUIDv4)
 // Fields:
 //   - depositId: string - Deposit UUIDv4
@@ -86,10 +86,9 @@ rules_version = '2';
 //   - voidReason: string - Reversal reason
 //   - voidedAt: int (epoch ms) - Reversal timestamp
 //   - voidedBy: string - Admin email who reversed
-//   - correctionHistory: list of maps - Audit diff trail
 //   - createdAt: int (epoch ms) - Creation timestamp
 //
-// Subcollection: /funds/{fundId}/expenses/{expenseId}
+// Subcollection: /funds/{fundId}/expenses/{expenseId} (exactly these fields: expenseFieldsValid)
 // Document ID: expenseId (UUIDv4)
 // Fields:
 //   - expenseId: string - Expense UUIDv4
@@ -106,7 +105,6 @@ rules_version = '2';
 //   - voidReason: string - Reversal reason
 //   - voidedAt: int (epoch ms) - Reversal timestamp
 //   - voidedBy: string - Admin email who reversed
-//   - correctionHistory: list of maps - Audit diff trail
 //   - createdAt: int (epoch ms) - Creation timestamp
 //
 // Subcollection: /funds/{fundId}/audit_logs/{logId}
@@ -292,68 +290,39 @@ service cloud.firestore {
         && joinsOneMoreCircle(myEmail());
     }
 
-    // A member records a deposit: totals rise by exactly the new deposit's amount.
-    function isDepositRecord(fundId) {
+    // One entry moves the circle's totals by its amount: a deposit or an expense (`collection`),
+    // recorded or reversed (`reversing`). Only the matching total, recordedBalance, updatedAt and
+    // lastTxId change, and only while the circle is unlocked.
+    //
+    //   collection   reversing   total        recordedBalance   who
+    //   deposits     false       +amount      +amount           any member
+    //   expenses     false       +amount      -amount           admin
+    //   deposits     true        -amount      -amount           admin
+    //   expenses     true        -amount      +amount           admin
+    //
+    // A recorded entry must be new in this write, with that amount. A reversed entry must flip
+    // from active to void in this write, and its stored amount is the one that moves back.
+    function isTotalsMove(fundId, collection, reversing) {
       let before = resource.data;
       let after = request.resource.data;
-      let path = txPath(fundId, 'deposits', after.lastTxId);
-      let delta = after.totalDeposits - before.totalDeposits;
-      return changed().hasOnly(['totalDeposits', 'recordedBalance', 'updatedAt', 'lastTxId'])
+      let total = collection == 'deposits' ? 'totalDeposits' : 'totalExpenses';
+      let path = txPath(fundId, collection, after.lastTxId);
+      let step = after[total] - before[total];
+      let amount = reversing ? -step : step;
+      // Deposits move the balance with the total; expenses move it against the total.
+      let balanceStep = collection == 'deposits' ? step : -step;
+      return ((collection == 'deposits' && !reversing) || isAdminOf(before))
+        && changed().hasOnly([total, 'recordedBalance', 'updatedAt', 'lastTxId'])
         && before.isLocked == false
-        && delta >= 1
-        && after.recordedBalance - before.recordedBalance == delta
-        && !exists(path)
-        && existsAfter(path)
-        && getAfter(path).data.amount == delta;
-    }
-
-    // The admin records an expense: expenses rise and balance falls by its amount.
-    function isExpenseRecord(fundId) {
-      let before = resource.data;
-      let after = request.resource.data;
-      let path = txPath(fundId, 'expenses', after.lastTxId);
-      let delta = after.totalExpenses - before.totalExpenses;
-      return isAdminOf(before)
-        && changed().hasOnly(['totalExpenses', 'recordedBalance', 'updatedAt', 'lastTxId'])
-        && before.isLocked == false
-        && delta >= 1
-        && before.recordedBalance - after.recordedBalance == delta
-        && !exists(path)
-        && existsAfter(path)
-        && getAfter(path).data.amount == delta;
-    }
-
-    // The admin reverses a deposit: totals fall by the deposit's original amount,
-    // and only while that deposit flips from active to void in the same write.
-    function isDepositVoid(fundId) {
-      let before = resource.data;
-      let after = request.resource.data;
-      let path = txPath(fundId, 'deposits', after.lastTxId);
-      let delta = before.totalDeposits - after.totalDeposits;
-      return isAdminOf(before)
-        && changed().hasOnly(['totalDeposits', 'recordedBalance', 'updatedAt', 'lastTxId'])
-        && before.isLocked == false
-        && delta >= 1
-        && before.recordedBalance - after.recordedBalance == delta
-        && get(path).data.get('isVoid', false) == false
-        && getAfter(path).data.isVoid == true
-        && get(path).data.amount == delta;
-    }
-
-    // The admin reverses an expense: expenses fall and balance is restored.
-    function isExpenseVoid(fundId) {
-      let before = resource.data;
-      let after = request.resource.data;
-      let path = txPath(fundId, 'expenses', after.lastTxId);
-      let delta = before.totalExpenses - after.totalExpenses;
-      return isAdminOf(before)
-        && changed().hasOnly(['totalExpenses', 'recordedBalance', 'updatedAt', 'lastTxId'])
-        && before.isLocked == false
-        && delta >= 1
-        && after.recordedBalance - before.recordedBalance == delta
-        && get(path).data.get('isVoid', false) == false
-        && getAfter(path).data.isVoid == true
-        && get(path).data.amount == delta;
+        && amount >= 1
+        && after.recordedBalance - before.recordedBalance == balanceStep
+        && (reversing
+            ? get(path).data.get('isVoid', false) == false
+              && getAfter(path).data.isVoid == true
+              && get(path).data.amount == amount
+            : !exists(path)
+              && existsAfter(path)
+              && getAfter(path).data.amount == amount);
     }
 
     // The admin manages profile, lock, membership list and ownership transfer.
@@ -422,10 +391,10 @@ service cloud.firestore {
       allow create: if validNewFund(fundId);
       allow update: if isMemberOf(resource.data)
                     && !changed().hasAny(['fundId', 'currency', 'createdAt']) // Currency locked permanently
-                    && (isDepositRecord(fundId)
-                        || isExpenseRecord(fundId)
-                        || isDepositVoid(fundId)
-                        || isExpenseVoid(fundId)
+                    && (isTotalsMove(fundId, 'deposits', false)
+                        || isTotalsMove(fundId, 'expenses', false)
+                        || isTotalsMove(fundId, 'deposits', true)
+                        || isTotalsMove(fundId, 'expenses', true)
                         || isAdminGovernance()
                         || isSelfLeave()
                         || isLastAdminLeave());
@@ -573,6 +542,16 @@ service cloud.firestore {
       // -------------------------------------------------------------
       // Ledger subcollections (Invariants 1, 2, 4)
       // -------------------------------------------------------------
+      // A field that is either missing or of the given type. The app always writes every field,
+      // so a missing one only ever comes from an older build; a wrong type is always refused.
+      function isStringIfSet(d, key) {
+        return d.get(key, '') is string;
+      }
+
+      function isStringOrNullIfSet(d, key) {
+        return d.get(key, null) == null || d.get(key, null) is string;
+      }
+
       function validLedgerCreate(txId, idField, dateField) {
         let d = request.resource.data;
         let fund = get(fundPath(fundId)).data;
@@ -582,6 +561,8 @@ service cloud.firestore {
           && d.fundId == fundId
           && isWholeAmount(d.amount)
           && notInFuture(d[dateField])
+          && isStringIfSet(d, 'paymentMethod')
+          && d.get('createdAt', 0) is int
           && d.get('isVoid', false) == false
           && d.get('voidReason', null) == null
           && d.get('voidedAt', null) == null
@@ -589,6 +570,32 @@ service cloud.firestore {
           && getAfter(fundPath(fundId)).data.lastTxId == txId;
       }
 
+      // Exactly the fields DepositDto writes (TransactionRemoteDataSourceImpl.recordDeposit).
+      // validLedgerCreate checks the shared ones.
+      function depositFieldsValid(d) {
+        return d.keys().hasOnly(['depositId', 'fundId', 'memberId', 'memberEmail', 'memberName',
+                                 'amount', 'depositDate', 'paymentMethod', 'note',
+                                 'isVoid', 'voidReason', 'voidedAt', 'voidedBy', 'createdAt'])
+          && d.memberId is string
+          && isStringIfSet(d, 'memberEmail')
+          && isStringIfSet(d, 'memberName')
+          && isStringOrNullIfSet(d, 'note');
+      }
+
+      // Exactly the fields ExpenseDto writes (TransactionRemoteDataSourceImpl.recordExpense).
+      function expenseFieldsValid(d) {
+        return d.keys().hasOnly(['expenseId', 'fundId', 'amount', 'expenseDate', 'category',
+                                 'description', 'paymentMethod', 'paidBy', 'createdBy', 'creatorEmail',
+                                 'isVoid', 'voidReason', 'voidedAt', 'voidedBy', 'createdAt'])
+          && isStringIfSet(d, 'category')
+          && isStringIfSet(d, 'description')
+          && isStringIfSet(d, 'paidBy')
+          && isStringIfSet(d, 'createdBy')
+          && isStringIfSet(d, 'creatorEmail');
+      }
+
+      // A reversal changes only the four reversal fields, once, from active to reversed. Every
+      // other field, the amount included, stays as it was created.
       function validVoidUpdate(txId) {
         let after = request.resource.data;
         return isAdminOf(get(fundPath(fundId)).data)
@@ -609,15 +616,19 @@ service cloud.firestore {
              == get(member).data.get('totalContributed', 0) + amount;
       }
 
+      // The circle's total moves by the same amount in the same write (the ledger side of isTotalsMove).
+      function fundTotalMovesBy(total, amount) {
+        return getAfter(fundPath(fundId)).data[total] == get(fundPath(fundId)).data[total] + amount;
+      }
+
       match /deposits/{depositId} {
         allow read: if isMemberOf(get(fundPath(fundId)).data);
         allow create: if validLedgerCreate(depositId, 'depositId', 'depositDate')
-                      && getAfter(fundPath(fundId)).data.totalDeposits
-                         == get(fundPath(fundId)).data.totalDeposits + request.resource.data.amount
+                      && depositFieldsValid(request.resource.data)
+                      && fundTotalMovesBy('totalDeposits', request.resource.data.amount)
                       && memberTotalMovesBy(request.resource.data.memberId, request.resource.data.amount);
         allow update: if validVoidUpdate(depositId)
-                      && getAfter(fundPath(fundId)).data.totalDeposits
-                         == get(fundPath(fundId)).data.totalDeposits - resource.data.amount
+                      && fundTotalMovesBy('totalDeposits', -resource.data.amount)
                       && memberTotalMovesBy(resource.data.memberId, -resource.data.amount);
         allow delete: if isOnlyEverMine(get(fundPath(fundId)).data); // Immutable; reversal protocol only, but for the one exception
       }
@@ -626,11 +637,10 @@ service cloud.firestore {
         allow read: if isMemberOf(get(fundPath(fundId)).data);
         allow create: if isAdminOf(get(fundPath(fundId)).data)
                       && validLedgerCreate(expenseId, 'expenseId', 'expenseDate')
-                      && getAfter(fundPath(fundId)).data.totalExpenses
-                         == get(fundPath(fundId)).data.totalExpenses + request.resource.data.amount;
+                      && expenseFieldsValid(request.resource.data)
+                      && fundTotalMovesBy('totalExpenses', request.resource.data.amount);
         allow update: if validVoidUpdate(expenseId)
-                      && getAfter(fundPath(fundId)).data.totalExpenses
-                         == get(fundPath(fundId)).data.totalExpenses - resource.data.amount;
+                      && fundTotalMovesBy('totalExpenses', -resource.data.amount);
         allow delete: if isOnlyEverMine(get(fundPath(fundId)).data); // Immutable; reversal protocol only, but for the one exception
       }
 
