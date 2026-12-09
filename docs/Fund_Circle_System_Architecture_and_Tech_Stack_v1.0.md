@@ -59,7 +59,6 @@ flowchart TD
     M --> K["kyc/identity<br/>admin or the member only"]
     F --> D["deposits/{depositId}"]
     F --> E["expenses/{expenseId}"]
-    F --> A["audit_logs/{logId}<br/>append-only"]
     U["/users/{uid}<br/>profile, createdCircleCount"] --> I["invitations/{id}<br/>never written; deleted with the account"]
     C["/circle_counts/{email}<br/>count (0..5), lastFundId"]
 ```
@@ -72,7 +71,7 @@ flowchart TD
 - `/circle_counts/{email}`: how many circles list an email in `memberEmails`. It enforces the five-circle limit. Any signed-in user may read it (it holds only a number); it may move only by one, in the same batch that adds the email to a circle or removes it, and never past five.
 - A collection-group read on `members` is allowed only for documents carrying the caller's own email. Account deletion uses it to find the person's records in every circle.
 
-`audit_logs` is allowed by the rules (members may append, nobody may update) but the app currently writes no entries to it; it is only deleted with a circle under the account-deletion exception.
+There is no `audit_logs` collection: it was allowed by the rules but never written, so it was removed.
 
 ---
 
@@ -199,7 +198,7 @@ Authoritative values: [gradle/libs.versions.toml](../gradle/libs.versions.toml) 
 
 ## 7. Security
 
-**Firestore rules** ([firestore.rules](../firestore.rules)), top to bottom: a header comment with the assumed data model; helper functions for identity (`isMemberOf`, `isAdminOf`), the account-deletion exception (`isOnlyEverMine`), the five-circle count and value checks (`isWholeAmount`, `notInFuture`); `/funds/{fundId}`, where create must pass `validNewFund` and every update must match one named case, with `fundId`, `currency` and `createdAt` never changeable; nested matches for `members` (with `kyc`), `deposits`, `expenses` and `audit_logs`, where `delete` is allowed only under the account-deletion exception; top-level `circle_counts`, owner-only `users`, and the collection-group `members` read; and a final `match /{document=**}` that denies everything else.
+**Firestore rules** ([firestore.rules](../firestore.rules)), top to bottom: a header comment with the assumed data model; helper functions for identity (`isMemberOf`, `isAdminOf`), the account-deletion exception (`isOnlyEverMine`), the five-circle count and value checks (`isWholeAmount`, `notInFuture`); `/funds/{fundId}`, where create must pass `validNewFund` and every update must match one named case, with `fundId`, `currency` and `createdAt` never changeable; nested matches for `members` (with `kyc`), `deposits` and `expenses`, where `delete` is allowed only under the account-deletion exception; top-level `circle_counts`, owner-only `users`, and the collection-group `members` read; and a final `match /{document=**}` that denies everything else.
 
 **Session storage** ([ADR 0006](adr/0006-session-in-datastore-with-keystore-key.md)). The session (ID token, UID, email, display name, photo URL, active circle) is a DataStore file, `files/datastore/fc_session.json.enc`: JSON encrypted with AES-256-GCM by `KeystoreSessionCipher`, whose key lives in the Android Keystore (alias `fc_session_key`) and never leaves it. Each write uses a fresh IV, stored with the ciphertext. Data that can't be decrypted (a lost key) or decoded reads as "signed out" through a `ReplaceFileCorruptionHandler`; it never crashes the app. The file is excluded from backup and device transfer. `SessionLocalDataSourceImpl` keeps the session in memory, writes saves in the background on the `@ApplicationScope` scope, and waits for the write when it clears the session. The one-time migration from the old `EncryptedSharedPreferences` file was removed once no install needed it, together with `security-crypto`. Non-sensitive settings use plain `fc_app_prefs`.
 

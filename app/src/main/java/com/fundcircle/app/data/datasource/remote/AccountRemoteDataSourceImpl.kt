@@ -86,7 +86,7 @@ class AccountRemoteDataSourceImpl @Inject constructor(
 
         // Children first: their rules read the circle, which must still exist.
         val children = mutableListOf<DocumentReference>()
-        for (name in listOf(FirestoreSchema.DEPOSITS, FirestoreSchema.EXPENSES, FirestoreSchema.AUDIT_LOGS)) {
+        for (name in listOf(FirestoreSchema.DEPOSITS, FirestoreSchema.EXPENSES)) {
             children += fundRef.collection(name).get(Source.SERVER).await().documents.map { it.reference }
         }
         for (member in fundRef.collection(FirestoreSchema.MEMBERS).get(Source.SERVER).await().documents) {

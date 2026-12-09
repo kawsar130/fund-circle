@@ -16,7 +16,7 @@ For requests sent to `kawsarahmed130m+fundcircle@gmail.com` with the subject "De
 
 ## 3. Each circle they are in (same rules as the app)
 
-A. **Only ever theirs** (`memberEmails == [email]` and `hadOtherMembers == false`): delete its `deposits`, `expenses`, `audit_logs`, each member's `kyc/identity`, the `members`, then the circle. Lower `circle_counts/{email}.count` by 1.
+A. **Only ever theirs** (`memberEmails == [email]` and `hadOtherMembers == false`): delete its `deposits`, `expenses`, each member's `kyc/identity`, the `members`, then the circle. Lower `circle_counts/{email}.count` by 1.
 
 B. **They manage it and chose a new admin:** set `adminId` and `adminEmail` to the new admin's member doc ID and email; set the old admin's member `role` to `MEMBER` and the new one's to `ADMIN`. Then as in D.
 

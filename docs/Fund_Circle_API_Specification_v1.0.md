@@ -49,7 +49,6 @@ The Firestore field names stay as they are; only the DTOs in `data/dto/` use the
     /members/{memberDocId}/kyc/identity
     /deposits/{depositId}
     /expenses/{expenseId}
-    /audit_logs/{logId}          rules only; the app never writes it
 /circle_counts/{email}
 /users/{uid}/invitations/{id}    invitations never written
 ```
@@ -132,7 +131,7 @@ DTO `ExpenseDto.kt`. As deposits, without the member fields, plus `expenseId`, `
 
 ### 3.6 `/funds/{fundId}/audit_logs/{logId}`
 
-Rules let members read and append, never update. **The app never writes or reads it**; account deletion deletes it. Reserved.
+**Removed.** Nothing ever wrote it, so the rules no longer allow it, and account deletion no longer reads it.
 
 ### 3.7 `/circle_counts/{email}`
 
@@ -196,7 +195,7 @@ Read the entry (server online, cache offline): missing is `ResourceNotFound`, al
 | Case | When | Writes |
 |---|---|---|
 | `LEAVE` | someone else is admin | Leave |
-| `ONLY_YOURS` | admin, sole email, `hadOtherMembers` false | Delete deposits, expenses, audit logs, KYC and member docs (batches ≤ 500), then the circle with count −1 |
+| `ONLY_YOURS` | admin, sole email, `hadOtherMembers` false | Delete deposits, expenses, KYC and member docs (batches ≤ 500), then the circle with count −1 |
 | `HAND_OVER` | admin, another `ACTIVE` member | Hand over to the chosen member, then leave |
 | `LAST_ONE` | admin of a shared circle, no other `ACTIVE` | `PENDING` members to `LEFT` (off the circle, count −1); then leave with `isLocked = true`, `adminId = adminEmail = ""` |
 

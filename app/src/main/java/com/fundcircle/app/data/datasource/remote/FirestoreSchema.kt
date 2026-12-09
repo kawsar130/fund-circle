@@ -17,7 +17,6 @@ internal object FirestoreSchema {
     const val KYC_IDENTITY = "identity"
     const val DEPOSITS = "deposits"
     const val EXPENSES = "expenses"
-    const val AUDIT_LOGS = "audit_logs"
     const val USERS = "users"
     const val INVITATIONS = "invitations"
     const val CIRCLE_COUNTS = "circle_counts"

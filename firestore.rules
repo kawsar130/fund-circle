@@ -107,17 +107,6 @@ rules_version = '2';
 //   - voidedBy: string - Admin email who reversed
 //   - createdAt: int (epoch ms) - Creation timestamp
 //
-// Subcollection: /funds/{fundId}/audit_logs/{logId}
-// Document ID: logId (UUIDv4 or auto-generated)
-// Fields:
-//   - logId: string
-//   - fundId: string
-//   - action: string
-//   - actorId: string
-//   - actorEmail: string
-//   - details: string
-//   - timestamp: int
-//
 // Collection: /circle_counts/{email}
 // Document ID: the lower-cased Google account email
 // Fields:
@@ -644,14 +633,6 @@ service cloud.firestore {
         allow delete: if isOnlyEverMine(get(fundPath(fundId)).data); // Immutable; reversal protocol only, but for the one exception
       }
 
-      // Append-only audit log, writable only by members of this circle.
-      match /audit_logs/{logId} {
-        allow read: if isMemberOf(get(fundPath(fundId)).data);
-        allow create: if isMemberOf(get(fundPath(fundId)).data)
-                      && request.resource.data.get('actorEmail', myEmail()).lower() == myEmail();
-        allow update: if false;
-        allow delete: if isOnlyEverMine(get(fundPath(fundId)).data);
-      }
     }
 
     // Circle counts (five-circle limit). Any signed-in user may read one, so an admin can

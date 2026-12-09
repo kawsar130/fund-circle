@@ -526,7 +526,9 @@ describe('attacks that must be denied', () => {
         status: 'ACTIVE', totalContributed: 0, joinedAt: 1, lastActiveAt: 1,
       }));
     deny('stranger reads circle', () => getDoc(doc(stranger(), 'funds', F)));
-    deny('stranger writes audit log', () => setDoc(doc(stranger(), `funds/${F}/audit_logs/l1`), { action: 'x' }));
+    deny('stranger writes audit_logs (no longer allowed)', () => setDoc(doc(stranger(), `funds/${F}/audit_logs/l1`), { action: 'x' }));
+    deny('member writes audit_logs (no longer allowed)', () =>
+      setDoc(doc(member(), `funds/${F}/audit_logs/l1`), { action: 'x', actorEmail: 'member@x.com' }));
     deny('member marks another member LEFT', () =>
       updateDoc(doc(member(), `funds/${F}/members/adminUid`), { status: 'LEFT', lastActiveAt: NOW() }));
     deny('member changes own role to ADMIN', () =>
@@ -573,21 +575,20 @@ describe('attacks that must be denied', () => {
 
 // --- Account deletion: circles only ever yours ----------------------------------------------------
 
-/** The admin's own circle that never had anyone else in it: one deposit, expense, audit log and KYC. */
+/** The admin's own circle that never had anyone else in it: one deposit, expense and KYC. */
 async function seedOnlyMine(fundOverrides = { hadOtherMembers: false }) {
   await seed({ memberEmails: ['admin@x.com'], memberCount: 1, ...fundOverrides }, { 'admin@x.com': 1 });
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
     await deleteDoc(doc(db, `funds/${F}/members/invite-1`));
     await setDoc(doc(db, `funds/${F}/members/adminUid/kyc/identity`), { ...kyc(false), userId: 'adminUid' });
-    await setDoc(doc(db, `funds/${F}/audit_logs/log-1`), { action: 'X', createdAt: 1 });
   });
 }
 
 /** Same shape as AccountRemoteDataSourceImpl.deleteOnlyYoursCircle: children first, then the circle and count. */
 async function deleteOnlyMine(db) {
   const children = writeBatch(db);
-  for (const path of [`deposits/dep-old`, `expenses/exp-old`, `audit_logs/log-1`, `members/adminUid/kyc/identity`, `members/adminUid`]) {
+  for (const path of [`deposits/dep-old`, `expenses/exp-old`, `members/adminUid/kyc/identity`, `members/adminUid`]) {
     children.delete(doc(db, `funds/${F}/${path}`));
   }
   await children.commit();
@@ -598,7 +599,7 @@ async function deleteOnlyMine(db) {
 }
 
 describe('account deletion: only-ever-yours circles', () => {
-  allow('admin deletes the deposit, expense, audit log, kyc, member, then the circle with circle_counts -1',
+  allow('admin deletes the deposit, expense, kyc, member, then the circle with circle_counts -1',
     () => deleteOnlyMine(admin()), () => seedOnlyMine());
   deny('delete of a circle whose hadOtherMembers is missing',
     () => deleteDoc(doc(admin(), `funds/${F}/deposits/dep-old`)), () => seedOnlyMine({}));
@@ -723,7 +724,7 @@ describe('account deletion: review findings', () => {
   deny('deleting an only-ever-yours circle without lowering the count', async () => {
     const db = admin();
     const children = writeBatch(db);
-    for (const path of [`deposits/dep-old`, `expenses/exp-old`, `audit_logs/log-1`, `members/adminUid/kyc/identity`, `members/adminUid`]) {
+    for (const path of [`deposits/dep-old`, `expenses/exp-old`, `members/adminUid/kyc/identity`, `members/adminUid`]) {
       children.delete(doc(db, `funds/${F}/${path}`));
     }
     await children.commit();
