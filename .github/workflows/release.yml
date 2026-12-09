@@ -8,8 +8,84 @@ on:
 permissions:
   contents: read
 
+# The tag sets the version: app/build.gradle.kts reads VERSION_NAME (v1.4.2 -> versionName 1.4.2,
+# versionCode 10402) and stops at configuration if the tag is not vMAJOR.MINOR.PATCH, so a bad
+# tag fails in the verify job's first Gradle step.
+env:
+  VERSION_NAME: ${{ github.ref_name }}
+
 jobs:
+  # The same checks as ci.yml, so nothing reaches Play that CI would have rejected. Both jobs
+  # use the placeholder Firebase config and no secrets.
+  verify:
+    name: Quality gate (scripts/verify.sh)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Use placeholder Firebase config
+        run: cp app/google-services.placeholder.json app/google-services.json
+
+      # Static invariant checks, unit tests (with the architecture tests and the screenshot
+      # comparison) and lint: what ci.yml's architecture-invariants and Android jobs check, except
+      # the assemble steps, which the deploy job's bundleRelease replaces.
+      - name: Quality gate (static checks, unit tests, screenshots, lint)
+        run: ./scripts/verify.sh
+
+      - name: Upload screenshot differences
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: roborazzi-differences
+          path: app/build/outputs/roborazzi/
+          if-no-files-found: ignore
+
+  firestore-rules-tests:
+    name: Firestore Security Rules (Emulator)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: firestore-tests
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: firestore-tests/package-lock.json
+
+      - name: Set up JDK 17 (Firestore emulator runtime)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Cache Firebase emulator JAR
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ runner.os }}-${{ hashFiles('firestore-tests/package-lock.json') }}
+
+      - name: Install test dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run rules suite against the Firestore emulator
+        run: npx firebase --config ../firebase.json emulators:exec --only firestore --project demo-fundcircle "npm test"
+
   deploy:
+    name: Build and upload to Google Play
+    needs: [verify, firestore-rules-tests]
     runs-on: ubuntu-latest
     env:
       # Step-level `if:` cannot see a variable defined in that same step's `env:`,
@@ -53,9 +129,6 @@ jobs:
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
 
-      - name: Run Unit Tests
-        run: ./gradlew testDebugUnitTest --no-daemon
-
       - name: Decode Keystore
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
@@ -67,8 +140,9 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           WEB_CLIENT_ID: ${{ secrets.WEB_CLIENT_ID }}
-        # app/build.gradle.kts reads these env vars, signs with app/release-keystore.jks,
-        # and fails fast if signing or WEB_CLIENT_ID is missing.
+        # app/build.gradle.kts reads these env vars (and VERSION_NAME, set above from the tag),
+        # signs with app/release-keystore.jks, and fails fast if signing, WEB_CLIENT_ID or the
+        # version is missing.
         run: ./gradlew bundleRelease --no-daemon
 
       - name: Remove Keystore and Firebase config
@@ -86,9 +160,12 @@ jobs:
         if: env.HAS_PLAY_CREDENTIALS != 'true'
         run: echo "::notice::PLAY_CONSOLE_SERVICE_ACCOUNT_JSON is not set; skipping Google Play upload. The signed AAB is attached as a workflow artifact."
 
-      - name: Deploy to Google Play Closed Testing Track
+      # Pinned by commit: this third-party action receives the Play service account. To update,
+      # look up the new tag's commit (git ls-remote https://github.com/r0adkll/upload-google-play)
+      # and change the SHA and the comment together.
+      - name: Deploy to Google Play internal testing track
         if: env.HAS_PLAY_CREDENTIALS == 'true'
-        uses: r0adkll/upload-google-play@v1
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_CONSOLE_SERVICE_ACCOUNT_JSON }}
           packageName: com.fundcircle.app

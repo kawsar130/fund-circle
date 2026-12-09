@@ -41,6 +41,24 @@ val hasReleaseSigning: Boolean = releaseKeystoreFile.isFile &&
     releaseKeyAlias != null &&
     releaseKeyPassword != null
 
+// App version: from VERSION_NAME, which release.yml sets to the v* tag it builds (v1.4.2 or 1.4.2;
+// pass -PVERSION_NAME=1.4.2 for a local release build). versionCode is MAJOR*10000 + MINOR*100 +
+// PATCH (v1.4.2 -> 10402), so every higher tag gets a higher code, the same tag always gets the
+// same code, and no tag collides with a hand-bumped code below 10000. Without VERSION_NAME (debug
+// builds, tests, ci.yml) the version is 1 / "1.0.0-dev", and bundleRelease refuses to run below.
+val releaseVersionName: String? = buildSecret("VERSION_NAME")?.trim()?.removePrefix("v")
+val releaseVersionCode: Int? = releaseVersionName?.let { name ->
+    val parts = Regex("""(\d{1,5})\.(\d{1,2})\.(\d{1,2})""").matchEntire(name)?.destructured?.toList()
+        ?.map { it.toInt() }
+        ?: throw GradleException(
+            "VERSION_NAME '$name' is not MAJOR.MINOR.PATCH (MINOR and PATCH at most 99), for example v1.4.2."
+        )
+    val (major, minor, patch) = parts
+    (major * 10_000 + minor * 100 + patch).also { code ->
+        if (code < 1) throw GradleException("VERSION_NAME '$name' gives versionCode $code; it must be at least 0.0.1.")
+    }
+}
+
 // Firebase config: app/google-services.json is git-ignored. Developers copy their own file
 // from the Firebase console, CI copies the placeholder, and release.yml decodes a secret.
 val googleServicesFile: File = file("google-services.json")
@@ -58,8 +76,8 @@ android {
         applicationId = "com.fundcircle.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = releaseVersionCode ?: 1
+        versionName = releaseVersionName ?: "1.0.0-dev"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -201,8 +219,9 @@ tasks.withType<Test>().configureEach {
 // 1. Any build that processes Firebase config needs app/google-services.json;
 //    fail with setup steps instead of the plugin's generic "file is missing".
 // 2. `bundleRelease` produces the AAB uploaded to Google Play, so refuse it if it
-//    would use the placeholder Firebase config, be debug-signed, or ship an empty
-//    WEB_CLIENT_ID (Google Credential Manager sign-in would be broken).
+//    would use the placeholder Firebase config, be debug-signed, ship an empty
+//    WEB_CLIENT_ID (Google Credential Manager sign-in would be broken), or have no
+//    VERSION_NAME (versionCode 1, which Play accepts only once).
 // Debug builds, unit tests and ci.yml's `assembleRelease` are unaffected by (2).
 // -----------------------------------------------------------------------------
 gradle.taskGraph.whenReady {
@@ -223,6 +242,12 @@ gradle.taskGraph.whenReady {
                 add(
                     "app/google-services.json is the placeholder ($placeholderFirebaseProjectId); the app would " +
                         "not reach Firebase. Use the real config (release.yml decodes GOOGLE_SERVICES_JSON_BASE64)."
+                )
+            }
+            if (releaseVersionCode == null) {
+                add(
+                    "VERSION_NAME is not set, so versionCode would be 1 (release.yml sets it from the v* tag; " +
+                        "locally pass -PVERSION_NAME=1.4.2)."
                 )
             }
             if (webClientId.isBlank()) {
