@@ -35,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -73,7 +74,6 @@ import com.fundcircle.app.presentation.components.StatusLine
 import com.fundcircle.app.presentation.components.TopBarTextAction
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
-import java.util.Locale
 import java.util.TimeZone
 import java.util.UUID
 
@@ -306,7 +306,7 @@ private fun Form(
 
     Panel(modifier = Modifier.padding(top = 16.dp)) {
         val optional = stringResource(R.string.common_optional)
-        val date = RelativeDate.format(state.dateEpochMs, System.currentTimeMillis(), TimeZone.getDefault(), Locale.getDefault()).asString()
+        val date = RelativeDate.format(state.dateEpochMs, System.currentTimeMillis(), TimeZone.getDefault(), LocalConfiguration.current.locales[0]).asString()
         when (state.mode) {
             NewEntryMode.DEPOSIT -> {
                 FieldRow(
