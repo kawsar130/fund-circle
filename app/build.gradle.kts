@@ -104,14 +104,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-        freeCompilerArgs += listOf(
-            "-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi",
-            "-opt-in=androidx.compose.material3.ExperimentalMaterial3Api"
-        )
-    }
-
     buildFeatures {
         compose = true
         buildConfig = true
@@ -127,13 +119,14 @@ android {
 
     // Any new lint warning fails the build. Warnings that existed when this was turned on are
     // listed in lint-baseline.xml; fix them and regenerate with ./gradlew updateLintBaseline.
-    // The "newer version available" checks are off: they depend on what has been released since,
-    // so they would fail builds that changed nothing. Upgrades are tracked as audit item T4.
+    // The "newer version available" checks and OldTargetApi are off: they depend on what has been
+    // released since, so they would fail builds that changed nothing. Upgrades are tracked as audit
+    // item T4; raising targetSdk is its own change, tested on a device.
     lint {
         warningsAsErrors = true
         abortOnError = true
         baseline = file("lint-baseline.xml")
-        disable += setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable")
+        disable += setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable", "OldTargetApi")
     }
 
     packaging {
@@ -142,6 +135,16 @@ android {
             excludes += "/META-INF/LICENSE.md"
             excludes += "/META-INF/LICENSE-notice.md"
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        optIn.addAll(
+            "kotlinx.coroutines.ExperimentalCoroutinesApi",
+            "androidx.compose.material3.ExperimentalMaterial3Api",
+        )
     }
 }
 
