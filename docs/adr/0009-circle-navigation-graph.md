@@ -1,4 +1,4 @@
-# 0008. The open circle is a nested navigation graph
+# 0009. The open circle is a nested navigation graph
 
 - Status: Accepted
 - Date: 2026-12-09
