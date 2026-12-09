@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.core.view.WindowCompat
 import androidx.test.core.app.ApplicationProvider
 import com.fundcircle.app.MainActivity
 import com.google.common.truth.Truth.assertThat
@@ -46,6 +47,28 @@ class FundCircleThemeTest {
         rule.waitForIdle()
 
         assertThat(windowBackground()).isEqualTo(LightColorScheme.background.toArgb())
+    }
+
+    @Test
+    fun switchingTheme_flipsTheSystemBarIcons_andLeavesContrastToTheTheme() {
+        var dark by mutableStateOf(true)
+        rule.setContent { FundCircleTheme(darkTheme = dark) {} }
+        rule.waitForIdle()
+        val window = rule.activity.window
+        val bars = WindowCompat.getInsetsController(window, window.decorView)
+        assertThat(bars.isAppearanceLightStatusBars).isFalse()
+        assertThat(bars.isAppearanceLightNavigationBars).isFalse()
+        assertThat(window.isNavigationBarContrastEnforced).isFalse()
+
+        rule.runOnUiThread {
+            dark = false
+            Snapshot.sendApplyNotifications()
+        }
+        rule.waitForIdle()
+
+        assertThat(bars.isAppearanceLightStatusBars).isTrue()
+        assertThat(bars.isAppearanceLightNavigationBars).isTrue()
+        assertThat(window.isNavigationBarContrastEnforced).isFalse()
     }
 
     @Test

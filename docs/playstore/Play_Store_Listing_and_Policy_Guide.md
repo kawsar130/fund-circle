@@ -1,6 +1,6 @@
 # 🚀 Fund Circle — Google Play Store Listing & Compliance Guide
 
-> **Target Platform:** Google Play Store (Target SDK 36, Min SDK 26 — 95.5%+ Global Device Reach)  
+> **Target Platform:** Google Play Store (Target SDK 37, Min SDK 26 — 95.5%+ Global Device Reach)  
 > **Account Type:** Personal Developer Account ($25 one-time registration)  
 > **Budget Tier:** $0 Operating Budget (Firebase Spark Free Tier)  
 

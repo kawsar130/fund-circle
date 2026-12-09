@@ -3,22 +3,25 @@ package com.fundcircle.app.presentation.theme
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.os.Build
-import androidx.compose.ui.graphics.toArgb
 import android.graphics.drawable.ColorDrawable
+import android.os.Build
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowCompat
 
 // Direction C: neutral ground and panels, ink for actions. Every Material role is mapped so screens
 // built on stock Material components stay readable (docs/Design_Tokens.md, "Material 3 mapping").
@@ -134,6 +137,35 @@ const val DarkNavigationScrim: Int = 0x801B1B1B.toInt()
 fun navigationBarScrim(dark: Boolean, sdkInt: Int): Int? =
     if (sdkInt < Build.VERSION_CODES.Q) (if (dark) DarkNavigationScrim else LightNavigationScrim) else null
 
+/** The status and navigation bar styles that [enableEdgeToEdge] applies. */
+class SystemBarStyles(val statusBar: SystemBarStyle, val navigationBar: SystemBarStyle)
+
+/**
+ * Transparent bars whose icons follow [dark]. Below Android 10 the navigation bar keeps Android's own
+ * scrim ([navigationBarScrim]), so rows don't show through the 3-button bar. From Android 10 the
+ * system handles contrast, and a scrim there would draw a band behind the bar.
+ */
+fun systemBarStyles(dark: Boolean, sdkInt: Int): SystemBarStyles {
+    val transparent = android.graphics.Color.TRANSPARENT
+    val bars = if (dark) SystemBarStyle.dark(transparent) else SystemBarStyle.light(transparent, transparent)
+    val navigationBar = when {
+        navigationBarScrim(dark, sdkInt) == null -> bars
+        dark -> SystemBarStyle.dark(DarkNavigationScrim)
+        else -> SystemBarStyle.light(LightNavigationScrim, DarkNavigationScrim)
+    }
+    return SystemBarStyles(statusBar = bars, navigationBar = navigationBar)
+}
+
+/**
+ * Draws this activity edge to edge with [systemBarStyles] for [dark]. enableEdgeToEdge sets the bar
+ * icons, the scrim below Android 10 and the contrast handling together, so no deprecated window
+ * colour is set here. Safe to call again whenever the theme changes.
+ */
+fun ComponentActivity.applySystemBars(dark: Boolean) {
+    val styles = systemBarStyles(dark, Build.VERSION.SDK_INT)
+    enableEdgeToEdge(statusBarStyle = styles.statusBar, navigationBarStyle = styles.navigationBar)
+}
+
 @Composable
 fun FundCircleTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -144,25 +176,22 @@ fun FundCircleTheme(
     val view = LocalView.current
 
     if (!view.isInEditMode) {
+        val activity = view.context.findActivity()
+        // The activity no longer restarts on a light/dark change (configChanges="uiMode"), so the
+        // bars follow the theme here. This runs only when the theme changes, not on every composition.
+        if (activity is ComponentActivity) {
+            DisposableEffect(activity, darkTheme) {
+                activity.applySystemBars(darkTheme)
+                onDispose {}
+            }
+        }
         SideEffect {
-            val window = view.context.findActivity()?.window ?: return@SideEffect
-            val insetsController = WindowCompat.getInsetsController(window, view)
-
-            insetsController.isAppearanceLightStatusBars = !darkTheme
-            insetsController.isAppearanceLightNavigationBars = !darkTheme
-            // The activity no longer restarts on a light/dark change (configChanges="uiMode"), so the
-            // window behind Compose follows the theme here, and so does the older bars' scrim.
-            // Only on a real change: setting a new drawable on every composition re-lays out the window.
+            val window = activity?.window ?: return@SideEffect
+            // The window behind Compose follows the theme too. Only on a real change: setting a new
+            // drawable on every composition re-lays out the window.
             val background = colorScheme.background.toArgb()
             if ((window.decorView.background as? ColorDrawable)?.color != background) {
                 window.setBackgroundDrawable(ColorDrawable(background))
-            }
-            navigationBarScrim(darkTheme, Build.VERSION.SDK_INT)?.let { scrim ->
-                if (window.navigationBarColor != scrim) window.navigationBarColor = scrim
-            }
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                window.isNavigationBarContrastEnforced = false
             }
         }
     }

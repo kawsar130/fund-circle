@@ -2,12 +2,9 @@ package com.fundcircle.app
 
 import android.content.res.Configuration
 import android.graphics.drawable.ColorDrawable
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.getValue
@@ -25,10 +22,9 @@ import com.fundcircle.app.presentation.components.WriteRejectionNotice
 import com.fundcircle.app.presentation.navigation.AccountDeletedFlag
 import com.fundcircle.app.presentation.navigation.FundCircleNavHost
 import com.fundcircle.app.presentation.theme.DarkColorScheme
-import com.fundcircle.app.presentation.theme.DarkNavigationScrim
-import com.fundcircle.app.presentation.theme.LightNavigationScrim
 import com.fundcircle.app.presentation.theme.FundCircleTheme
 import com.fundcircle.app.presentation.theme.LightColorScheme
+import com.fundcircle.app.presentation.theme.applySystemBars
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -74,19 +70,8 @@ class MainActivity : ComponentActivity() {
         val systemIsDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         val dark = themePreferenceManager.appearance.value.isDark(systemIsDark)
         val background = (if (dark) DarkColorScheme else LightColorScheme).background.toArgb()
-        val bars = if (dark) {
-            SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-        } else {
-            SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
-        }
-        // Below Android 10 the navigation bar keeps Android's own scrim, so rows don't show through it.
-        // From Android 10 the system handles contrast, and a scrim here would draw a band behind the bar.
-        val navigationBars = when {
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> bars
-            dark -> SystemBarStyle.dark(DarkNavigationScrim)
-            else -> SystemBarStyle.light(LightNavigationScrim, DarkNavigationScrim)
-        }
-        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = navigationBars)
+        // The same bar styles FundCircleTheme applies on every later light/dark change.
+        applySystemBars(dark)
         window.setBackgroundDrawable(ColorDrawable(background))
     }
 }

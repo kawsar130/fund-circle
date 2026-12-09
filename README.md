@@ -4,7 +4,7 @@ A shared money record for small groups, for Android.
 
 A group — a savings club, a family pool, friends buying land together — keeps one record of what each member paid in and what the group spent. Everyone sees the same balance. Nothing can be quietly changed: a mistake is reversed, and the reversal stays visible with its reason.
 
-- **Platform:** Android 8.0+ (min SDK 26, target SDK 36), Kotlin, Jetpack Compose, Material 3
+- **Platform:** Android 8.0+ (min SDK 26, target SDK 37), Kotlin, Jetpack Compose, Material 3
 - **Backend:** Firebase Auth and Cloud Firestore on the free Spark plan, with no server code ([ADR 0005](docs/adr/0005-client-only-firebase-backend.md))
 - **Money:** whole numbers in BDT, USD or EUR ([ADR 0003](docs/adr/0003-whole-number-money.md))
 
