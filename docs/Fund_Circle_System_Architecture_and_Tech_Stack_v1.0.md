@@ -204,7 +204,7 @@ Authoritative values: [gradle/libs.versions.toml](../gradle/libs.versions.toml) 
 
 **Network.** The main [network_security_config.xml](../app/src/main/res/xml/network_security_config.xml) forbids cleartext for every host and trusts only system CAs. The debug variant's copy in `app/src/debug/res/xml/` allows cleartext only to `10.0.2.2`, `localhost` and `127.0.0.1` (the emulator suite) and trusts user CAs under `debug-overrides`.
 
-**Backup.** The manifest sets `android:allowBackup="false"`; `backup_rules.xml` and `data_extraction_rules.xml` exclude all shared preferences from cloud backup and device transfer.
+**Backup.** The manifest sets `android:allowBackup="false"`; `backup_rules.xml` and `data_extraction_rules.xml` exclude all shared preferences, the Firestore offline cache (the `database` domain) and the encrypted session file from cloud backup and from device-to-device transfer, which Android 12+ can run even with `allowBackup="false"`.
 
 **Components.** Only `MainActivity` is exported (launcher). The `FileProvider` (`${applicationId}.fileprovider`) is not exported, grants URI permissions per share, and exposes only `cache/exports/` and `cache/reports/`.
 
