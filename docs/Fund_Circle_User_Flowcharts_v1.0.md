@@ -3,7 +3,7 @@
 > **Navigation note (2026-11-30):** Screen-to-screen navigation is now defined in section 5 of the redesign spec ([superpowers/specs/2026-11-30-redesign-direction-c-design.md](superpowers/specs/2026-11-30-redesign-direction-c-design.md)). The data flows below remain valid.
 
 **Status:** The data flows below remain valid. Screen-to-screen navigation and all wording follow the redesign spec. The Figma prototype and the old screen gallery are archived and no longer reflect the app.  
-**Platform:** Android 8.0+ (min SDK 26, target and compile SDK 36), Jetpack Compose, Material 3
+**Platform:** Android 8.0+ (min SDK 26, target SDK 37, compile SDK 37.2), Jetpack Compose, Material 3
 
 ---
 

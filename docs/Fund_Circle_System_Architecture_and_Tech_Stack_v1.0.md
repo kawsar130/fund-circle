@@ -174,7 +174,7 @@ A screen folder normally holds three files: `XContract.kt` (State, Action and Ef
 
 | Item | Value |
 | --- | --- |
-| minSdk / targetSdk / compileSdk | 26 / 36 / 37.2 (Compose needs 37.1+; targetSdk is separate) |
+| minSdk / targetSdk / compileSdk | 26 / 37 / 37.2 (Compose needs 37.1+; targetSdk 37 is Android 17) |
 | Java and JVM target | 17 |
 | Kotlin | 2.4.21, compiled by AGP's built-in Kotlin (no `kotlin-android` plugin); KSP 2.3.15; `compilerOptions` DSL |
 | Android Gradle Plugin | 9.5.3 (Gradle 9.9.3) |

@@ -75,7 +75,7 @@ android {
     defaultConfig {
         applicationId = "com.fundcircle.app"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         versionCode = releaseVersionCode ?: 1
         versionName = releaseVersionName ?: "1.0.0-dev"
 
@@ -138,14 +138,15 @@ android {
 
     // Any new lint warning fails the build. Warnings that existed when this was turned on are
     // listed in lint-baseline.xml; fix them and regenerate with ./gradlew updateLintBaseline.
-    // The "newer version available" checks and OldTargetApi are off: they depend on what has been
-    // released since, so they would fail builds that changed nothing. Upgrades are tracked as audit
-    // item T4; raising targetSdk is its own change, tested on a device.
+    // The "newer version available" checks are off: they depend on what has been released since, so
+    // they would fail builds that changed nothing. Upgrades are tracked as audit item T4.
+    // OldTargetApi is on: targetSdk is the newest Android (37), so lint passes. When a newer platform
+    // reaches lint (an AGP or SDK update), raise targetSdk as its own change, tested on a device.
     lint {
         warningsAsErrors = true
         abortOnError = true
         baseline = file("lint-baseline.xml")
-        disable += setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable", "OldTargetApi")
+        disable += setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable")
     }
 
     packaging {
@@ -269,7 +270,7 @@ gradle.taskGraph.whenReady {
 }
 
 dependencies {
-    // Core AndroidX & Splash Screen API (API 26-36)
+    // Core AndroidX & Splash Screen API (API 26-37)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.lifecycle.runtime.ktx)
