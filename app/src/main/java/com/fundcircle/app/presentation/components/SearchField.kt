@@ -13,8 +13,8 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
@@ -52,6 +52,7 @@ fun SearchField(
     placeholder: String = stringResource(R.string.common_search)
 ) {
     val colors = MaterialTheme.colorScheme
+    val state = rememberSyncedTextFieldState(query, onQueryChange)
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val searchName = stringResource(R.string.common_search)
@@ -77,17 +78,16 @@ fun SearchField(
         ) {
             Icon(Icons.Outlined.Search, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                if (query.isEmpty()) {
+                if (state.text.isEmpty()) {
                     Text(placeholder, style = FundCircleType.fieldText, color = colors.outline)
                 }
                 BasicTextField(
-                    value = query,
-                    onValueChange = onQueryChange,
-                    singleLine = true,
+                    state = state,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     textStyle = FundCircleType.fieldText.copy(color = colors.onSurface),
                     cursorBrush = SolidColor(colors.onSurface),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+                    onKeyboardAction = { keyboard?.hide() },
                     modifier = Modifier
                         .fillMaxWidth()
                         .focusRequester(focusRequester)

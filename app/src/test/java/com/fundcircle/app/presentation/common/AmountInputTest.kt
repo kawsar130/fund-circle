@@ -1,6 +1,5 @@
 package com.fundcircle.app.presentation.common
 
-import androidx.compose.ui.text.AnnotatedString
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
@@ -59,23 +58,16 @@ class AmountInputTest {
     }
 
     @Test
-    fun groupedDigits_insertsCommas_andMapsCursorPositions() {
-        val result = GroupedDigitsTransformation().filter(AnnotatedString("1234567"))
-        assertThat(result.text.text).isEqualTo("1,234,567")
-        with(result.offsetMapping) {
-            assertThat(originalToTransformed(0)).isEqualTo(0)
-            assertThat(originalToTransformed(1)).isEqualTo(1)
-            assertThat(originalToTransformed(4)).isEqualTo(5)
-            assertThat(originalToTransformed(7)).isEqualTo(9)
-            assertThat(transformedToOriginal(5)).isEqualTo(4)
-            assertThat(transformedToOriginal(2)).isEqualTo(1)
-            assertThat(transformedToOriginal(9)).isEqualTo(7)
-        }
+    fun groupedDigits_insertsCommas() {
+        assertThat(GroupedDigitsTransformation.grouped("1234")).isEqualTo("1,234")
+        assertThat(GroupedDigitsTransformation.grouped("123456")).isEqualTo("123,456")
+        assertThat(GroupedDigitsTransformation.grouped("1234567")).isEqualTo("1,234,567")
+        assertThat(GroupedDigitsTransformation.grouped("999999999999")).isEqualTo("999,999,999,999")
     }
 
     @Test
     fun groupedDigits_leavesShortAndEmptyInputAlone() {
-        assertThat(GroupedDigitsTransformation().filter(AnnotatedString("500")).text.text).isEqualTo("500")
-        assertThat(GroupedDigitsTransformation().filter(AnnotatedString("")).text.text).isEqualTo("")
+        assertThat(GroupedDigitsTransformation.grouped("500")).isEqualTo("500")
+        assertThat(GroupedDigitsTransformation.grouped("")).isEqualTo("")
     }
 }

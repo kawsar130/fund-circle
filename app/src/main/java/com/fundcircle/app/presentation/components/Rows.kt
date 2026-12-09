@@ -16,6 +16,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Check
@@ -27,9 +28,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -45,20 +46,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.invisibleToUser
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.fundcircle.app.R
+import com.fundcircle.app.presentation.common.AcceptEdit
 import com.fundcircle.app.presentation.common.MoneyDirection
 import com.fundcircle.app.presentation.common.limitedEdit
 import com.fundcircle.app.presentation.theme.DesignTokens
@@ -209,7 +209,6 @@ fun LinkRow(
  * A label with its value on the right. Rows that open a picker get a chevron. An [error] takes the
  * value's place, in Danger.
  */
-@OptIn(ExperimentalComposeUiApi::class) // invisibleToUser: drawn, but left out of what TalkBack reads
 @Composable
 fun FieldRow(
     label: String,
@@ -256,13 +255,16 @@ fun FieldRow(
             // The row's error property already says it; the visible text would make TalkBack read it twice.
             modifier = Modifier
                 .weight(1f)
-                .then(if (error != null) Modifier.semantics { invisibleToUser() } else Modifier)
+                .then(if (error != null) Modifier.semantics { hideFromAccessibility() } else Modifier)
         )
         if (onClick != null) Chevron()
     }
 }
 
-/** A label with a text input on the right, for notes, reasons and names. */
+/**
+ * A label with a text input on the right, for notes, reasons and names. [filter] is the ViewModel's
+ * rule for what the field may hold (digits only, say), so the field applies it as the person types.
+ */
 @Composable
 fun FieldInputRow(
     label: String,
@@ -276,14 +278,16 @@ fun FieldInputRow(
     singleLine: Boolean = false,
     enabled: Boolean = true,
     autoFocus: Boolean = false,
-    maxLength: Int = Int.MAX_VALUE
+    maxLength: Int = Int.MAX_VALUE,
+    filter: (String) -> String = { it }
 ) {
     val colors = MaterialTheme.colorScheme
     val focusRequester = remember { FocusRequester() }
-    // The field keeps its own cursor, so a keystroke refused at [maxLength] leaves it where it was.
     // Text set from outside (a reset, say) still wins, as with a plain String field.
-    var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
-    val shown = if (field.text == value) field else field.copy(text = value)
+    val state = rememberSyncedTextFieldState(value, onValueChange)
+    // A keystroke refused at [maxLength] leaves the field, cursor included, as it was.
+    val currentFilter by rememberUpdatedState(filter)
+    val acceptEdit = remember(maxLength) { AcceptEdit { previous, proposed -> limitedEdit(previous, currentFilter(proposed), maxLength) } }
     val keyboard = LocalSoftwareKeyboardController.current
     // Focus once each time the row appears (again after rotation); turning it off and on doesn't refocus.
     var focusedOnce by remember { mutableStateOf(false) }
@@ -314,16 +318,12 @@ fun FieldInputRow(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(text = label, style = FundCircleType.fieldText, color = textColor)
             BasicTextField(
-                value = shown,
-                onValueChange = { proposed ->
-                    val limited = limitedEdit(shown, proposed, maxLength)
-                    field = limited
-                    if (limited.text != shown.text) onValueChange(limited.text)
-                },
+                state = state,
+                inputTransformation = acceptEdit,
                 textStyle = FundCircleType.fieldText.copy(color = textColor, textAlign = TextAlign.End),
                 cursorBrush = SolidColor(colors.onSurface),
                 keyboardOptions = keyboardOptions,
-                singleLine = singleLine,
+                lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.Default,
                 enabled = enabled,
                 modifier = Modifier
                     .weight(1f)
@@ -332,9 +332,9 @@ fun FieldInputRow(
                         contentDescription = label
                         if (error != null) error(error)
                     },
-                decorationBox = { field ->
+                decorator = { field ->
                     Box(contentAlignment = Alignment.CenterEnd) {
-                        if (value.isEmpty() && placeholder != null) {
+                        if (state.text.isEmpty() && placeholder != null) {
                             Text(text = placeholder, style = FundCircleType.fieldText, color = colors.outline, textAlign = TextAlign.End)
                         }
                         field()

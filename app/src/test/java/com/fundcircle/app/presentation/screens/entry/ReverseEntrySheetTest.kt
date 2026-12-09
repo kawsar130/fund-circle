@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -123,6 +124,22 @@ class ReverseEntrySheetTest {
         rule.waitForIdle()
         assertThat(dismissed).isEqualTo(0)
         button().assertExists()
+    }
+
+    @Test
+    fun typedReason_survivesTheScreenBeingRecreated() {
+        val restore = StateRestorationTester(rule)
+        restore.setContent {
+            FundCircleTheme(darkTheme = false) {
+                ReverseEntryContent(isReversing = false, error = null, onConfirm = { confirmed += it }, onCancel = { dismissed++ })
+            }
+        }
+        reason().performTextInput("Entered twice")
+
+        restore.emulateSavedInstanceStateRestore()
+
+        reason().assertTextEquals("Entered twice")
+        button().assertIsEnabled()
     }
 
     @Test

@@ -8,19 +8,18 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
@@ -28,10 +27,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
+import com.fundcircle.app.presentation.common.AcceptEdit
 import com.fundcircle.app.presentation.common.limitedEdit
 import com.fundcircle.app.presentation.components.ButtonTone
 import com.fundcircle.app.presentation.components.Panel
@@ -39,6 +38,7 @@ import com.fundcircle.app.presentation.components.PrimaryButton
 import com.fundcircle.app.presentation.components.SheetBar
 import com.fundcircle.app.presentation.components.SheetBarsFollowTheme
 import com.fundcircle.app.presentation.components.TopBarTextAction
+import com.fundcircle.app.presentation.components.rememberFullSheetState
 import com.fundcircle.app.presentation.theme.DesignTokens
 import com.fundcircle.app.presentation.theme.FundCircleType
 
@@ -64,8 +64,7 @@ fun ReverseEntrySheet(
         // Reached only after confirmValueChange allowed the sheet to hide.
         onDismissRequest = onDismiss,
         // While reversing, the sheet stays: a swipe or a tap outside does nothing.
-        sheetState = rememberModalBottomSheetState(
-            skipPartiallyExpanded = true,
+        sheetState = rememberFullSheetState(
             confirmValueChange = { it != SheetValue.Hidden || !reversing }
         ),
         shape = DesignTokens.SheetShape,
@@ -92,7 +91,9 @@ internal fun ReverseEntryContent(
     onConfirm: (String) -> Unit,
     onCancel: () -> Unit
 ) {
-    var reason by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
+    val reason = rememberTextFieldState()
+    // A long paste keeps what fits; typing into a full reason is refused, cursor and all.
+    val limit = remember { AcceptEdit { previous, proposed -> limitedEdit(previous, proposed, MAX_REASON) } }
     val colors = MaterialTheme.colorScheme
     val reasonName = stringResource(R.string.reverse_reason)
     val errorText = error?.asString()
@@ -122,13 +123,11 @@ internal fun ReverseEntryContent(
                     Text(stringResource(R.string.reverse_reason_placeholder), style = FundCircleType.fieldText, color = colors.outline)
                 }
                 BasicTextField(
-                    value = reason,
-                    // A long paste keeps what fits; typing into a full reason is refused, cursor and all.
-                    onValueChange = { reason = limitedEdit(reason, it, MAX_REASON) },
+                    state = reason,
+                    inputTransformation = limit,
                     textStyle = FundCircleType.fieldText.copy(color = colors.onSurface),
                     cursorBrush = SolidColor(colors.onSurface),
-                    minLines = 3,
-                    maxLines = 6,
+                    lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 6),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -150,7 +149,7 @@ internal fun ReverseEntryContent(
         }
         PrimaryButton(
             text = stringResource(R.string.reverse_entry),
-            onClick = { onConfirm(reason.text.trim()) },
+            onClick = { onConfirm(reason.text.toString().trim()) },
             enabled = reason.text.trim().length >= MIN_REASON && !isReversing,
             tone = ButtonTone.Danger,
             modifier = Modifier.padding(start = DesignTokens.ScreenEdge, end = DesignTokens.ScreenEdge, top = 24.dp)

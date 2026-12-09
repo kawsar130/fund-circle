@@ -11,7 +11,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +31,7 @@ import com.fundcircle.app.presentation.components.PanelLabel
 import com.fundcircle.app.presentation.components.SheetBar
 import com.fundcircle.app.presentation.components.SheetBarsFollowTheme
 import com.fundcircle.app.presentation.components.TopBarTextAction
+import com.fundcircle.app.presentation.components.rememberFullSheetState
 import com.fundcircle.app.presentation.theme.DesignTokens
 
 /**
@@ -44,7 +44,7 @@ fun FiltersSheet(filters: ActivityFilters, onAction: (ActivityUiAction) -> Unit)
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     ModalBottomSheet(
         onDismissRequest = { onAction(ActivityUiAction.CloseFilters) },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberFullSheetState(),
         shape = DesignTokens.SheetShape,
         containerColor = MaterialTheme.colorScheme.background
     ) {
