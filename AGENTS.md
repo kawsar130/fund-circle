@@ -4,7 +4,7 @@ Instructions for every AI coding agent (Claude Code, Gemini, Codex, Cursor, Copi
 
 **Fund Circle** is an Android app that gives a small group one shared record of the money it pools: deposits, expenses, a running balance, and who paid what. It has no server code of its own. The app talks straight to Firebase Auth and Cloud Firestore on the free Spark plan, and Firestore security rules enforce the money rules on the server.
 
-Stack: Kotlin 2.4 (AGP 9 built-in Kotlin), Jetpack Compose with Material 3, Hilt (KSP), Navigation Compose with `@Serializable` routes, Coroutines and Flow, Firebase Auth (Credential Manager), Firestore, Crashlytics. One Gradle module, `:app`. Min SDK 26, target and compile SDK 36, JVM 17. The exact versions are in [gradle/libs.versions.toml](gradle/libs.versions.toml) and [app/build.gradle.kts](app/build.gradle.kts).
+Stack: Kotlin 2.4 (AGP 9 built-in Kotlin), Jetpack Compose with Material 3, Hilt (KSP), Navigation Compose with `@Serializable` routes, Coroutines and Flow, Firebase Auth (Credential Manager), Firestore, Crashlytics. One Gradle module, `:app`. Min SDK 26, target SDK 36, compile SDK 37.2, JVM 17. The exact versions are in [gradle/libs.versions.toml](gradle/libs.versions.toml) and [app/build.gradle.kts](app/build.gradle.kts).
 
 ---
 

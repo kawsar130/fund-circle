@@ -37,6 +37,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -68,7 +69,6 @@ import com.fundcircle.app.presentation.components.rememberScreenMessages
 import com.fundcircle.app.presentation.screens.home.HomeLayout
 import com.fundcircle.app.presentation.screens.home.animatedSnackbarLift
 import com.fundcircle.app.presentation.screens.newentry.NewEntrySheet
-import java.util.Locale
 
 @Composable
 fun ActivityRoute(
@@ -311,7 +311,7 @@ private fun LazyListScope.monthItems(month: ActivityMonth, state: ActivityUiStat
     val key = "month-${month.year}-${month.month}"
     item(key = "$key-label") {
         PanelLabel(
-            text = ActivityList.monthLabel(month, Locale.getDefault()),
+            text = ActivityList.monthLabel(month, LocalConfiguration.current.locales[0]),
             trailing = ActivityList.monthTotals(month, state.currency).takeIf { it.isNotEmpty() },
             modifier = Modifier.animateItem()
         )

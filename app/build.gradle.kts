@@ -50,7 +50,9 @@ val usesPlaceholderFirebaseConfig: Boolean = googleServicesFile.isFile &&
 
 android {
     namespace = "com.fundcircle.app"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "com.fundcircle.app"
