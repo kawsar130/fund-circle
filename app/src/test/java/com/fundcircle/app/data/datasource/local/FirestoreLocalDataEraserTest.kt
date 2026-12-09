@@ -2,6 +2,7 @@ package com.fundcircle.app.data.datasource.local
 
 import com.fundcircle.app.core.files.ReportFileManager
 import com.fundcircle.app.domain.model.ReportType
+import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.android.gms.tasks.Tasks
 import com.google.common.truth.Truth.assertThat
 import com.google.firebase.firestore.FirebaseFirestore
@@ -39,5 +40,28 @@ class FirestoreLocalDataEraserTest {
         assertThat(unrelated.exists()).isTrue()
         verify { firestore.terminate() }
         verify { firestore.clearPersistence() }
+    }
+
+    @Test
+    fun noPendingWrites_meansNothingUnsynced() = runTest {
+        every { firestore.waitForPendingWrites() } returns Tasks.forResult(null)
+
+        assertThat(FirestoreLocalDataEraser(firestore, reports).hasUnsyncedChanges()).isFalse()
+    }
+
+    @Test
+    fun writesThatDoNotSyncInTime_areUnsynced() = runTest {
+        // Offline, or a slow server: the task never completes while we wait.
+        every { firestore.waitForPendingWrites() } returns TaskCompletionSource<Void>().task
+
+        assertThat(FirestoreLocalDataEraser(firestore, reports).hasUnsyncedChanges()).isTrue()
+    }
+
+    @Test
+    fun aFailedCheck_countsAsUnsynced() = runTest {
+        // Never treat a failed read as "nothing to lose" (AGENTS.md pitfalls).
+        every { firestore.waitForPendingWrites() } returns Tasks.forException(IllegalStateException("terminated"))
+
+        assertThat(FirestoreLocalDataEraser(firestore, reports).hasUnsyncedChanges()).isTrue()
     }
 }

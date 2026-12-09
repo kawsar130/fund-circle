@@ -32,7 +32,7 @@ Checks already enforce several of these: [scripts/verify.sh](scripts/verify.sh),
 6. **No hardcoded text.** All user-facing text is in [strings.xml](app/src/main/res/values/strings.xml). ViewModels never touch `Context` and never emit a raw `String` for display: they emit `UiText`. Never show `Throwable.message` to the user. The wording rules are in the UI spec, section 7.
 7. **Tokens only.** Colours come from `MaterialTheme.colorScheme` or `FundCircleTheme.colors` ([Design_Tokens.md](docs/Design_Tokens.md)). No hex values outside `presentation/theme/`; the Google brand mark is the one exception. Touch targets are ≥ 40 dp, and 48 dp for primary actions. Every `LazyColumn` item uses `Modifier.animateItem()`. `dynamicColor` stays off.
 
-Other fixed decisions: on-device CSV export through `FileProvider` ([ADR 0001](docs/adr/0001-on-device-csv-export.md)). No FCM, Analytics, deep links or notifications in v1 ([ADR 0002](docs/adr/0002-no-fcm-or-analytics.md)); `FundCircleApplication` creates a notification channel, but nothing posts to it.
+Other fixed decisions: on-device CSV export through `FileProvider` ([ADR 0001](docs/adr/0001-on-device-csv-export.md)). Signing out erases the offline cache and exported CSVs, after warning about changes still waiting to sync ([ADR 0010](docs/adr/0010-sign-out-erases-the-phones-copy.md)). No FCM, Analytics, deep links or notifications in v1 ([ADR 0002](docs/adr/0002-no-fcm-or-analytics.md)); `FundCircleApplication` creates a notification channel, but nothing posts to it.
 
 ---
 

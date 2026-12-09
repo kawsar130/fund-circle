@@ -3,6 +3,7 @@ package com.fundcircle.app.presentation.screens.yourcircles
 import app.cash.turbine.test
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
+import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.UserSession
@@ -131,7 +132,7 @@ class YourCirclesViewModelTest {
     }
 
     @Test
-    fun confirmSignOut_signsOutAndEmitsNavigateToAuth() = runTest {
+    fun confirmSignOut_signsOutAndEmitsSignedOut() = runTest {
         coEvery { signOutUseCase() } returns Result.success(Unit)
 
         viewModel.uiEffect.test {
@@ -140,7 +141,7 @@ class YourCirclesViewModelTest {
             testDispatcher.scheduler.advanceUntilIdle()
 
             coVerify(exactly = 1) { signOutUseCase() }
-            assertThat(awaitItem()).isEqualTo(YourCirclesUiEffect.NavigateToAuth)
+            assertThat(awaitItem()).isEqualTo(YourCirclesUiEffect.SignedOut)
             assertThat(viewModel.uiState.value.showSignOutConfirm).isFalse()
             assertThat(viewModel.uiState.value.isSigningOut).isFalse()
         }
@@ -161,6 +162,54 @@ class YourCirclesViewModelTest {
             expectNoEvents()
             assertThat(viewModel.uiState.value.showSignOutConfirm).isFalse()
         }
+    }
+
+    @Test
+    fun confirmSignOut_withUnsyncedChanges_warnsInsteadOfSigningOut() = runTest {
+        coEvery { signOutUseCase(evenIfUnsynced = false) } returns Result.failure(FundCircleError.Business.UnsyncedChanges)
+
+        viewModel.uiEffect.test {
+            viewModel.onAction(YourCirclesUiAction.SignOutClicked)
+            viewModel.onAction(YourCirclesUiAction.ConfirmSignOut)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectNoEvents()
+            val state = viewModel.uiState.value
+            assertThat(state.showSignOutConfirm).isFalse()
+            assertThat(state.showUnsyncedWarning).isTrue()
+            assertThat(state.isSigningOut).isFalse()
+        }
+    }
+
+    @Test
+    fun signOutAnyway_signsOutEvenWithUnsyncedChanges() = runTest {
+        coEvery { signOutUseCase(evenIfUnsynced = false) } returns Result.failure(FundCircleError.Business.UnsyncedChanges)
+        coEvery { signOutUseCase(evenIfUnsynced = true) } returns Result.success(Unit)
+
+        viewModel.uiEffect.test {
+            viewModel.onAction(YourCirclesUiAction.SignOutClicked)
+            viewModel.onAction(YourCirclesUiAction.ConfirmSignOut)
+            testDispatcher.scheduler.advanceUntilIdle()
+            viewModel.onAction(YourCirclesUiAction.SignOutAnyway)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertThat(awaitItem()).isEqualTo(YourCirclesUiEffect.SignedOut)
+            coVerify(exactly = 1) { signOutUseCase(evenIfUnsynced = true) }
+            assertThat(viewModel.uiState.value.showUnsyncedWarning).isFalse()
+        }
+    }
+
+    @Test
+    fun dismissingTheUnsyncedWarning_keepsYouSignedIn() = runTest {
+        coEvery { signOutUseCase(evenIfUnsynced = false) } returns Result.failure(FundCircleError.Business.UnsyncedChanges)
+        viewModel.onAction(YourCirclesUiAction.SignOutClicked)
+        viewModel.onAction(YourCirclesUiAction.ConfirmSignOut)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onAction(YourCirclesUiAction.DismissSignOut)
+
+        assertThat(viewModel.uiState.value.showUnsyncedWarning).isFalse()
+        coVerify(exactly = 0) { signOutUseCase(evenIfUnsynced = true) }
     }
 
     @Test

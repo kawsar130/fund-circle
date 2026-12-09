@@ -5,6 +5,7 @@ import com.fundcircle.app.R
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.core.network.NetworkMonitor
 import com.fundcircle.app.domain.model.FundCircle
+import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.usecase.ObserveAuthStateUseCase
 import com.fundcircle.app.domain.usecase.ObserveUserCirclesUseCase
 import com.fundcircle.app.domain.usecase.SetActiveCircleUseCase
@@ -91,20 +92,22 @@ class YourCirclesViewModel @Inject constructor(
                 setState { copy(showAccountSheet = false) }
                 sendEffect(YourCirclesUiEffect.NavigateToDeleteAccount)
             }
-            is YourCirclesUiAction.DismissSignOut -> setState { copy(showSignOutConfirm = false) }
-            is YourCirclesUiAction.ConfirmSignOut -> handleSignOut()
+            is YourCirclesUiAction.DismissSignOut -> setState { copy(showSignOutConfirm = false, showUnsyncedWarning = false) }
+            is YourCirclesUiAction.ConfirmSignOut -> handleSignOut(evenIfUnsynced = false)
+            is YourCirclesUiAction.SignOutAnyway -> handleSignOut(evenIfUnsynced = true)
         }
     }
 
-    private fun handleSignOut() {
+    private fun handleSignOut(evenIfUnsynced: Boolean) {
         if (uiState.value.isSigningOut) return
         setState { copy(isSigningOut = true) }
         viewModelScope.launch {
-            val result = signOutUseCase()
-            setState { copy(isSigningOut = false, showSignOutConfirm = false) }
+            val result = signOutUseCase(evenIfUnsynced = evenIfUnsynced)
+            val unsynced = result.exceptionOrNull() == FundCircleError.Business.UnsyncedChanges
+            setState { copy(isSigningOut = false, showSignOutConfirm = false, showUnsyncedWarning = unsynced) }
             if (result.isSuccess) {
-                sendEffect(YourCirclesUiEffect.NavigateToAuth)
-            } else {
+                sendEffect(YourCirclesUiEffect.SignedOut)
+            } else if (!unsynced) {
                 sendEffect(YourCirclesUiEffect.ShowSnackbar(UiText.StringResource(R.string.your_circles_sign_out_failed)))
             }
         }

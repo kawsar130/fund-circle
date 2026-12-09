@@ -2,10 +2,12 @@ package com.fundcircle.app.domain.usecase
 
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.repository.AuthRepository
+import com.fundcircle.app.domain.repository.LocalDataEraser
 import com.fundcircle.app.testutil.aSession
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
@@ -16,6 +18,7 @@ import org.junit.Test
 class AuthUseCasesTest {
 
     private val authRepository: AuthRepository = mockk(relaxed = true)
+    private val eraser: LocalDataEraser = mockk(relaxed = true)
 
     private lateinit var signInWithGoogleUseCase: SignInWithGoogleUseCase
     private lateinit var observeAuthStateUseCase: ObserveAuthStateUseCase
@@ -36,7 +39,7 @@ class AuthUseCasesTest {
     fun setUp() {
         signInWithGoogleUseCase = SignInWithGoogleUseCase(authRepository)
         observeAuthStateUseCase = ObserveAuthStateUseCase(authRepository)
-        signOutUseCase = SignOutUseCase(authRepository)
+        signOutUseCase = SignOutUseCase(authRepository, eraser)
         getActiveCircleUseCase = GetActiveCircleUseCase(authRepository)
         setActiveCircleUseCase = SetActiveCircleUseCase(authRepository)
     }
@@ -80,6 +83,63 @@ class AuthUseCasesTest {
 
         assertThat(result.isSuccess).isTrue()
         coVerify(exactly = 1) { authRepository.signOut() }
+    }
+
+    @Test
+    fun signOut_erasesThePhonesCopy_afterSigningOut() = runTest {
+        coEvery { eraser.hasUnsyncedChanges() } returns false
+        coEvery { authRepository.signOut() } returns Result.success(Unit)
+
+        val result = signOutUseCase()
+
+        assertThat(result.isSuccess).isTrue()
+        coVerifyOrder {
+            authRepository.signOut()
+            eraser.eraseCachedData()
+        }
+    }
+
+    @Test
+    fun signOut_withUnsyncedChanges_stopsBeforeSigningOut() = runTest {
+        coEvery { eraser.hasUnsyncedChanges() } returns true
+
+        val result = signOutUseCase()
+
+        assertThat(result.exceptionOrNull()).isEqualTo(FundCircleError.Business.UnsyncedChanges)
+        coVerify(exactly = 0) { authRepository.signOut() }
+        coVerify(exactly = 0) { eraser.eraseCachedData() }
+    }
+
+    @Test
+    fun signOut_evenIfUnsynced_signsOutAndErases() = runTest {
+        coEvery { eraser.hasUnsyncedChanges() } returns true
+        coEvery { authRepository.signOut() } returns Result.success(Unit)
+
+        val result = signOutUseCase(evenIfUnsynced = true)
+
+        assertThat(result.isSuccess).isTrue()
+        coVerify(exactly = 1) { eraser.eraseCachedData() }
+    }
+
+    @Test
+    fun signOut_thatFails_keepsThePhonesCopy() = runTest {
+        coEvery { eraser.hasUnsyncedChanges() } returns false
+        coEvery { authRepository.signOut() } returns Result.failure(FundCircleError.Network.Timeout)
+
+        val result = signOutUseCase()
+
+        assertThat(result.isFailure).isTrue()
+        coVerify(exactly = 0) { eraser.eraseCachedData() }
+    }
+
+    @Test
+    fun signOut_stillSucceeds_whenErasingFails() = runTest {
+        // Signed out is signed out: the app restarts next, and the next sign-in replaces the cache.
+        coEvery { eraser.hasUnsyncedChanges() } returns false
+        coEvery { authRepository.signOut() } returns Result.success(Unit)
+        coEvery { eraser.eraseCachedData() } throws IllegalStateException("disk")
+
+        assertThat(signOutUseCase().isSuccess).isTrue()
     }
 
     @Test

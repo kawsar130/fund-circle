@@ -15,6 +15,7 @@ Write an ADR when a choice would surprise a new contributor, or when undoing it 
 | [0007](0007-version-from-release-tag.md) | The app version comes from the release tag | Accepted |
 | [0008](0008-pure-jvm-domain-module.md) | The domain layer is a pure-JVM `:domain` module; no feature modules | Accepted |
 | [0009](0009-circle-navigation-graph.md) | The open circle is a nested navigation graph | Accepted |
+| [0010](0010-sign-out-erases-the-phones-copy.md) | Signing out erases the phone's copy of your circles | Accepted |
 
 ## Template
 

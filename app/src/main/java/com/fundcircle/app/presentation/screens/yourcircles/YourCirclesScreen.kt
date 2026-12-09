@@ -62,7 +62,7 @@ fun YourCirclesRoute(
     onNavigateToHome: (String) -> Unit,
     onNavigateToCreateCircle: () -> Unit,
     modifier: Modifier = Modifier,
-    onNavigateToAuth: () -> Unit = {},
+    onSignedOut: () -> Unit = {},
     onNavigateToDeleteAccount: () -> Unit = {},
     viewModel: YourCirclesViewModel = hiltViewModel()
 ) {
@@ -73,7 +73,7 @@ fun YourCirclesRoute(
         when (effect) {
             is YourCirclesUiEffect.NavigateToHome -> onNavigateToHome(effect.fundId)
             is YourCirclesUiEffect.NavigateToCreateCircle -> onNavigateToCreateCircle()
-            is YourCirclesUiEffect.NavigateToAuth -> onNavigateToAuth()
+            is YourCirclesUiEffect.SignedOut -> onSignedOut()
             YourCirclesUiEffect.NavigateToDeleteAccount -> onNavigateToDeleteAccount()
             is YourCirclesUiEffect.ShowSnackbar -> messages.show(effect.message)
         }
@@ -226,6 +226,19 @@ fun YourCirclesScreen(
             isSigningOut = state.isSigningOut,
             onConfirm = { onAction(YourCirclesUiAction.ConfirmSignOut) },
             onDismiss = { onAction(YourCirclesUiAction.DismissSignOut) }
+        )
+    }
+
+    if (state.showUnsyncedWarning) {
+        // Signing out erases this phone's copy, and with it any change still waiting to sync.
+        ConfirmDialog(
+            title = stringResource(R.string.your_circles_unsynced_title),
+            message = stringResource(R.string.your_circles_unsynced_body),
+            confirmText = stringResource(R.string.your_circles_sign_out_anyway),
+            onConfirm = { onAction(YourCirclesUiAction.SignOutAnyway) },
+            onDismiss = { onAction(YourCirclesUiAction.DismissSignOut) },
+            isDanger = true,
+            isBusy = state.isSigningOut
         )
     }
 }

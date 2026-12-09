@@ -115,7 +115,7 @@ Reversal is a batch, not a transaction, so it works offline; the rules reject a 
 
 ## 4. Offline-first behaviour
 
-- **Cache.** `core/database/DatabaseModule.kt` configures Firestore with `PersistentCacheSettings` of 100 MB (Invariant 5).
+- **Cache.** `core/database/DatabaseModule.kt` configures Firestore with `PersistentCacheSettings` of 100 MB (Invariant 5). Signing out and deleting the account erase it (`FirestoreLocalDataEraser`: terminate, `clearPersistence`, then the app restarts). Sign-out first waits up to 3 seconds for pending writes and warns if any remain ([ADR 0010](adr/0010-sign-out-erases-the-phones-copy.md)).
 - **Connectivity.** `NetworkMonitor` (`core/network/`; the interface is in `:domain`, the implementation in `:app`) exposes `isOnline: Flow<Boolean>`, implemented with `ConnectivityManager` callbacks in `ConnectivityManagerNetworkMonitor`.
 - **Writes that queue.** Ordinary writes go through `awaitSyncOrQueue` in [FirestoreWrites.kt](../app/src/main/java/com/fundcircle/app/data/datasource/remote/FirestoreWrites.kt). If the device is offline, or the server has not acknowledged within 4 seconds, the write is reported as `WriteStatus.PENDING_SYNC` and syncs in the background; the UI shows "Waiting to sync" from the document's `hasPendingWrites()` metadata. A rejection that arrives in time is thrown to the caller.
 - **Late rejections.** If the server later rejects a write the app already reported as saved, a failure listener sends its `WriteKind` to the singleton [WriteRejections](../app/src/main/java/com/fundcircle/app/core/common/WriteRejections.kt) channel. `WriteRejectionViewModel` (app-wide, hosted by `MainActivity`) queues a notice for each one until the person dismisses it.

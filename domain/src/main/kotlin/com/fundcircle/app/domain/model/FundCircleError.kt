@@ -47,6 +47,7 @@ sealed class FundCircleError(override val message: String) : Exception(message) 
         data object CannotTransferToSelf : Business("The admin role must go to another member.")
         data object CannotDeleteActiveFund : Business("Circles with recorded deposits or expenses cannot be deleted.")
         data object CircleLocked : Business("This circle is locked. New transactions and reversals are paused.")
+        data object UnsyncedChanges : Business("Some changes on this phone have not synced yet.")
     }
 
     sealed class NotFound(override val message: String) : FundCircleError(message) {
