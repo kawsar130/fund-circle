@@ -61,7 +61,7 @@ footer{margin-top:3rem;font-size:.9rem;color:#55594f}
 <h2>4. Data Storage and Security</h2>
 <ul>
 <li><strong>Encryption in Transit:</strong> All communication between the App and our backend database (Cloud Firestore) is encrypted using TLS.</li>
-<li><strong>Encrypted Local Storage:</strong> Your sign-in session details, such as the circle you last opened, are stored using Android Keystore and EncryptedSharedPreferences.</li>
+<li><strong>Encrypted Local Storage:</strong> Your sign-in session details, such as the circle you last opened, are stored on your device encrypted with a key held in the Android Keystore.</li>
 <li><strong>Access Control:</strong> Each circle's data is kept separate. Only people whose email address a circle's admin has added can read that circle.</li>
 </ul>
 

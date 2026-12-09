@@ -10,7 +10,9 @@ interface SessionLocalDataSource {
     fun getUserSession(): UserSession?
     fun observeUserSession(): Flow<UserSession?>
     fun saveUserSession(session: UserSession)
-    fun clearSession()
+
+    /** Clears the session and returns only once that is written to disk. */
+    suspend fun clearSession()
     fun getActiveCircleId(): String?
     fun setActiveCircleId(fundId: String)
 }

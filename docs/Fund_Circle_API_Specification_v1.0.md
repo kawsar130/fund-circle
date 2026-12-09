@@ -37,7 +37,7 @@ The Firestore field names stay as they are; only the DTOs in `data/dto/` use the
 
 - **Sign-in** (`GoogleAuthClient.kt`, `AuthRemoteDataSourceImpl.kt`): Credential Manager `GetGoogleIdOption` (not filtered to authorised accounts, auto-select on, server client ID `BuildConfig.WEB_CLIENT_ID`, nonce = SHA-256 of a random UUID), then `signInWithCredential(GoogleAuthProvider.getCredential(token, null))`. Rules use `request.auth.uid` and `request.auth.token.email`; no custom claims.
 - **Profile:** after sign-in the app creates or merges `/users/{uid}` (3.8), best effort.
-- **Session** (`SessionLocalDataSourceImpl.kt`): uid, email, display name, photo URL, ID token and active circle in `EncryptedSharedPreferences` `fc_encrypted_session_prefs`; keys in `core/security/SessionKeys.kt`. Sign-out clears Credential Manager state, signs out of Firebase, then clears the file with `commit()` even if the remote step failed.
+- **Session** (`SessionLocalDataSourceImpl.kt`, [ADR 0006](adr/0006-session-in-datastore-with-keystore-key.md)): uid, email, display name, photo URL, ID token and active circle as JSON in the DataStore file `fc_session.json.enc` (`StoredSession`), encrypted with AES-GCM under an Android Keystore key. Sign-out clears Credential Manager state, signs out of Firebase, then clears the stored session even if the remote step failed, and waits until that is written to disk. The old `EncryptedSharedPreferences` file `fc_encrypted_session_prefs` is read once by `LegacySessionMigration` and then deleted.
 - **Last visit:** plain preferences `fc_app_prefs`, device only.
 
 ---

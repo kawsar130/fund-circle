@@ -13,17 +13,6 @@
     </issue>
 
     <issue
-        id="ApplySharedPref"
-        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
-        errorLine1="        prefs.edit().clear().commit()"
-        errorLine2="                             ~~~~~~~~">
-        <location
-            file="src/main/java/com/fundcircle/app/data/datasource/local/SessionLocalDataSourceImpl.kt"
-            line="49"
-            column="30"/>
-    </issue>
-
-    <issue
         id="CredentialManagerSignInWithGoogle"
         message="Use of `:googleid` classes without use of `GoogleIdTokenCredential`"
         errorLine1="            val googleIdOption = GetGoogleIdOption.Builder()"
@@ -76,39 +65,6 @@
             file="src/main/java/com/fundcircle/app/MainActivity.kt"
             line="90"
             column="38"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        val editor = prefs.edit()"
-        errorLine2="                     ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/fundcircle/app/data/datasource/local/SessionLocalDataSourceImpl.kt"
-            line="24"
-            column="22"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        prefs.edit().clear().commit()"
-        errorLine2="        ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/fundcircle/app/data/datasource/local/SessionLocalDataSourceImpl.kt"
-            line="49"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        prefs.edit().putString(SessionKeys.KEY_ACTIVE_CIRCLE_ID, fundId).apply()"
-        errorLine2="        ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/fundcircle/app/data/datasource/local/SessionLocalDataSourceImpl.kt"
-            line="58"
-            column="9"/>
     </issue>
 
     <issue

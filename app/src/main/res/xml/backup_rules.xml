@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
     <exclude domain="sharedpref" path="." />
+    <!-- Encrypted session (ADR 0006): its Keystore key never leaves this phone. -->
+    <exclude domain="file" path="datastore/fc_session.json.enc" />
 </full-backup-content>
