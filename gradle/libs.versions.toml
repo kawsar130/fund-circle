@@ -9,6 +9,7 @@ activityCompose = "1.9.3"
 composeBom = "2026.12.00"
 navigationCompose = "2.8.3"
 hilt = "2.61"
+javaxInject = "1"
 hiltNavigationCompose = "1.2.0"
 coroutines = "1.9.0"
 firebaseBom = "35.2.0"
@@ -56,6 +57,8 @@ androidx-navigation-testing = { group = "androidx.navigation", name = "navigatio
 # Dependency Injection (Hilt)
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
 hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.ref = "hilt" }
+# @Inject for the :domain module, which has no Dagger or Hilt of its own (ADR 0008).
+javax-inject = { group = "javax.inject", name = "javax.inject", version.ref = "javaxInject" }
 androidx-hilt-navigation-compose = { group = "androidx.hilt", name = "hilt-navigation-compose", version.ref = "hiltNavigationCompose" }
 
 # Coroutines & Serialization
@@ -100,6 +103,7 @@ androidx-test-espresso-core = { group = "androidx.test.espresso", name = "espres
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

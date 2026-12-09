@@ -8,14 +8,6 @@ import java.util.TimeZone
 class DateUtilsTest {
 
     @Test
-    fun isDateInFuture_returnsTrueWhenTimestampIsGreaterThanCurrentTime() {
-        val now = 1_700_000_000_000L
-        assertThat(DateUtils.isDateInFuture(now + 1_000L, now)).isTrue()
-        assertThat(DateUtils.isDateInFuture(now, now)).isFalse()
-        assertThat(DateUtils.isDateInFuture(now - 1_000L, now)).isFalse()
-    }
-
-    @Test
     fun isSameDay_returnsTrueForSameCalendarDayInDefaultTimeZone() {
         val cal = Calendar.getInstance()
         cal.set(2026, Calendar.NOVEMBER, 19, 8, 30, 0)

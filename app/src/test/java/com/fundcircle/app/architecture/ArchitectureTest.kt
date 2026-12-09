@@ -6,6 +6,7 @@ import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
 import com.lemonappdev.konsist.api.ext.list.withNameEndingWith
 import com.lemonappdev.konsist.api.verify.assertTrue
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -15,11 +16,17 @@ import java.io.File
  * Some rules start with an allow-list of the files that break them today; each entry names its
  * audit item (docs/audits/2026-12-06-agentic-readiness-audit.md). An allow-list may only shrink:
  * a new file that breaks the rule fails the test, and so does an entry whose file has been fixed,
- * so the list always says exactly what is left to do. Paths are relative to com/fundcircle/app/.
+ * so the list always says exactly what is left to do. Paths are relative to com/fundcircle/app/,
+ * whichever module the file is in.
+ *
+ * The rules cover the production code of both modules, :app and :domain (ADR 0008). The compiler
+ * now enforces the domain's layer rule (:domain has no Android or Firebase on its classpath); the
+ * test stays as the readable statement of it.
  */
 class ArchitectureTest {
 
-    private val production = Konsist.scopeFromProduction(moduleName = "app")
+    private val production = Konsist.scopeFromProduction(moduleName = "app") +
+        Konsist.scopeFromProduction(moduleName = "domain")
     private val files = production.files
 
     @Test
@@ -36,6 +43,35 @@ class ArchitectureTest {
         },
         allowed = emptySet(),
     )
+
+    @Test
+    fun theScopesSeeBothModules() {
+        // Guards every other rule here: an empty scope would pass them all without checking anything.
+        val paths = files.map { it.path.relative() }
+        assertTrue("the :domain production scope", "domain/usecase/RecordDepositUseCase.kt" in paths)
+        assertTrue("the :app production scope", "presentation/common/BaseViewModel.kt" in paths)
+        val testPaths = (Konsist.scopeFromTest(moduleName = "app") + Konsist.scopeFromTest(moduleName = "domain"))
+            .files.map { it.path.relative() }
+        assertTrue("the :domain test scope", "domain/usecase/RecordDepositUseCaseTest.kt" in testPaths)
+        assertTrue("the :app test scope", "architecture/ArchitectureTest.kt" in testPaths)
+    }
+
+    @Test
+    fun domainLivesInTheDomainModule() {
+        val appDomainFiles = Konsist.scopeFromProduction(moduleName = "app").files
+            .filter { it.path.relative().startsWith("domain/") }
+            .map { "app: ${it.path.relative()}" }
+        val domainModuleOutsiders = Konsist.scopeFromProduction(moduleName = "domain").files
+            .map { it.path.relative() }
+            .filter { !it.startsWith("domain/") && it !in DOMAIN_MODULE_CORE_TYPES }
+            .map { "domain: $it" }
+        assertEquals(
+            "The domain layer lives in the :domain module (domain/src/main/kotlin), and that module holds " +
+                "nothing else but the pure-Kotlin core types the use cases need: $DOMAIN_MODULE_CORE_TYPES",
+            emptyList<String>(),
+            appDomainFiles + domainModuleOutsiders,
+        )
+    }
 
     @Test
     fun presentationNeverImportsData() = assertViolatorsAre(
@@ -124,12 +160,12 @@ class ArchitectureTest {
 
     @Test
     fun testsBuildSampleDataWithTheSharedFixtures() {
-        val strays = Konsist.scopeFromTest(moduleName = "app").files
+        val strays = (Konsist.scopeFromTest(moduleName = "app") + Konsist.scopeFromTest(moduleName = "domain")).files
             .filter { it.name != "Fixtures" && it.name != "ArchitectureTest" }
             .filter { file -> MODEL_CONSTRUCTOR.containsMatchIn(file.text) || NETWORK_MOCK.containsMatchIn(file.text) }
             .map { it.path.relative() }
         assertEquals(
-            "Tests build domain objects with testutil/Fixtures.kt (aCircle, aMember, aDeposit, ...) and use FakeNetworkMonitor, " +
+            "Tests build domain objects with testutil/Fixtures.kt in domain/src/testFixtures (aCircle, aMember, aDeposit, ...) and use FakeNetworkMonitor, " +
                 "so a new model field changes one file",
             emptyList<String>(),
             strays,
@@ -276,10 +312,17 @@ class ArchitectureTest {
     private fun List<KoFileDeclaration>.inLayer(layer: String) =
         filter { it.path.relative().startsWith("$layer/") }
 
-    private fun String.relative() = replace('\\', '/').substringAfter("/java/com/fundcircle/app/")
+    /** The path below com/fundcircle/app/, for :app (src/…/java) and :domain (src/…/kotlin) alike. */
+    private fun String.relative() = replace('\\', '/').replace(SOURCE_ROOT, "")
 
     private companion object {
         const val APP = "com.fundcircle.app"
+
+        /** Everything up to and including com/fundcircle/app/ in a source path. */
+        val SOURCE_ROOT = Regex("""^.*/(?:java|kotlin)/com/fundcircle/app/""")
+
+        /** The app-wide types that live in :domain because the use cases need them (ADR 0008). */
+        val DOMAIN_MODULE_CORE_TYPES = setOf("core/common/Clock.kt", "core/network/NetworkMonitor.kt")
 
         val CIRCLE_WRITE_REPOSITORIES = listOf("Fund", "Member", "Transaction", "Account")
             .map { "$APP.domain.repository.${it}Repository" }

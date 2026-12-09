@@ -1,8 +1,8 @@
 package com.fundcircle.app
 
 import androidx.compose.ui.unit.dp
-import com.fundcircle.app.core.common.DateUtils
 import com.fundcircle.app.core.common.UiText
+import com.fundcircle.app.domain.model.EntryDates
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.presentation.navigation.ScreenRoute
 import com.fundcircle.app.presentation.theme.DesignTokens
@@ -48,14 +48,14 @@ class SanityUnitTest {
     }
 
     @Test
-    fun dateUtils_futureDateValidation_rejectsFutureTimestamps() {
+    fun entryDates_futureDateValidation_rejectsFutureTimestamps() {
         val now = 1_000_000L
         val pastDate = 900_000L
         val futureDate = 1_100_000L
 
-        assertThat(DateUtils.isDateInFuture(pastDate, now)).isFalse()
-        assertThat(DateUtils.isDateInFuture(now, now)).isFalse()
-        assertThat(DateUtils.isDateInFuture(futureDate, now)).isTrue()
+        assertThat(EntryDates.isInFuture(pastDate, now)).isFalse()
+        assertThat(EntryDates.isInFuture(now, now)).isFalse()
+        assertThat(EntryDates.isInFuture(futureDate, now)).isTrue()
     }
 
     @Test

@@ -81,10 +81,11 @@ jobs:
       - name: Use placeholder Firebase config
         run: cp app/google-services.placeholder.json app/google-services.json
 
-      # Unit tests, architecture tests and the screenshot comparison against the committed
-      # references in app/src/test/screenshots (the Gradle half of scripts/verify.sh).
+      # The :domain module's tests (plain JVM), then the app's unit tests, architecture tests and
+      # the screenshot comparison against the committed references in app/src/test/screenshots
+      # (the Gradle half of scripts/verify.sh). verifyRoborazziDebug runs only :app's tests.
       - name: Unit tests and screenshot comparison
-        run: ./gradlew verifyRoborazziDebug --no-daemon
+        run: ./gradlew :domain:test verifyRoborazziDebug --no-daemon
 
       - name: Upload screenshot differences
         if: failure()

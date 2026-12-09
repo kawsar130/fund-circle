@@ -21,3 +21,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "fund-circle"
 include(":app")
+include(":domain")

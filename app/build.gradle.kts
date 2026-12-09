@@ -270,6 +270,9 @@ gradle.taskGraph.whenReady {
 }
 
 dependencies {
+    // The domain layer: models, repository interfaces and use cases, in plain Kotlin (ADR 0008).
+    implementation(project(":domain"))
+
     // Core AndroidX & Splash Screen API (API 26-37)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
@@ -313,6 +316,8 @@ dependencies {
     implementation(libs.androidx.datastore)
 
     // Unit & Integration Testing
+    // Sample domain objects (aCircle, aMember, ...) and FakeNetworkMonitor: domain/src/testFixtures.
+    testImplementation(testFixtures(project(":domain")))
     testImplementation(libs.junit)
     testImplementation(libs.junit.jupiter.api)
     testRuntimeOnly(libs.junit.jupiter.engine)

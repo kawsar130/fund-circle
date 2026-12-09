@@ -29,16 +29,16 @@ fail() {
 
 echo -e "${BLUE}Fund Circle quality gate${NC}"
 
-# 1. Invariant 1: no Double or Float for money, in app or test code.
+# 1. Invariant 1: no Double or Float for money, in app, domain or test code.
 echo -e "\n[1/5] Invariant 1: whole-number Long money"
-FORBIDDEN_MONEY=$(grep -rnE '\b[a-zA-Z0-9_]*(amount|balance|deposit|expense|target|total)[a-zA-Z0-9_]*\s*:\s*(Double|Float)' app/src/ || true)
+FORBIDDEN_MONEY=$(grep -rnE '\b[a-zA-Z0-9_]*(amount|balance|deposit|expense|target|total)[a-zA-Z0-9_]*\s*:\s*(Double|Float)' app/src/ domain/src/ || true)
 [ -z "$FORBIDDEN_MONEY" ] || fail "Invariant 1: Double or Float used for money:" "$FORBIDDEN_MONEY"
 echo -e "${GREEN}✓ No Double/Float money.${NC}"
 
 # 2. Invariant 4: no deletes. The one exception (AGENTS.md Invariant 4, ADR 0004) lives only in
 #    AccountRemoteDataSourceImpl.kt, and the security rules allow nothing else.
 echo -e "\n[2/5] Invariant 4: reverse, never delete"
-FORBIDDEN_DELETE=$(grep -rnE '\.delete\(' app/src/main/ --exclude=AccountRemoteDataSourceImpl.kt || true)
+FORBIDDEN_DELETE=$(grep -rnE '\.delete\(' app/src/main/ domain/src/main/ --exclude=AccountRemoteDataSourceImpl.kt || true)
 [ -z "$FORBIDDEN_DELETE" ] || fail "Invariant 4: delete() outside the account-deletion exception:" "$FORBIDDEN_DELETE"
 echo -e "${GREEN}✓ No deletes outside AccountRemoteDataSourceImpl.kt.${NC}"
 
@@ -60,12 +60,13 @@ if [ "$STATIC_ONLY" = true ]; then
     exit 0
 fi
 
-# 5. Unit tests (including the architecture tests and the screenshot comparison) and lint.
+# 5. Unit tests (the :domain module's on the plain JVM, then the app's, including the architecture
+#    tests and the screenshot comparison) and lint. verifyRoborazziDebug runs only :app's tests.
 echo -e "\n[5/5] Unit tests, screenshots and lint"
 if [ ! -f app/google-services.json ]; then
     fail "app/google-services.json is missing." "For a build that never talks to Firebase: cp app/google-services.placeholder.json app/google-services.json"
 fi
-./gradlew verifyRoborazziDebug lintDebug
+./gradlew :domain:test verifyRoborazziDebug lintDebug
 echo -e "${GREEN}✓ Unit tests, screenshots and lint passed.${NC}"
 
 echo -e "\n${GREEN}✓ Quality gate passed.${NC}"
