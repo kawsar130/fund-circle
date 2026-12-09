@@ -176,11 +176,11 @@ A screen folder normally holds three files: `XContract.kt` (State, Action and Ef
 | --- | --- |
 | minSdk / targetSdk / compileSdk | 26 / 36 / 36 |
 | Java and JVM target | 17 |
-| Kotlin | 2.0.21 (KSP 2.0.21-1.0.28) |
-| Android Gradle Plugin | 8.9.3 |
+| Kotlin | 2.3.21 (KSP 2.3.15), `compilerOptions` DSL |
+| Android Gradle Plugin | 8.13.2 (Gradle 8.14.8) |
 | Compose BOM | 2024.10.01 |
 | Firebase BoM | 33.5.1 |
-| Hilt | 2.52, with KSP |
+| Hilt | 2.58, with KSP |
 | Roborazzi | 1.32.0 (Robolectric 4.13, Android 14 runtime) |
 
 Authoritative values: [gradle/libs.versions.toml](../gradle/libs.versions.toml) and [app/build.gradle.kts](../app/build.gradle.kts). Single `:app` module.
