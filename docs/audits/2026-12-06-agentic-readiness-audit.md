@@ -69,16 +69,20 @@
     - One `isTotalsMove` function replaces the four totals functions.
     - The suite grows from 146 to 170 rules cases.
     - The two unused indexes are removed.
-- **Still open after Phase 4:**
-  - Deploy the new rules and indexes.
-  - Redeploy the hosted privacy page.
-  - Test a signed release build on a phone. This is the only check that catches R8 problems at runtime.
-  - Remove `security-crypto` and the migration code once installs have updated.
-  - Move off the Compose APIs that are now deprecated: the value-based text fields and `rememberModalBottomSheetState`.
-  - Raise targetSdk to 37, tested on a device.
-  - Move to Kotlin 2.5 when Hilt supports it.
-  - In the architecture doc, rename the four old rules functions to `isTotalsMove`.
-  - T13: fix the "SDK 35" header in `firestore.rules`.
+- **Phase 4 follow-ups, done (2026-12-09):**
+  - The new rules and indexes are deployed to `fund-circle-app`, with the two unused indexes deleted, and the hosted privacy page is redeployed.
+  - A release build (R8, real Firebase config) passed on the owner's Android 16 phone. Updating over the old build kept the session, and the main screens opened with no crashes.
+  - `security-crypto` and the one-time migration are removed (#83), after the only install had migrated.
+  - The deprecated Compose APIs are gone (#84): state-based text fields, one full-height sheet state, the new clipboard API and `hideFromAccessibility`. The amount, phone, National ID, search and reversal-reason fields were checked on the phone.
+  - The app targets Android 17, targetSdk 37 (#82). The system bars now go through `enableEdgeToEdge`, and `OldTargetApi` lint is on again.
+  - The architecture doc names `isTotalsMove`, and the `firestore.rules` header no longer names SDK levels (T13, #81).
+- **Still open:**
+  - Move to Kotlin 2.5 once Hilt can read its class metadata. Hilt 2.61 reads up to 2.4.
+  - Move the Compose tests from `createComposeRule` and `createAndroidComposeRule` to the `v2` rules that BOM 2026.12 recommends.
+  - Remove the stale lint-baseline entry `CredentialManagerSignInWithGoogle` (`GoogleAuthClient.kt`), and the "unnecessary safe call" warnings in `MyDetailsViewModel.kt`.
+  - Activity search doesn't match "You", the label your own entries show. It matches the stored name, the email, the note and the payment method.
+  - On Android 17 a keyboard that was open closes when the screen rotates. That is a platform change; nothing breaks.
+  - The rest of T13: `audit_logs` is allowed by the rules, but the app never writes it.
 - **Phase 5 (optional) is open.** The finding tables below still describe the state at `cbb2ae0`.
 
 ---
