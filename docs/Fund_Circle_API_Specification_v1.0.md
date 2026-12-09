@@ -229,20 +229,20 @@ All are snapshot listeners except account deletion.
 
 | File | Purpose | Methods |
 |---|---|---|
-| [AccountRepository.kt](../app/src/main/java/com/fundcircle/app/domain/repository/AccountRepository.kt) | Account deletion; `MemberRecordRef` | `reauthenticate`, `loadMyCircles`, `loadMembers`, `handOver`, `leaveCircle`, `cancelInvite`, `deleteOnlyYoursCircle`, `eraseMyDetails`, `leaveAsLastAdmin`, `findMyMemberRecords`, `deleteProfile`, `deleteCircleCount`, `deleteSignInAccount` |
-| [AuthRepository.kt](../app/src/main/java/com/fundcircle/app/domain/repository/AuthRepository.kt) | Sign-in, session | `userSession`, `signInWithGoogle`, `signOut`, `getActiveCircleId`, `setActiveCircleId` |
-| [FundRepository.kt](../app/src/main/java/com/fundcircle/app/domain/repository/FundRepository.kt) | Circles | `observeUserCircles`, `observeCircle`, `createCircle`, `toggleCircleLock`, `transferAdminRole` |
-| [LastVisitRepository.kt](../app/src/main/java/com/fundcircle/app/domain/repository/LastVisitRepository.kt) | Last Home visit | `lastVisit`, `markVisited` |
-| [LocalDataEraser.kt](../app/src/main/java/com/fundcircle/app/domain/repository/LocalDataEraser.kt) | Clear local data | `eraseCachedData` |
-| [ReportGenerator.kt](../app/src/main/java/com/fundcircle/app/domain/repository/ReportGenerator.kt) | Build export text (CSV) | `generateCsv` |
-| [MemberRepository.kt](../app/src/main/java/com/fundcircle/app/domain/repository/MemberRepository.kt) | Members, My details | `observeMembers`, `observeMember`, `getMemberKyc`, `updateMemberKyc`, `rejoinMember`, `getCircleCount`, `inviteMember`, `toggleMemberStatus`, `leaveCircle` |
-| [TransactionRepository.kt](../app/src/main/java/com/fundcircle/app/domain/repository/TransactionRepository.kt) | Entries | `observeRecentTransactions`, `observeEntriesChangedSince`, `observeDeposits`, `observeExpenses`, `observeDeposit`, `observeExpense`, `recordDeposit`, `recordExpense`, `reverseEntry` |
+| [AccountRepository.kt](../domain/src/main/kotlin/com/fundcircle/app/domain/repository/AccountRepository.kt) | Account deletion; `MemberRecordRef` | `reauthenticate`, `loadMyCircles`, `loadMembers`, `handOver`, `leaveCircle`, `cancelInvite`, `deleteOnlyYoursCircle`, `eraseMyDetails`, `leaveAsLastAdmin`, `findMyMemberRecords`, `deleteProfile`, `deleteCircleCount`, `deleteSignInAccount` |
+| [AuthRepository.kt](../domain/src/main/kotlin/com/fundcircle/app/domain/repository/AuthRepository.kt) | Sign-in, session | `userSession`, `signInWithGoogle`, `signOut`, `getActiveCircleId`, `setActiveCircleId` |
+| [FundRepository.kt](../domain/src/main/kotlin/com/fundcircle/app/domain/repository/FundRepository.kt) | Circles | `observeUserCircles`, `observeCircle`, `createCircle`, `toggleCircleLock`, `transferAdminRole` |
+| [LastVisitRepository.kt](../domain/src/main/kotlin/com/fundcircle/app/domain/repository/LastVisitRepository.kt) | Last Home visit | `lastVisit`, `markVisited` |
+| [LocalDataEraser.kt](../domain/src/main/kotlin/com/fundcircle/app/domain/repository/LocalDataEraser.kt) | Clear local data | `eraseCachedData` |
+| [ReportGenerator.kt](../domain/src/main/kotlin/com/fundcircle/app/domain/repository/ReportGenerator.kt) | Build export text (CSV) | `generateCsv` |
+| [MemberRepository.kt](../domain/src/main/kotlin/com/fundcircle/app/domain/repository/MemberRepository.kt) | Members, My details | `observeMembers`, `observeMember`, `getMemberKyc`, `updateMemberKyc`, `rejoinMember`, `getCircleCount`, `inviteMember`, `toggleMemberStatus`, `leaveCircle` |
+| [TransactionRepository.kt](../domain/src/main/kotlin/com/fundcircle/app/domain/repository/TransactionRepository.kt) | Entries | `observeRecentTransactions`, `observeEntriesChangedSince`, `observeDeposits`, `observeExpenses`, `observeDeposit`, `observeExpense`, `recordDeposit`, `recordExpense`, `reverseEntry` |
 
 ---
 
 ## 7. Errors
 
-[FundCircleError.kt](../app/src/main/java/com/fundcircle/app/domain/model/FundCircleError.kt) is a sealed class extending `Exception`; ViewModels map it to `UiText`.
+[FundCircleError.kt](../domain/src/main/kotlin/com/fundcircle/app/domain/model/FundCircleError.kt) is a sealed class extending `Exception`; ViewModels map it to `UiText`.
 
 | Subtype | Raised when |
 |---|---|

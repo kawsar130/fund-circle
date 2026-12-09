@@ -57,9 +57,10 @@ fun TransactionItem.toEntryRowContent(
         RowLeading.Person(extractInitials(this.title), isSelf = isSelf)
     }
     val date = RelativeDate.format(timestamp, now, zone, locale)
+    val payer = paidBy // a local: TransactionItem is in :domain, so its property can't be smart-cast here
     val detail = when {
         isReversed -> EntryDetail.Reversed(reversalReason)
-        isExpense && paidBy != null -> EntryDetail.PaidBy(date, paidBy)
+        isExpense && payer != null -> EntryDetail.PaidBy(date, payer)
         else -> EntryDetail.Method(date, paymentMethod)
     }
     val direction = if (isExpense) MoneyDirection.Out else MoneyDirection.In

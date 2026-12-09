@@ -10,12 +10,7 @@ object DateUtils {
     private const val DISPLAY_TIME_FORMAT = "hh:mm a"
     private const val DISPLAY_DATE_TIME_FORMAT = "dd MMM yyyy, hh:mm a"
 
-    /**
-     * Enforces the architectural rule: transactions cannot be recorded with future timestamps.
-     */
-    fun isDateInFuture(timestamp: Long, currentTimeMillis: Long = System.currentTimeMillis()): Boolean {
-        return timestamp > currentTimeMillis
-    }
+    // The no-future-dates rule for entries is domain/model/EntryDates.kt (in the :domain module).
 
     fun formatDisplayDate(timestamp: Long): String {
         val sdf = SimpleDateFormat(DISPLAY_DATE_FORMAT, Locale.getDefault())

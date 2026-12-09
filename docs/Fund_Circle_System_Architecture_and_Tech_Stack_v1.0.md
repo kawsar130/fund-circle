@@ -116,7 +116,7 @@ Reversal is a batch, not a transaction, so it works offline; the rules reject a 
 ## 4. Offline-first behaviour
 
 - **Cache.** `core/database/DatabaseModule.kt` configures Firestore with `PersistentCacheSettings` of 100 MB (Invariant 5).
-- **Connectivity.** `NetworkMonitor` (`core/network/`) exposes `isOnline: Flow<Boolean>`, implemented with `ConnectivityManager` callbacks in `ConnectivityManagerNetworkMonitor`.
+- **Connectivity.** `NetworkMonitor` (`core/network/`; the interface is in `:domain`, the implementation in `:app`) exposes `isOnline: Flow<Boolean>`, implemented with `ConnectivityManager` callbacks in `ConnectivityManagerNetworkMonitor`.
 - **Writes that queue.** Ordinary writes go through `awaitSyncOrQueue` in [FirestoreWrites.kt](../app/src/main/java/com/fundcircle/app/data/datasource/remote/FirestoreWrites.kt). If the device is offline, or the server has not acknowledged within 4 seconds, the write is reported as `WriteStatus.PENDING_SYNC` and syncs in the background; the UI shows "Waiting to sync" from the document's `hasPendingWrites()` metadata. A rejection that arrives in time is thrown to the caller.
 - **Late rejections.** If the server later rejects a write the app already reported as saved, a failure listener sends its `WriteKind` to the singleton [WriteRejections](../app/src/main/java/com/fundcircle/app/core/common/WriteRejections.kt) channel. `WriteRejectionViewModel` (app-wide, hosted by `MainActivity`) queues a notice for each one until the person dismisses it.
 - **Writes that wait for the server.** Account deletion (`AccountRemoteDataSourceImpl.kt`) runs only online, reads with `Source.SERVER` and awaits every commit, so a stale cache cannot misclassify a circle. The sign-in profile upsert (`AuthRemoteDataSourceImpl.kt`) also awaits.
@@ -142,13 +142,27 @@ flowchart LR
     D --> C
 ```
 
-**Intended rule.** Presentation depends on domain and core. Data implements domain interfaces and depends on core. Domain is pure Kotlin with no Android SDK and no dependency on data or presentation; it may use pure-Kotlin parts of core (for example `DateUtils` and the `NetworkMonitor` interface). Hilt modules in core are the only place that knows both an interface and its implementation.
+**Intended rule.** Presentation depends on domain and core. Data implements domain interfaces and depends on core. Domain is pure Kotlin with no Android SDK and no dependency on data or presentation; the only core types it uses are the `Clock` and `NetworkMonitor` interfaces. Hilt modules in core are the only place that knows both an interface and its implementation.
 
-These rules hold with no exceptions, and `ArchitectureTest` fails the build on a new violation. Android platform helpers that screens call directly live in core, not data: `core/auth/GoogleAuthClient` (the Credential Manager picker) and `core/files/ReportFileManager` (the export cache and share URI). Report text is built behind the domain interface `ReportGenerator`, implemented by `data/reports/LedgerCsvGenerator`. The use cases (31 today) are the files in [domain/usecase/](../app/src/main/java/com/fundcircle/app/domain/usecase/); that folder is the list.
+**Modules** ([ADR 0008](adr/0008-pure-jvm-domain-module.md)). The layers live in two Gradle modules:
+
+```mermaid
+flowchart LR
+    App[":app (Android application)<br/>presentation, data, core, Hilt modules"]
+    Domain[":domain (Kotlin JVM library)<br/>domain/model, domain/repository, domain/usecase<br/>+ core/common/Clock, core/network/NetworkMonitor"]
+    App -->|implementation| Domain
+```
+
+- `:domain` ([domain/build.gradle.kts](../domain/build.gradle.kts)) applies only the Kotlin JVM plugin. Its dependencies are `javax.inject` and `kotlinx-coroutines-core`, so the compiler enforces the domain's layer rule: no Android, AndroidX or Firebase class is on its classpath, and nothing in it can see `data` or `presentation`.
+- `Clock` and `NetworkMonitor` moved into `:domain` because use cases need them; they keep their `core.common` and `core.network` packages, so every layer imports them as before. Their Android bindings (`ClockModule`, `NetworkModule`, `ConnectivityManagerNetworkMonitor`) stay in `:app`. The entries' no-future-dates rule is `domain/model/EntryDates`; `DateUtils` (display formatting and date-picker conversions) stays in `:app`.
+- Packages did not change: the domain is still `com.fundcircle.app.domain.*`.
+- There are no feature modules: at this size they would add build configuration without a matching gain.
+
+These rules hold with no exceptions, and `ArchitectureTest` fails the build on a new violation; it covers the production code of both modules. Android platform helpers that screens call directly live in core, not data: `core/auth/GoogleAuthClient` (the Credential Manager picker) and `core/files/ReportFileManager` (the export cache and share URI). Report text is built behind the domain interface `ReportGenerator`, implemented by `data/reports/LedgerCsvGenerator`. The use cases (31 today) are the files in [domain/usecase/](../domain/src/main/kotlin/com/fundcircle/app/domain/usecase/); that folder is the list.
 
 ### 5.2 Dependency injection
 
-Hilt, with every module in `SingletonComponent`. `core/di/` holds `AuthModule`, `FundModule`, `MemberModule` and `TransactionModule`, which `@Binds` each data source and repository implementation to its interface. Infrastructure modules sit beside what they provide: `DatabaseModule` (Firestore, Auth), `NetworkModule` (`NetworkMonitor`), `SecurityModule` (the Keystore `SessionCipher`, plain `@AppPreferences` prefs, `CredentialManager`), `SessionStoreModule` in `core/di/` (the encrypted session DataStore) and `DispatchersModule` (`@IoDispatcher`, `@DefaultDispatcher`, `@MainDispatcher`, and the `@ApplicationScope` coroutine scope).
+Hilt, with every module in `SingletonComponent`. The use cases in `:domain` have `@Inject` constructors (`javax.inject`); `:domain` runs no annotation processor, and Dagger generates their factories when it compiles the Hilt components in `:app`. `ClockModule` (`core/common/`) provides `Clock.SYSTEM`. `core/di/` holds `AuthModule`, `FundModule`, `MemberModule` and `TransactionModule`, which `@Binds` each data source and repository implementation to its interface. Infrastructure modules sit beside what they provide: `DatabaseModule` (Firestore, Auth), `NetworkModule` (`NetworkMonitor`), `SecurityModule` (the Keystore `SessionCipher`, plain `@AppPreferences` prefs, `CredentialManager`), `SessionStoreModule` in `core/di/` (the encrypted session DataStore) and `DispatchersModule` (`@IoDispatcher`, `@DefaultDispatcher`, `@MainDispatcher`, and the `@ApplicationScope` coroutine scope).
 
 ### 5.3 MVI
 
@@ -182,7 +196,9 @@ A screen folder normally holds three files: `XContract.kt` (State, Action and Ef
 | Hilt | 2.61, with KSP |
 | Roborazzi | 1.81.0 (Robolectric 4.13, Android 14 runtime) |
 
-Authoritative values: [gradle/libs.versions.toml](../gradle/libs.versions.toml) and [app/build.gradle.kts](../app/build.gradle.kts). Single `:app` module.
+Authoritative values: [gradle/libs.versions.toml](../gradle/libs.versions.toml), [app/build.gradle.kts](../app/build.gradle.kts) and [domain/build.gradle.kts](../domain/build.gradle.kts).
+
+**Modules.** Two Gradle modules ([ADR 0008](adr/0008-pure-jvm-domain-module.md)): `:app`, the Android application, and `:domain`, a Kotlin JVM library (plugin `org.jetbrains.kotlin.jvm`, Java 17 bytecode) that `:app` depends on. The root build script puts the Kotlin Gradle plugin on the classpath at the catalog's Kotlin version, so `:domain` applies the plugin by ID without a version. `:domain` also applies `java-test-fixtures`: its test fixtures (`domain/src/testFixtures/`, the sample-data builders) are shared with `:app`'s tests through `testFixtures(project(":domain"))`. Lint runs on `:app` only.
 
 **Secrets.** `WEB_CLIENT_ID`, `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` are resolved in this order: Gradle `-P` property, then environment variable, then the git-ignored `local.properties`. Nothing secret is committed.
 
@@ -218,13 +234,15 @@ Authoritative values: [gradle/libs.versions.toml](../gradle/libs.versions.toml) 
 
 | Suite | Where | Notes |
 | --- | --- | --- |
-| JVM unit tests | `app/src/test/` (domain, data, presentation, core) | JUnit 4, MockK, Turbine, Truth, coroutines-test |
+| Domain unit tests | `domain/src/test/` (models and use cases) | Plain JVM, no Robolectric: JUnit 4, MockK, Truth, coroutines-test. Run with `./gradlew :domain:test` |
+| Shared test fixtures | `domain/src/testFixtures/` (`testutil/Fixtures.kt`) | `aCircle`, `aMember`, `aDeposit`, … and `FakeNetworkMonitor`, used by both modules' tests. App-only helpers (`Screenshots.kt`, the session fakes) stay in `app/src/test/…/testutil/` |
+| JVM unit tests | `app/src/test/` (data, presentation, core) | JUnit 4, MockK, Turbine, Truth, coroutines-test |
 | Compose UI tests | `app/src/test/` | Robolectric, offline against the runtime jar staged by `prepareRobolectricRuntime` |
 | Screenshot regression | `*ScreenshotTest.kt` | Roborazzi compares each screen with its committed reference in `app/src/test/screenshots/` (`verifyRoborazziDebug`; re-record with `recordRoborazziDebug`). Tests run in UTC and en-US on every machine |
-| Architecture tests | `architecture/ArchitectureTest.kt` | Konsist: layer imports, `BaseViewModel` and a Contract per ViewModel, use-case shape, no floating-point money, `Clock` for time. Each allow-list of today's violations may only shrink |
+| Architecture tests | `architecture/ArchitectureTest.kt` (in `:app`) | Konsist, over the production and test code of both modules: layer imports, the domain living in `:domain`, `BaseViewModel` and a Contract per ViewModel, use-case shape, no floating-point money, `Clock` for time. Each allow-list of today's violations may only shrink |
 | Wording and policy checks | `WordingTest.kt`, `PlayDataSafetyTest.kt` | `WordingTest` reads `strings.xml` for emoji, retired engineer words and all-caps labels |
 | Firestore rules suite | [firestore-tests/](../firestore-tests/) | `node:test` + `@firebase/rules-unit-testing` on the emulator (port 8089); `npm test` runs `rules.test.mjs` and `hosting.test.mjs`. Locally: `npm run test:emulator` |
-| Local gate (also CI) | [scripts/verify.sh](../scripts/verify.sh) | Money-type grep, no `delete()` outside `AccountRemoteDataSourceImpl.kt`, R8 on, [check_hardcoded_strings.py](../scripts/check_hardcoded_strings.py), then `verifyRoborazziDebug` and `lintDebug`. `--static` runs only the checks that don't need Gradle |
+| Local gate (also CI) | [scripts/verify.sh](../scripts/verify.sh) | Money-type grep, no `delete()` outside `AccountRemoteDataSourceImpl.kt`, R8 on, [check_hardcoded_strings.py](../scripts/check_hardcoded_strings.py), then `:domain:test`, `verifyRoborazziDebug` and `lintDebug`. `--static` runs only the checks that don't need Gradle |
 | Lint | `app/build.gradle.kts` `lint {}` | Warnings are errors; existing ones are in `app/lint-baseline.xml`; the version-freshness checks are off |
 
 When you change a client write path or `firestore.rules`, update the matching case in `firestore-tests/rules.test.mjs` in the same change.
@@ -237,7 +255,7 @@ Runs on push and pull request to `main`.
 | --- | --- |
 | `architecture-invariants` ("Verify Invariants & Code Hygiene") | `./scripts/verify.sh --static` |
 | `firestore-rules-tests` ("Firestore Security Rules (Emulator)") | Node 22, JDK 17, `npm ci`, then `npx firebase --config ../firebase.json emulators:exec --only firestore --project demo-fundcircle "npm test"` |
-| `android-build-and-test` ("Android Build & Quality Gates") | copies the placeholder Firebase config, then `./gradlew verifyRoborazziDebug` (uploading the differences if it fails), `lintDebug`, `assembleDebug`, `assembleRelease` (all `--no-daemon`) |
+| `android-build-and-test` ("Android Build & Quality Gates") | copies the placeholder Firebase config, then `./gradlew :domain:test verifyRoborazziDebug` (uploading the differences if it fails), `lintDebug`, `assembleDebug`, `assembleRelease` (all `--no-daemon`) |
 
 ### 8.3 Release (`.github/workflows/release.yml`, "Google Play Store Release Pipeline")
 
@@ -245,7 +263,7 @@ Runs on tags matching `v*`, with `VERSION_NAME` set to the tag for every job.
 
 | Job | What it runs |
 | --- | --- |
-| `verify` ("Quality gate (scripts/verify.sh)") | copies the placeholder Firebase config, then `./scripts/verify.sh`: the static checks, `verifyRoborazziDebug` and `lintDebug` (uploading the screenshot differences if it fails) |
+| `verify` ("Quality gate (scripts/verify.sh)") | copies the placeholder Firebase config, then `./scripts/verify.sh`: the static checks, `:domain:test`, `verifyRoborazziDebug` and `lintDebug` (uploading the screenshot differences if it fails) |
 | `firestore-rules-tests` | the same rules suite as CI |
 | `deploy` (needs both) | fail if any required secret is missing; decode the real `google-services.json`; decode the keystore; `./gradlew bundleRelease`; always delete the keystore and config; upload `app-release.aab` as a workflow artifact; then, only if `PLAY_CONSOLE_SERVICE_ACCOUNT_JSON` is set, upload to the Play `internal` testing track with `r0adkll/upload-google-play`, pinned by commit SHA (v1.1.5) |
 

@@ -4,7 +4,7 @@ Instructions for every AI coding agent (Claude Code, Gemini, Codex, Cursor, Copi
 
 **Fund Circle** is an Android app that gives a small group one shared record of the money it pools: deposits, expenses, a running balance, and who paid what. It has no server code of its own. The app talks straight to Firebase Auth and Cloud Firestore on the free Spark plan, and Firestore security rules enforce the money rules on the server.
 
-Stack: Kotlin 2.4 (AGP 9 built-in Kotlin), Jetpack Compose with Material 3, Hilt (KSP), Navigation Compose with `@Serializable` routes, Coroutines and Flow, Firebase Auth (Credential Manager), Firestore, Crashlytics. One Gradle module, `:app`. Min SDK 26, target SDK 37, compile SDK 37.2, JVM 17. The exact versions are in [gradle/libs.versions.toml](gradle/libs.versions.toml) and [app/build.gradle.kts](app/build.gradle.kts).
+Stack: Kotlin 2.4 (AGP 9 built-in Kotlin), Jetpack Compose with Material 3, Hilt (KSP), Navigation Compose with `@Serializable` routes, Coroutines and Flow, Firebase Auth (Credential Manager), Firestore, Crashlytics. Two Gradle modules: `:app`, the Android app, and `:domain`, the domain layer in plain Kotlin on the JVM ([ADR 0008](docs/adr/0008-pure-jvm-domain-module.md)). Min SDK 26, target SDK 37, compile SDK 37.2, JVM 17. The exact versions are in [gradle/libs.versions.toml](gradle/libs.versions.toml), [app/build.gradle.kts](app/build.gradle.kts) and [domain/build.gradle.kts](domain/build.gradle.kts).
 
 ---
 
@@ -70,21 +70,21 @@ The UI wording follows the redesign spec. Every screen and the reversal now use 
 
 ## 4. Code map
 
-`app/src/main/java/com/fundcircle/app/`:
+Both modules use the package `com.fundcircle.app`. `:app` is `app/src/main/java/com/fundcircle/app/`. `:domain` is `domain/src/main/kotlin/com/fundcircle/app/`: it holds `domain/` and the two core interfaces marked `[:domain]`.
 
 ```
 FundCircleApplication.kt  MainActivity.kt
 core/
   auth/        GoogleAuthClient (Credential Manager picker, called from the sign-in screens)
-  common/      UiText, Clock, DateUtils, AmountFormatter, WriteRejections, DispatchersModule
+  common/      UiText, Clock [:domain], ClockModule, DateUtils, AmountFormatter, WriteRejections, DispatchersModule
   database/    Firestore provider (100 MB cache)
   di/          Hilt bindings: AuthModule, FundModule, MemberModule, TransactionModule
   files/       ReportFileManager (export cache and FileProvider share URI)
-  network/     NetworkMonitor
+  network/     NetworkMonitor [:domain], ConnectivityManagerNetworkMonitor, NetworkModule
   security/    KeystoreSessionCipher (AES-GCM, Keystore key) for the session DataStore, SessionKeys, PrivacyMaskUtils
   theme/       night mode / appearance preference
-domain/                       pure Kotlin: no android.*, no Firebase
-  model/       entities, enums, FundCircleError, WriteStatus
+domain/                       [:domain] pure Kotlin: no android.*, no Firebase
+  model/       entities, enums, FundCircleError, WriteStatus, EntryDates (no future dates)
   repository/  interfaces the data layer implements, including ReportGenerator
   usecase/     one class per operation, plus CircleLockGuard and DeletionPlanner
 data/
@@ -103,7 +103,7 @@ presentation/
   screens/     account activity auth create entry home members members/detail mydetails newentry settings yourcircles
 ```
 
-Tests mirror this tree under `app/src/test/java/…`; shared test helpers (`Fixtures.kt`, `Screenshots.kt`) are in `testutil/`. Firestore rules tests live in `firestore-tests/`.
+Tests mirror this tree: `domain/src/test/kotlin/…` for `:domain` (plain JVM, no Robolectric) and `app/src/test/java/…` for the rest. The sample-data builders and `FakeNetworkMonitor` (`testutil/Fixtures.kt`) are `:domain`'s test fixtures, in `domain/src/testFixtures/`, and both modules' tests use them. App-only helpers (`Screenshots.kt`, the session fakes) are in `app/src/test/…/testutil/`. Firestore rules tests live in `firestore-tests/`.
 
 ---
 
@@ -111,13 +111,13 @@ Tests mirror this tree under `app/src/test/java/…`; shared test helpers (`Fixt
 
 Dependencies flow `presentation → domain ← data`. `core` may be used by all three.
 
-- `domain` imports nothing from `android.*`, `androidx.*`, Firebase, `data` or `presentation`. Only `javax.inject` is allowed.
+- `domain` imports nothing from `android.*`, `androidx.*`, Firebase, `data` or `presentation`. The compiler enforces this: `domain` is the `:domain` module, whose only dependencies are `javax.inject` and `kotlinx-coroutines-core`. The only core types it uses are `Clock` and `NetworkMonitor`, which live in `:domain` for that reason. A domain file never goes in `:app`, and nothing else goes in `:domain`.
 - `presentation` imports `domain` and `core`, never `data`. ViewModels never use `Context`.
 - `data` implements the `domain/repository` interfaces, and nothing outside `data` uses a data source.
 - **Writes** always go through a use case. **Reads** may come from a repository's `observe*` method.
 - Failures are reported as `Result.failure(FundCircleError.…)`. Use cases never fail with a raw `IllegalStateException`, `IllegalArgumentException`, `checkNotNull` or `error()`; `ArchitectureTest` checks.
 
-These rules are tests: [ArchitectureTest.kt](app/src/test/java/com/fundcircle/app/architecture/ArchitectureTest.kt) checks the imports of each layer, `BaseViewModel` and a Contract for every ViewModel, `operator fun invoke` on every use case, no floating-point money, `Clock` for the time, that presentation never shows `Throwable.message`, one way to collect effects, show messages, read route arguments and track the offline flag, that presentation never depends on the repositories that write circle data, and the data layer's single schema, listener helpers and error mapping. Where code breaks a rule today, the test has an allow-list that may **only shrink**: a new violation fails the build, and so does an entry that has been fixed and not removed. Never add an entry to make a test pass.
+These rules are tests: [ArchitectureTest.kt](app/src/test/java/com/fundcircle/app/architecture/ArchitectureTest.kt) covers both modules. It checks the imports of each layer, which module each layer is in, `BaseViewModel` and a Contract for every ViewModel, `operator fun invoke` on every use case, no floating-point money, `Clock` for the time, that presentation never shows `Throwable.message`, one way to collect effects, show messages, read route arguments and track the offline flag, that presentation never depends on the repositories that write circle data, and the data layer's single schema, listener helpers and error mapping. Where code breaks a rule today, the test has an allow-list that may **only shrink**: a new violation fails the build, and so does an entry that has been fixed and not removed. Never add an entry to make a test pass.
 
 **Known violations.** None in the layer rules. The N2 renames the audit planned are done; the older names the glossary still lists are not scheduled. The rest of the improvement plan is in [the audit](docs/audits/2026-12-06-agentic-readiness-audit.md).
 
@@ -133,12 +133,12 @@ Model it on **Settings** (`presentation/screens/settings/`):
 3. `XScreen.kt`: a stateful `XRoute(onNavigate…, viewModel = hiltViewModel())` that takes no route arguments, plus a stateless `XScreen(state, onAction)`. Carry out effects with `CollectEffects(viewModel.uiEffect) { effect -> … }`. If the screen shows messages, use `val messages = rememberScreenMessages()`, wrap the screen in `ScreenWithSnackbar(messages) { … }`, and show each message with `messages.show(text)`, which never holds up the effects behind it.
 4. Add a `@Serializable` entry to `ScreenRoute.kt` and a `composable<ScreenRoute.X>` to `FundCircleNavHost.kt`. If the back stack changes, update `CircleNavigation.kt` and `CircleBackStackTest`.
 5. Add strings to `strings.xml` in the screen's section, with the screen's prefix. Text that more than one screen shows goes under `common_` or `error_`. `StringNamesTest` lists every prefix and fails when a screen's string is used anywhere else.
-6. Add tests: `XViewModelTest` (MockK, Turbine, `Dispatchers.setMain`; run it with `RobolectricTestRunner` and build the handle as `SavedStateHandle(route = ScreenRoute.X(…))`, because `toRoute` needs a real `Bundle`), a Robolectric `XScreenTest`, and a Roborazzi capture saved to `"$SCREENSHOTS/x_light.png"`. Record it with `./gradlew recordRoborazziDebug` and commit the image. Build sample data with the builders in `testutil/Fixtures.kt` (`aCircle`, `aMember`, `aDeposit`, …) and use `FakeNetworkMonitor`. Never call a model's constructor in a test; `ArchitectureTest` checks.
+6. Add tests: `XViewModelTest` (MockK, Turbine, `Dispatchers.setMain`; run it with `RobolectricTestRunner` and build the handle as `SavedStateHandle(route = ScreenRoute.X(…))`, because `toRoute` needs a real `Bundle`), a Robolectric `XScreenTest`, and a Roborazzi capture saved to `"$SCREENSHOTS/x_light.png"`. Record it with `./gradlew recordRoborazziDebug` and commit the image. Build sample data with the builders in `testutil/Fixtures.kt` (`domain/src/testFixtures/`: `aCircle`, `aMember`, `aDeposit`, …) and use `FakeNetworkMonitor`. Never call a model's constructor in a test; `ArchitectureTest` checks.
 
 ### Add a write (anything that changes Firestore)
 
-1. **Use case** in `domain/usecase/`: validate the input, apply `CircleLockGuard` if the action is blocked while the circle is locked, and return `Result<…>` failing with a `FundCircleError`. Model it on `RecordDepositUseCase`.
-2. **Repository** method in `domain/repository/`, implemented in `data/repository/`. A money write returns `Result<WriteStatus>`.
+1. **Use case** in `domain/usecase/` (the `:domain` module, `domain/src/main/kotlin/…`): validate the input, apply `CircleLockGuard` if the action is blocked while the circle is locked, and return `Result<…>` failing with a `FundCircleError`. Give it an `@Inject constructor`; Hilt in `:app` builds it. Model it on `RecordDepositUseCase`, and test it in `domain/src/test/` like `RecordDepositUseCaseTest`.
+2. **Repository** method in `domain/repository/` (`:domain`), implemented in `data/repository/` (`:app`). A money write returns `Result<WriteStatus>`.
 3. **Data source:** build one `WriteBatch` that holds the document change **and** every total it moves (`FieldValue.increment`, plus `lastTxId` for money), naming fields through `FirestoreSchema`. Commit it with `awaitSyncOrQueue` (`FirestoreWrites.kt`). Model it on `TransactionRemoteDataSourceImpl.recordDeposit`. If another flow writes the same thing, build the batch contents once and share them, as `MembershipWrites` does. Map failures in the repository with `toDomainError()`.
 4. **Rules:** change `firestore.rules`, and add allow **and** deny cases to `firestore-tests/rules.test.mjs`.
 5. **Docs:** update the wire contract in [the API spec](docs/Fund_Circle_API_Specification_v1.0.md).
@@ -147,7 +147,7 @@ Model it on **Settings** (`presentation/screens/settings/`):
 
 Change these together, in one PR:
 1. The DTO in `data/dto/` and its mapper in the same file.
-2. The domain model.
+2. The domain model (`:domain`), and its builder in `testutil/Fixtures.kt`.
 3. The field's name in `FirestoreSchema`.
 4. The rules: the `hasOnly([...])` list and the type check.
 5. A rules test.
@@ -176,7 +176,7 @@ cp app/google-services.placeholder.json app/google-services.json
 
 The placeholder is enough to build, run the tests and lint. To run against real data, use your own `google-services.json` and set `WEB_CLIENT_ID` in `local.properties` (see [local.properties.example](local.properties.example)).
 
-Before pushing (the pre-push hook runs this, and CI runs the same checks). It covers the invariant greps, the string check, all unit tests (including the architecture and string tests and the screenshot comparison) and lint:
+Before pushing (the pre-push hook runs this, and CI runs the same checks). It covers the invariant greps, the string check, the unit tests of both modules (including the architecture and string tests and the screenshot comparison) and lint:
 
 ```bash
 ./scripts/verify.sh
@@ -188,7 +188,15 @@ The static checks only, without Gradle:
 ./scripts/verify.sh --static
 ```
 
-Single steps:
+Single steps. `testDebugUnitTest` and `verifyRoborazziDebug` run only `:app`'s tests; the domain tests are `:domain:test`:
+
+```bash
+./gradlew :domain:test
+```
+
+```bash
+./gradlew :domain:test --tests '*RecordDepositUseCaseTest'
+```
 
 ```bash
 ./gradlew testDebugUnitTest
@@ -271,7 +279,7 @@ When two docs conflict, the order is: this file, then the UI spec (for screens a
 
 ## 10. Pitfalls
 
-- **Never put a future date on an entry.** The use cases reject any date after now (`DateUtils.isDateInFuture`). The rules allow 5 minutes of clock skew. Inject `Clock` rather than calling `System.currentTimeMillis()`.
+- **Never put a future date on an entry.** The use cases reject any date after now (`EntryDates.isInFuture`). The rules allow 5 minutes of clock skew. Inject `Clock` rather than calling `System.currentTimeMillis()`.
 - **Never treat a failed read as an empty list.** If a check guards something the rules don't, a failed or empty read must fail the operation: see `AddMemberUseCase.readOrFail` (audit B2). Fail open only where the rules enforce the same check, and say so in a comment (`CircleLockGuard`, the five-circle limit in `CreateCircleUseCase`).
 - **Anything a screen must survive rotation with is state, not an effect.** An effect is delivered once; a screen recreated mid-wait (for example, Google's picker) must find the wait in its state (`AuthUiState.awaitingGoogleSignIn`, `DeleteAccountUiState.awaitingSignIn`).
 - **Don't ignore `Scaffold` inner padding.** The app is edge-to-edge.
