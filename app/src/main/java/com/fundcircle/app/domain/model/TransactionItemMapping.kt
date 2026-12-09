@@ -1,6 +1,15 @@
 package com.fundcircle.app.domain.model
 
-/** A deposit as a list item, read the same way as the items Home builds from documents. */
+/*
+ * The one way to build a list row. Every row, on Home, in Activity and on a member's page, comes
+ * from a domain model, and a domain model comes only from the DTO's validating `toDomain()`, so a
+ * row never shows an amount below 1 (Invariant 1).
+ *
+ * Reversal details show only on a reversed entry: a blank reason is no reason, and an unknown
+ * reversal time (0) is no time.
+ */
+
+/** A deposit as a list item. */
 fun Deposit.toTransactionItem(): TransactionItem = TransactionItem(
     id = id,
     fundId = fundId,
@@ -10,11 +19,11 @@ fun Deposit.toTransactionItem(): TransactionItem = TransactionItem(
     timestamp = depositDate,
     paymentMethod = paymentMethod,
     isReversed = isReversed,
-    reversalReason = reversal?.reason?.takeIf { isReversed && it.isNotBlank() },
+    reversalReason = reversalReasonIfReversed(isReversed, reversal),
     isPendingSync = isPendingSync,
     memberEmail = memberEmail.takeIf { it.isNotBlank() },
     createdAt = createdAt,
-    reversedAt = reversal?.reversedAt?.takeIf { isReversed },
+    reversedAt = reversedAtIfReversed(isReversed, reversal),
     note = note?.takeIf { it.isNotBlank() }
 )
 
@@ -29,9 +38,15 @@ fun Expense.toTransactionItem(): TransactionItem = TransactionItem(
     paymentMethod = paymentMethod,
     isReversed = isReversed,
     category = category,
-    reversalReason = reversal?.reason?.takeIf { isReversed && it.isNotBlank() },
+    reversalReason = reversalReasonIfReversed(isReversed, reversal),
     isPendingSync = isPendingSync,
     paidBy = paidBy.takeIf { it.isNotBlank() },
     createdAt = createdAt,
-    reversedAt = reversal?.reversedAt?.takeIf { isReversed }
+    reversedAt = reversedAtIfReversed(isReversed, reversal)
 )
+
+private fun reversalReasonIfReversed(isReversed: Boolean, reversal: Reversal?): String? =
+    reversal?.reason?.takeIf { isReversed && it.isNotBlank() }
+
+private fun reversedAtIfReversed(isReversed: Boolean, reversal: Reversal?): Long? =
+    reversal?.reversedAt?.takeIf { isReversed && it > 0L }

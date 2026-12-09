@@ -7,20 +7,21 @@ import com.fundcircle.app.data.dto.ExpenseDto
 import com.fundcircle.app.data.dto.MemberKycDto
 import com.fundcircle.app.data.dto.toDomain
 import com.fundcircle.app.data.dto.toDto
-import com.fundcircle.app.data.dto.toTransactionItem
 import com.fundcircle.app.domain.model.ExpenseCategory
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
 import com.fundcircle.app.domain.model.PaymentMethod
+import com.fundcircle.app.domain.model.toTransactionItem
 import com.fundcircle.app.testutil.anExpense
 import com.google.common.truth.Truth.assertThat
 import com.google.firebase.firestore.util.CustomClassMapper
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class TransactionDtoMapperTest {
 
     @Test
-    fun depositDto_toTransactionItem_mapsAllFieldsCorrectly() {
+    fun depositDto_toListRow_mapsAllFieldsCorrectly() {
         val dto = DepositDto(
             depositId = "dep-100",
             fundId = "fund-1",
@@ -34,7 +35,7 @@ class TransactionDtoMapperTest {
             isVoid = false
         )
 
-        val item = dto.toTransactionItem()
+        val item = dto.toDomain().toTransactionItem()
 
         assertThat(item.id).isEqualTo("dep-100")
         assertThat(item.fundId).isEqualTo("fund-1")
@@ -48,12 +49,12 @@ class TransactionDtoMapperTest {
     }
 
     @Test
-    fun deposit_toTransactionItem_carriesMemberEmailAndTimes() {
+    fun deposit_toListRow_carriesMemberEmailAndTimes() {
         val item = DepositDto(
             depositId = "dep-1", fundId = "fund-1", memberEmail = "nasrin@example.com", memberName = "Nasrin Akter",
             amount = 5_000L, depositDate = 900L, paymentMethod = "Cash",
             isVoid = true, voidReason = "Dup", voidedAt = 2_000L, createdAt = 1_000L
-        ).toTransactionItem()
+        ).toDomain().toTransactionItem()
 
         assertThat(item.memberEmail).isEqualTo("nasrin@example.com")
         assertThat(item.createdAt).isEqualTo(1_000L)
@@ -62,11 +63,11 @@ class TransactionDtoMapperTest {
     }
 
     @Test
-    fun depositDto_toTransactionItem_titleDropsMemberIdSuffix() {
+    fun depositDto_toListRow_titleDropsMemberIdSuffix() {
         val item = DepositDto(
             depositId = "dep-1", fundId = "fund-1", memberName = "Nasrin Akter (FC-004)",
             amount = 5_000L, depositDate = 900L, paymentMethod = "Cash"
-        ).toTransactionItem()
+        ).toDomain().toTransactionItem()
 
         assertThat(item.title).isEqualTo("Nasrin Akter")
     }
@@ -76,18 +77,18 @@ class TransactionDtoMapperTest {
         val item = DepositDto(
             depositId = "dep-1", fundId = "fund-1", amount = 5_000L, depositDate = 900L, paymentMethod = "Cash",
             isVoid = false, voidedAt = 2_000L, createdAt = 1_000L
-        ).toTransactionItem()
+        ).toDomain().toTransactionItem()
 
         assertThat(item.reversedAt).isNull()
     }
 
     @Test
-    fun expense_toTransactionItem_carriesPaidByAndTimes() {
+    fun expense_toListRow_carriesPaidByAndTimes() {
         val item = ExpenseDto(
             expenseId = "exp-1", fundId = "fund-1", amount = 8_500L, expenseDate = 900L, category = "Others",
             description = "Land survey fee", paymentMethod = "Cash", paidBy = "Rahim",
             isVoid = true, voidReason = "Dup", voidedAt = 2_000L, createdAt = 1_000L
-        ).toTransactionItem()
+        ).toDomain().toTransactionItem()
 
         assertThat(item.paidBy).isEqualTo("Rahim")
         assertThat(item.createdAt).isEqualTo(1_000L)
@@ -100,7 +101,7 @@ class TransactionDtoMapperTest {
         val item = ExpenseDto(
             expenseId = "exp-1", fundId = "fund-1", amount = 8_500L, expenseDate = 900L, category = "Others",
             description = "Land survey fee", paymentMethod = "Cash", paidBy = "  "
-        ).toTransactionItem()
+        ).toDomain().toTransactionItem()
 
         assertThat(item.paidBy).isNull()
     }
@@ -117,7 +118,7 @@ class TransactionDtoMapperTest {
             paymentMethod = "Cash"
         )
 
-        val item = dto.toTransactionItem()
+        val item = dto.toDomain().toTransactionItem()
 
         assertThat(item.title).isEqualTo("fallback@example.com")
     }
@@ -135,7 +136,7 @@ class TransactionDtoMapperTest {
             voidReason = "Typo in entry"
         )
 
-        val item = dto.toTransactionItem()
+        val item = dto.toDomain().toTransactionItem()
 
         assertThat(item.isReversed).isTrue()
         assertThat(item.amount).isEqualTo(75_000L)
@@ -151,12 +152,12 @@ class TransactionDtoMapperTest {
         )
         val reversedWithBlankReason = active.copy(isVoid = true, voidReason = "  ")
 
-        assertThat(active.toTransactionItem().reversalReason).isNull()
-        assertThat(reversedWithBlankReason.toTransactionItem().reversalReason).isNull()
+        assertThat(active.toDomain().toTransactionItem().reversalReason).isNull()
+        assertThat(reversedWithBlankReason.toDomain().toTransactionItem().reversalReason).isNull()
     }
 
     @Test
-    fun expenseDto_toTransactionItem_carriesTheReversalReason() {
+    fun expenseDto_toListRow_carriesTheReversalReason() {
         val dto = ExpenseDto(
             expenseId = "exp-void", fundId = "fund-1", amount = 5_000L,
             expenseDate = 1_700_000_000_000L, category = "Office & Administration",
@@ -164,7 +165,7 @@ class TransactionDtoMapperTest {
             isVoid = true, voidReason = "Duplicate bank payment voucher entry."
         )
 
-        assertThat(dto.toTransactionItem().reversalReason).isEqualTo("Duplicate bank payment voucher entry.")
+        assertThat(dto.toDomain().toTransactionItem().reversalReason).isEqualTo("Duplicate bank payment voucher entry.")
     }
 
     @Test
@@ -179,11 +180,11 @@ class TransactionDtoMapperTest {
             description = "Printer paper", paymentMethod = "Cash", isPendingSync = true
         )
 
-        assertThat(deposit.toTransactionItem().isPendingSync).isTrue()
+        assertThat(deposit.toDomain().toTransactionItem().isPendingSync).isTrue()
         assertThat(deposit.toDomain().isPendingSync).isTrue()
-        assertThat(expense.toTransactionItem().isPendingSync).isTrue()
+        assertThat(expense.toDomain().toTransactionItem().isPendingSync).isTrue()
         assertThat(expense.toDomain().isPendingSync).isTrue()
-        assertThat(deposit.copy(isPendingSync = false).toTransactionItem().isPendingSync).isFalse()
+        assertThat(deposit.copy(isPendingSync = false).toDomain().toTransactionItem().isPendingSync).isFalse()
     }
 
     @Test
@@ -211,7 +212,7 @@ class TransactionDtoMapperTest {
     }
 
     @Test
-    fun expenseDto_toTransactionItem_mapsAllFieldsCorrectly() {
+    fun expenseDto_toListRow_mapsAllFieldsCorrectly() {
         val dto = ExpenseDto(
             expenseId = "exp-200",
             fundId = "fund-1",
@@ -224,7 +225,7 @@ class TransactionDtoMapperTest {
             isVoid = false
         )
 
-        val item = dto.toTransactionItem()
+        val item = dto.toDomain().toTransactionItem()
 
         assertThat(item.id).isEqualTo("exp-200")
         assertThat(item.fundId).isEqualTo("fund-1")
@@ -238,7 +239,7 @@ class TransactionDtoMapperTest {
     }
 
     @Test
-    fun expenseDto_blankDescription_leavesTitleBlankForTheUiToShowTheLocalizedCategory() {
+    fun expenseDto_blankDescription_isRejected_soTheListLeavesItOut() {
         val dto = ExpenseDto(
             expenseId = "exp-201",
             fundId = "fund-1",
@@ -249,11 +250,43 @@ class TransactionDtoMapperTest {
             paymentMethod = "Mobile Banking"
         )
 
-        val item = dto.toTransactionItem()
+        assertThrows(IllegalArgumentException::class.java) { dto.toDomain() }
+    }
 
-        assertThat(item.title).isEmpty()
-        assertThat(item.category).isEqualTo(ExpenseCategory.TRAVEL_AND_TRANSPORTATION)
-        assertThat(item.paymentMethod).isEqualTo(PaymentMethod.MOBILE_BANKING)
+    // Invariant 1: a list row never shows an amount below 1. The DTO used to build rows without this check (audit A8).
+    @Test
+    fun depositDto_withAmountBelowOne_isRejected() {
+        val valid = DepositDto(
+            depositId = "dep-1", fundId = "fund-1", memberName = "Rahim", amount = 1L,
+            depositDate = 1_700_000_000_000L, paymentMethod = "Cash"
+        )
+
+        assertThat(valid.toDomain().toTransactionItem().amount).isEqualTo(1L)
+        assertThrows(IllegalArgumentException::class.java) { valid.copy(amount = 0L).toDomain() }
+        assertThrows(IllegalArgumentException::class.java) { valid.copy(amount = -500L).toDomain() }
+    }
+
+    @Test
+    fun expenseDto_withAmountBelowOne_isRejected() {
+        val valid = ExpenseDto(
+            expenseId = "exp-1", fundId = "fund-1", amount = 1L, expenseDate = 1_700_000_000_000L,
+            category = "Others", description = "Bank fee", paymentMethod = "Cash"
+        )
+
+        assertThat(valid.toDomain().toTransactionItem().amount).isEqualTo(1L)
+        assertThrows(IllegalArgumentException::class.java) { valid.copy(amount = 0L).toDomain() }
+        assertThrows(IllegalArgumentException::class.java) { valid.copy(amount = -500L).toDomain() }
+    }
+
+    @Test
+    fun reversedDto_withoutAReversalTime_hasNoReversedAt() {
+        val item = DepositDto(
+            depositId = "dep-1", fundId = "fund-1", amount = 5_000L, depositDate = 900L, paymentMethod = "Cash",
+            isVoid = true, voidReason = "Entered twice", voidedAt = null
+        ).toDomain().toTransactionItem()
+
+        assertThat(item.isReversed).isTrue()
+        assertThat(item.reversedAt).isNull()
     }
 
     @Test

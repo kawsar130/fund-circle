@@ -2,7 +2,6 @@ package com.fundcircle.app.data.dto
 
 import com.fundcircle.app.domain.model.ExpenseCategory
 import com.fundcircle.app.domain.model.PaymentMethod
-import com.fundcircle.app.domain.model.TransactionItem
 import com.google.firebase.firestore.Exclude
 import com.google.firebase.firestore.IgnoreExtraProperties
 import com.google.firebase.firestore.PropertyName
@@ -44,30 +43,12 @@ data class ExpenseDto(
     val isPendingSync: Boolean = false
 )
 
-fun ExpenseDto.toTransactionItem(): TransactionItem {
-    val cat = ExpenseCategory.fromString(category)
-    val method = PaymentMethod.fromString(paymentMethod)
-    val effectiveTimestamp = if (expenseDate > 0L) expenseDate else createdAt
-
-    return TransactionItem(
-        id = expenseId,
-        fundId = fundId,
-        isExpense = true,
-        // Blank when the expense has no description; the UI then shows the localized category.
-        title = description,
-        amount = amount,
-        timestamp = effectiveTimestamp,
-        paymentMethod = method,
-        isReversed = isVoid,
-        category = cat,
-        reversalReason = voidReason?.takeIf { isVoid && it.isNotBlank() },
-        isPendingSync = isPendingSync,
-        paidBy = paidBy.takeIf { it.isNotBlank() },
-        createdAt = createdAt,
-        reversedAt = voidedAt.takeIf { isVoid }
-    )
-}
-
+/**
+ * The one way a stored expense becomes a [com.fundcircle.app.domain.model.Expense], and through
+ * `toTransactionItem()` (domain/model/TransactionItemMapping.kt) a list row. Throws
+ * [IllegalArgumentException] for an amount below 1 (Invariant 1), no date, or a description
+ * outside 3 to 250 characters; the repository leaves such a document out and logs it.
+ */
 fun ExpenseDto.toDomain(): com.fundcircle.app.domain.model.Expense {
     require(amount >= 1L) { "Expense amount must be a positive integer >= 1" }
     val effectiveTimestamp = if (expenseDate > 0L) expenseDate else createdAt

@@ -70,6 +70,22 @@ class TransactionItemMappingTest {
     }
 
     @Test
+    fun reversed_withBlankReason_hasNoReason() {
+        val item = deposit.copy(isReversed = true, reversal = Reversal("  ", 5_000L, "a@x.com")).toTransactionItem()
+        assertThat(item.isReversed).isTrue()
+        assertThat(item.reversalReason).isNull()
+        assertThat(item.reversedAt).isEqualTo(5_000L)
+    }
+
+    @Test
+    fun reversed_withUnknownTime_hasNoReversedAt() {
+        // toDomain() stores a missing voidedAt as 0; a row shows no reversal time rather than 1 Jan 1970.
+        val item = expense.copy(isReversed = true, reversal = Reversal("Entered twice", 0L, "a@x.com")).toTransactionItem()
+        assertThat(item.isReversed).isTrue()
+        assertThat(item.reversedAt).isNull()
+    }
+
+    @Test
     fun deposit_titleDropsMemberIdSuffix() {
         assertThat(deposit.copy(memberName = "Nasrin Akter (FC-004)").toTransactionItem().title).isEqualTo("Nasrin Akter")
     }

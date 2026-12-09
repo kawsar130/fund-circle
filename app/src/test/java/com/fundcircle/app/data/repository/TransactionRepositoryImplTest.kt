@@ -1,5 +1,6 @@
 package com.fundcircle.app.data.repository
 
+import android.util.Log
 import com.fundcircle.app.data.datasource.remote.TransactionRemoteDataSource
 import com.fundcircle.app.data.dto.DepositDto
 import com.fundcircle.app.data.dto.ExpenseDto
@@ -16,12 +17,16 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
 import io.mockk.slot
+import io.mockk.unmockkStatic
+import io.mockk.verify
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
@@ -40,6 +45,13 @@ class TransactionRepositoryImplTest {
             transactionRemoteDataSource = remoteDataSource,
             ioDispatcher = testDispatcher
         )
+        mockkStatic(Log::class)
+        every { Log.w(any(), any<String>()) } returns 0
+    }
+
+    @After
+    fun tearDown() {
+        unmockkStatic(Log::class)
     }
 
     @Test
@@ -215,6 +227,49 @@ class TransactionRepositoryImplTest {
         assertThat(item.amount).isEqualTo(50_000L)
     }
 
+    // Audit A8: list rows come only through toDomain(), so a deposit below 1 never reaches Home.
+    @Test
+    fun observeRecentTransactions_leavesOutDepositsWithAmountBelowOne_andKeepsTheRest() = runTest(testDispatcher) {
+        val valid = DepositDto(
+            depositId = "dep-valid", fundId = fundId, memberName = "Rahim", amount = 1_000L,
+            depositDate = 3_000L, paymentMethod = "Cash"
+        )
+        val zero = valid.copy(depositId = "dep-zero", amount = 0L, depositDate = 2_000L)
+        val negative = valid.copy(depositId = "dep-negative", amount = -500L, depositDate = 1_000L)
+        val expense = ExpenseDto(
+            expenseId = "exp-1", fundId = fundId, amount = 400L, expenseDate = 2_500L,
+            category = "Others", description = "Bank fee", paymentMethod = "Cash"
+        )
+        every { remoteDataSource.observeRecentDeposits(fundId, 5) } returns flowOf(listOf(valid, zero, negative))
+        every { remoteDataSource.observeRecentExpenses(fundId, 5) } returns flowOf(listOf(expense))
+
+        val result = repository.observeRecentTransactions(fundId, 5).first()
+
+        assertThat(result.map { it.id }).containsExactly("dep-valid", "exp-1").inOrder()
+        verify {
+            Log.w("TransactionRepository", "Left out deposits/dep-zero: Deposit amount must be a positive integer >= 1")
+            Log.w("TransactionRepository", "Left out deposits/dep-negative: Deposit amount must be a positive integer >= 1")
+        }
+    }
+
+    @Test
+    fun observeRecentTransactions_leavesOutAndLogsAnInvalidExpense() = runTest(testDispatcher) {
+        val valid = ExpenseDto(
+            expenseId = "exp-valid", fundId = fundId, amount = 400L, expenseDate = 2_000L,
+            category = "Others", description = "Bank fee", paymentMethod = "Cash"
+        )
+        val zero = valid.copy(expenseId = "exp-zero", amount = 0L)
+        every { remoteDataSource.observeRecentDeposits(fundId, 5) } returns flowOf(emptyList())
+        every { remoteDataSource.observeRecentExpenses(fundId, 5) } returns flowOf(listOf(zero, valid))
+
+        val result = repository.observeRecentTransactions(fundId, 5).first()
+
+        assertThat(result.map { it.id }).containsExactly("exp-valid")
+        verify(exactly = 1) {
+            Log.w("TransactionRepository", "Left out expenses/exp-zero: Expense amount must be a positive integer >= 1")
+        }
+    }
+
     @Test
     fun observeRecentTransactions_whenFirestoreError_mapsToDomainError() = runTest(testDispatcher) {
         val exception = FirebaseFirestoreException(
@@ -292,6 +347,21 @@ class TransactionRepositoryImplTest {
 
         assertThat(result).hasSize(1)
         assertThat(result[0].id).isEqualTo("dep-valid")
+        verify { Log.w("TransactionRepository", "Left out deposits/dep-invalid: Deposit amount must be a positive integer >= 1") }
+    }
+
+    @Test
+    fun observeDeposit_whenTheDocumentIsInvalid_emitsNullAndLogsIt() = runTest(testDispatcher) {
+        val zero = DepositDto(
+            depositId = "dep-zero", fundId = fundId, memberName = "Rahim", amount = 0L,
+            depositDate = 2_000L, paymentMethod = "Cash"
+        )
+        every { remoteDataSource.observeDeposit(fundId, "dep-zero") } returns flowOf(zero)
+
+        val result = repository.observeDeposit(fundId, "dep-zero").first()
+
+        assertThat(result).isNull()
+        verify { Log.w("TransactionRepository", "Left out deposits/dep-zero: Deposit amount must be a positive integer >= 1") }
     }
 
     @Test
@@ -604,7 +674,7 @@ class TransactionRepositoryImplTest {
 
     private fun expense(id: String, createdAt: Long, reversedAt: Long? = null) = ExpenseDto(
         expenseId = id, fundId = fundId, amount = 1_000L, expenseDate = createdAt, category = "Others",
-        description = "E", paymentMethod = "Cash",
+        description = "Bank fee", paymentMethod = "Cash",
         isVoid = reversedAt != null, voidReason = reversedAt?.let { "Dup" }, voidedAt = reversedAt, createdAt = createdAt
     )
 
@@ -645,6 +715,19 @@ class TransactionRepositoryImplTest {
     }
 
     @Test
+    fun changedSince_leavesOutAZeroAmountDeposit_andKeepsTheRest() = runTest(testDispatcher) {
+        stubChanged(
+            depositsCreated = listOf(deposit("d1", createdAt = 1_500L), deposit("d0", createdAt = 1_600L).copy(amount = 0L)),
+            expensesCreated = listOf(expense("e1", createdAt = 1_400L))
+        )
+
+        val result = repository.observeEntriesChangedSince(fundId, since = 1_000L, limit = 11).first()
+
+        assertThat(result.map { it.id }).containsExactly("d1", "e1").inOrder()
+        verify { Log.w("TransactionRepository", "Left out deposits/d0: Deposit amount must be a positive integer >= 1") }
+    }
+
+    @Test
     fun changedSince_keepsLimit() = runTest(testDispatcher) {
         stubChanged(
             depositsCreated = (1..8).map { deposit("d$it", createdAt = 1_000L + it) },
@@ -662,7 +745,7 @@ class TransactionRepositoryImplTest {
 
         repository.observeEntriesChangedSince(fundId, since = 4_242L, limit = 3).first()
 
-        io.mockk.verify {
+        verify {
             remoteDataSource.observeDepositsChangedSince(fundId, "createdAt", 4_242L, 3)
             remoteDataSource.observeDepositsChangedSince(fundId, "voidedAt", 4_242L, 3)
             remoteDataSource.observeExpensesChangedSince(fundId, "createdAt", 4_242L, 3)

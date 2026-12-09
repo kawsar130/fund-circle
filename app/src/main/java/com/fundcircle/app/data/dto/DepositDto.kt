@@ -1,8 +1,6 @@
 package com.fundcircle.app.data.dto
 
-import com.fundcircle.app.domain.model.MemberNames
 import com.fundcircle.app.domain.model.PaymentMethod
-import com.fundcircle.app.domain.model.TransactionItem
 import com.google.firebase.firestore.Exclude
 import com.google.firebase.firestore.IgnoreExtraProperties
 import com.google.firebase.firestore.PropertyName
@@ -43,30 +41,12 @@ data class DepositDto(
     val isPendingSync: Boolean = false
 )
 
-fun DepositDto.toTransactionItem(): TransactionItem {
-    val method = PaymentMethod.fromString(paymentMethod)
-    val effectiveTimestamp = if (depositDate > 0L) depositDate else createdAt
-    val displayTitle = MemberNames.display(memberName).ifBlank { memberEmail }
-
-    return TransactionItem(
-        id = depositId,
-        fundId = fundId,
-        isExpense = false,
-        title = displayTitle,
-        amount = amount,
-        timestamp = effectiveTimestamp,
-        paymentMethod = method,
-        isReversed = isVoid,
-        category = null,
-        reversalReason = voidReason?.takeIf { isVoid && it.isNotBlank() },
-        isPendingSync = isPendingSync,
-        memberEmail = memberEmail.takeIf { it.isNotBlank() },
-        createdAt = createdAt,
-        reversedAt = voidedAt.takeIf { isVoid },
-        note = note?.takeIf { it.isNotBlank() }
-    )
-}
-
+/**
+ * The one way a stored deposit becomes a [com.fundcircle.app.domain.model.Deposit], and through
+ * `toTransactionItem()` (domain/model/TransactionItemMapping.kt) a list row. Throws
+ * [IllegalArgumentException] for an amount below 1 (Invariant 1), no date; the
+ * repository leaves such a document out and logs it.
+ */
 fun DepositDto.toDomain(): com.fundcircle.app.domain.model.Deposit {
     require(amount >= 1L) { "Deposit amount must be a positive integer >= 1" }
     val effectiveTimestamp = if (depositDate > 0L) depositDate else createdAt
