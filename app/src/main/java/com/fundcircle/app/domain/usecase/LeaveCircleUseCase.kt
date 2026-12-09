@@ -1,5 +1,6 @@
 package com.fundcircle.app.domain.usecase
 
+import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.CircleMember
 import com.fundcircle.app.domain.model.FundCircle
 import com.fundcircle.app.domain.model.MemberStatus
@@ -21,14 +22,14 @@ class LeaveCircleUseCase @Inject constructor(
         circle: FundCircle
     ): Result<Unit> {
         if (member.memberDocId.isBlank()) {
-            return Result.failure(IllegalArgumentException("Member ID cannot be blank."))
+            return Result.failure(FundCircleError.Unexpected("leave-blank-member-id"))
         }
         // Same test as the rules: the admin is the adminId holder or the adminEmail holder,
         // whose member document may have a generated ID after a transfer.
         val isAdmin = circle.adminId == member.memberDocId ||
             (circle.adminEmail.isNotBlank() && circle.adminEmail.equals(member.email, ignoreCase = true))
         if (isAdmin) {
-            return Result.failure(IllegalStateException("Circle Admin cannot leave without transferring ownership first."))
+            return Result.failure(FundCircleError.Business.AdminMustHandOver)
         }
 
         return memberRepository.leaveCircle(

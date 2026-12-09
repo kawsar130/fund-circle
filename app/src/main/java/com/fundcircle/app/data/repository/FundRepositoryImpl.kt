@@ -22,7 +22,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -70,17 +69,7 @@ class FundRepositoryImpl @Inject constructor(
         val userSession = sessionLocalDataSource.getUserSession()
             ?: return@withContext Result.failure(FundCircleError.Authorization.SessionExpired)
 
-        val existingCircles = try {
-            fundRemoteDataSource.observeUserCircles(userSession.email).first()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            emptyList()
-        }
-
-        if (existingCircles.size >= 5) {
-            return@withContext Result.failure(FundCircleError.Business.CircleLimitReached)
-        }
+        // The five-circle limit is checked in CreateCircleUseCase and enforced by the rules.
 
         val fundId = UUID.randomUUID().toString()
         val now = clock.now()

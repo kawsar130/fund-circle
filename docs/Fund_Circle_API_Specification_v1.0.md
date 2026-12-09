@@ -247,22 +247,23 @@ All are snapshot listeners except account deletion.
 | `Validation.InvalidAmount`, `FutureDateNotAllowed` | Record or reverse: amount < 1; record: date after now |
 | `Validation.InvalidName` | Create circle: name not 3 to 50 |
 | `Validation.DescriptionTooShort`, `DescriptionTooLong` | Expense description < 3 or > 250; circle description > 250 |
-| `Validation.MemberRequired`, `ReversalReasonRequired` | Deposit without a member; reverse reason not 5 to 250 |
+| `Validation.MemberRequired`, `ReversalReasonRequired` | Deposit without a member, or a hand-over with no target; reverse reason not 5 to 250 |
 | `Validation.InvalidNid`, `InvalidNomineeName`, `InvalidNomineeRelation` | My details |
 | `Validation.InvalidPhone` | Add member or My details: not 11 digits |
 | `Validation.InvalidEmail`, `MemberNameRequired` | Add member |
-| `Authorization.AdminPrivilegeRequired` | Reverse with a blank admin email |
+| `Authorization.AdminPrivilegeRequired` | Reverse with a blank admin email; hand-over by someone who isn't the admin |
 | `Authorization.SessionExpired` | No session (create circle, account deletion) or no Firebase user (re-auth) |
-| `Authorization.AuthenticationFailed` | Sign-in: `FirebaseAuthException` or other non-network failure |
+| `Authorization.AuthenticationFailed` | Sign-in: `FirebaseAuthException` or other non-network failure, or a blank Google ID token |
 | `Authorization.NotAuthorized` | Firestore `PERMISSION_DENIED` |
 | `Authorization.RecentSignInRequired`, `WrongAccount` | Deletion: `FirebaseAuthRecentLoginRequiredException`; `ERROR_USER_MISMATCH` |
 | `Conflict.EntryAlreadyReversed` | Reverse: already reversed |
 | `Conflict.DuplicateEntry` | Firestore `ALREADY_EXISTS`; add member: email already a member |
-| `Business.CircleLimitReached`, `MemberCircleLimitReached` | You are in 5 (create circle); the added email is in 5 (add member, change status) |
+| `Business.CircleLimitReached`, `MemberCircleLimitReached` | You are in 5 (create circle); the added email is in 5 (add member, change status). The number is `CircleLimits.MAX_CIRCLES` |
+| `Business.AdminMustHandOver`, `CannotTransferToSelf` | The admin tries to leave without handing over; a hand-over to yourself |
 | `Business.CircleLocked` | Record or reverse in a circle known to be locked |
-| `NotFound.ResourceNotFound` | Firestore `NOT_FOUND`; circle or entry missing |
+| `NotFound.ResourceNotFound` | Firestore `NOT_FOUND`; circle or entry missing; opening a blank circle ID |
 | `Network.Timeout`, `Offline` | Network exception, `UNAVAILABLE`, `DEADLINE_EXCEEDED`; account deletion started offline |
-| `Unexpected(code)` | Any other Firestore code, such as `FAILED_PRECONDITION` (often a missing index) |
+| `Unexpected(code)` | Any other Firestore code, such as `FAILED_PRECONDITION` (often a missing index); a state the app should never reach, with a code naming it (`leave-blank-member-id`, `deletion-no-own-member-record`, `deletion-no-new-admin`) |
 | `Network.OfflineNoCache` | Add member could not read the circle's members or the circle (offline, nothing cached) |
 | `NotCircleMember`, `CurrencyLocked`, `CannotDeleteActiveFund` | Never raised (a currency change fails as `PERMISSION_DENIED`) |
 
@@ -276,7 +277,7 @@ Every repository maps Firebase failures with the one `toDomainError()` in `data/
 | Other Firestore codes | Unexpected(code) | n/a |
 | `FirebaseAuthException` | Account: RecentSignInRequired, WrongAccount, else as above | AuthenticationFailed |
 
-**Known inconsistency, tracked in [the audit](audits/2026-12-06-agentic-readiness-audit.md) (A6):** `LeaveCircleUseCase`, `TransferAdminOwnershipUseCase` and `DeleteAccountUseCase` can still fail with plain `IllegalStateException`/`IllegalArgumentException`; three subtypes are never raised.
+Use cases fail only with a `FundCircleError`; `ArchitectureTest.useCasesFailWithAFundCircleError` forbids raw `IllegalStateException`, `IllegalArgumentException`, `checkNotNull`, `requireNotNull` and `error()` in `domain/usecase/`.
 
 ---
 

@@ -95,33 +95,6 @@ class FundRepositoryImplTest {
         assertThat(capturedMember.totalContributed).isEqualTo(0L)
     }
 
-    @Test
-    fun createCircle_when5CirclesExist_returnsCircleLimitReached() = runTest {
-        val existing5Circles = List(5) { index ->
-            FundCircleDto(
-                fundId = "fund-$index",
-                name = "Circle $index",
-                currency = "BDT",
-                adminId = sampleSession.uid,
-                adminEmail = sampleSession.email,
-                memberEmails = listOf(sampleSession.email)
-            )
-        }
-        coEvery { fundRemoteDataSource.observeUserCircles(sampleSession.email) } returns flowOf(existing5Circles)
-
-        val result = repository.createCircle(
-            name = "Circle Six",
-            currency = Currency.USD,
-            description = null
-        )
-
-        assertThat(result.isFailure).isTrue()
-        assertThat(result.exceptionOrNull()).isInstanceOf(FundCircleError.Business.CircleLimitReached::class.java)
-
-        coVerify(exactly = 0) {
-            fundRemoteDataSource.createCircle(any(), any())
-        }
-    }
 
     @Test
     fun createCircle_whenNoSession_returnsSessionExpired() = runTest {

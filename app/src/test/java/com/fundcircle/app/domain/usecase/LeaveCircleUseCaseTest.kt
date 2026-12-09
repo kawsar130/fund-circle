@@ -1,5 +1,6 @@
 package com.fundcircle.app.domain.usecase
 
+import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.Currency
 import com.fundcircle.app.domain.model.MemberRole
 import com.fundcircle.app.domain.model.MemberStatus
@@ -65,7 +66,7 @@ class LeaveCircleUseCaseTest {
         val result = useCase(fundId = "fund-101", member = adminMember, circle = sampleCircle)
 
         assertThat(result.isFailure).isTrue()
-        assertThat(result.exceptionOrNull()).isInstanceOf(IllegalStateException::class.java)
+        assertThat(result.exceptionOrNull()).isEqualTo(FundCircleError.Business.AdminMustHandOver)
         coVerify(exactly = 0) { memberRepository.leaveCircle(any(), any(), any(), any()) }
     }
 
@@ -78,16 +79,16 @@ class LeaveCircleUseCaseTest {
         val result = useCase(fundId = "fund-101", member = generatedIdAdmin, circle = sampleCircle)
 
         assertThat(result.isFailure).isTrue()
-        assertThat(result.exceptionOrNull()).isInstanceOf(IllegalStateException::class.java)
+        assertThat(result.exceptionOrNull()).isEqualTo(FundCircleError.Business.AdminMustHandOver)
         coVerify(exactly = 0) { memberRepository.leaveCircle(any(), any(), any(), any()) }
     }
 
     @Test
-    fun `blank member id fails with IllegalArgumentException`() = runTest {
+    fun `blank member id fails as unexpected`() = runTest {
         val result = useCase(fundId = "fund-101", member = member.copy(memberDocId = ""), circle = sampleCircle)
 
         assertThat(result.isFailure).isTrue()
-        assertThat(result.exceptionOrNull()).isInstanceOf(IllegalArgumentException::class.java)
+        assertThat(result.exceptionOrNull()).isInstanceOf(FundCircleError.Unexpected::class.java)
         coVerify(exactly = 0) { memberRepository.leaveCircle(any(), any(), any(), any()) }
     }
 

@@ -1,5 +1,6 @@
 package com.fundcircle.app.domain.usecase
 
+import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.repository.AuthRepository
 import javax.inject.Inject
 
@@ -11,9 +12,7 @@ class SetActiveCircleUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(fundId: String): Result<Unit> {
         if (fundId.isBlank()) {
-            return Result.failure(
-                IllegalArgumentException("fundId must not be blank.")
-            )
+            return Result.failure(FundCircleError.NotFound.ResourceNotFound)
         }
         return authRepository.setActiveCircleId(fundId)
     }

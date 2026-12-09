@@ -103,6 +103,16 @@ class ArchitectureTest {
     )
 
     @Test
+    fun useCasesFailWithAFundCircleError() = assertViolatorsAre(
+        rule = "a use case fails with Result.failure(FundCircleError...) (AGENTS.md section 5), never a raw " +
+            "IllegalStateException or IllegalArgumentException, checkNotNull, requireNotNull or error()",
+        violators = files
+            .filter { it.path.relative().startsWith("domain/usecase/") }
+            .filter { file -> RAW_FAILURE.containsMatchIn(file.text) },
+        allowed = emptySet(),
+    )
+
+    @Test
     fun aReversalIsCalledAReversal() = assertViolatorsAre(
         rule = "call a reversal a reversal in Kotlin (ReverseEntryUseCase, Reversal, isReversed, reversalReason, " +
             "reversedAt, reversedBy); only the DTOs and FirestoreSchema keep the Firestore names isVoid, voidReason, voidedAt and voidedBy",
@@ -284,6 +294,7 @@ class ArchitectureTest {
 
         /** A property, local or parameter declared as `memberId` (named arguments to a DTO are fine). */
         val AMBIGUOUS_MEMBER_ID = Regex("""\b(?:val|var)\s+memberId\b|\bmemberId\s*:\s*[A-Z]""")
+        val RAW_FAILURE = Regex("""\b(?:IllegalStateException|IllegalArgumentException)\(|\b(?:checkNotNull|requireNotNull|error)\(""")
         val VOID_NAME = Regex("""\bisVoid\b|\b[Vv]oid(?:ed)?[A-Z]\w*|\w+Voided\b""")
 
         /** `viewModel.uiEffect.collect`, `effects.collect`, or a hand-made lifecycle-aware collector. */
