@@ -284,7 +284,7 @@ Every repository maps Firebase failures with the one `toDomainError()` in `data/
 
 Built by `data/reports/LedgerCsvGenerator.kt` (behind the domain interface `ReportGenerator`) and saved and shared by `core/files/ReportFileManager.kt`, from data Activity has already loaded; no server call.
 
-- **Format:** UTF-8 with BOM, header row, LF line endings, RFC 4180 quoting. Text starting with `=`, `+`, `-`, `@`, tab or CR gets a `'` prefix and quotes (formula guard). Amounts are whole integers. Dates `yyyy-MM-dd` in the device time zone; status `POSTED`/`REVERSED`; payment method and category as enum names (`BANK_TRANSFER`), not wire values.
+- **Format:** UTF-8 with BOM, header row, LF line endings, RFC 4180 quoting. Text starting with `=`, `+`, `-`, `@`, tab or CR gets a `'` prefix and quotes (formula guard). Amounts are whole integers. Dates `yyyy-MM-dd` in the device time zone; entry status `POSTED`/`REVERSED`. Payment method and category are the wire values Firestore stores (`PaymentMethod.wireValue`, `ExpenseCategory.wireValue`, for example `Bank Transfer`, `Office & Administration`), so a spreadsheet matches the stored data.
 
 | `ReportType` | Columns |
 |---|---|
@@ -292,6 +292,12 @@ Built by `data/reports/LedgerCsvGenerator.kt` (behind the domain interface `Repo
 | `MEMBER_STATEMENT` | Member ID, Name, Email, Total Contributed, Deposit Count, Status |
 | `DEPOSIT_HISTORY` | Deposit ID, Date, Member ID, Member Name, Member Email, Amount, Payment Method, Note, Status, Void Reason |
 | `EXPENSE_HISTORY` | Expense ID, Date, Category, Description, Amount, Payment Method, Paid By, Creator Email, Status, Void Reason |
+
+- **Member ID** is the member's display code (`memberCode`, for example `FC-001`). In `DEPOSIT_HISTORY` it is looked up from the deposit's `memberId` field (the member's document ID); if no loaded member has that document ID, it falls back to the code of a member with the deposit's `memberEmail`, then to the raw document ID.
+- **`MEMBER_STATEMENT`** has one row per member. Total Contributed and Deposit Count are the member document's stored `totalContributed` and `depositCount` (invariant 2), which every deposit and reversal moves in the same batch; they are never recounted from the loaded deposits, so they count only entries that are not reversed. Status is the `MemberStatus` name (`PENDING`, `ACTIVE`, `INACTIVE`, `LEFT`).
+- **Payment Method** (deposits and expenses) is `Cash`, `Bank Transfer` or `Mobile Banking`. **Category** (expenses) is one of the eight `ExpenseCategory` wire values, such as `Legal & Documentation`.
+- **Void Reason** is the reversal's `voidReason`, empty unless the status is `REVERSED`. The header keeps the Firestore word on purpose; the app shows "Reversed".
+- **`MONTHLY_SUMMARY`** with no month chosen writes one `All Time` row from the circle document's stored totals, with an opening balance of 0.
 
 - **File:** `cacheDir/reports/FundCircle_{name}_{REPORT_TYPE}_{epochMillis}.csv` (name sanitised to `[a-zA-Z0-9_-]`), shared through `FileProvider` `{applicationId}.fileprovider` (`res/xml/file_paths.xml`: cache `reports/` and `exports/`) with `ACTION_SEND`, `text/csv` and read permission granted. Account deletion empties both folders.
 

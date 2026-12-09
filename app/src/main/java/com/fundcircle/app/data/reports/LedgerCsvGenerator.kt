@@ -35,7 +35,7 @@ class LedgerCsvGenerator @Inject constructor() : ReportGenerator {
         timeZone: TimeZone
     ): String = when (reportType) {
         ReportType.MONTHLY_SUMMARY -> generateMonthlySummaryCsv(circle, monthlyReport)
-        ReportType.MEMBER_STATEMENT -> generateMemberStatementCsv(members, deposits)
+        ReportType.MEMBER_STATEMENT -> generateMemberStatementCsv(members)
         ReportType.DEPOSIT_HISTORY -> generateDepositHistoryCsv(deposits, members, timeZone)
         ReportType.EXPENSE_HISTORY -> generateExpenseHistoryCsv(expenses, timeZone)
     }
@@ -82,30 +82,23 @@ class LedgerCsvGenerator @Inject constructor() : ReportGenerator {
      * 2. Member-wise Deposit Statement:
      * Header: Member ID,Name,Email,Total Contributed,Deposit Count,Status
      * Data: FC-001,"Kawsar Ahmed",kawsar@example.com,300000,3,ACTIVE
+     *
+     * Invariant 2: Total Contributed and Deposit Count are the member's stored `totalContributed`
+     * and `depositCount`, which every deposit and reversal moves in the same batch. They are never
+     * recounted from the loaded deposits.
      */
-    fun generateMemberStatementCsv(
-        members: List<CircleMember>,
-        deposits: List<Deposit>
-    ): String {
+    fun generateMemberStatementCsv(members: List<CircleMember>): String {
         val sb = StringBuilder()
         sb.append(UTF8_BOM)
         sb.appendLine("Member ID,Name,Email,Total Contributed,Deposit Count,Status")
 
-        // Filter out reversed transactions for contribution counts
-        val activeDeposits = deposits.filter { !it.isReversed }
-
         members.forEach { member ->
-            val count = activeDeposits.count { deposit ->
-                deposit.memberDocId == member.memberCode ||
-                        deposit.memberDocId == member.memberDocId ||
-                        deposit.memberEmail.equals(member.email, ignoreCase = true)
-            }
             val row = listOf(
                 escapeCsv(member.memberCode),
                 escapeCsv(member.name),
                 escapeCsv(member.email),
                 member.totalContributed.toString(),
-                count.toString(),
+                member.depositCount.toString(),
                 escapeCsv(member.status.name)
             ).joinToString(",")
             sb.appendLine(row)
@@ -117,6 +110,9 @@ class LedgerCsvGenerator @Inject constructor() : ReportGenerator {
     /**
      * 3. Complete Deposit History:
      * Header: Deposit ID,Date,Member ID,Member Name,Member Email,Amount,Payment Method,Note,Status,Void Reason
+     * Data: dep-1,2026-11-20,FC-001,Kawsar Ahmed,kawsar@example.com,50000,Bank Transfer,,POSTED,
+     *
+     * Payment Method is the value stored in Firestore (`PaymentMethod.wireValue`).
      */
     fun generateDepositHistoryCsv(
         deposits: List<Deposit>,
@@ -148,7 +144,7 @@ class LedgerCsvGenerator @Inject constructor() : ReportGenerator {
                 escapeCsv(deposit.memberName),
                 escapeCsv(deposit.memberEmail),
                 deposit.amount.toString(),
-                escapeCsv(deposit.paymentMethod.name),
+                escapeCsv(deposit.paymentMethod.wireValue),
                 escapeCsv(deposit.note.orEmpty()),
                 escapeCsv(status),
                 escapeCsv(reversalReason)
@@ -162,6 +158,10 @@ class LedgerCsvGenerator @Inject constructor() : ReportGenerator {
     /**
      * 4. Complete Expense History:
      * Header: Expense ID,Date,Category,Description,Amount,Payment Method,Paid By,Creator Email,Status,Void Reason
+     * Data: exp-1,2026-11-20,Legal & Documentation,Notary fees,12000,Cash,Kawsar Ahmed,admin@example.com,POSTED,
+     *
+     * Category and Payment Method are the values stored in Firestore
+     * (`ExpenseCategory.wireValue`, `PaymentMethod.wireValue`).
      */
     fun generateExpenseHistoryCsv(
         expenses: List<Expense>,
@@ -183,10 +183,10 @@ class LedgerCsvGenerator @Inject constructor() : ReportGenerator {
             val row = listOf(
                 escapeCsv(expense.id),
                 escapeCsv(dateStr),
-                escapeCsv(expense.category.name),
+                escapeCsv(expense.category.wireValue),
                 escapeCsv(expense.description),
                 expense.amount.toString(),
-                escapeCsv(expense.paymentMethod.name),
+                escapeCsv(expense.paymentMethod.wireValue),
                 escapeCsv(expense.paidBy),
                 escapeCsv(expense.creatorEmail),
                 escapeCsv(status),
