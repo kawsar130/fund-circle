@@ -3,9 +3,9 @@ package com.fundcircle.app.presentation.screens.newentry
 import androidx.lifecycle.viewModelScope
 import com.fundcircle.app.R
 import com.fundcircle.app.core.common.Clock
-import com.fundcircle.app.core.common.DateUtils
 import com.fundcircle.app.core.common.UiText
 import com.fundcircle.app.domain.model.Deposit
+import com.fundcircle.app.domain.model.EntryDates
 import com.fundcircle.app.domain.model.Expense
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.MemberStatus
@@ -219,7 +219,7 @@ class NewEntryViewModel @Inject constructor(
         }
 
         // Validate Date <= Now
-        if (DateUtils.isDateInFuture(currentState.dateEpochMs, clock.now())) {
+        if (EntryDates.isInFuture(currentState.dateEpochMs, clock.now())) {
             dateErr = UiText.StringResource(R.string.new_entry_error_future_date)
             hasError = true
         }

@@ -1,7 +1,7 @@
 package com.fundcircle.app.domain.usecase
 
 import com.fundcircle.app.core.common.Clock
-import com.fundcircle.app.core.common.DateUtils
+import com.fundcircle.app.domain.model.EntryDates
 import com.fundcircle.app.domain.model.Expense
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.WriteStatus
@@ -33,7 +33,7 @@ class RecordExpenseUseCase @Inject constructor(
             return Result.failure(FundCircleError.Validation.InvalidAmount(expense.amount))
         }
 
-        if (DateUtils.isDateInFuture(expense.expenseDate, currentTimeMillis ?: clock.now())) {
+        if (EntryDates.isInFuture(expense.expenseDate, currentTimeMillis ?: clock.now())) {
             return Result.failure(FundCircleError.Validation.FutureDateNotAllowed(expense.expenseDate))
         }
 

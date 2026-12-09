@@ -1,8 +1,8 @@
 package com.fundcircle.app.domain.usecase
 
 import com.fundcircle.app.core.common.Clock
-import com.fundcircle.app.core.common.DateUtils
 import com.fundcircle.app.domain.model.Deposit
+import com.fundcircle.app.domain.model.EntryDates
 import com.fundcircle.app.domain.model.FundCircleError
 import com.fundcircle.app.domain.model.WriteStatus
 import com.fundcircle.app.domain.repository.FundRepository
@@ -33,7 +33,7 @@ class RecordDepositUseCase @Inject constructor(
             return Result.failure(FundCircleError.Validation.InvalidAmount(deposit.amount))
         }
 
-        if (DateUtils.isDateInFuture(deposit.depositDate, currentTimeMillis ?: clock.now())) {
+        if (EntryDates.isInFuture(deposit.depositDate, currentTimeMillis ?: clock.now())) {
             return Result.failure(FundCircleError.Validation.FutureDateNotAllowed(deposit.depositDate))
         }
 
