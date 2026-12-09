@@ -54,6 +54,7 @@ fun FundCircleNavHost(
         }
 
         composable<ScreenRoute.YourCircles> {
+            val context = LocalContext.current
             YourCirclesRoute(
                 onNavigateToHome = { fundId ->
                     CircleNavigation.openCircle(navController, fundId)
@@ -61,11 +62,8 @@ fun FundCircleNavHost(
                 onNavigateToCreateCircle = {
                     navController.navigate(ScreenRoute.CreateCircle)
                 },
-                onNavigateToAuth = {
-                    navController.navigate(ScreenRoute.Welcome) {
-                        popUpTo(0) { inclusive = true }
-                    }
-                },
+                // Firestore was terminated to erase its cache, so the app starts afresh on Sign in.
+                onSignedOut = { restartApp(context) },
                 onNavigateToDeleteAccount = { CircleNavigation.openDeleteAccount(navController) }
             )
         }

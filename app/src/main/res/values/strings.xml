@@ -136,7 +136,10 @@
     <string name="your_circles_limit_reached_toast">You have reached the maximum limit of 5 circles.</string>
     <string name="your_circles_error_loading">Failed to load circles. Please check your connection.</string>
     <string name="your_circles_sign_out_dialog_title">Sign out?</string>
-    <string name="your_circles_sign_out_dialog_body">You will need to sign in with Google again to open your circles.</string>
+    <string name="your_circles_sign_out_dialog_body">Your circles saved on this phone are removed, and you will need to sign in with Google again to open them.</string>
+    <string name="your_circles_unsynced_title">Sign out before your changes sync?</string>
+    <string name="your_circles_unsynced_body">Some of your changes are still waiting to sync, so connect to the internet first or they will be lost.</string>
+    <string name="your_circles_sign_out_anyway">Sign out anyway</string>
     <string name="your_circles_account_cd">Account</string>
     <plurals name="your_circles_circle_members">
         <item quantity="one">%d member</item>

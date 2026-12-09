@@ -233,7 +233,7 @@ All are snapshot listeners except account deletion.
 | [AuthRepository.kt](../domain/src/main/kotlin/com/fundcircle/app/domain/repository/AuthRepository.kt) | Sign-in, session | `userSession`, `signInWithGoogle`, `signOut`, `getActiveCircleId`, `setActiveCircleId`, `forgetActiveCircle` |
 | [FundRepository.kt](../domain/src/main/kotlin/com/fundcircle/app/domain/repository/FundRepository.kt) | Circles | `observeUserCircles`, `observeCircle`, `createCircle`, `toggleCircleLock`, `transferAdminRole` |
 | [LastVisitRepository.kt](../domain/src/main/kotlin/com/fundcircle/app/domain/repository/LastVisitRepository.kt) | Last Home visit | `lastVisit`, `markVisited` |
-| [LocalDataEraser.kt](../domain/src/main/kotlin/com/fundcircle/app/domain/repository/LocalDataEraser.kt) | Clear local data | `eraseCachedData` |
+| [LocalDataEraser.kt](../domain/src/main/kotlin/com/fundcircle/app/domain/repository/LocalDataEraser.kt) | Clear local data (sign-out, account deletion) | `hasUnsyncedChanges`, `eraseCachedData` |
 | [ReportGenerator.kt](../domain/src/main/kotlin/com/fundcircle/app/domain/repository/ReportGenerator.kt) | Build export text (CSV) | `generateCsv` |
 | [MemberRepository.kt](../domain/src/main/kotlin/com/fundcircle/app/domain/repository/MemberRepository.kt) | Members, My details | `observeMembers`, `observeMember`, `getMemberKyc`, `updateMemberKyc`, `rejoinMember`, `getCircleCount`, `inviteMember`, `toggleMemberStatus`, `leaveCircle` |
 | [TransactionRepository.kt](../domain/src/main/kotlin/com/fundcircle/app/domain/repository/TransactionRepository.kt) | Entries | `observeRecentTransactions`, `observeEntriesChangedSince`, `observeDeposits`, `observeExpenses`, `observeDeposit`, `observeExpense`, `recordDeposit`, `recordExpense`, `reverseEntry` |

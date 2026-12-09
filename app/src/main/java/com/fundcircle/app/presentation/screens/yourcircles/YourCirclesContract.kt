@@ -32,6 +32,8 @@ data class YourCirclesUiState(
     val isOffline: Boolean = false,
     val errorMessage: UiText? = null,
     val showSignOutConfirm: Boolean = false,
+    /** Sign-out found changes still waiting to sync: signing out now would lose them. */
+    val showUnsyncedWarning: Boolean = false,
     val isSigningOut: Boolean = false
 ) : UiState {
     val canCreateMoreCircles: Boolean get() = totalCircleCount < 5
@@ -49,13 +51,17 @@ sealed interface YourCirclesUiAction : UiAction {
     data object SignOutClicked : YourCirclesUiAction
     data object DeleteAccountClicked : YourCirclesUiAction
     data object ConfirmSignOut : YourCirclesUiAction
+    /** Closes either sign-out dialog. */
     data object DismissSignOut : YourCirclesUiAction
+    /** "Sign out anyway" in the unsynced warning: changes still waiting to sync are lost. */
+    data object SignOutAnyway : YourCirclesUiAction
 }
 
 sealed interface YourCirclesUiEffect : UiEffect {
     data class NavigateToHome(val fundId: String) : YourCirclesUiEffect
     data object NavigateToCreateCircle : YourCirclesUiEffect
-    data object NavigateToAuth : YourCirclesUiEffect
+    /** Signed out and the phone's copy erased: the app restarts on Sign in. */
+    data object SignedOut : YourCirclesUiEffect
     data object NavigateToDeleteAccount : YourCirclesUiEffect
     data class ShowSnackbar(val message: UiText) : YourCirclesUiEffect
 }

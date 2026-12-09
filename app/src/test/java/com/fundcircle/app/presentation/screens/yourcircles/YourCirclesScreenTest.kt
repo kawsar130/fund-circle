@@ -143,6 +143,17 @@ class YourCirclesScreenTest {
     }
 
     @Test
+    fun unsyncedWarning_offersSignOutAnyway_orCancel() {
+        show(state().copy(showUnsyncedWarning = true))
+
+        rule.onNodeWithText("Sign out before your changes sync?").assertExists()
+        rule.onNodeWithText("Sign out anyway").performClick()
+        rule.onNodeWithText("Cancel").performClick()
+
+        assertThat(actions).containsExactly(YourCirclesUiAction.SignOutAnyway, YourCirclesUiAction.DismissSignOut).inOrder()
+    }
+
+    @Test
     fun deleteAccount_sendsTheAction() {
         show(state(sheet = true))
 
