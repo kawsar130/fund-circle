@@ -81,7 +81,7 @@ core/
   di/          Hilt bindings: AuthModule, FundModule, MemberModule, TransactionModule
   files/       ReportFileManager (export cache and FileProvider share URI)
   network/     NetworkMonitor
-  security/    EncryptedSharedPreferences, SessionKeys, PrivacyMaskUtils
+  security/    KeystoreSessionCipher (AES-GCM, Keystore key) for the session DataStore, SessionKeys, PrivacyMaskUtils
   theme/       night mode / appearance preference
 domain/                       pure Kotlin: no android.*, no Firebase
   model/       entities, enums, FundCircleError, WriteStatus

@@ -1,82 +1,94 @@
 package com.fundcircle.app.data.datasource.local
 
-import android.content.SharedPreferences
-import com.fundcircle.app.core.security.SessionKeys
+import android.util.Log
+import androidx.datastore.core.DataStore
+import com.fundcircle.app.core.common.ApplicationScope
 import com.fundcircle.app.domain.model.UserSession
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * The signed-in session, kept in memory for readers and saved to an encrypted DataStore (ADR 0006).
+ *
+ * Readers only ever see [current]. Saves update it at once and write to disk in the background on the
+ * app scope; [clearSession] waits for its write.
+ */
 @Singleton
 class SessionLocalDataSourceImpl @Inject constructor(
-    private val prefs: SharedPreferences
+    private val store: DataStore<StoredSession>,
+    @ApplicationScope private val appScope: CoroutineScope,
 ) : SessionLocalDataSource {
 
-    private val _sessionFlow = MutableStateFlow<UserSession?>(loadSessionFromPrefs())
+    // Read once, blocking, when Hilt first creates this: callers read the session synchronously
+    // (getUserSession) and the first screen decides where to go from it, so it must be loaded before
+    // anyone asks. The old EncryptedSharedPreferences read from disk synchronously at this point too.
+    // On the first launch after the update this read also runs LegacySessionMigration.
+    private val current = MutableStateFlow(loadInitial())
 
-    override fun getUserSession(): UserSession? = _sessionFlow.value
+    override fun getUserSession(): UserSession? = current.value.toUserSession()
 
-    override fun observeUserSession(): Flow<UserSession?> = _sessionFlow.asStateFlow()
+    override fun observeUserSession(): Flow<UserSession?> =
+        current.map { it.toUserSession() }.distinctUntilChanged()
 
     override fun saveUserSession(session: UserSession) {
-        val editor = prefs.edit()
-            .putString(SessionKeys.KEY_AUTH_TOKEN, session.idToken)
-            .putString(SessionKeys.KEY_USER_UID, session.uid)
-            .putString(SessionKeys.KEY_USER_EMAIL, session.email)
-            .putString(SessionKeys.KEY_DISPLAY_NAME, session.displayName)
-
-        if (session.photoUrl != null) {
-            editor.putString(SessionKeys.KEY_PHOTO_URL, session.photoUrl)
-        } else {
-            editor.remove(SessionKeys.KEY_PHOTO_URL)
-        }
-
-        if (session.activeCircleId != null) {
-            editor.putString(SessionKeys.KEY_ACTIVE_CIRCLE_ID, session.activeCircleId)
-        } else {
-            editor.remove(SessionKeys.KEY_ACTIVE_CIRCLE_ID)
-        }
-        editor.apply()
-
-        _sessionFlow.value = session
+        current.value = StoredSession.from(session)
+        persistInBackground()
     }
 
-    override fun clearSession() {
-        // Written at once: after deleting an account the process ends straight away, and a queued
-        // apply() could be lost, so the next start would load the old session.
-        prefs.edit().clear().commit()
-        _sessionFlow.value = null
+    override suspend fun clearSession() {
+        current.value = StoredSession.EMPTY
+        // Waits for the write: after deleting an account the process ends straight away, and a write
+        // still queued would be lost, so the next start would load the old session. A failed write
+        // throws, so sign-out reports it and can be tried again.
+        store.updateData { StoredSession.EMPTY }
     }
 
-    override fun getActiveCircleId(): String? {
-        return prefs.getString(SessionKeys.KEY_ACTIVE_CIRCLE_ID, null)
-    }
+    override fun getActiveCircleId(): String? = current.value.activeCircleId
 
     override fun setActiveCircleId(fundId: String) {
-        prefs.edit().putString(SessionKeys.KEY_ACTIVE_CIRCLE_ID, fundId).apply()
-        val current = _sessionFlow.value
-        if (current != null) {
-            _sessionFlow.value = current.copy(activeCircleId = fundId)
+        current.update { it.copy(activeCircleId = fundId) }
+        persistInBackground()
+    }
+
+    /**
+     * Writes whatever is in memory when the write runs, not a snapshot from when it was asked for, so
+     * writes that overlap still leave the latest value on disk.
+     */
+    private fun persistInBackground() {
+        appScope.launch {
+            try {
+                store.updateData { current.value }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // The value stays in memory and the next save writes it again.
+                Log.w(TAG, "Session could not be saved", e)
+            }
         }
     }
 
-    private fun loadSessionFromPrefs(): UserSession? {
-        val uid = prefs.getString(SessionKeys.KEY_USER_UID, null) ?: return null
-        val email = prefs.getString(SessionKeys.KEY_USER_EMAIL, null) ?: return null
-        val token = prefs.getString(SessionKeys.KEY_AUTH_TOKEN, null) ?: ""
-        val displayName = prefs.getString(SessionKeys.KEY_DISPLAY_NAME, "") ?: ""
-        val photoUrl = prefs.getString(SessionKeys.KEY_PHOTO_URL, null)
-        val activeCircleId = prefs.getString(SessionKeys.KEY_ACTIVE_CIRCLE_ID, null)
+    private fun loadInitial(): StoredSession = try {
+        runBlocking { store.data.first() }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        // Damaged or undecryptable data is already replaced by the corruption handler; anything
+        // else that stops the read (an I/O error) also starts signed out rather than crashing.
+        Log.w(TAG, "Session could not be read", e)
+        StoredSession.EMPTY
+    }
 
-        return UserSession(
-            uid = uid,
-            email = email,
-            displayName = displayName,
-            photoUrl = photoUrl,
-            idToken = token,
-            activeCircleId = activeCircleId
-        )
+    private companion object {
+        const val TAG = "SessionLocalDataSource"
     }
 }

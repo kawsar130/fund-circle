@@ -11,6 +11,7 @@ Write an ADR when a choice would surprise a new contributor, or when undoing it 
 | [0003](0003-whole-number-money.md) | Money is a whole-number `Long` | Accepted |
 | [0004](0004-reverse-never-delete.md) | Reverse entries, never delete them (one exception: account deletion) | Accepted |
 | [0005](0005-client-only-firebase-backend.md) | Client-only Firebase backend on the Spark plan | Accepted |
+| [0006](0006-session-in-datastore-with-keystore-key.md) | Keep the session in DataStore, encrypted with an Android Keystore key | Accepted |
 
 ## Template
 

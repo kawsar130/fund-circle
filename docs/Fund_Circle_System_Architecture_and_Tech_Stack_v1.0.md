@@ -22,7 +22,7 @@ flowchart LR
     subgraph Device["Android device"]
         App["Fund Circle app<br/>(Compose, Hilt, MVI)"]
         Cache[("Firestore persistent cache<br/>100 MB")]
-        Prefs[("EncryptedSharedPreferences<br/>session")]
+        Prefs[("Session DataStore<br/>(Keystore AES-GCM)")]
         CSV["CSV export<br/>(cache dir + FileProvider)"]
         App --- Cache
         App --- Prefs
@@ -149,7 +149,7 @@ These rules hold with no exceptions, and `ArchitectureTest` fails the build on a
 
 ### 5.2 Dependency injection
 
-Hilt, with every module in `SingletonComponent`. `core/di/` holds `AuthModule`, `FundModule`, `MemberModule` and `TransactionModule`, which `@Binds` each data source and repository implementation to its interface. Infrastructure modules sit beside what they provide: `DatabaseModule` (Firestore, Auth), `NetworkModule` (`NetworkMonitor`), `SecurityModule` (encrypted session prefs, plain `@AppPreferences` prefs, `CredentialManager`) and `DispatchersModule` (`@IoDispatcher`, `@DefaultDispatcher`, `@MainDispatcher`).
+Hilt, with every module in `SingletonComponent`. `core/di/` holds `AuthModule`, `FundModule`, `MemberModule` and `TransactionModule`, which `@Binds` each data source and repository implementation to its interface. Infrastructure modules sit beside what they provide: `DatabaseModule` (Firestore, Auth), `NetworkModule` (`NetworkMonitor`), `SecurityModule` (the Keystore `SessionCipher`, plain `@AppPreferences` prefs, `CredentialManager`), `SessionStoreModule` in `core/di/` (the encrypted session DataStore) and `DispatchersModule` (`@IoDispatcher`, `@DefaultDispatcher`, `@MainDispatcher`, and the `@ApplicationScope` coroutine scope).
 
 ### 5.3 MVI
 
@@ -199,7 +199,7 @@ Authoritative values: [gradle/libs.versions.toml](../gradle/libs.versions.toml) 
 
 **Firestore rules** ([firestore.rules](../firestore.rules)), top to bottom: a header comment with the assumed data model; helper functions for identity (`isMemberOf`, `isAdminOf`), the account-deletion exception (`isOnlyEverMine`), the five-circle count and value checks (`isWholeAmount`, `notInFuture`); `/funds/{fundId}`, where create must pass `validNewFund` and every update must match one named case, with `fundId`, `currency` and `createdAt` never changeable; nested matches for `members` (with `kyc`), `deposits`, `expenses` and `audit_logs`, where `delete` is allowed only under the account-deletion exception; top-level `circle_counts`, owner-only `users`, and the collection-group `members` read; and a final `match /{document=**}` that denies everything else.
 
-**Session storage.** `SecurityModule` creates `EncryptedSharedPreferences` (`fc_encrypted_session_prefs`) with an AES-256-GCM `MasterKey`; keys are listed in [SessionKeys.kt](../app/src/main/java/com/fundcircle/app/core/security/SessionKeys.kt) (ID token, UID, email, display name, photo URL, active circle). Non-sensitive settings use plain `fc_app_prefs`.
+**Session storage** ([ADR 0006](adr/0006-session-in-datastore-with-keystore-key.md)). The session (ID token, UID, email, display name, photo URL, active circle) is a DataStore file, `files/datastore/fc_session.json.enc`: JSON encrypted with AES-256-GCM by `KeystoreSessionCipher`, whose key lives in the Android Keystore (alias `fc_session_key`) and never leaves it. Each write uses a fresh IV, stored with the ciphertext. Data that can't be decrypted (a lost key) or decoded reads as "signed out" through a `ReplaceFileCorruptionHandler`; it never crashes the app. The file is excluded from backup and device transfer. `SessionLocalDataSourceImpl` keeps the session in memory, writes saves in the background on the `@ApplicationScope` scope, and waits for the write when it clears the session. On the first launch after the update, `LegacySessionMigration` moves a session out of the old `EncryptedSharedPreferences` file (`fc_encrypted_session_prefs`) and deletes that file and its master key; `security-crypto` stays only for that read and goes in a later release. Non-sensitive settings use plain `fc_app_prefs`.
 
 **Network.** The main [network_security_config.xml](../app/src/main/res/xml/network_security_config.xml) forbids cleartext for every host and trusts only system CAs. The debug variant's copy in `app/src/debug/res/xml/` allows cleartext only to `10.0.2.2`, `localhost` and `127.0.0.1` (the emulator suite) and trusts user CAs under `debug-overrides`.
 

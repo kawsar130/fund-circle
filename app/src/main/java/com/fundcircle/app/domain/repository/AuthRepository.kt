@@ -17,7 +17,7 @@ interface AuthRepository {
     /** Clears session state and signs out from Firebase */
     suspend fun signOut(): Result<Unit>
 
-    /** Retrieves the active circle ID cached in EncryptedSharedPreferences */
+    /** Retrieves the active circle ID kept in the encrypted session store on the device */
     suspend fun getActiveCircleId(): String?
 
     /** Persists the last viewed circle ID for fast-path launch */

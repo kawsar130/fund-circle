@@ -14,6 +14,11 @@ coroutines = "1.9.0"
 firebaseBom = "33.5.1"
 credentialsManager = "1.3.0"
 googleId = "1.1.1"
+# Session storage: DataStore with an Android Keystore key (ADR 0006).
+datastore = "1.3.0"
+# MIGRATION ONLY: read once to move a signed-in session out of the old EncryptedSharedPreferences
+# file (LegacySessionMigration). Remove it, and the migration, in a later release once installs
+# have migrated (ADR 0006).
 securityCrypto = "1.1.0-alpha06"
 serialization = "1.13.0"
 turbine = "1.2.0"
@@ -75,7 +80,9 @@ androidx-credentials = { group = "androidx.credentials", name = "credentials", v
 androidx-credentials-play-services = { group = "androidx.credentials", name = "credentials-play-services-auth", version.ref = "credentialsManager" }
 google-id = { group = "com.google.android.libraries.identity.googleid", name = "googleid", version.ref = "googleId" }
 
-# Security
+# Session storage
+androidx-datastore = { group = "androidx.datastore", name = "datastore", version.ref = "datastore" }
+# MIGRATION ONLY: see securityCrypto above. Remove in a later release.
 androidx-security-crypto = { group = "androidx.security", name = "security-crypto", version.ref = "securityCrypto" }
 
 # Testing & Regression

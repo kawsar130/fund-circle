@@ -109,7 +109,7 @@ class AuthRepositoryImplTest {
 
         assertThat(result.isSuccess).isTrue()
         coVerify(exactly = 1) { authRemoteDataSource.signOut() }
-        verify(exactly = 1) { sessionLocalDataSource.clearSession() }
+        coVerify(exactly = 1) { sessionLocalDataSource.clearSession() }
     }
 
     @Test
@@ -119,7 +119,7 @@ class AuthRepositoryImplTest {
         val result = repository.signOut()
 
         assertThat(result.isFailure).isTrue()
-        verify(exactly = 1) { sessionLocalDataSource.clearSession() }
+        coVerify(exactly = 1) { sessionLocalDataSource.clearSession() }
     }
 
     @Test
