@@ -94,6 +94,13 @@
   - **A10, `:domain` module (#96):** the domain layer is a pure-JVM Kotlin module, so the compiler now keeps Android and Firebase out of it. `Clock` and `NetworkMonitor` moved into it, `EntryDates.isInFuture` replaces `DateUtils.isDateInFuture`, and the shared test builders are its `testFixtures`. `verify.sh` and CI run `:domain:test`. There are no `:feature:*` modules: build times and team size don't call for them (ADR 0008).
   - **Circle navigation graph (#97):** the open circle is a nested graph, `navigation<ScreenRoute.Circle>`, and its screens read `fundId` from the graph's route instead of passing it along. Home, Activity, Members, My details and Settings take no arguments, and `CircleBackStackTest` has 18 cases (ADR 0009). On the owner's phone, every circle screen, Back, switching circle, a cold start and rotation all worked.
   - **Still blocked:** Kotlin 2.5, until Hilt can read it.
+- **After the phases: two-person phone test (2026-12-09).** The owner and a second Google account ran the full flow on Limit Four on one phone: add a member, a ৳1 deposit from each, one expense reversed, lock and unlock, admin handed over and back, and the second account leaving. Totals and the member list stayed right throughout. It found four problems, all fixed:
+  - **Old screens after switching account (#99):** a launch from outside the app could start a second `MainActivity` on top of the first, which kept the previous account's screens and listeners. `MainActivity` is now `singleTask` (`MainActivityLaunchModeTest`).
+  - **A left circle reopened at launch (#100):** leaving kept the circle remembered, so the next start showed "You do not have permission". `LeaveCircleUseCase` forgets it, and Home forgets it when the rules refuse the read or the circle is gone.
+  - **New entry's "From" (#100):** it started on the first member, not on the admin adding the entry.
+  - **The last account's data stayed on the phone (#101, #102):** sign-out now erases Firestore's offline cache and exported CSVs, after warning about changes still waiting to sync, then restarts the app (ADR 0010). On the phone the warning, "Sign out anyway" and signing in again all worked, and the erased offline entry never reached the server. The hosted privacy page says so.
+  - **Not yet seen on the phone:** "From" for an admin who isn't the circle's creator, and a second leave. Unit tests cover both.
+  - **Still to do after the first release:** deploy `firestore.rules` once the new build is installed (T13 above).
 - **All five phases are done.** The finding tables below still describe the state at `cbb2ae0`.
 
 ---

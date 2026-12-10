@@ -119,7 +119,7 @@ Dependencies flow `presentation → domain ← data`. `core` may be used by all 
 
 These rules are tests: [ArchitectureTest.kt](app/src/test/java/com/fundcircle/app/architecture/ArchitectureTest.kt) covers both modules. It checks the imports of each layer, which module each layer is in, `BaseViewModel` and a Contract for every ViewModel, `operator fun invoke` on every use case, no floating-point money, `Clock` for the time, that presentation never shows `Throwable.message`, one way to collect effects, show messages, read route arguments and track the offline flag, that presentation never depends on the repositories that write circle data, and the data layer's single schema, listener helpers and error mapping. Where code breaks a rule today, the test has an allow-list that may **only shrink**: a new violation fails the build, and so does an entry that has been fixed and not removed. Never add an entry to make a test pass.
 
-**Known violations.** None in the layer rules. The N2 renames the audit planned are done; the older names the glossary still lists are not scheduled. The rest of the improvement plan is in [the audit](docs/audits/2026-12-06-agentic-readiness-audit.md).
+**Known violations.** None in the layer rules. The N2 renames the audit planned are done; the older names the glossary still lists are not scheduled. All five phases of [the audit](docs/audits/2026-12-06-agentic-readiness-audit.md) are done; it records what changed and the one item still blocked (Kotlin 2.5).
 
 ---
 
@@ -263,7 +263,7 @@ CI ([ci.yml](.github/workflows/ci.yml)) runs `scripts/verify.sh --static`, the r
 | Play listing, privacy, data safety | [docs/playstore/](docs/playstore/) |
 | Why something is the way it is | [docs/adr/](docs/adr/) |
 | A new feature | [docs/features/README.md](docs/features/README.md), then this file |
-| Known debt and the improvement plan | [docs/audits/2026-12-06-agentic-readiness-audit.md](docs/audits/2026-12-06-agentic-readiness-audit.md) |
+| What the audit changed, and what is still blocked | [docs/audits/2026-12-06-agentic-readiness-audit.md](docs/audits/2026-12-06-agentic-readiness-audit.md) |
 
 When two docs conflict, the order is: this file, then the UI spec (for screens and wording), then the API spec (for the wire contract), then the architecture doc, then the design tokens, then the flowcharts. The code decides questions of shape, as section 1 says.
 
