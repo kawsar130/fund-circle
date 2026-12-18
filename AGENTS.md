@@ -261,6 +261,7 @@ CI ([ci.yml](.github/workflows/ci.yml)) runs `scripts/verify.sh --static`, the r
 | User journeys and branching | [docs/Fund_Circle_User_Flowcharts_v1.0.md](docs/Fund_Circle_User_Flowcharts_v1.0.md) |
 | Account deletion | [docs/superpowers/specs/2026-12-04-account-deletion-design.md](docs/superpowers/specs/2026-12-04-account-deletion-design.md), [docs/playstore/Account_Deletion_Runbook.md](docs/playstore/Account_Deletion_Runbook.md) |
 | Play listing, privacy, data safety | [docs/playstore/](docs/playstore/) |
+| Release testing: test plan, test cases, bug log | [docs/qa/test-plan.md](docs/qa/test-plan.md) |
 | Why something is the way it is | [docs/adr/](docs/adr/) |
 | A new feature | [docs/features/README.md](docs/features/README.md), then this file |
 | What the audit changed, and what is still blocked | [docs/audits/2026-12-06-agentic-readiness-audit.md](docs/audits/2026-12-06-agentic-readiness-audit.md) |
