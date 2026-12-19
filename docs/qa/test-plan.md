@@ -26,6 +26,7 @@ No test plan can prove an app has no defects. This one aims for something that c
 - CSV export, including what spreadsheet apps do with the file.
 - The Play policy items: the in-app privacy link, the deletion page, and the Data safety answers.
 - Installing the release over an older build.
+- How easy the app is for a first-time user of any age (section 15).
 
 **Out of scope**
 - Load testing and Firebase quotas beyond normal use.
@@ -170,12 +171,41 @@ Every problem goes in [bug-log.md](bug-log.md) when it is found, in the format s
 | `review-findings.md` | Problems suspected from reading the code, each with the case that confirms or clears it |
 | `test-cases/*.md` | One checklist file per suite: 367 cases (86 P0, 239 P1, 42 P2) |
 | `bug-log.md` | Every defect found |
+| `ux-notes.md` | Where the app would confuse or slow down a first-time user, with the smallest fix (section 15) |
 | `test-report.md` | Results, open risks, and the release recommendation |
 
 ## 14. Order of work
 
 1. The owner reviews these documents.
 2. Deploy the current rules; add `scripts/reset-firestore.sh`; install the release build on both phones.
-3. Run the P0 suites, then P1, then P2. Log each defect as it is found.
-4. Fix defects in batches, through normal PRs; re-test each fix.
-5. Write the test report.
+3. Do the first-run walkthrough (section 15).
+4. Run the P0 suites, then P1, then P2. Log each defect as it is found.
+5. Fix defects in batches, through normal PRs; re-test each fix.
+6. Write the test report, with the top UX notes.
+
+## 15. UX review
+
+Alongside the functional tests, the tester notes where the app would confuse or slow down a first-time user of any age. The aim is small fixes that keep the current design; this is not a redesign.
+
+**First-run walkthrough.** Before any test case, the tester signs in on a fresh account with no instructions and does four tasks as a newcomer would: sign in, create a circle, add a member, record a deposit and find the balance. Every point where a newcomer would hesitate is noted. It comes first because after running the test cases the tester knows the app too well to see it fresh.
+
+**On every screen during the test cases,** the same five questions:
+1. Is it clear what this screen is for, and what to do next?
+2. Are the words everyday words, used the same way everywhere?
+3. Can older eyes and fingers manage it: text size, contrast, button size?
+4. After an action, is it clear what happened, and how to go back?
+5. Before anything that can't be undone (reversing, leaving, deleting), is it clear what will happen?
+
+**Three people to picture:** an older first-time smartphone user with large text on; a busy admin entering many deposits; a member who only checks the balance now and then.
+
+**What gets noted.** Only when both are true:
+- a real person would hesitate, misread something, or make a mistake;
+- the fix fits the current design: a clearer word, a short hint, a label, an order or a size.
+
+No redesigns, no new features, no personal taste. A UX problem that stops a task or risks a wrong amount is also logged as a bug.
+
+**Where:** one line per note in [ux-notes.md](ux-notes.md). At the end of testing, the top notes (about 10) go into [test-report.md](test-report.md), ranked, for the owner to choose from.
+
+**Language:** the app is English-only, and many users in Bangladesh may be more comfortable in Bangla. This is recorded once in `ux-notes.md` as a decision for the owner, not repeated per screen.
+
+**Owner's own check (optional, high value):** one older relative or neighbour tries the four walkthrough tasks while the owner watches without helping. Anything they struggle with goes in `ux-notes.md`.

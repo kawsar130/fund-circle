@@ -30,6 +30,10 @@ _Filled in when testing ends. Until then this file is a template._
 
 Each criterion from [test-plan.md](test-plan.md#11-exit-criteria), met or not, with the reason.
 
+## Top UX notes
+
+The 10 or so notes from [ux-notes.md](ux-notes.md) most worth fixing, ranked, each with its smallest fix.
+
 ## Open risks
 
 What is still untested or accepted, and why it is acceptable for this release.
