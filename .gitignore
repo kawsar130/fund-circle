@@ -89,3 +89,7 @@ node_modules/
 .claude/settings.local.json
 .superpowers/
 .scratch/
+
+# QA: real account emails and screenshot evidence stay on this machine (the repo is public)
+docs/qa/accounts.local.md
+docs/qa/evidence/
