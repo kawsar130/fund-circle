@@ -18,6 +18,7 @@ Start with [AGENTS.md](../AGENTS.md). It holds the invariants, the glossary, the
 | [adr/](adr/) | Architecture decision records: why things are the way they are |
 | [features/](features/) | How to propose a new feature, and the feature template |
 | [playstore/](playstore/) | Play listing, privacy policy, account deletion runbook, Data safety |
+| [qa/](qa/) | Release test plan, user stories, test cases, review findings, the bug log and UX notes |
 | [audits/2026-12-06-agentic-readiness-audit.md](audits/2026-12-06-agentic-readiness-audit.md) | Known debt and the phased improvement plan |
 
 New plans go in [superpowers/plans/](superpowers/plans/). Once a plan is merged, it moves to [archive/plans/](archive/plans/).
